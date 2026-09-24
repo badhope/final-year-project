@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ScholarHUB logo mark —— 「S」纯字形版（favicon / 头像 / 单色场景）。
-
-  与 logo.svg 的区别：
-    - 去掉了圆角背景块，只保留 S 曲线，便于叠加在任意底色上或作单色使用。
-    - 笔画使用 currentColor：放进 <span style="color:#4F46E5"> 或遮罩场景时自动跟随。
-    - 需要带背景时用 logo.svg；需要透明/单色时用本文件。
-
-  几何与 logo.svg 完全一致，保证两者并排时不出现形变差异。
+  ScholarHUB favicon —— 圆形深蓝底 + 白色书页 S + 金色翻页角。
+  圆形底色保证浅色/深色浏览器标签栏、浅色/深色主题下均清晰可辨；
+  图形与 logo-mark.svg 同几何（缩比），与徽章（logo.svg）共享同一图形基因。
 -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="ScholarHUB mark">
-  <path d="M 154 86
-           C 154 68 139 62 120 62
-           C 99 62 86 73 86 90
-           C 86 106 99 114 120 120
-           C 141 126 154 134 154 150
-           C 154 167 141 178 120 178
-           C 101 178 86 172 86 154"
-        fill="none" stroke="#4F46E5" stroke-width="17"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ScholarHUB">
+  <circle cx="32" cy="32" r="32" fill="#16324F"/>
+  <path d="M 46.9 19.2
+           C 46.9 14.4 42.1 11.7 32 11.7
+           C 22.4 11.7 17.1 15.5 17.1 21.3
+           C 17.1 26.7 21.3 29.3 28.3 30.9
+           C 35.7 32.5 46.9 35.7 46.9 43.7
+           C 46.9 50.1 41.6 52.3 32 52.3
+           C 22.9 52.3 17.1 49.1 17.1 44.8"
+        fill="none" stroke="#FFFFFF" stroke-width="6.7"
         stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 35.2 49.1
+           C 40.5 46.9 44.8 42.7 45.9 37.3
+           C 43.7 43.7 39.5 46.9 33.1 48
+           Z"
+        fill="#C7A24B"/>
 </svg>
