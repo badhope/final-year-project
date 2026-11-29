@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from conftest import auth_headers
+from conftest import auth_headers, register_user
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -175,6 +175,73 @@ async def test_admin_site_settings_roundtrip_and_audit(
     )
 
 
+
+
+@pytest.mark.asyncio
+async def test_admin_access_settings_gate_registration(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    """访问开关：打开邀请码自动生成，注册端立即校验，关闭后恢复开放。"""
+    headers = auth_headers(admin_user)
+    patched = await client.patch(
+        "/api/admin/settings/site",
+        json={
+            "auth_wall_enabled": False,
+            "region_access_enabled": False,
+            "mainland_gate_enabled": False,
+            "registration_invite_required": True,
+            "registration_email_code_required": False,
+        },
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.text
+    body = patched.json()
+    code = body["registration_invite_code"]
+    assert code.startswith("RUBBISH-")
+    assert body["registration_invite_required"] is True
+
+    denied = await client.post(
+        "/api/auth/register",
+        json={
+            "email": "no-invite@example.com",
+            "username": "noinvite",
+            "password": "password123",
+        },
+    )
+    assert denied.status_code == 403
+
+    allowed = await client.post(
+        "/api/auth/register",
+        json={
+            "email": "with-invite@example.com",
+            "username": "withinvite",
+            "password": "password123",
+            "invite_code": code,
+        },
+    )
+    assert allowed.status_code == 201, allowed.text
+
+    regenerated = await client.post("/api/admin/settings/invite-code", headers=headers)
+    assert regenerated.status_code == 200
+    assert regenerated.json()["registration_invite_code"] != code
+
+    # 恢复默认，避免全局运行时快照影响后续用例。
+    restored = await client.patch(
+        "/api/admin/settings/site",
+        json={
+            "auth_wall_enabled": False,
+            "region_access_enabled": False,
+            "mainland_gate_enabled": False,
+            "registration_invite_required": False,
+            "registration_email_code_required": False,
+            "registration_invite_code": "",
+        },
+        headers=headers,
+    )
+    assert restored.status_code == 200
+    assert restored.json()["registration_invite_required"] is False
+
+
 @pytest.mark.asyncio
 async def test_admin_creates_invited_reviewer_account(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
@@ -204,3 +271,47 @@ async def test_admin_creates_invited_reviewer_account(
 
     duplicate = await client.post("/api/admin/users", json=body, headers=auth_headers(admin_user))
     assert duplicate.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_editor_can_manage_site_settings_but_plain_user_cannot(
+    client: AsyncClient, admin_user: dict, test_user: dict, db_session: AsyncSession
+) -> None:
+    """访问设置对编辑开放；普通成员仍不能读或改。"""
+    granted = await client.post(
+        f"/api/admin/users/{test_user['user_id']}/roles",
+        json={"role": "editor"},
+        headers=auth_headers(admin_user),
+    )
+    assert granted.status_code == 201, granted.text
+    editor_headers = auth_headers(test_user)
+
+    readable = await client.get("/api/admin/settings/site", headers=editor_headers)
+    assert readable.status_code == 200
+
+    changed = await client.patch(
+        "/api/admin/settings/site",
+        json={"doi_author_entry_enabled": False, "registration_invite_code": "  custom-code  "},
+        headers=editor_headers,
+    )
+    assert changed.status_code == 200, changed.text
+    assert changed.json()["doi_author_entry_enabled"] is False
+    assert changed.json()["registration_invite_code"] == "CUSTOM-CODE"
+
+    audit = await db_session.execute(
+        select(AuditLog).where(
+            AuditLog.action == "admin.settings.site",
+            AuditLog.actor_user_id == test_user["user_id"],
+        )
+    )
+    assert audit.scalars().first() is not None
+
+    plain = await register_user(client, email="plain@example.com", username="plainuser")
+    denied_read = await client.get("/api/admin/settings/site", headers=auth_headers(plain))
+    assert denied_read.status_code == 403
+    denied_write = await client.patch(
+        "/api/admin/settings/site",
+        json={"doi_author_entry_enabled": True},
+        headers=auth_headers(plain),
+    )
+    assert denied_write.status_code == 403

@@ -7,12 +7,12 @@ import { MobileAppShell } from '@/components/layout/MobileAppShell'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useAuth } from '@/hooks/use-auth'
 import { useAuthStore, type AuthUser } from '@/lib/auth'
-import { isOverseasReadPath, readAccessRegion } from '@/lib/access'
-import { api } from '@/lib/api'
+import { isOverseasReadPath, isPublicReadPath, readAccessRegion } from '@/lib/access'
+import { api, bootstrapSession } from '@/lib/api'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
-import type { UserResponse } from '@/lib/types'
+import type { CapabilitiesResponse, UserResponse } from '@/lib/types'
 
 interface RouterContext {
   queryClient: QueryClient
@@ -44,10 +44,18 @@ function isSessionRejected(error: unknown): boolean {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
-    // 刷新页面后 token 还在但 user 为 null：拉一次 /auth/me 回填 store，
-    // 否则 admin 路由守卫会误判跳 /login，AppShell 用户菜单也会消失
-    const { token, user } = useAuthStore.getState()
-    if (token && !user) {
+    // access_token 只在 sessionStorage；标签页被回收/手机 WebView 重建后
+    // 它没了，但 HttpOnly refresh cookie 还在。先尝试恢复一次，再判断访客，
+    // 否则老用户冷启动会被直接送回首页，看起来像“做着做着身份掉了”。
+    let { token } = useAuthStore.getState()
+    let restored = false
+    if (!token) {
+      restored = await bootstrapSession()
+      token = useAuthStore.getState().token
+    }
+    // 刷新后 user 只有基础字段；冷启动恢复后补一次 /auth/me，把资料和角色填全。
+    const { user } = useAuthStore.getState()
+    if (token && (!user || restored)) {
       try {
         const res = await context.queryClient.fetchQuery<UserResponse>({
           queryKey: ['auth', 'me'],
@@ -81,7 +89,23 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const region = readAccessRegion()
       const overseasRead = region === 'overseas' && isOverseasReadPath(location.pathname)
       if (!PUBLIC_PATHS.has(location.pathname) && !overseasRead) {
-        throw redirect({ to: '/' })
+        // 全站登录墙可以在后台关掉。关掉后内容页对访客开放，
+        // 但账号/投稿/后台仍然走各自守卫。能力探测是公开接口，
+        // 这里缓存几十秒，避免每次点导航都打一次请求。
+        let authWallEnabled = true
+        try {
+          const caps = await context.queryClient.fetchQuery<CapabilitiesResponse>({
+            queryKey: ['capabilities'],
+            queryFn: async () => (await api.get<CapabilitiesResponse>('/capabilities')).data,
+            staleTime: 60_000,
+          })
+          authWallEnabled = caps.auth_wall_enabled ?? true
+        } catch {
+          // 探测失败就按登录墙仍在处理，宁可回封面也不放错。
+        }
+        if (authWallEnabled || !isPublicReadPath(location.pathname)) {
+          throw redirect({ to: '/' })
+        }
       }
     }
   },

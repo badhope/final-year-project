@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -14,8 +15,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
+    PERMISSION_RANK,
+    effective_permission_role,
     get_current_user,
-    require_admin,
+    require_chief_editor,
     require_tenant_id,
     user_has_role,
 )
@@ -50,9 +53,13 @@ async def require_shop_manager(
     """积分后台专用：站务组，或被单独授予 shop_manager 的账号。"""
     if current_user.is_admin:
         return current_user
-    if await user_has_role(db, current_user, "editor_in_chief") or await user_has_role(
-        db, current_user, "shop_manager"
+    # 五层轴以 users.role 为准；只查 user_roles 会把“只设了角色档位”的主编挡在外面。
+    if (
+        PERMISSION_RANK[await effective_permission_role(db, current_user)]
+        >= PERMISSION_RANK["editor_in_chief"]
     ):
+        return current_user
+    if await user_has_role(db, current_user, "shop_manager"):
         return current_user
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -281,7 +288,7 @@ async def get_user_level(
 async def grant_points(
     user_id: int,
     body: LevelGrantRequest,
-    current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_chief_editor),
     db: AsyncSession = Depends(get_db),
 ) -> LevelGrantRequest:
     """仅管理组：手动发放经验（编辑贡献、活动奖励）。"""
@@ -353,7 +360,7 @@ def _application_response(
 
 async def _notify_admins_new_application(
     db: AsyncSession,
-    tenant_id: object,
+    tenant_id: UUID,
     row: RoleApplication,
     username: str,
 ) -> None:
@@ -542,7 +549,7 @@ async def list_applications(
     application_id: int | None = Query(default=None, ge=1),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
-    _: User = Depends(require_admin),
+    _: User = Depends(require_chief_editor),
     db: AsyncSession = Depends(get_db),
 ) -> RoleApplicationListResponse:
     """管理员审批队列（默认待审在前）。可按 id 定向取一条，供通知深链使用。"""
@@ -581,7 +588,7 @@ async def list_applications(
 async def decide_application(
     application_id: int,
     body: RoleDecisionRequest,
-    current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_chief_editor),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
     """批准 / 拒绝。授角色与终态、审计在同一事务；通知失败不回滚审批。"""
@@ -658,9 +665,9 @@ async def decide_application(
             )
     except Exception:
         logger.warning(
-            "role_application_decision_notify_failed",
-            application_id=row.id,
-            applicant_id=applicant.id,
+            "role_application_decision_notify_failed application_id=%s applicant_id=%s",
+            row.id,
+            applicant.id,
             exc_info=True,
         )
 

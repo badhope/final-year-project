@@ -52,6 +52,9 @@ import type {
   ResourceUpdate,
   ResourceAnalytics,
   ReviewMatrixResponse,
+  ReviewMode,
+  ReviewModeResponse,
+  SiteSettingsCheckResponse,
   SiteSettingsResponse,
   ReviewDraftResponse,
   ReviewReportResponse,
@@ -142,6 +145,7 @@ export const keys = {
       ['admin', 'users', limit, offset, query] as const,
     audit: (limit = 50, offset = 0) => ['admin', 'audit', limit, offset] as const,
     siteSettings: () => ['admin', 'site-settings'] as const,
+    reviewMode: () => ['admin', 'review-mode'] as const,
     claims: (status: string) => ['admin', 'claims', status] as const,
     releaseIssues: () => ['admin', 'release-issues'] as const,
     releaseManifests: (volume: string, issue: string) =>
@@ -1070,7 +1074,13 @@ export function useConvertSubmissionPreview() {
       const { data } = await api.post<ConvertSubmissionPreviewResult>(
         '/submissions/convert-preview',
         form,
-        { headers: { 'Content-Type': 'multipart/form-data' } },
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          // 大 PDF/Word 的正文转换走 CPU 队列，10 秒全局超时会在正常转换中途
+          // 把请求掐断，用户看到的就是“文件太大，上传不了”。与后端 120 秒
+          // 转换租约对齐，留出排队余量。
+          timeout: 180_000,
+        },
       )
       return data
     },
@@ -2001,6 +2011,52 @@ export function useUpdateSiteSettings() {
       qc.setQueryData(keys.admin.siteSettings(), data)
       // 注册页与社区表单都读 /capabilities，切换后立即使旧缓存失效。
       void qc.invalidateQueries({ queryKey: ['capabilities'] })
+    },
+  })
+}
+
+export function useGenerateSiteInviteCode() {
+  const qc = useQueryClient()
+  return useMutation<SiteSettingsResponse, Error, void>({
+    mutationFn: async () =>
+      (await api.post<SiteSettingsResponse>('/admin/settings/invite-code')).data,
+    onSuccess: (data) => {
+      qc.setQueryData(keys.admin.siteSettings(), data)
+      void qc.invalidateQueries({ queryKey: ['capabilities'] })
+    },
+  })
+}
+
+export function useCheckSiteSettings() {
+  return useMutation<
+    SiteSettingsCheckResponse,
+    Error,
+    Partial<SiteSettingsResponse>
+  >({
+    mutationFn: async (patch) =>
+      (await api.post<SiteSettingsCheckResponse>('/admin/settings/site/check', patch)).data,
+  })
+}
+
+export function useReviewMode(enabled = true) {
+  return useQuery<ReviewModeResponse>({
+    queryKey: keys.admin.reviewMode(),
+    queryFn: async () => (await api.get<ReviewModeResponse>('/admin/settings/review-mode')).data,
+    enabled,
+    retry: false,
+  })
+}
+
+export function useUpdateReviewMode() {
+  const qc = useQueryClient()
+  return useMutation<ReviewModeResponse, Error, ReviewMode>({
+    mutationFn: async (reviewMode) =>
+      (await api.patch<ReviewModeResponse>('/admin/settings/review-mode', {
+        review_mode: reviewMode,
+      })).data,
+    onSuccess: (data) => {
+      qc.setQueryData(keys.admin.reviewMode(), data)
+      void qc.invalidateQueries({ queryKey: ['review'] })
     },
   })
 }

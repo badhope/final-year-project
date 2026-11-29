@@ -30,6 +30,7 @@ from starlette.types import ASGIApp
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.site_settings import get_access_policy
 
 logger = get_logger("rubbish.mainland_gate")
 
@@ -52,6 +53,9 @@ GATE_ALLOWED_EXACT = frozenset(
         "/health",
     }
 )
+# typeshed 不导出私有的 BaseNetwork；两者行为一致，统一用 IPv4/IPv6Network 联合。
+IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
 _DEFAULT_IP_LIST = Path(__file__).resolve().parents[1] / "data" / "mainland_cn_ip_ranges.txt"
 
 
@@ -142,12 +146,12 @@ def _is_loopback(value: str) -> bool:
 
 
 @lru_cache(maxsize=4)
-def _load_networks(path_value: str) -> tuple[ipaddress.BaseNetwork, ...]:
+def _load_networks(path_value: str) -> tuple[IPNetwork, ...]:
     path = Path(path_value)
     if not path.is_file():
         logger.error("mainland_ip_list_missing", path=str(path))
         return ()
-    networks: list[ipaddress.BaseNetwork] = []
+    networks: list[IPNetwork] = []
     for line in path.read_text(encoding="utf-8").splitlines():
         value = line.strip()
         if not value or value.startswith("#"):
@@ -160,7 +164,7 @@ def _load_networks(path_value: str) -> tuple[ipaddress.BaseNetwork, ...]:
     return tuple(networks)
 
 
-def mainland_networks() -> tuple[ipaddress.BaseNetwork, ...]:
+def mainland_networks() -> tuple[IPNetwork, ...]:
     path = settings.mainland_gate_ip_list_path.strip()
     return _load_networks(path or str(_DEFAULT_IP_LIST))
 
@@ -363,7 +367,7 @@ class MainlandGateMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
 
     async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
-        if not settings.mainland_gate_enabled:
+        if not get_access_policy().mainland_gate_enabled:
             return await call_next(request)
 
         path = request.url.path

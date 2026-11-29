@@ -380,6 +380,12 @@ class SiteSettingsResponse(BaseModel):
 
     captcha_required_for_registration: bool
     doi_author_entry_enabled: bool
+    auth_wall_enabled: bool
+    mainland_gate_enabled: bool
+    region_access_enabled: bool
+    registration_invite_required: bool
+    registration_email_code_required: bool
+    registration_invite_code: str
 
 
 class SiteSettingsUpdate(BaseModel):
@@ -387,6 +393,46 @@ class SiteSettingsUpdate(BaseModel):
 
     captcha_required_for_registration: bool | None = None
     doi_author_entry_enabled: bool | None = None
+    auth_wall_enabled: bool | None = None
+    mainland_gate_enabled: bool | None = None
+    region_access_enabled: bool | None = None
+    registration_invite_required: bool | None = None
+    registration_email_code_required: bool | None = None
+    registration_invite_code: str | None = Field(default=None, max_length=64)
+
+
+class AdminPreflightItem(BaseModel):
+    """One item in an admin form preflight (read-only, never writes)."""
+
+    key: str
+    label: str
+    status: Literal["ok", "warn", "fail"]
+    detail: str
+
+
+class AdminPreflightResponse(BaseModel):
+    """Shared response for admin form preflight checks."""
+
+    status: Literal["ok", "warn", "fail"]
+    summary: str
+    items: list[AdminPreflightItem]
+
+
+class SiteSettingsCheckItem(BaseModel):
+    """One item in the pre-save configuration check."""
+
+    key: str
+    label: str
+    status: Literal["ok", "warn", "fail"]
+    detail: str
+
+
+class SiteSettingsCheckResponse(BaseModel):
+    """Result of checking a proposed settings patch before it is saved."""
+
+    status: Literal["ok", "warn", "fail"]
+    summary: str
+    items: list[SiteSettingsCheckItem]
 
 
 class UserUpdate(BaseModel):
