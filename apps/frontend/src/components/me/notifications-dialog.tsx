@@ -118,7 +118,7 @@ export function NotificationsDialog({
                 通知
               </DialogTitle>
               <DialogDescription className="mt-1 text-xs">
-                右侧抽屉，最近 50 条。点一条，直接去处理；Esc 可关。
+                最近 50 条。点一条，直接去处理；Esc 可关。
               </DialogDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
