@@ -38,19 +38,36 @@ test.describe('登录后静态主路由', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', '路由冒烟跑一次即可')
 
   test('全部静态主路由可渲染，不落 404/错误页', async ({ page }) => {
+    test.setTimeout(180_000)
     await loginViaUi(page, ADMIN)
-    for (const route of ROUTES) {
-      const response = await page.goto(route.path, { waitUntil: 'domcontentloaded' })
-      expect(response?.status(), `${route.label} ${route.path} HTTP`).toBeLessThan(400)
-      await expect(page.locator('main'), `${route.label} ${route.path} main`).toBeVisible({
-        timeout: 15_000,
-      })
-      await expect(
-        page.getByText(/页面不存在|找不到这个页面|404 Not Found/),
-        `${route.label} ${route.path} 不应落 404`,
-      ).toHaveCount(0)
-      // 等 React Query 的首屏请求落地，避免把未完成的骨架当成成功。
-      await page.waitForTimeout(400)
+    const authRaw = await page.evaluate(() => sessionStorage.getItem('rubbish-auth'))
+    const context = page.context()
+    await page.close()
+    // 27 个整页导航连续跑在同一个 renderer 里会把 Chromium 堆打爆，
+    // 每 6 个路由换一张新页，保持每条路由独立，不掩盖真实错误。
+    for (let offset = 0; offset < ROUTES.length; offset += 6) {
+      const chunk = ROUTES.slice(offset, offset + 6)
+      const routePage = await context.newPage()
+      if (authRaw) {
+        await routePage.addInitScript((raw) => {
+          sessionStorage.setItem('rubbish-auth', raw)
+          localStorage.setItem('rubbish.lang', 'zh')
+        }, authRaw)
+      }
+      for (const route of chunk) {
+        const response = await routePage.goto(route.path, { waitUntil: 'domcontentloaded' })
+        expect(response?.status(), `${route.label} ${route.path} HTTP`).toBeLessThan(400)
+        await expect(routePage.locator('main'), `${route.label} ${route.path} main`).toBeVisible({
+          timeout: 15_000,
+        })
+        await expect(
+          routePage.getByText(/页面不存在|找不到这个页面|404 Not Found/),
+          `${route.label} ${route.path} 不应落 404`,
+        ).toHaveCount(0)
+        // 等 React Query 的首屏请求落地，避免把未完成的骨架当成成功。
+        await routePage.waitForTimeout(400)
+      }
+      await routePage.close()
     }
   })
 })

@@ -107,7 +107,9 @@ export function NotificationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[70dvh] max-w-xl flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-2xl">
+      <DialogContent
+        className="inset-y-0 right-0 left-auto top-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 shadow-2xl sm:max-w-[420px] sm:border-l"
+      >
         <DialogHeader className="shrink-0 border-b px-5 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3 pr-6">
             <div>
@@ -116,7 +118,7 @@ export function NotificationsDialog({
                 通知
               </DialogTitle>
               <DialogDescription className="mt-1 text-xs">
-                最近 50 条。点一条，直接去处理；已读会自己记上。
+                右侧抽屉，最近 50 条。点一条，直接去处理；Esc 可关。
               </DialogDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">

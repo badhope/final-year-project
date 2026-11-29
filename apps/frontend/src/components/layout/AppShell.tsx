@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Accessibility,
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { OnboardingTour } from '@/components/common/onboarding-tour'
+import { SearchOverlay } from '@/components/layout/search-overlay'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
@@ -40,7 +41,6 @@ import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -154,8 +154,6 @@ export function AppShell() {
   // mobileOpen 控制 <md 抽屉开合；路由切换后自动关闭
   const [mobileOpen, setMobileOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
-  const [cmdQ, setCmdQ] = useState('')
-  const [publicQ, setPublicQ] = useState('')
   // 侧边栏只默认展开一级入口；工作台/站务按需展开，点开就收起另一组，
   // 避免一进后台就被 15 个管理项铺满。
   const [openGroup, setOpenGroup] = useState<string>('一级入口')
@@ -227,19 +225,6 @@ export function AppShell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-
-  const submitCmd = (e: FormEvent) => {
-    e.preventDefault()
-    const q = cmdQ.trim()
-    setCmdOpen(false)
-    void navigate({ to: '/search', search: q ? { q } : {} })
-  }
-
-  const submitPublicSearch = (e: FormEvent) => {
-    e.preventDefault()
-    const q = publicQ.trim()
-    void navigate({ to: '/search', search: q ? { q } : {} })
-  }
 
   const onLogout = async () => {
     try {
@@ -435,18 +420,27 @@ export function AppShell() {
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               {canRead && (
-              <form onSubmit={submitPublicSearch} className="hidden lg:block" aria-label="站内检索">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={publicQ}
-                    onChange={(e) => setPublicQ(e.target.value)}
-                    placeholder="检索…"
-                    aria-label="检索"
-                    className="h-9 w-44 rounded-full border bg-transparent pl-8 text-sm"
-                  />
-                </div>
-              </form>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setCmdOpen(true)}
+                    className="hidden h-9 w-40 items-center gap-2 rounded-full border bg-transparent px-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:flex"
+                    aria-label={text('搜索', lang)}
+                  >
+                    <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">检索…</span>
+                    <kbd className="ml-auto rounded border bg-muted px-1 font-mono text-[10px]">⌘K</kbd>
+                  </button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8 lg:hidden"
+                    onClick={() => setCmdOpen(true)}
+                    aria-label={text('搜索', lang)}
+                  >
+                    <Search className="h-4 w-4" />
+                  </Button>
+                </>
               )}
               <LanguageButton />
               <AppearanceMenu />
@@ -469,6 +463,7 @@ export function AppShell() {
         </main>
         {isAuthenticated && <OnboardingTour />}
         {isAuthenticated && <CookieBanner />}
+        <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />
         <PageViewTracker />
       </div>
     )
@@ -668,18 +663,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
-      {cmdOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[18dvh]" onClick={() => setCmdOpen(false)}>
-          <form onSubmit={submitCmd} className="w-full max-w-xl overflow-hidden rounded-xl border bg-background shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-2 border-b px-4 py-3">
-              <Search className="h-4 w-4 text-muted-foreground" />
-              <input autoFocus value={cmdQ} onChange={(e) => setCmdQ(e.target.value)} placeholder="搜索内容标题、作者、关键词…" className="h-9 flex-1 bg-transparent text-sm outline-none" />
-              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">Enter</kbd>
-            </div>
-            <div className="px-4 py-2 text-[11px] text-muted-foreground">回车查看作品与话题结果。Esc 关闭。</div>
-          </form>
-        </div>
-      )}
+      <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />
       <OnboardingTour />
       <CookieBanner />
     </div>

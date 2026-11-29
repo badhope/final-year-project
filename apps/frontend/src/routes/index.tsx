@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -5,6 +6,7 @@ import {
   ChevronRight,
   LogIn,
   PenLine,
+  Search,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -14,10 +16,11 @@ import { useFirstLines } from '@/hooks/api/use-first-lines'
 import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { formatAuthors } from '@/lib/utils'
 import { readAccessRegion } from '@/lib/access'
-import { navLabel, useLang } from '@/lib/i18n'
+import { navLabel, text, useLang } from '@/lib/i18n'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { PublicAboutMenu } from '@/components/layout/public-about-menu'
+import { SearchOverlay } from '@/components/layout/search-overlay'
 import { LanguageButton } from '@/components/language-button'
 import { WriteMenu } from '@/components/layout/write-menu'
 import { ArticleCover } from '@/components/common/article-cover'
@@ -177,6 +180,7 @@ function HomeOpening() {
 }
 
 function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
+  const [searchOpen, setSearchOpen] = useState(false)
   const lang = useLang()
   const { isAuthenticated } = useAuth()
   const notice = useAnnouncementPortal()
@@ -229,6 +233,15 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           </nav>
 
           <div className="flex items-center gap-1.5">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={() => setSearchOpen(true)}
+              aria-label={text('搜索', lang)}
+            >
+              <Search className="h-4 w-4" />
+            </Button>
             <span className="hidden sm:inline-flex">
               <AnnouncementChip
                 announcement={notice.announcement}
@@ -300,6 +313,19 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                   <Link to="/forum" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
                     去主题论坛说一句 <ChevronRight className="h-4 w-4" />
                   </Link>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <Link to="/explore" className="hover:text-primary">查看全部动态</Link>
+                    <span aria-hidden className="text-border">|</span>
+                    {isAuthenticated ? (
+                      <Link to="/explore" search={{ tab: 'following' }} className="hover:text-primary">
+                        关注动态
+                      </Link>
+                    ) : (
+                      <Link to="/login" search={{ redirect: '/explore?tab=following' }} reloadDocument className="hover:text-primary">
+                        关注动态
+                      </Link>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -498,6 +524,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           </div>
         </div>
       </footer>
+      <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   )
 }

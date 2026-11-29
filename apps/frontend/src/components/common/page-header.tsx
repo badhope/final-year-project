@@ -10,6 +10,8 @@ interface Props {
   headingLevel?: 1 | 2
   /** 副文案的额外样式；窄屏需要收紧时用。 */
   descriptionClassName?: string
+  /** 页头动作在手机上也贴右上角，不折到标题下方。 */
+  actionsInline?: boolean
 }
 
 // 页面标题区，所有列表/详情页统一头部
@@ -21,6 +23,7 @@ export function PageHeader({
   size = 'default',
   headingLevel = 1,
   descriptionClassName,
+  actionsInline = false,
 }: Props) {
   const titleClass =
     size === 'cover'
@@ -40,7 +43,9 @@ export function PageHeader({
       className={
         size === 'cover'
           ? 'mb-8 flex flex-col items-center gap-3 text-center'
-          : 'mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4'
+          : actionsInline
+            ? 'mb-6 flex flex-row items-start justify-between gap-3'
+            : 'mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4'
       }
     >
       <div className={size === 'cover' ? 'mx-auto min-w-0' : 'min-w-0'}>

@@ -1,0 +1,228 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { Clock3, Search, Tag, X } from 'lucide-react'
+import { api } from '@/lib/api'
+import { text, useLang } from '@/lib/i18n'
+import type { FacetBucket } from '@/lib/types'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+
+const RECENT_KEY = 'rubbish_recent_searches'
+const RECENT_LIMIT = 5
+
+interface FacetsResponse {
+  years: FacetBucket[]
+  tags: FacetBucket[]
+}
+
+export function readRecentSearches(): string[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(RECENT_KEY) ?? '[]')
+    if (!Array.isArray(stored)) return []
+    return stored
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, RECENT_LIMIT)
+  } catch {
+    return []
+  }
+}
+
+export function recordRecentSearch(term: string): void {
+  const clean = term.trim()
+  if (!clean || typeof window === 'undefined') return
+  const next = [clean, ...readRecentSearches().filter((item) => item !== clean)].slice(0, RECENT_LIMIT)
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    // 本地存储被禁用时，搜索本身仍然可用。
+  }
+}
+
+export function clearRecentSearches(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(RECENT_KEY)
+  } catch {
+    // 忽略存储被禁用的情况。
+  }
+}
+
+export function SearchOverlay({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const lang = useLang()
+  const navigate = useNavigate()
+  const [term, setTerm] = useState('')
+  const [recent, setRecent] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!open) return
+    setRecent(readRecentSearches())
+  }, [open])
+
+  const facets = useQuery({
+    queryKey: ['catalog', 'facets'],
+    queryFn: async () => (await api.get<FacetsResponse>('/catalog/facets')).data,
+    staleTime: 5 * 60_000,
+    enabled: open,
+  })
+
+  const hotTags = useMemo(
+    () => [...(facets.data?.tags ?? [])].sort((a, b) => b.count - a.count).slice(0, 8),
+    [facets.data?.tags],
+  )
+
+  const copy =
+    lang === 'en'
+      ? {
+          title: 'Search the site',
+          description: 'Search works, threads, members and tags.',
+          placeholder: 'Search works, threads, members or tags…',
+          recent: 'Recent searches',
+          recentEmpty: 'Searches you make will stay here, at most five.',
+          clear: 'Clear',
+          hot: 'Popular tags',
+          hotEmpty: 'Tags appear after works are published.',
+          enter: 'Enter to see results',
+          esc: 'Esc closes',
+        }
+      : {
+          title: '站内搜索',
+          description: '搜索作品、主题帖、成员和标签。',
+          placeholder: '搜作品、主题帖、成员或标签…',
+          recent: '最近搜索',
+          recentEmpty: '搜过的词会留在这里，最多五条。',
+          clear: '清空',
+          hot: '热门标签',
+          hotEmpty: '作品公开后，标签会出现在这里。',
+          enter: '回车看结果',
+          esc: 'Esc 关闭',
+        }
+
+  const runSearch = (value: string) => {
+    const clean = value.trim()
+    recordRecentSearch(clean)
+    setRecent(readRecentSearches())
+    onOpenChange(false)
+    void navigate({ to: '/search', search: clean ? { q: clean } : {} })
+  }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    runSearch(term)
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="top-[10dvh] max-w-[calc(100%-1.5rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[14dvh] sm:max-w-[38rem]"
+      >
+        <DialogTitle className="sr-only">{copy.title}</DialogTitle>
+        <DialogDescription className="sr-only">{copy.description}</DialogDescription>
+        <form onSubmit={submit}>
+          <div className="flex items-center gap-2 border-b px-4 py-3">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <input
+              autoFocus
+              value={term}
+              onChange={(event) => setTerm(event.target.value)}
+              placeholder={copy.placeholder}
+              aria-label={text('搜索', lang)}
+              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+            {term ? (
+              <button
+                type="button"
+                onClick={() => setTerm('')}
+                className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
+                aria-label={lang === 'en' ? 'Clear search text' : '清空搜索框'}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+            <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">
+              Enter
+            </kbd>
+          </div>
+        </form>
+
+        <div className="max-h-[60dvh] space-y-5 overflow-y-auto px-4 py-4">
+          <section className="space-y-2" aria-labelledby="search-recent-title">
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="search-recent-title" className="flex items-center gap-1.5 text-xs font-medium">
+                <Clock3 className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                {copy.recent}
+              </h3>
+              {recent.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearRecentSearches()
+                    setRecent([])
+                  }}
+                  className="text-[11px] text-muted-foreground tabular-nums hover:text-foreground hover:underline"
+                >
+                  {copy.clear}
+                </button>
+              ) : null}
+            </div>
+            {recent.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {recent.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => runSearch(item)}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs leading-5 text-muted-foreground">{copy.recentEmpty}</p>
+            )}
+          </section>
+
+          <section className="space-y-2" aria-labelledby="search-hot-title">
+            <h3 id="search-hot-title" className="flex items-center gap-1.5 text-xs font-medium">
+              <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+              {copy.hot}
+            </h3>
+            {hotTags.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {hotTags.map((tag) => (
+                  <button
+                    key={tag.value}
+                    type="button"
+                    onClick={() => runSearch(tag.value)}
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+                  >
+                    <span className="min-w-0 truncate">#{tag.value}</span>
+                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{tag.count}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs leading-5 text-muted-foreground">{copy.hotEmpty}</p>
+            )}
+          </section>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2 text-[10px] text-muted-foreground">
+          <span>{copy.enter}</span>
+          <span>{copy.esc}</span>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

@@ -148,3 +148,210 @@ test.describe('1.20.30 作品与合集', () => {
     await expect(page.getByRole('heading', { name: '筛选作品' })).toHaveCount(0)
   })
 })
+
+test.describe('1.20.31 论坛、我的、动态与公开页', () => {
+  test('论坛桌面是左侧分区栏，默认按最新排，主题行收紧', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    const token = await page.evaluate(() => {
+      const raw = sessionStorage.getItem('rubbish-auth')
+      return raw ? (JSON.parse(raw) as { state?: { token?: string } }).state?.token : null
+    })
+    const backend = process.env.E2E_BACKEND_URL ?? 'http://localhost:8000'
+    const board = await page.request.post(`${backend}/api/forum/admin/boards`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { slug: 'writing', name: '写作讨论', description: '写法与材料', sort_order: 0 },
+    })
+    expect([201, 409]).toContain(board.status())
+    for (let index = 0; index < 12; index += 1) {
+      const res = await page.request.post(`${backend}/api/forum/topics`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          title: `版面收紧验收 ${String(index + 1).padStart(2, '0')}`,
+          body: '一行摘要，用来确认主题列表不靠大卡片撑高度。',
+          board_slug: 'writing',
+        },
+      })
+      expect(res.status()).toBe(201)
+    }
+
+    await page.getByRole('button', { name: '账号菜单' }).click()
+    await page.getByRole('menuitem', { name: '退出登录' }).click()
+    await page.waitForURL(/\/login/)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/forum')
+
+    await expect(page.getByRole('heading', { name: '主题论坛', exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '论坛分区' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /全部分区/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '最新' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: '活跃' })).toBeVisible()
+    await expect(page.getByText('社区热榜')).toHaveCount(0)
+    const rowMetrics = await page.locator('article').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const rect = node.getBoundingClientRect()
+        return {
+          top: Math.round(rect.top),
+          height: Math.round(rect.height),
+          bottom: Math.round(rect.bottom),
+          inView: rect.top >= 0 && rect.bottom <= window.innerHeight,
+        }
+      }),
+    )
+    const rowsInView = rowMetrics.filter((row) => row.inView).length
+    expect(rowsInView).toBeGreaterThanOrEqual(10)
+
+    const rail = page.getByRole('navigation', { name: '论坛分区' })
+    const box = await rail.boundingBox()
+    expect(box?.width ?? 0).toBeGreaterThan(180)
+  })
+
+  test('论坛手机分区先收起，展开后可切到后面的根分区', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    const token = await page.evaluate(() => {
+      const raw = sessionStorage.getItem('rubbish-auth')
+      return raw ? (JSON.parse(raw) as { state?: { token?: string } }).state?.token : null
+    })
+    expect(token).toBeTruthy()
+    const backend = process.env.E2E_BACKEND_URL ?? 'http://localhost:8000'
+    for (const [index, [slug, name]] of [
+      ['writing', '写作讨论'],
+      ['admissions', '招生与导师'],
+      ['help', '求助与反馈'],
+      ['teams', '组队与协作'],
+      ['notice', '站务公告'],
+    ].entries()) {
+      const res = await page.request.post(`${backend}/api/forum/admin/boards`, {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { slug, name, description: `${name}分区`, sort_order: index },
+      })
+      expect([201, 409]).toContain(res.status())
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/forum')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await expect(page.getByRole('button', { name: '更多', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: '更多', exact: true }).click()
+    await expect(page.getByRole('button', { name: '收起', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: /招生与导师/ }).click()
+    await expect(page).toHaveURL(/category=admissions/)
+  })
+
+  test('我的只有四个页签，通知从右侧打开且 Esc 可关', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    await page.goto('/me')
+
+    const tabs = page.getByRole('navigation', { name: '我的功能' })
+    for (const label of ['创作', '收藏', '经验', '设置']) {
+      await expect(tabs.getByRole('button', { name: label, exact: true })).toBeVisible()
+    }
+    await expect(tabs.getByRole('button', { name: '继续写', exact: true })).toHaveCount(0)
+
+    await page.getByRole('button', { name: '通知', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: '通知', exact: true })).toBeVisible()
+    const drawer = await dialog.boundingBox()
+    expect(drawer?.width ?? 0).toBeLessThanOrEqual(440)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    await tabs.getByRole('button', { name: '设置', exact: true }).click()
+    await expect(page).toHaveURL(/tab=settings/)
+  })
+
+  test('动态桌面是三栏，手机换成热读/讨论/作者页签', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto('/explore')
+    for (const title of ['热读', '正在讨论', '活跃作者']) {
+      await expect(page.getByRole('heading', { name: title, exact: true }).first()).toBeVisible()
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.reload()
+    const tabs = page.getByRole('tablist', { name: '动态分类' })
+    await expect(tabs.getByRole('tab', { name: '热读' })).toHaveAttribute('aria-selected', 'true')
+    await tabs.getByRole('tab', { name: '讨论' }).click()
+    await expect(page).toHaveURL(/tab=topics/)
+  })
+
+  test('指南折成三步，搜索给命中原因且不混排', async ({ page }) => {
+    await page.goto('/guide')
+    await expect(page.getByRole('heading', { name: '指南', exact: true })).toBeVisible()
+    for (const title of ['读什么', '怎么写', '怎么聊']) {
+      await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
+    }
+    await expect(page.getByText('先走一遍')).toHaveCount(0)
+
+    await page.route('**/api/search?**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          resources: [
+            {
+              id: 901,
+              title: '火星写作练习',
+              short_title: '火星写作练习',
+              excerpt: '把一段材料写成能读下去的短文。',
+              author_name: 'e2e',
+              discipline: 'writing',
+              cover_image: null,
+              reads: 3,
+              downloads: 1,
+              comments: 0,
+              bookmarks: 0,
+              published_at: '2026-11-29T00:00:00Z',
+            },
+          ],
+          topics: [],
+          people: [],
+          tags: [],
+          meta: {
+            query: '火星',
+            kind: 'all',
+            page: 1,
+            page_size: 6,
+            totals: { resources: 1, topics: 0, people: 0, tags: 0 },
+          },
+        }),
+      })
+    })
+    await page.goto('/search?q=火星')
+    await expect(page.getByRole('tab', { name: /全部/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /作品/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /主题帖/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /成员/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /标签/ })).toBeVisible()
+    await expect(page.getByText('标题命中', { exact: true })).toBeVisible()
+  })
+
+  test('Header 搜索是轻量层，最近搜索能带着关键词进结果页', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: '搜索', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText('最近搜索', { exact: true })).toBeVisible()
+
+    const input = dialog.getByPlaceholder('搜作品、主题帖、成员或标签…')
+    await input.fill('写作')
+    await input.press('Enter')
+    await expect(page).toHaveURL(/\/search\?q=/)
+
+    await page.getByRole('button', { name: '搜索', exact: true }).click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: /写作/ })).toBeVisible()
+  })
+
+  test('标签、状态、无障碍与隐私页都能匿名打开', async ({ page }) => {
+    for (const path of ['/tags', '/status', '/accessibility', '/privacy', '/about']) {
+      await page.goto(path)
+      await expect(page.locator('body')).toBeVisible()
+      await expect(page.getByText('页面不存在')).toHaveCount(0)
+    }
+    await page.goto('/status')
+    await expect(page.getByText('站点服务', { exact: true })).toBeVisible()
+    await expect(page.getByText('数据库连通', { exact: true })).toBeVisible()
+    await expect(page.getByText('限流存储', { exact: true })).toBeVisible()
+  })
+})

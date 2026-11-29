@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Bell } from 'lucide-react'
+import { ArrowRight, Bell, Settings } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 export function MeActionBar({
@@ -30,9 +30,15 @@ export function MeActionBar({
             </span>
           ) : null}
         </Button>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/me" search={{ tab: 'settings' }}>
+            <Settings className="h-3.5 w-3.5" />
+            设置
+          </Link>
+        </Button>
         <Button size="sm" asChild>
           <Link to="/submissions/new">
-            开始写
+            写新作品
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Button>

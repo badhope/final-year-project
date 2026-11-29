@@ -1,5 +1,4 @@
 export const ME_TABS = [
-  { key: 'overview', label: '概览' },
   { key: 'creator', label: '创作' },
   { key: 'library', label: '收藏' },
   { key: 'points', label: '经验' },
@@ -10,6 +9,14 @@ export type MeTabKey = (typeof ME_TABS)[number]['key']
 
 export const ME_TAB_KEYS = ME_TABS.map((tab) => tab.key)
 
-export function isMeTab(value: unknown): value is MeTabKey {
+/** 旧链接里的 overview 是旧工作台；收口后并入「创作」，不丢书签。 */
+export function normalizeMeTab(value: unknown): MeTabKey | undefined {
+  if (value === 'overview') return 'creator'
   return typeof value === 'string' && ME_TAB_KEYS.includes(value as MeTabKey)
+    ? (value as MeTabKey)
+    : undefined
+}
+
+export function isMeTab(value: unknown): value is MeTabKey {
+  return normalizeMeTab(value) !== undefined
 }

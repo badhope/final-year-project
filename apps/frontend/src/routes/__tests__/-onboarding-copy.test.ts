@@ -17,12 +17,13 @@ describe('community onboarding', () => {
     expect(authors).not.toContain('文章指南')
   })
 
-  it('keeps the guide to four plain-language tabs', () => {
+  it('folds the guide into three plain-language steps', () => {
     const guide = source('guide')
-    expect(guide).toContain("label: '先走一遍'")
-    expect(guide).toContain("label: '写一篇'")
-    expect(guide).toContain("label: '说话'")
-    expect(guide).toContain("label: '边界与处理'")
+    for (const title of ['读什么', '怎么写', '怎么聊']) {
+      expect(guide).toContain(`title: '${title}'`)
+    }
+    expect(guide).not.toContain("label: '先走一遍'")
+    expect(guide).toContain('常见问题')
   })
 
   it('states the site is a community, not an evaluation body', () => {

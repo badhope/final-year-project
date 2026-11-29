@@ -20,7 +20,7 @@ interface ReadyBody {
   rate_limit_ok?: boolean
 }
 
-function ProbeRow({
+function ProbeCard({
   label,
   detail,
   state,
@@ -29,21 +29,18 @@ function ProbeRow({
   detail: string
   state: ProbeState
 }) {
-  const Icon =
-    state === 'ok' ? CheckCircle2 : state === 'fail' ? XCircle : CircleDashed
+  const Icon = state === 'ok' ? CheckCircle2 : state === 'fail' ? XCircle : CircleDashed
+  const border =
+    state === 'fail' ? 'border-destructive/45 bg-destructive/[0.03]' : 'border-border bg-card'
   const tone =
-    state === 'ok'
-      ? 'text-emerald-600'
-      : state === 'fail'
-        ? 'text-destructive'
-        : 'text-muted-foreground'
+    state === 'ok' ? 'text-emerald-600' : state === 'fail' ? 'text-destructive' : 'text-muted-foreground'
   return (
-    <div className="flex items-center gap-3 border-t py-4 first:border-t-0">
-      <Icon className={`h-5 w-5 shrink-0 ${tone}`} />
-      <div className="min-w-0 flex-1">
+    <div className={`rounded-xl border p-4 ${border}`}>
+      <div className="flex items-center gap-2">
+        <Icon className={`h-4 w-4 shrink-0 ${tone}`} />
         <p className="text-sm font-medium">{label}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       </div>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground">{detail}</p>
     </div>
   )
 }
@@ -96,7 +93,7 @@ function StatusPage() {
         : 'unknown'
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
       <PageHeader
         title="站点状态"
         description="只反映服务是否在线；内容审核、互评进度不在本页展示。"
@@ -109,8 +106,7 @@ function StatusPage() {
       />
 
       <Card>
-        <CardContent className="space-y-0">
-          <div className="flex items-center gap-2 pb-4">
+        <CardContent className="flex flex-wrap items-center gap-2 p-4">
             {overall === 'ok' ? (
               <>
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -130,46 +126,52 @@ function StatusPage() {
             {version ? (
               <span className="ml-auto font-mono text-xs text-muted-foreground">v{version}</span>
             ) : null}
-          </div>
-          <ProbeRow
-            label="站点服务"
-            detail={
-              service === 'ok'
-                ? '进程响应正常。'
-                : service === 'fail'
-                  ? '没有收到响应，可能正在维护或网络不通。'
-                  : '等待检查结果。'
-            }
-            state={service}
-          />
-          <ProbeRow
-            label="数据库连通"
-            detail={
-              database === 'ok'
-                ? '数据库可以连接。'
-                : database === 'fail'
-                  ? '数据库暂时不可达；读到的内容可能不是最新。'
-                  : '等待检查结果。'
-            }
-            state={database}
-          />
-          <ProbeRow
-            label="限流存储"
-            detail={
-              rateLimit === 'ok'
-                ? rateLimitBackend === 'redis'
-                  ? 'Redis 共享桶正常，多进程部署也能统一计数。'
-                  : '进程内计数；单进程可用，重启后计数清零。'
-                : rateLimit === 'fail'
-                  ? rateLimitBackend === 'memory'
-                    ? 'Redis 不可达，已退回进程内计数；多进程会重复计数。'
-                    : '限流存储不可用，登录与接口保护可能失效。'
-                  : '等待检查结果。'
-            }
-            state={rateLimit}
-          />
         </CardContent>
       </Card>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <ProbeCard
+          label="站点服务"
+          detail={
+            service === 'ok'
+              ? '进程响应正常。'
+              : service === 'fail'
+                ? '没有收到响应，可能正在维护或网络不通。'
+                : '等待检查结果。'
+          }
+          state={service}
+        />
+        <ProbeCard
+          label="数据库连通"
+          detail={
+            database === 'ok'
+              ? '数据库可以连接。'
+              : database === 'fail'
+                ? '数据库暂时不可达；读到的内容可能不是最新。'
+                : '等待检查结果。'
+          }
+          state={database}
+        />
+        <ProbeCard
+          label="限流存储"
+          detail={
+            rateLimit === 'ok'
+              ? rateLimitBackend === 'redis'
+                ? 'Redis 共享桶正常，多进程部署也能统一计数。'
+                : '进程内计数；单进程可用，重启后计数清零。'
+              : rateLimit === 'fail'
+                ? rateLimitBackend === 'memory'
+                  ? 'Redis 不可达，已退回进程内计数；多进程会重复计数。'
+                  : '限流存储不可用，登录与接口保护可能失效。'
+                : '等待检查结果。'
+          }
+          state={rateLimit}
+        />
+      </div>
+
+      <p className="rounded-lg border border-dashed bg-muted/20 px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
+        此页只展示对外的三项探针。队列、邮件与调度属于站内运维，不把内部拓扑摆到公开页面。
+      </p>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         页面打不开时可以先刷新一次。持续异常，可在

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -12,6 +12,7 @@ import type { ExploreResourceCard, ExploreTopicCard } from '@/hooks/api/use-expl
 import { useUnifiedSearch, type SearchKind, type SearchPersonCard } from '@/hooks/api/use-search'
 import { useDisciplines } from '@/hooks/api/use-modules'
 import { displayTypeLabel } from '@/lib/resource-labels'
+import { recordRecentSearch } from '@/components/layout/search-overlay'
 import { shortDate } from '@/components/me/format'
 import { Highlight } from '@/components/common/highlight'
 import { PageHeader } from '@/components/common/page-header'
@@ -50,6 +51,43 @@ function compact(n: number): string {
   return String(n)
 }
 
+function hit(value: string | null | undefined, query: string): boolean {
+  if (!value || !query) return false
+  return value.toLocaleLowerCase('zh-CN').includes(query.toLocaleLowerCase('zh-CN'))
+}
+
+function resourceReason(row: ExploreResourceCard, query: string): string | null {
+  if (hit(row.short_title, query) || hit(row.title, query)) return '标题命中'
+  if (hit(row.excerpt, query)) return '摘要命中'
+  if (hit(row.author_name, query)) return '作者命中'
+  if (hit(row.discipline, query)) return '标签命中'
+  return null
+}
+
+function topicReason(row: ExploreTopicCard, query: string): string | null {
+  if (hit(row.title, query)) return '标题命中'
+  if (hit(row.excerpt, query)) return '摘要命中'
+  if (hit(row.author_name, query)) return '作者命中'
+  return null
+}
+
+function personReason(row: SearchPersonCard, query: string, disciplineNames?: Map<string, string>): string | null {
+  if (hit(row.display_name, query) || hit(row.username, query)) return '名字命中'
+  const areas = (row.subject_disciplines ?? []).map((slug) => disciplineNames?.get(slug) ?? slug)
+  if (areas.some((area) => hit(area, query))) return '方向命中'
+  if (hit(row.bio, query) || hit(row.affiliation, query)) return '简介命中'
+  return null
+}
+
+function ReasonChip({ reason }: { reason: string | null }) {
+  if (!reason) return null
+  return (
+    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-normal text-primary">
+      {reason}
+    </span>
+  )
+}
+
 function MetaLine({ children }: { children: ReactNode }) {
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
@@ -59,6 +97,7 @@ function MetaLine({ children }: { children: ReactNode }) {
 }
 
 function ResourceResult({ row, query }: { row: ExploreResourceCard; query: string }) {
+  const reason = resourceReason(row, query)
   return (
     <Link
       to="/catalog/$resourceId"
@@ -77,8 +116,11 @@ function ResourceResult({ row, query }: { row: ExploreResourceCard; query: strin
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-[15px] font-medium leading-snug">
-          <Highlight text={row.short_title?.trim() || row.title} query={query} />
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="line-clamp-2 text-[15px] font-medium leading-snug">
+            <Highlight text={row.short_title?.trim() || row.title} query={query} />
+          </span>
+          <ReasonChip reason={reason} />
         </span>
         <MetaLine>
           <span>{displayTypeLabel(row.type, row.content_category, row.content_track, row.track)}</span>
@@ -101,6 +143,7 @@ function ResourceResult({ row, query }: { row: ExploreResourceCard; query: strin
 }
 
 function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
+  const reason = topicReason(row, query)
   return (
     <Link
       to="/forum/$topicId"
@@ -112,6 +155,7 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
         <span className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-primary">
           <Highlight text={row.title} query={query} />
         </span>
+        <ReasonChip reason={reason} />
       </span>
       {row.excerpt ? (
         <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
@@ -127,7 +171,7 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
   )
 }
 
-function TagResult({ row }: { row: { name: string; count: number } }) {
+function TagResult({ row, query }: { row: { name: string; count: number }; query?: string }) {
   return (
     <Link
       to="/search"
@@ -136,6 +180,7 @@ function TagResult({ row }: { row: { name: string; count: number } }) {
     >
       <Tag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{row.name}</span>
+      {query ? <ReasonChip reason="标签命中" /> : null}
       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{row.count}</span>
     </Link>
   )
@@ -143,11 +188,14 @@ function TagResult({ row }: { row: { name: string; count: number } }) {
 
 function PersonResult({
   row,
+  query,
   disciplineNames,
 }: {
   row: SearchPersonCard
+  query?: string
   disciplineNames?: Map<string, string>
 }) {
+  const reason = query ? personReason(row, query, disciplineNames) : null
   const areas = (row.subject_disciplines ?? []).slice(0, 4)
   return (
     <Link
@@ -163,8 +211,11 @@ function PersonResult({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium group-hover:text-primary">
-          {row.display_name || row.username}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="block truncate text-sm font-medium group-hover:text-primary">
+            {row.display_name || row.username}
+          </span>
+          <ReasonChip reason={reason} />
         </span>
         <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
         {row.bio || row.affiliation ? (
@@ -220,6 +271,7 @@ function SearchPage() {
   const navigate = useNavigate()
   const { q, type, page = 1, discipline } = Route.useSearch()
   const [input, setInput] = useState(q ?? '')
+  const inputRef = useRef<HTMLInputElement>(null)
   const kind: SearchKind = type ?? 'all'
   const query = useUnifiedSearch(kind, q, page, discipline)
   const disciplineRows = useDisciplines()
@@ -231,6 +283,7 @@ function SearchPage() {
 
   useEffect(() => {
     setInput(q ?? '')
+    if (q) recordRecentSearch(q)
   }, [q])
 
   const submit = (e: React.FormEvent) => {
@@ -295,6 +348,7 @@ function SearchPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="标题、作者、标签、成员，或正文里的半句话"
+          ref={inputRef}
           aria-label="站内检索词"
           className="h-11 pl-9 pr-20"
         />
@@ -391,7 +445,7 @@ function SearchPage() {
                   <SectionHead title="成员" count={totals.people} onMore={() => go('people')} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     {data.people.map((row) => (
-                      <PersonResult key={row.username} row={row} disciplineNames={disciplineNames} />
+                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} />
                     ))}
                   </div>
                 </section>
@@ -402,7 +456,7 @@ function SearchPage() {
                   <SectionHead title="标签" count={totals.tags} onMore={() => go('tags')} />
                   <div className="flex flex-wrap gap-2">
                     {data.tags.map((row) => (
-                      <TagResult key={row.name} row={row} />
+                      <TagResult key={row.name} row={row} query={queryText} />
                     ))}
                   </div>
                 </section>
@@ -419,6 +473,9 @@ function SearchPage() {
                     }
                   />
                   <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => inputRef.current?.focus()}>
+                      换关键词
+                    </Button>
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/catalog">去内容库</Link>
                     </Button>
@@ -459,7 +516,7 @@ function SearchPage() {
                 data.people.length ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {data.people.map((row) => (
-                      <PersonResult key={row.username} row={row} disciplineNames={disciplineNames} />
+                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} />
                     ))}
                   </div>
                 ) : (
@@ -471,7 +528,7 @@ function SearchPage() {
                 data.tags.length ? (
                   <div className="flex flex-wrap gap-2">
                     {data.tags.map((row) => (
-                      <TagResult key={row.name} row={row} />
+                      <TagResult key={row.name} row={row} query={queryText} />
                     ))}
                   </div>
                 ) : (

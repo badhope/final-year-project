@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
   Bookmark,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
   Clock3,
@@ -18,7 +19,6 @@ import {
   Search,
   ShieldCheck,
   ThumbsUp,
-  TrendingUp,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,7 +29,6 @@ import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -289,13 +288,13 @@ function ForumListPage() {
   const category = search.category ?? 'all'
   const page = search.page ?? 1
   const sort: ForumSort =
-    search.sort === 'latest'
-      ? 'latest'
+    search.sort === 'hot'
+      ? 'hot'
       : search.sort === 'unanswered'
         ? 'unanswered'
         : search.sort === 'following'
           ? 'following'
-          : 'hot'
+          : 'latest'
   const keyword = search.q ?? ''
   const [queryInput, setQueryInput] = useState(keyword)
 
@@ -312,6 +311,7 @@ function ForumListPage() {
     }`
 
   const [open, setOpen] = useState(false)
+  const [showAllBoards, setShowAllBoards] = useState(false)
   const [boardPickerOpen, setBoardPickerOpen] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -381,19 +381,6 @@ function ForumListPage() {
         })
       ).data,
   })
-
-  const hotQ = useQuery({
-    queryKey: ['forum', 'topics', 'sidebar', 'hot'],
-    queryFn: async () =>
-      (await api.get('/forum/topics', { params: { sort: 'hot', page_size: 5 } })).data,
-  })
-  const unansweredQ = useQuery({
-    queryKey: ['forum', 'topics', 'sidebar', 'unanswered'],
-    queryFn: async () =>
-      (await api.get('/forum/topics', { params: { sort: 'unanswered', page_size: 4 } })).data,
-  })
-  const hotTopics: ForumTopic[] = hotQ.data?.data ?? []
-  const unansweredTopics: ForumTopic[] = unansweredQ.data?.data ?? []
 
   const createMut = useMutation({
     mutationFn: async () => (await api.post('/forum/topics', form)).data,
@@ -540,19 +527,20 @@ function ForumListPage() {
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <PageHeader
         title="主题论坛"
-        description="写法、复盘、组队、招生与找导师，也有写作之外的生活。登录就能发主题帖，不必先攒经验。"
-        descriptionClassName="hidden sm:block"
+        description="短话、问题、复盘、组队。写在这里，等人接一句。"
+        actionsInline
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" asChild>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
               <Link to="/forum" search={{ view: 'feedback' }}>
                 <MessageSquare className="h-4 w-4" />
-                反馈墙
+                <span className="hidden sm:inline">反馈墙</span>
+                <span className="sr-only sm:hidden">反馈墙</span>
               </Link>
             </Button>
-            <Button onClick={() => openComposer()}>
+            <Button size="sm" className="flex-1 sm:flex-none" onClick={() => openComposer()}>
               <Plus className="h-4 w-4" />
-              发布主题帖
+              发主题帖
             </Button>
           </div>
         }
@@ -561,29 +549,19 @@ function ForumListPage() {
       {isAuthenticated ? <ForumStarterCard /> : null}
 
       {!activeBoard && !keyword ? (
-        <div className="overflow-hidden rounded-xl border bg-muted/20 px-4 py-3 sm:px-5 sm:py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-primary">
-                <CircleHelp className="h-3.5 w-3.5" />
-                本周话题
-              </p>
-              <p className="mt-1 font-serif text-[15px] leading-snug tracking-tight sm:mt-1.5 sm:text-lg">
-                <span className="sm:hidden">
-                  你最近一次推翻重写，
-                  <br />
-                  是因为什么？
-                </span>
-                <span className="hidden sm:inline">{WEEKLY_PROMPT}</span>
-              </p>
-              <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
-                不必写成完整文章，一段真实的卡点就够了。
-              </p>
-            </div>
+        <div className="overflow-hidden rounded-lg border bg-muted/15 px-3 py-2.5 sm:px-4 lg:hidden">
+          <div className="flex items-center gap-3">
+            <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
+              <CircleHelp className="h-3.5 w-3.5" />
+            </span>
+            <p className="min-w-0 flex-1 truncate text-[12px] leading-5 text-muted-foreground sm:text-[13px]">
+              <span className="mr-2 font-medium uppercase tracking-[0.14em] text-primary">本周话题</span>
+              <span className="font-serif text-foreground">{WEEKLY_PROMPT}</span>
+            </p>
             <Button
               size="sm"
-              variant="outline"
-              className="h-8 shrink-0 self-start px-3 text-xs sm:h-9 sm:px-3.5 sm:text-sm"
+              variant="ghost"
+              className="h-7 shrink-0 px-2 text-[11px] text-primary sm:h-8 sm:text-xs"
               onClick={() =>
                 openComposer({
                   title: WEEKLY_PROMPT,
@@ -591,8 +569,8 @@ function ForumListPage() {
                 })
               }
             >
-              写下你的回答
-              <ChevronRight className="h-3.5 w-3.5" />
+              回答
+              <ChevronRight className="h-3 w-3" />
             </Button>
           </div>
         </div>
@@ -620,20 +598,176 @@ function ForumListPage() {
         </Card>
       ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-3">
+      <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:block">
           <div className="rounded-xl border bg-card/70">
-            <div className="flex flex-col gap-2 border-b px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-end justify-between gap-2 border-b px-4 py-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">BOARDS</p>
+                <h2 className="mt-0.5 font-serif text-lg tracking-tight">分区</h2>
+              </div>
+              <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                {boardTree.reduce((sum, board) => sum + board.total_topics, 0)} 帖
+              </span>
+            </div>
+            <nav aria-label="论坛分区" className="max-h-[calc(100vh-10rem)] overflow-y-auto p-2">
+              <button
+                type="button"
+                aria-current={!activeBoard ? 'page' : undefined}
+                onClick={() => updateSearch({ category: undefined, page: 1 })}
+                className={cn(
+                  'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors',
+                  !activeBoard
+                    ? 'bg-primary/10 font-medium text-primary'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                )}
+              >
+                <span>全部分区</span>
+                <span className="font-mono text-[10px] tabular-nums opacity-70">
+                  {boardTree.reduce((sum, board) => sum + board.total_topics, 0)}
+                </span>
+              </button>
+              {boardTree.map((root) => {
+                const activeRoot = boardWithin(normalizedCategory, root.slug)
+                return (
+                  <div key={root.slug} className="mt-0.5">
+                    <button
+                      type="button"
+                      aria-current={activeRoot ? 'page' : undefined}
+                      onClick={() => updateSearch({ category: root.slug, page: 1 })}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors',
+                        activeRoot
+                          ? 'bg-primary/10 font-medium text-primary'
+                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                      )}
+                    >
+                      <span className="truncate">{root.name}</span>
+                      <span className="font-mono text-[10px] tabular-nums opacity-70">
+                        {root.total_topics}
+                      </span>
+                    </button>
+                    {activeRoot && root.children.length > 0 ? (
+                      <div className="mb-1 ml-2 border-l pl-2">
+                        {root.children.map((child) => {
+                          const activeChild = normalizedCategory === child.slug
+                          return (
+                            <button
+                              key={child.slug}
+                              type="button"
+                              aria-current={activeChild ? 'page' : undefined}
+                              onClick={() => updateSearch({ category: child.slug, page: 1 })}
+                              className={cn(
+                                'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors',
+                                activeChild
+                                  ? 'text-primary'
+                                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                              )}
+                            >
+                              <span className="truncate">{child.name}</span>
+                              <span className="font-mono text-[10px] tabular-nums opacity-60">
+                                {child.total_topics}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </nav>
+            {!activeBoard && !keyword ? (
+              <div className="border-t px-3 py-3">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">本周话题</p>
+                <p className="mt-1 line-clamp-2 font-serif text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
+                <button
+                  type="button"
+                  onClick={() => openComposer({ title: WEEKLY_PROMPT, body: '我的回答：\n\n' })}
+                  className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline"
+                >
+                  回答
+                  <ChevronRight className="h-3 w-3" />
+                </button>
+              </div>
+            ) : null}
+            <div className="border-t px-3 py-3 text-[11px] leading-5 text-muted-foreground">
+              发主题帖不必先攒经验。站务、bug 与建议，走
+              <Link to="/forum" search={{ view: 'feedback' }} className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80">
+                反馈墙
+              </Link>
+              。
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0 space-y-3">
+          <div className="lg:hidden">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={!activeBoard}
+                onClick={() => updateSearch({ category: undefined, page: 1 })}
+                className={cn(
+                  'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                  !activeBoard
+                    ? 'border-primary/30 bg-primary/10 font-medium text-primary'
+                    : 'bg-muted/30 text-muted-foreground',
+                )}
+              >
+                全部
+              </button>
+              {(showAllBoards
+                ? boardTree
+                : boardTree.filter(
+                    (root, index) => index < 3 || boardWithin(normalizedCategory, root.slug),
+                  )
+              ).map((root) => (
+                <button
+                  key={root.slug}
+                  type="button"
+                  aria-pressed={boardWithin(normalizedCategory, root.slug)}
+                  onClick={() => updateSearch({ category: root.slug, page: 1 })}
+                  className={cn(
+                    'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                    boardWithin(normalizedCategory, root.slug)
+                      ? 'border-primary/30 bg-primary/10 font-medium text-primary'
+                      : 'bg-muted/30 text-muted-foreground',
+                  )}
+                >
+                  {root.name}
+                  <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
+                </button>
+              ))}
+              {boardTree.length > 3 ? (
+                <button
+                  type="button"
+                  aria-expanded={showAllBoards}
+                  onClick={() => setShowAllBoards((value) => !value)}
+                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed px-3 text-xs text-muted-foreground"
+                >
+                  {showAllBoards ? '收起' : '更多'}
+                  <ChevronDown
+                    className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')}
+                  />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-xl border bg-card/70">
+            <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="tablist"
                 aria-label="主题帖排序"
-                className="order-2 flex items-center gap-1 overflow-x-auto sm:order-1"
+                className="order-2 flex items-center gap-0.5 overflow-x-auto sm:order-1"
               >
                 {[
-                  { key: 'hot' as const, label: '热议', icon: Flame },
                   { key: 'latest' as const, label: '最新', icon: Clock3 },
-                  { key: 'unanswered' as const, label: '待回应', icon: CircleHelp },
-                  { key: 'following' as const, label: '关注', icon: Bell },
+                  { key: 'hot' as const, label: '活跃', icon: Flame },
+                  ...(isAuthenticated
+                    ? [{ key: 'following' as const, label: '关注', icon: Bell }]
+                    : []),
                 ].map(({ key, label, icon: Icon }) => {
                   const active = sort === key
                   return (
@@ -642,13 +776,7 @@ function ForumListPage() {
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => {
-                        if (key === 'following' && !isAuthenticated) {
-                          void navigate({ to: '/login', search: { redirect: '/forum?sort=following' } })
-                          return
-                        }
-                        updateSearch({ sort: key, page: 1 })
-                      }}
+                      onClick={() => updateSearch({ sort: key, page: 1 })}
                       className={cn(
                         'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs transition-colors',
                         active
@@ -663,7 +791,7 @@ function ForumListPage() {
                 })}
               </div>
               <form
-                className="relative order-1 w-full sm:order-2 sm:w-[220px]"
+                className="relative order-1 w-full sm:order-2 sm:w-[210px]"
                 onSubmit={(e) => {
                   e.preventDefault()
                   updateSearch({ q: queryInput.trim() || undefined, page: 1 })
@@ -691,46 +819,6 @@ function ForumListPage() {
                   </button>
                 ) : null}
               </form>
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-2">
-              <button
-                type="button"
-                aria-pressed={!activeBoard}
-                onClick={() => updateSearch({ category: undefined, page: 1 })}
-                className={cn(
-                  'shrink-0 rounded-full border px-3 py-1.5 text-[11px] transition-colors',
-                  !activeBoard
-                    ? 'border-primary/30 bg-primary/10 text-primary'
-                    : 'bg-muted/30 text-muted-foreground hover:text-foreground',
-                )}
-              >
-                全部
-              </button>
-              {boardTree.map((root) => (
-                <button
-                  key={root.slug}
-                  type="button"
-                  aria-pressed={boardWithin(normalizedCategory, root.slug)}
-                  onClick={() => updateSearch({ category: root.slug, page: 1 })}
-                  className={cn(
-                    'shrink-0 rounded-full border px-3 py-1.5 text-[11px] transition-colors',
-                    boardWithin(normalizedCategory, root.slug)
-                      ? 'border-primary/30 bg-primary/10 text-primary'
-                      : 'bg-muted/30 text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {root.name}
-                  {root.total_topics > 0 ? (
-                    <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
-                  ) : null}
-                </button>
-              ))}
-              {meta ? (
-                <span className="ml-auto shrink-0 pl-2 text-[11px] tabular-nums text-muted-foreground">
-                  {meta.total} 帖
-                </span>
-              ) : null}
             </div>
 
             {inAdmissions ? (
@@ -845,7 +933,7 @@ function ForumListPage() {
                     ? '每个问题都有人接了话'
                     : keyword
                       ? '没有找到匹配的主题帖'
-                      : '桌边还空着'
+                      : '这里还没有主题'
               }
               description={
                 sort === 'following'
@@ -856,7 +944,7 @@ function ForumListPage() {
                     ? '去最新一页看看，也可以自己起一个话头。'
                     : keyword
                       ? '换个更短的关键词，或清除搜索看全部主题帖。'
-                      : '第一句话可以从你开始：问一个问题，或留一条建议。'
+                      : '来开第一帖，或者去别处看看。'
               }
               action={
                 sort === 'following' && !isAuthenticated ? (
@@ -882,7 +970,7 @@ function ForumListPage() {
               }
             />
           ) : (
-            <div className="divide-y overflow-hidden rounded-xl border bg-card">
+            <div className="divide-y">
               {topics.map((t) => {
                 const authorName = t.author?.display_name || t.author?.username || '已注销用户'
                 const agreed = t.reactions?.agree ?? 0
@@ -893,117 +981,78 @@ function ForumListPage() {
                   <article
                     key={t.id}
                     className={cn(
-                      'group flex gap-3 px-4 py-4 transition-colors hover:bg-muted/20 sm:gap-4 sm:px-5',
+                      'group relative flex min-w-0 items-start gap-2.5 px-3.5 py-1 transition-colors hover:bg-muted/20 sm:px-4',
                       (t.category === 'notice' || t.category === 'announcements') &&
-                        'border-l-4 border-l-primary',
+                        'border-l-2 border-l-primary',
                     )}
                   >
-                    {t.author ? (
-                      <Link
-                        to="/u/$username"
-                        params={{ username: t.author.username }}
-                        className="mt-0.5 shrink-0"
-                        aria-label={`查看 ${authorName} 的主页`}
-                      >
-                        {t.author.avatar_url ? (
-                          <img
-                            src={t.author.avatar_url}
-                            alt=""
-                            className="h-9 w-9 rounded-full border object-cover sm:h-10 sm:w-10"
-                          />
-                        ) : (
-                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary sm:h-10 sm:w-10">
-                            {authorName.slice(0, 1)}
-                          </span>
-                        )}
-                      </Link>
-                    ) : (
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm text-muted-foreground sm:h-10 sm:w-10">
-                        ?
-                      </span>
-                    )}
-
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {t.is_pinned && (
-                          <Badge className="h-5 gap-1 bg-primary/15 px-1.5 text-[10px] text-primary">
-                            <Pin className="h-3 w-3" />
-                            置顶
-                          </Badge>
-                        )}
-                        {t.category === 'notice' || t.category === 'announcements' ? (
-                          <Badge className="h-5 gap-1 border border-transparent bg-primary px-1.5 text-[10px] text-primary-foreground">
-                            <Megaphone className="h-3 w-3" />
-                            社区公告
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className={cn('h-5 px-1.5 text-[10px]', CATEGORY_STYLE[t.category])}
-                          >
-                            {t.board_name ?? CATEGORY_LABEL[t.category] ?? t.category}
-                          </Badge>
-                        )}
-                        {t.is_fictional ? (
-                          <Badge
-                            variant="outline"
-                            className="h-5 border-amber-300 bg-amber-50 px-1.5 text-[10px] text-amber-800"
-                          >
-                            虚构
-                          </Badge>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        {t.is_pinned ? (
+                          <Pin className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶" />
                         ) : null}
-                        {t.is_locked && (
-                          <Badge variant="secondary" className="h-5 gap-1 px-1.5 text-[10px]">
-                            <Lock className="h-3 w-3" />
-                            已锁定
-                          </Badge>
-                        )}
-                        {t.viewer_following ? (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] text-primary">
-                            <Bell className="h-3 w-3" />
-                            关注中
+                        {t.is_locked ? (
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="已锁定" />
+                        ) : null}
+                        {(t.category === 'notice' || t.category === 'announcements') ? (
+                          <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="社区公告" />
+                        ) : null}
+                        {t.is_fictional ? (
+                          <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800">
+                            虚构
                           </span>
                         ) : null}
                         {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
+                        <Link
+                          to="/forum/$topicId"
+                          params={{ topicId: String(t.id) }}
+                          className="line-clamp-1 min-w-0 text-[15px] font-medium leading-5 tracking-tight hover:text-primary sm:text-[16px]"
+                        >
+                          {t.title}
+                        </Link>
                       </div>
 
-                      <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(t.id) }}
-                        className="mt-1 block text-[16px] font-semibold leading-6 tracking-tight hover:text-primary sm:text-[17px]"
-                      >
-                        {t.title}
-                      </Link>
                       {t.passage?.quote ? (
-                        // 页边讨论：先给出它写在旁边的那句原话，再给正文摘要。
                         <MarginQuote
                           text={t.passage.quote}
                           lang={detectLang(t.passage.quote)}
                           size="sm"
                           clamp={2}
-                          className="mt-1.5 text-foreground/80"
+                          className="text-[12px] leading-5 text-foreground/70"
                         />
                       ) : null}
                       {t.body.trim() ? (
-                        <p className="mt-1 line-clamp-2 text-[13px] leading-6 text-muted-foreground">
+                        <p className="line-clamp-1 text-[12px] leading-4 text-muted-foreground">
                           {plainExcerpt(t.body)}
                         </p>
                       ) : null}
-                      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+
+                      <div className="flex min-w-0 items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted-foreground">
+                        <span className="max-w-[9rem] truncate text-foreground/70">
+                          {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
+                        </span>
+                        <span aria-hidden>·</span>
                         {t.author ? (
                           <Link
                             to="/u/$username"
                             params={{ username: t.author.username }}
-                            className="font-medium text-foreground/80 hover:text-primary"
+                            className="max-w-[8rem] truncate font-medium text-foreground/80 hover:text-primary"
                           >
                             {authorName}
                           </Link>
                         ) : (
-                          <span>{authorName}</span>
+                          <span className="truncate">{authorName}</span>
                         )}
                         <span aria-hidden>·</span>
-                        <span>最后活跃 {fmtRelative(t.last_reply_at ?? t.created_at)}</span>
-                        <span className="ml-auto flex items-center gap-3 tabular-nums">
+                        <span className="shrink-0 tabular-nums">
+                          {fmtRelative(t.last_reply_at ?? t.created_at)}
+                        </span>
+                        {t.viewer_following ? (
+                          <span className="hidden shrink-0 items-center gap-0.5 text-primary sm:inline-flex">
+                            <Bell className="h-3 w-3" />关注中
+                          </span>
+                        ) : null}
+                        <span className="ml-auto flex shrink-0 items-center gap-2.5 tabular-nums">
                           <span className="inline-flex items-center gap-1">
                             <MessageSquare className="h-3.5 w-3.5" />
                             {t.reply_count}
@@ -1014,46 +1063,55 @@ function ForumListPage() {
                               {agreed}
                             </span>
                           ) : null}
-                        </span>
-                        {isAuthenticated && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={cn(
-                              'h-6 w-6 shrink-0 text-muted-foreground opacity-70 hover:opacity-100',
-                              t.viewer_reactions?.includes('bookmark') && 'text-primary opacity-100',
-                            )}
-                            aria-label={t.viewer_reactions?.includes('bookmark') ? `取消收藏 ${t.title}` : `收藏 ${t.title}`}
-                            onClick={() => bookmarkMut.mutate(t.id)}
-                            disabled={bookmarkMut.isPending}
-                          >
-                            <Bookmark className={cn('h-3.5 w-3.5', t.viewer_reactions?.includes('bookmark') && 'fill-current')} />
-                          </Button>
-                        )}
-                        {isAuthenticated && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 shrink-0 text-muted-foreground opacity-70 hover:opacity-100"
-                                aria-label={`举报 ${t.title}`}
-                              >
-                                <Flag className="h-3.5 w-3.5" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {['垃圾广告', '不友善内容', '违法违规', '其他'].map((reason) => (
-                                <DropdownMenuItem
-                                  key={reason}
-                                  onClick={() => reportMut.mutate({ topic_id: t.id, reason })}
+                          {isAuthenticated ? (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className={cn(
+                                'hidden h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100 sm:inline-flex',
+                                t.viewer_reactions?.includes('bookmark') && 'text-primary opacity-100',
+                              )}
+                              aria-label={
+                                t.viewer_reactions?.includes('bookmark')
+                                  ? `取消收藏 ${t.title}`
+                                  : `收藏 ${t.title}`
+                              }
+                              onClick={() => bookmarkMut.mutate(t.id)}
+                              disabled={bookmarkMut.isPending}
+                            >
+                              <Bookmark
+                                className={cn(
+                                  'h-3.5 w-3.5',
+                                  t.viewer_reactions?.includes('bookmark') && 'fill-current',
+                                )}
+                              />
+                            </Button>
+                          ) : null}
+                          {isAuthenticated ? (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100"
+                                  aria-label={`举报 ${t.title}`}
                                 >
-                                  {reason}
-                                </DropdownMenuItem>
-                              ))}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        )}
+                                  <Flag className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                {['垃圾广告', '不友善内容', '违法违规', '其他'].map((reason) => (
+                                  <DropdownMenuItem
+                                    key={reason}
+                                    onClick={() => reportMut.mutate({ topic_id: t.id, reason })}
+                                  >
+                                    {reason}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          ) : null}
+                        </span>
                       </div>
                     </div>
                   </article>
@@ -1071,124 +1129,6 @@ function ForumListPage() {
           )}
         </div>
 
-        <aside className="hidden space-y-4 lg:sticky lg:top-20 lg:block">
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  社区热榜
-                </h2>
-                <Link
-                  to="/forum"
-                  search={{ sort: 'hot' }}
-                  className="text-[11px] text-muted-foreground hover:text-primary"
-                >
-                  全部
-                </Link>
-              </div>
-              {hotQ.isLoading ? (
-                <p className="py-8 text-center text-xs text-muted-foreground">正在排榜…</p>
-              ) : hotQ.isError ? (
-                <p className="py-8 text-center text-xs text-muted-foreground">热榜暂时没排出来。</p>
-              ) : hotTopics.length === 0 ? (
-                <p className="py-8 text-center text-xs text-muted-foreground">还没有足够的热度。</p>
-              ) : (
-                <ol className="mt-2 divide-y">
-                  {hotTopics.map((t, index) => (
-                    <li key={t.id}>
-                      <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(t.id) }}
-                        className="flex gap-2.5 py-2.5 transition-colors hover:text-primary"
-                      >
-                        <span
-                          className={cn(
-                            'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded text-[11px] font-semibold tabular-nums',
-                            index === 0
-                              ? 'bg-primary text-primary-foreground'
-                              : index < 3
-                                ? 'bg-primary/10 text-primary'
-                                : 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="line-clamp-2 text-[13px] font-medium leading-5">{t.title}</span>
-                          <span className="mt-1 block text-[10px] text-muted-foreground">
-                            {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'} · {t.reply_count} 回应
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                  <CircleHelp className="h-4 w-4 text-primary" />
-                  等你来答
-                </h2>
-                <Link
-                  to="/forum"
-                  search={{ sort: 'unanswered' }}
-                  className="text-[11px] text-muted-foreground hover:text-primary"
-                >
-                  更多
-                </Link>
-              </div>
-              {unansweredQ.isLoading ? (
-                <p className="py-8 text-center text-xs text-muted-foreground">正在找没人接的话…</p>
-              ) : unansweredQ.isError ? (
-                <p className="py-8 text-center text-xs text-muted-foreground">暂时没找到。</p>
-              ) : unansweredTopics.length === 0 ? (
-                <p className="py-8 text-center text-xs leading-5 text-muted-foreground">
-                  今天的帖子都有人接了话。
-                  <br />
-                  去最新一页翻翻？
-                </p>
-              ) : (
-                <ul className="mt-1 divide-y">
-                  {unansweredTopics.map((t) => (
-                    <li key={t.id}>
-                      <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(t.id) }}
-                        className="group block py-2.5"
-                      >
-                        <p className="line-clamp-2 text-[13px] font-medium leading-5 group-hover:text-primary">
-                          {t.title}
-                        </p>
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          {t.author?.display_name || t.author?.username || '已注销用户'} · 还没有回应
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Button variant="ghost" size="sm" className="mt-2 w-full justify-between" asChild>
-                <Link to="/forum" search={{ sort: 'unanswered' }}>
-                  查看所有待回应
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <div className="rounded-xl border border-dashed bg-muted/15 px-4 py-4 text-xs leading-6 text-muted-foreground">
-            <p className="font-medium text-foreground">桌边规矩</p>
-            <p>先读再问；不同意，就具体说哪里不同意。</p>
-            <p>虚构写作请勾“虚构内容”，别让读者拿它当事实。</p>
-            <p>站务、bug 与建议，走反馈墙更快。</p>
-          </div>
-        </aside>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>

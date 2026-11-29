@@ -13,20 +13,23 @@ import { MeActionBar } from '@/components/me/me-action-bar'
 import { MeTabNav } from '@/components/me/me-tab-nav'
 import { MeOverview } from '@/components/me/me-overview'
 import { MeLibrary } from '@/components/me/me-library'
-import { MeCreator } from '@/components/me/me-creator'
 import { MePoints } from '@/components/me/me-points'
 import { MeSettings } from '@/components/me/me-settings'
 import { NotificationsDialog } from '@/components/me/notifications-dialog'
-import { isMeTab, type MeTabKey } from '@/components/me/types'
+import { normalizeMeTab, type MeTabKey } from '@/components/me/types'
 
 export const Route = createFileRoute('/me')({
   validateSearch: (
     search: Record<string, unknown>,
   ): { tab?: MeTabKey; section?: string; notifications?: boolean; appeal?: number } => {
-    const tab = isMeTab(search.tab) ? search.tab : undefined
+    const legacyNotifications = search.tab === 'notifications'
+    const tab = legacyNotifications ? 'creator' : normalizeMeTab(search.tab)
     const section = typeof search.section === 'string' ? search.section : undefined
     const notifications =
-      search.notifications === true || search.notifications === '1' || search.notifications === 'true'
+      legacyNotifications ||
+      search.notifications === true ||
+      search.notifications === '1' ||
+      search.notifications === 'true'
     const appeal =
       Number.isInteger(Number(search.appeal)) && Number(search.appeal) > 0
         ? Number(search.appeal)
@@ -75,36 +78,34 @@ function MePage() {
 
   const data = profile.data
 
-  const requestedTab = search.tab ?? 'overview'
-  const activeTab: MeTabKey = requestedTab
-  const isOverview = activeTab === 'overview'
+  const activeTab: MeTabKey = search.tab ?? 'creator'
+  const isCreator = activeTab === 'creator'
 
   const onTabChange = (tab: MeTabKey) => {
     void navigate({ to: '/me', search: { tab }, replace: true })
   }
 
-  // 一级分区：继续写、继续读、经验、设置。
-  // 经验是完整的一级页（可签到、兑换、查记录），不是只能从头部卡片钻进去的隐藏路由。
+  // 四个一级页：创作、收藏、经验、设置。
+  // 旧「概览」并入创作，/me?tab=overview 的旧链接在 normalizeMeTab 里落到创作。
   const tabs = [
-    { key: 'overview' as const, label: '继续写' },
     { key: 'creator' as const, label: '创作' },
-    { key: 'library' as const, label: '继续读' },
+    { key: 'library' as const, label: '收藏' },
     { key: 'points' as const, label: '经验' },
     { key: 'settings' as const, label: '设置' },
   ]
 
   return (
     <div className="mx-auto w-full max-w-[1120px]">
-      <MeIdentityHeader profile={data} account={account.data} compact={!isOverview} />
+      <MeIdentityHeader profile={data} account={account.data} compact={!isCreator} />
 
-      {isOverview ? (
+      {isCreator ? (
         <MeActionBar
           unreadCount={unread.data?.unread}
           onOpenNotifications={() => setNotificationsOpen(true)}
         />
       ) : null}
 
-      {isOverview && data.permission_role !== 'user' ? (
+      {isCreator && data.permission_role !== 'user' ? (
         <section className="hidden flex-wrap items-center gap-3 border-b py-3 sm:flex" aria-label="工作台入口">
           <p className="hidden text-[11px] uppercase tracking-[0.24em] text-muted-foreground sm:block">工作台</p>
           {['reviewer', 'editor', 'editor_in_chief'].includes(data.permission_role) ? (
@@ -140,14 +141,14 @@ function MePage() {
       <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
 
       <div className="pt-6 sm:pt-7">
-        {activeTab === 'overview' ? (
+        {activeTab === 'creator' ? (
           <MeOverview
             onOpenNotifications={() => setNotificationsOpen(true)}
             highlightAppealId={search.appeal}
             workStats={data.work_stats}
+            unreadCount={unread.data?.unread}
           />
         ) : null}
-        {activeTab === 'creator' ? <MeCreator /> : null}
         {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}
         {activeTab === 'points' ? <MePoints /> : null}
         {activeTab === 'settings' ? <MeSettings username={data.username} initialSection={search.section} /> : null}

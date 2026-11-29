@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
-import { groupLabel, navLabel, useLang } from '@/lib/i18n'
+import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,7 @@ import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
+import { SearchOverlay } from '@/components/layout/search-overlay'
 import {
   MOBILE_MORE,
   MOBILE_MORE_GROUP_ORDER,
@@ -70,6 +71,7 @@ export function MobileAppShell() {
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const [moreOpen, setMoreOpen] = useState(false)
   const [writeOpen, setWriteOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
@@ -303,6 +305,15 @@ export function MobileAppShell() {
               <Link to="/login">登录</Link>
             </Button>
           )}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setSearchOpen(true)}
+            aria-label={text('搜索', lang)}
+          >
+            <Search className="h-4 w-4" />
+          </Button>
           <LanguageButton />
           <AppearanceMenu />
         </div>
@@ -458,6 +469,7 @@ export function MobileAppShell() {
           </div>
         </aside>
       </div>
+      <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   )
 }
