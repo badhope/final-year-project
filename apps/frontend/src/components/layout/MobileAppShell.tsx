@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ChevronDown, LogOut, Menu, X } from 'lucide-react'
-import { useAuth } from '@/hooks/use-auth'
+import { ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, X } from 'lucide-react'
+import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
+import { groupLabel, navLabel, useLang } from '@/lib/i18n'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,8 @@ function MobileTabButton({
   onClick: () => void
 }) {
   const Icon = tab.icon
+  const lang = useLang()
+  const label = navLabel(tab.to, tab.label, lang)
   // 底部 5 个 Tab 里没有 /notifications；未读提醒应落在「我的」上。
   const showBadge = tab.to === '/me' && (badge ?? 0) > 0
   return (
@@ -53,18 +56,20 @@ function MobileTabButton({
           <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-destructive" />
         )}
       </span>
-      <span className="max-w-full truncate">{tab.label}</span>
+      <span className="max-w-full truncate">{label}</span>
     </button>
   )
 }
 
 export function MobileAppShell() {
-  const { isAuthenticated, isAdmin, user } = useAuth()
+  const lang = useLang()
+  const { isAuthenticated, isAdmin, user, canRead } = usePublicReadAccess()
   const navigate = useNavigate()
   const location = useLocation()
   const logoutMut = useLogout()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const [moreOpen, setMoreOpen] = useState(false)
+  const [writeOpen, setWriteOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
@@ -82,7 +87,7 @@ export function MobileAppShell() {
     '/restore-account',
     '/auth/oidc/callback',
   ].some((p) => location.pathname.startsWith(p))
-  const showChrome = !isAuthPage && isAuthenticated
+  const showChrome = !isAuthPage && canRead
 
   // 首页自带报头/导航/页脚：不套 MobileAppShell 的 h-14 头部，
   // 但必须渲染底部 Tab（首页也能切 Tab）。
@@ -120,9 +125,12 @@ export function MobileAppShell() {
 
   // 抽屉打开时锁住背景滚动；换页、Esc 都把它关掉，避免“点完还挂在半空”。
   useEffect(() => {
-    if (!moreOpen) return
+    if (!moreOpen && !writeOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMoreOpen(false)
+      if (event.key === 'Escape') {
+        setMoreOpen(false)
+        setWriteOpen(false)
+      }
     }
     document.addEventListener('keydown', onKey)
     const previous = document.body.style.overflow
@@ -131,10 +139,11 @@ export function MobileAppShell() {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
-  }, [moreOpen])
+  }, [moreOpen, writeOpen])
 
   useEffect(() => {
     setMoreOpen(false)
+    setWriteOpen(false)
   }, [location.pathname])
 
   const currentGroup = moreItems.find((item) => item.to === location.pathname)?.group
@@ -181,24 +190,69 @@ export function MobileAppShell() {
   // 底部 5 Tab 栏：首页与所有非认证页都渲染
   // z-50 确保压在首页自己的 sticky header(z-40) 与 back-to-top 按钮之上
   const bottomTab = showChrome && !hasOwnBottomBar && (
-    <nav
-      className={cn(
-        'fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-5 items-stretch border-t bg-background backdrop-blur pb-[env(safe-area-inset-bottom)]',
-        'transition-transform duration-300 ease-out',
-        immersive && barHidden ? 'translate-y-full' : 'translate-y-0',
+    <>
+      <nav
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-5 items-stretch border-t bg-background backdrop-blur pb-[env(safe-area-inset-bottom)]',
+          'transition-transform duration-300 ease-out',
+          immersive && barHidden ? 'translate-y-full' : 'translate-y-0',
+        )}
+        aria-label="主导航"
+      >
+        {MOBILE_TABS.map((tab) => (
+          <MobileTabButton
+            key={tab.to}
+            tab={tab}
+            active={isActive(tab.to)}
+            badge={unread?.unread}
+            onClick={() => (tab.action === 'write' ? setWriteOpen(true) : go(tab.to))}
+          />
+        ))}
+      </nav>
+      {writeOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end bg-black/40"
+          onClick={() => setWriteOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-2xl border bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <p className="font-serif text-lg tracking-tight">写点什么</p>
+              <Button variant="ghost" size="icon" onClick={() => setWriteOpen(false)} aria-label="关闭">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <Link
+              to="/submissions/new"
+              onClick={() => setWriteOpen(false)}
+              className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-primary/40"
+            >
+              <PenLine className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">写作品</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">长文、随笔、小说。写完进入互评。</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+            <Link
+              to="/forum"
+              search={{ compose: 1 }}
+              onClick={() => setWriteOpen(false)}
+              className="mt-2 flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-primary/40"
+            >
+              <MessagesSquare className="h-5 w-5 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium">发主题帖</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">一个问题、半句话，或找人组队。</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          </div>
+        </div>
       )}
-      aria-label="主导航"
-    >
-      {MOBILE_TABS.map((tab) => (
-        <MobileTabButton
-          key={tab.to}
-          tab={tab}
-          active={isActive(tab.to)}
-          badge={unread?.unread}
-          onClick={() => go(tab.to)}
-        />
-      ))}
-    </nav>
+    </>
   )
 
   // 首页：不套 MobileAppShell 头部，只渲染内容 + 底部 Tab
@@ -207,7 +261,7 @@ export function MobileAppShell() {
       <div className="flex min-h-screen flex-col bg-background">
         <AmbientBackdrop />
         <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden pb-[calc(8rem+env(safe-area-inset-bottom))]">
-          {isAuthenticated && <CookieBanner />}
+          {canRead && <CookieBanner />}
           <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6">
             <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
               <PageTransition>
@@ -244,6 +298,11 @@ export function MobileAppShell() {
           </Link>
         </div>
         <div className="flex items-center gap-1.5">
+          {!isAuthenticated && (
+            <Button asChild size="sm" className="h-8 px-3 text-xs">
+              <Link to="/login">登录</Link>
+            </Button>
+          )}
           <LanguageButton />
           <AppearanceMenu />
         </div>
@@ -326,7 +385,7 @@ export function MobileAppShell() {
                     className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left"
                   >
                     <span className="flex items-center gap-2 text-sm font-medium">
-                      {group}
+                      {groupLabel(group, lang)}
                       <span className="rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">
                         {items.length}
                       </span>
@@ -358,7 +417,7 @@ export function MobileAppShell() {
                             )}
                           >
                             <Icon className="h-4 w-4 shrink-0" />
-                            <span className="truncate">{item.label}</span>
+                            <span className="truncate">{navLabel(item.to, item.label, lang)}</span>
                           </Link>
                         )
                       })}

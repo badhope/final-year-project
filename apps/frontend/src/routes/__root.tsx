@@ -104,7 +104,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
           // 探测失败就按登录墙仍在处理，宁可回封面也不放错。
         }
         if (authWallEnabled || !isPublicReadPath(location.pathname)) {
-          throw redirect({ to: '/' })
+          // 账号/写作/后台页在未登录时直接去登录，不在首页和深链之间来回弹。
+          throw redirect({
+            to: '/login',
+            search: { redirect: location.pathname },
+          })
         }
       }
     }

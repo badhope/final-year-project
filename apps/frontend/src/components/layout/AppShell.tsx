@@ -24,16 +24,14 @@ import {
   Globe2,
   Layers3,
   MessagesSquare,
-  PenLine,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { OnboardingTour } from '@/components/common/onboarding-tour'
-import { useAuth } from '@/hooks/use-auth'
+import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
-import { readAccessRegion } from '@/lib/access'
 import { BrandMark } from '@/components/common/brand-mark'
 import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
@@ -53,6 +51,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { PublicAboutMenu } from '@/components/layout/public-about-menu'
+import { WriteMenu } from '@/components/layout/write-menu'
 import { LanguageButton } from '@/components/language-button'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { PageViewTracker } from '@/components/common/page-view-tracker'
@@ -60,17 +59,18 @@ import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { primaryRoleLabel } from '@/lib/role-labels'
 
 const NAV: NavItem[] = [
-  // 一级入口只留六个：看得懂、找得到、点得进。
+  // 一级入口只留五个：首页 / 作品 / 合集 / 主题论坛 / 我的。
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
-  { to: '/explore', label: '发现', icon: Sparkles, group: '一级入口' },
-  { to: '/catalog', label: '内容库', icon: BookOpen, group: '一级入口' },
-  { to: '/issues', label: '卷', icon: Layers3, group: '一级入口' },
+  { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
+  { to: '/issues', label: '合集', icon: Layers3, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
-  { to: '/guide', label: '怎么用', icon: Compass, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '我的作品', icon: FileText, auth: true, group: '我的空间' },
   { to: '/levels', label: '参与记录', icon: Award, group: '我的空间' },
+  { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },
+  { to: '/library', label: '读者书单', icon: Globe2, group: '社区' },
+  { to: '/tags', label: '标签与归档', icon: Tags, group: '社区' },
   {
     to: '/review',
     label: '互评台',
@@ -87,9 +87,8 @@ const NAV: NavItem[] = [
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
     group: '工作台',
   },
+  { to: '/guide', label: '指南', icon: Compass, group: '关于' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于' },
-  { to: '/library', label: '公开列表', icon: Globe2, group: '关于' },
-  { to: '/tags', label: '标签与归档', icon: Tags, group: '关于' },
   { to: '/status', label: '站点状态', icon: Activity, group: '关于' },
   { to: '/accessibility', label: '可访问性', icon: Accessibility, group: '关于' },
   { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于' },
@@ -97,9 +96,6 @@ const NAV: NavItem[] = [
 ]
 
 const PUBLIC_NAV = NAV.filter((item) => item.group === '一级入口')
-const GUEST_READ_NAV = PUBLIC_NAV.filter((item) =>
-  ['/explore', '/catalog', '/forum', '/tags'].includes(item.to),
-)
 
 // 公开页与工作台的分界：站务、互评指派、内容台、待整理列表保留业务左栏；
 // 其余页面用顶部 5 导航，公开页不再出现全局左栏。
@@ -128,28 +124,10 @@ function matchesNavSearch(
 
 function resolvePublicNavPath(pathname: string): string | undefined {
   if (pathname === '/') return '/'
-  if (pathname === '/explore') return '/explore'
   if (pathname === '/issues') return '/issues'
-  if (pathname === '/guide') return '/guide'
-  if (pathname === '/about') return '/about'
-  if (pathname === '/privacy') return '/privacy'
-  if (
-    ['/catalog'].some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
-  ) {
-    return '/catalog'
-  }
-  if (pathname === '/submissions' || pathname.startsWith('/submissions/')) {
-    return '/submissions'
-  }
+  if (pathname === '/catalog' || pathname.startsWith('/catalog/')) return '/catalog'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
-  if (pathname === '/library' || pathname.startsWith('/library/')) return '/library'
-  if (
-    ['/me', '/claim'].some(
-      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-    )
-  ) {
+  if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'
   }
   return undefined
@@ -175,8 +153,7 @@ export function AppShell() {
   // 避免一进后台就被 15 个管理项铺满。
   const [openGroup, setOpenGroup] = useState<string>('一级入口')
   const [openSubgroup, setOpenSubgroup] = useState<string>('')
-  const { isAuthenticated, isAdmin, user, logout } = useAuth()
-  const overseasGuest = !isAuthenticated && readAccessRegion() === 'overseas'
+  const { isAuthenticated, isAdmin, user, logout, canRead } = usePublicReadAccess()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const displayName = user?.display_name || user?.username || ''
   const navigate = useNavigate()
@@ -428,9 +405,9 @@ export function AppShell() {
               </span>
             </Link>
 
-            {(isAuthenticated || overseasGuest) && (
+            {canRead && (
               <nav className="hidden shrink-0 items-center gap-2.5 whitespace-nowrap text-sm md:flex" aria-label="主导航">
-                {(isAuthenticated ? PUBLIC_NAV : GUEST_READ_NAV).map((item) => {
+                {PUBLIC_NAV.map((item) => {
                 const active = publicActive === item.to
                 return (
                   <Link
@@ -450,7 +427,7 @@ export function AppShell() {
             )}
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {isAuthenticated && (
+              {canRead && (
               <form onSubmit={submitPublicSearch} className="hidden lg:block" aria-label="站内检索">
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -467,14 +444,7 @@ export function AppShell() {
               <LanguageButton />
               <AppearanceMenu />
               <PublicAboutMenu />
-              {isAuthenticated && (
-                <Button asChild size="sm" className="hidden sm:inline-flex">
-                  <Link to="/submissions/new">
-                    <PenLine className="h-3.5 w-3.5" />
-                    写一篇
-                  </Link>
-                </Button>
-              )}
+              {isAuthenticated && <WriteMenu className="hidden sm:inline-flex" />}
               {notificationBell}
               {userMenu}
             </div>

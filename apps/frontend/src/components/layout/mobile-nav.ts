@@ -28,6 +28,8 @@ export interface MobileTab {
   to: string
   label: string
   icon: LucideIcon
+  /** 底部中央的“写”不是一个路由：点开后在作品/主题帖之间二选一。 */
+  action?: 'write'
 }
 
 export interface MobileMoreItem {
@@ -47,13 +49,13 @@ export interface MobileMoreItem {
 // 折叠菜单分组顺序
 export const MOBILE_MORE_GROUP_ORDER = ['我的空间', '工作台', '社区', '管理'] as const
 
-// 底部固定 5 Tab：首页 / 主题论坛 / 写 / 内容库 / 我的。
-// “写”是一级动作；合集与指南不再占底部席位，收进右上角“更多”，避免入口比动作还多。
+// 底部固定 5 Tab：首页 / 作品 / 写 / 论坛 / 我的。
+// “写”是一级动作；合集与指南收进“更多”，避免入口比动作还多。
 export const MOBILE_TABS: MobileTab[] = [
   { to: '/', label: '首页', icon: Home },
-  { to: '/forum', label: '主题论坛', icon: MessagesSquare },
-  { to: '/submissions/new', label: '写', icon: PenLine },
-  { to: '/catalog', label: '内容库', icon: BookOpen },
+  { to: '/catalog', label: '作品', icon: BookOpen },
+  { to: '/submissions/new', label: '写', icon: PenLine, action: 'write' },
+  { to: '/forum', label: '论坛', icon: MessagesSquare },
   { to: '/me', label: '我的', icon: User },
 ]
 
@@ -80,10 +82,10 @@ export const MOBILE_MORE: MobileMoreItem[] = [
   { to: '/submissions', label: '我的作品', icon: FileText, auth: true, group: '我的空间' },
   { to: '/me', search: { notifications: '1' }, label: '通知', icon: Bell, auth: true, group: '我的空间' },
   { to: '/levels', label: '参与记录', icon: Award, group: '我的空间' },
-  { to: '/explore', label: '发现', icon: Sparkles, group: '社区' },
-  { to: '/issues', label: '卷', icon: Layers3, group: '社区' },
-  { to: '/library', label: '公开列表', icon: Globe2, group: '社区' },
-  { to: '/guide', label: '怎么用', icon: Compass, group: '社区' },
+  { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },
+  { to: '/issues', label: '合集', icon: Layers3, group: '社区' },
+  { to: '/library', label: '读者书单', icon: Globe2, group: '社区' },
+  { to: '/guide', label: '指南', icon: Compass, group: '社区' },
   { to: '/about', label: '关于此处', icon: Building2, group: '社区' },
   { to: '/tags', label: '标签与归档', icon: Tags, group: '社区' },
   { to: '/status', label: '站点状态', icon: Activity, group: '社区' },
