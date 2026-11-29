@@ -38,6 +38,9 @@ export const BRAND_EN: Record<string, string> = {
   "公开写作与讨论": 'Public writing & discussion',
   '长文在内容库，半句话在主题论坛。':
     'Longform lives in the Library. Half-thoughts go to the Forum.',
+  '长文在作品，半句话在主题论坛。':
+    'Longform lives in Works. Half-thoughts go to the Forum.',
+  '去作品': 'Browse works',
   '读别人的路，也写自己的停顿。登录后可以阅读、写作，也能在主题论坛说一句。':
     'Read where others have been. Write down where you paused. Sign in to read, publish, and say a line in the Forum.',
   '认真到荒诞，公开到失败。':
