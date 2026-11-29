@@ -21,7 +21,12 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.forum.passages import fold, load_manuscript_markdown, visible_text
+from app.domain.forum.passages import (
+    collapse,
+    fold,
+    load_manuscript_markdown,
+    visible_text,
+)
 
 LATIN_WPM = 230
 HAN_CPM = 400
@@ -44,6 +49,12 @@ _FOOTNOTE = re.compile(r"\[\^[^\]]+\]")
 _ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!>~|])")
 _HAN_GAP = re.compile(r"(?<=[㐀-鿿，。！？；：、“”‘’（）])\s+(?=[㐀-鿿，。！？；：、“”‘’（）])")
 _LABEL = re.compile(r"^(摘要|关键词|关键字|abstract|keywords?)\s*[:：]?", re.IGNORECASE)
+# Front matter is metadata, not the author's opening: author lines, affiliations,
+# received dates, funders and classification codes.
+_FRONT_MATTER = re.compile(
+    r"^(第?[一二三四五六七八九十\d]*作者|作者|通讯作者|通信作者|corresponding\s+author|authors?|affiliations?|单位|机构|收稿日期|基金项目|doi|中图分类号)\s*[:：]",
+    re.IGNORECASE,
+)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _PHONE = re.compile(r"\b1[3-9]\d{9}\b")
 _ZH_STOP = re.compile(r"(?<=[。！？…])")
@@ -110,6 +121,15 @@ def prose_blocks(markdown: str) -> list[str]:
     return blocks
 
 
+def _strip_leading_title(block: str, title: str) -> str:
+    """Drop a title repeated at the top of the body, keeping the words after it."""
+    heading = collapse(title)
+    if not heading or not block.startswith(heading):
+        return block
+    rest = block[len(heading):].lstrip(" \t:：—-·|")
+    return rest if len(fold(rest)) >= 12 else block
+
+
 def detect_lang(text: str) -> str | None:
     sample = text[:4000]
     han = len(_HAN.findall(sample))
@@ -157,8 +177,14 @@ def extract(markdown: str, *, title: str = "", abstract: str = "") -> Opening:
     lang = detect_lang(" ".join(blocks))
     opening: str | None = None
     for block in blocks:
+        block = _strip_leading_title(block, title)
         folded = fold(block)
-        if len(folded) < 12 or folded in skip or _LABEL.match(block):
+        if (
+            len(folded) < 12
+            or folded in skip
+            or _LABEL.match(block)
+            or _FRONT_MATTER.match(block)
+        ):
             continue
         opening = first_sentences(block, detect_lang(block) or lang)
         break

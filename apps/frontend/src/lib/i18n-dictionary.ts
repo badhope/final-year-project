@@ -2344,6 +2344,7 @@ const FIRST_LINES_EN: Record<string, string> = {
   "从一句开头挑": 'Choose by the first line',
   "现在桌上的几篇": 'On the desk right now',
   "十分钟读得完全部。": 'Ten minutes covers all of them.',
+  "十分钟还读不完一篇。": 'Ten minutes is not even one whole piece.',
   "刚读过": 'Just read',
   "最新一条：": 'Latest: ',
   "桌上还空着。第一篇可以是你的。": 'Nothing on the desk yet. The first piece could be yours.',

@@ -54,6 +54,19 @@ def test_opening_skips_title_abstract_and_headings() -> None:
     assert found.minutes == 1
 
 
+def test_opening_skips_author_front_matter_and_a_repeated_title() -> None:
+    md = (
+        "作者：李明（独立研究者，liming@example.org）通讯作者：李明，liming@example.org\n\n"
+        "第一作者：王山 单位：某大学\n\n"
+        "# 当“吃不死”成为最高标准\n\n"
+        "当“吃不死”成为最高标准高校食堂的公共讨论，常把自营当作非营利。"
+        "先把这句话拆开：自营并不等于不赚钱。\n"
+    )
+    found = extract(md, title="当“吃不死”成为最高标准")
+    assert found.text.startswith("高校食堂的公共讨论")
+    assert "作者" not in found.text and "单位" not in found.text
+
+
 def test_opening_cleans_markdown_without_rewriting_words() -> None:
     md = (
         "```\nprint('not prose')\n```\n\n"

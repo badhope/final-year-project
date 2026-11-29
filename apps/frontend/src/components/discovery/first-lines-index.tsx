@@ -182,7 +182,11 @@ export function FirstLinesIndex({
             <span>{`桌上最新的 ${items.length} 篇，加起来约 ${total || items.length} 分钟。`}</span>{' '}
             {total ? (
               <span>
-                {fit >= items.length ? '十分钟读得完全部。' : `十分钟读得完前 ${fit} 篇。`}
+                {fit === 0
+                  ? '十分钟还读不完一篇。'
+                  : fit >= items.length
+                    ? '十分钟读得完全部。'
+                    : `十分钟读得完前 ${fit} 篇。`}
               </span>
             ) : null}
           </p>

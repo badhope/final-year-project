@@ -120,6 +120,7 @@ function replacePatterns(source: string): string {
       `The newest ${n === '1' ? 'piece' : `${n} pieces`}, about ${m} ${plural(m, 'minute', 'minutes')} in all.`)
     .replace(/^十分钟读得完前\s*(\d+)\s*篇。$/g, (_m, n: string) =>
       `Ten minutes covers the first ${n === '1' ? 'one' : n}.`)
+    .replace(/^十分钟还读不完一篇。$/g, 'Ten minutes is not even one whole piece.')
     .replace(/^十分钟里读得完\s*(\d+)\s*篇，共\s*(\d+)\s*篇约\s*(\d+)\s*分钟$/g, (_m, f: string, n: string, m: string) =>
       `Ten minutes covers ${f} of ${n} ${plural(n, 'piece', 'pieces')}, about ${m} ${plural(m, 'minute', 'minutes')} in all`)
     .replace(/^(\d+)\s*条页边讨论$/g, (_m, n: string) => `${n} margin ${plural(n, 'thread', 'threads')}`)
