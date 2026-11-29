@@ -55,6 +55,7 @@ _FRONT_MATTER = re.compile(
     r"^(第?[一二三四五六七八九十\d]*作者|作者|通讯作者|通信作者|corresponding\s+author|authors?|affiliations?|单位|机构|收稿日期|基金项目|doi|中图分类号)\s*[:：]",
     re.IGNORECASE,
 )
+_CLASSIFICATION = re.compile(r"^(JEL|MSC|中图分类号|文献标识码)\b", re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 _PHONE = re.compile(r"\b1[3-9]\d{9}\b")
 _ZH_STOP = re.compile(r"(?<=[。！？…])")
@@ -184,6 +185,7 @@ def extract(markdown: str, *, title: str = "", abstract: str = "") -> Opening:
             or folded in skip
             or _LABEL.match(block)
             or _FRONT_MATTER.match(block)
+            or _CLASSIFICATION.match(block)
         ):
             continue
         opening = first_sentences(block, detect_lang(block) or lang)

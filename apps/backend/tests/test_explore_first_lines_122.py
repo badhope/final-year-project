@@ -67,6 +67,17 @@ def test_opening_skips_author_front_matter_and_a_repeated_title() -> None:
     assert "作者" not in found.text and "单位" not in found.text
 
 
+def test_opening_skips_classification_codes() -> None:
+    md = (
+        "JEL / MSC 分类（可选）：MSC 60K25；MSC 68U20\n\n"
+        "## 1 引言\n\n"
+        "在超市、机场安检与食堂窗口，并列双队是默认布局。"
+        "常见解释有两种：另一台收银员更熟练，或者我天生选队运气差。\n"
+    )
+    found = extract(md)
+    assert found.text.startswith("在超市、机场安检与食堂窗口")
+
+
 def test_opening_cleans_markdown_without_rewriting_words() -> None:
     md = (
         "```\nprint('not prose')\n```\n\n"
