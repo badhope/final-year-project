@@ -4,7 +4,10 @@ import {
   Activity,
   Building2,
   ChevronDown,
+  Compass,
+  MoreHorizontal,
   ShieldCheck,
+  Sparkles,
   Tags,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,6 +20,8 @@ import {
 import { navLabel, text, useLang } from '@/lib/i18n'
 
 const ABOUT_ITEMS = [
+  { to: '/explore', label: '动态', icon: Sparkles },
+  { to: '/guide', label: '指南', icon: Compass },
   { to: '/about', label: '关于此处', icon: Building2 },
   { to: '/tags', label: '标签与归档', icon: Tags },
   { to: '/status', label: '站点状态', icon: Activity },
@@ -33,10 +38,11 @@ export function PublicAboutMenu() {
         <Button
           variant="ghost"
           size="sm"
-          className="hidden gap-1 px-2 text-xs text-muted-foreground md:inline-flex"
+          className="inline-flex gap-1 px-2 text-xs text-muted-foreground"
         >
-          {text('关于', lang)}
-          <ChevronDown className="h-3 w-3" />
+          <span className="hidden md:inline">{text('更多', lang)}</span>
+          <MoreHorizontal className="h-4 w-4 md:hidden" />
+          <ChevronDown className="hidden h-3 w-3 md:inline" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

@@ -6,10 +6,10 @@ import {
   ChevronRight,
   LogIn,
   PenLine,
-  ShieldCheck,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
+import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useEditorialPicks, useResources } from '@/hooks/api/use-modules'
 import { formatAuthors } from '@/lib/utils'
 import { readAccessRegion } from '@/lib/access'
@@ -18,6 +18,7 @@ import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/c
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { PublicAboutMenu } from '@/components/layout/public-about-menu'
 import { LanguageButton } from '@/components/language-button'
+import { WriteMenu } from '@/components/layout/write-menu'
 import { ArticleCover } from '@/components/common/article-cover'
 import { BrandMark } from '@/components/common/brand-mark'
 import { Button } from '@/components/ui/button'
@@ -39,10 +40,9 @@ interface HomeTopic {
 
 const PRIMARY_NAV = [
   ['/', '首页'],
-  ['/catalog', '内容库'],
-  ['/issues', '卷'],
+  ['/catalog', '作品'],
+  ['/issues', '合集'],
   ['/forum', '主题论坛'],
-  ['/guide', '怎么用'],
   ['/me', '我的'],
 ] as const
 
@@ -156,13 +156,28 @@ function GuestCover() {
 }
 
 function HomePage() {
-  const { isAuthenticated } = useAuth()
-  if (!isAuthenticated) return <GuestCover />
-  return <MemberHome />
+  const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
+
+  if (isAuthenticated) return <MemberHome />
+  if (!wallKnown && capabilities.isLoading) return <HomeOpening />
+  if (!canRead) return <GuestCover />
+  return <MemberHome publicViewer />
 }
 
-function MemberHome() {
+function HomeOpening() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
+      <div className="flex flex-col items-center gap-4 text-muted-foreground">
+        <BrandMark decorative className="h-12 w-12 animate-pulse" />
+        <span className="text-xs tracking-[0.24em] uppercase">Rubbish</span>
+      </div>
+    </div>
+  )
+}
+
+function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const lang = useLang()
+  const { isAuthenticated } = useAuth()
   const notice = useAnnouncementPortal()
   const editorialQuery = useEditorialPicks(4)
   const latestQ = useResources({ page: 1, page_size: 6, sort: 'created_at', order: 'desc' })
@@ -225,20 +240,29 @@ function MemberHome() {
             <LanguageButton />
             <AppearanceMenu />
             <PublicAboutMenu />
-            <Link
-              to="/privacy"
-              aria-label="隐私政策"
-              title="隐私政策"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground md:hidden"
-            >
-              <ShieldCheck className="h-4 w-4" />
-            </Link>
-            <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link to="/submissions/new">
-                <PenLine className="h-3.5 w-3.5" />
-                写一篇
-              </Link>
-            </Button>
+            {isAuthenticated ? (
+              <WriteMenu className="hidden sm:inline-flex" />
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm" className="px-2 sm:hidden">
+                  <Link to="/login" reloadDocument>
+                    登录
+                  </Link>
+                </Button>
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to="/login" reloadDocument>
+                      登录
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link to="/register" reloadDocument>
+                      注册
+                    </Link>
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -259,10 +283,10 @@ function MemberHome() {
               Rubbish
             </h1>
             <p className="mt-5 max-w-xl font-serif text-xl leading-snug tracking-tight text-foreground sm:text-2xl">
-              长文在内容库，半句话在主题论坛。
+              长文在作品，半句话在主题论坛。
             </p>
             <p className="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-muted-foreground">
-              读别人的路，也写自己的停顿。去内容库翻一篇，或到主题论坛说一句。
+              读别人的路，也写自己的停顿。去作品翻一篇，或到主题论坛说一句。
             </p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Button asChild size="lg" className="h-11 px-5">
@@ -274,7 +298,7 @@ function MemberHome() {
               <Button asChild size="lg" variant="outline" className="h-11 px-5">
                 <Link to="/submissions/new">
                   <PenLine className="h-4 w-4" />
-                  我也写一篇
+                  {publicViewer ? '登录后开写' : '我也写一篇'}
                 </Link>
               </Button>
             </div>
@@ -293,7 +317,7 @@ function MemberHome() {
               <h2 className="mt-1 font-serif text-2xl tracking-tight">先读这些</h2>
             </div>
             <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-              去内容库 <ChevronRight className="h-4 w-4" />
+              去作品 <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -359,14 +383,14 @@ function MemberHome() {
                     </span>
                   </Link>
                 )) : (
-                  <p className="py-4 text-sm text-muted-foreground">精选正在更新，先去内容库随便翻。</p>
+                  <p className="py-4 text-sm text-muted-foreground">精选正在更新，先去作品随便翻。</p>
                 )}
               </div>
             </div>
           ) : (
             <div className="border-y py-8 text-sm text-muted-foreground">
               精选正在整理。
-              <Link to="/catalog" className="ml-2 text-primary underline underline-offset-2 hover:underline">直接去内容库</Link>
+              <Link to="/catalog" className="ml-2 text-primary underline underline-offset-2 hover:underline">直接去作品</Link>
             </div>
           )}
 
@@ -378,7 +402,7 @@ function MemberHome() {
                   <h3 className="mt-1 font-serif text-lg tracking-tight">刚摆上桌</h3>
                 </div>
                 <Link to="/catalog" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
-                  全部文字 <ChevronRight className="h-3.5 w-3.5" />
+                  全部作品 <ChevronRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -490,13 +514,13 @@ function MemberHome() {
           <div>
             <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">走走</p>
             <ul className="space-y-1.5">
-              <li><Link to="/catalog" className="hover:text-primary">内容库</Link></li>
-              <li><Link to="/issues" className="hover:text-primary">卷</Link></li>
+              <li><Link to="/catalog" className="hover:text-primary">作品</Link></li>
+              <li><Link to="/issues" className="hover:text-primary">合集</Link></li>
               <li><Link to="/forum" className="hover:text-primary">主题论坛</Link></li>
               <li><Link to="/search" className="hover:text-primary">站内搜索</Link></li>
               <li><Link to="/tags" className="hover:text-primary">标签与归档</Link></li>
-              <li><Link to="/library" className="hover:text-primary">公开阅读列表</Link></li>
-              <li><Link to="/guide" search={{ tab: 'start' }} className="hover:text-primary">怎么用</Link></li>
+              <li><Link to="/library" className="hover:text-primary">读者书单</Link></li>
+              <li><Link to="/guide" search={{ tab: 'start' }} className="hover:text-primary">指南</Link></li>
             </ul>
           </div>
           <div>

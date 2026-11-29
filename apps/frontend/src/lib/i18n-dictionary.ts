@@ -11,11 +11,11 @@
 
 export const NAV_EN: Record<string, string> = {
   "/": 'Home',
-  "/explore": 'Discover',
-  "/catalog": 'Library',
-  "/issues": 'Volumes',
+  "/explore": 'Activity',
+  "/catalog": 'Works',
+  "/issues": 'Collections',
   "/forum": 'Forum',
-  "/guide": 'How it works',
+  "/guide": 'Guide',
   "/me": 'Me',
   "/submissions": 'My work',
   "/levels": 'Activity',
@@ -398,9 +398,13 @@ export const TEXT_EN: Record<string, string> = {
   "合集": 'Collection',
   "卷": 'Volume',
   "卷索引": 'Volume index',
-  "作品": 'Work',
+  "作品": 'Works',
   "文章": 'Article',
   "长文": 'Longform',
+  "随笔与小说": 'Essays & fiction',
+  "全部作品": 'All works',
+  "按合集浏览": 'Browse by collection',
+  "搜作品、作者、主题": 'Search works, authors, topics',
   "自由创作": 'Free writing',
   "荒诞写作": 'Absurd writing',
   "研究长文": 'Research longform',
@@ -1403,8 +1407,8 @@ export const EXTRA_EN: Record<string, string> = {
   "发送验证码": "Send code",
 
   // — Catalog hub —
-  "长文、怪问题、小说与随笔都在这里。按卷慢慢读；想发短帖去主题论坛，想写长文去发布作品。":
-    "Longform, strange questions, fiction and essays all live here. Read by volume. For a short post, go to the Forum; for longform, publish a work.",
+  "长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。":
+    "Longform, strange questions, fiction and essays all live here. Read by collection. For a short post, go to the Forum; for longform, publish a work.",
   "01 · 先把事说清": "01 · Say the thing clearly first",
   "02 · 想怎么写就怎么写": "02 · Write it however you like",
   "实证研究": "Empirical research",

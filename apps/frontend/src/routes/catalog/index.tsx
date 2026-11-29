@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal } from 
 import { useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { ResourceType } from '@/lib/types'
 import { formatAuthors, cn } from '@/lib/utils'
+import { useLang } from '@/lib/i18n'
 import { contentCategoryLabel, displayTypeLabel, isScholarlyContent, issueShortLabel } from '@/lib/resource-labels'
 import { ESSAY_GENRES } from '@/lib/essay-genres'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
@@ -213,10 +214,10 @@ export function CatalogListPage() {
                 ? `合集 ${String(search.issue).padStart(2, '0')}`
                 : `合集 ${String(search.volume).padStart(2, '0')}`
               : effectiveTrack === 'paper'
-                ? '研究长文'
+                ? '长文'
                 : effectiveTrack === 'essay'
-                  ? '自由创作'
-                  : '全部文字'
+                  ? '随笔与小说'
+                  : '全部作品'
         }
         size={!search.q && effectiveTrack === 'paper' ? 'cover' : 'default'}
         description={
@@ -285,7 +286,7 @@ export function CatalogListPage() {
           action={
             <Button asChild variant="outline" size="sm">
               <Link to="/issues">
-                按卷浏览
+                按合集浏览
                 <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </Link>
             </Button>
@@ -390,6 +391,7 @@ export function CatalogListPage() {
 // 用一个整理目录：先研究长文（实证 / 荒诞两行），再自由创作（文体一行）。
 function CatalogHub() {
   const navigate = useNavigate()
+  const lang = useLang()
   const [query, setQuery] = useState('')
   const { data: stats, isLoading: statsLoading } = useCatalogStats()
   const { data: latest, isLoading: latestLoading } = useResources({
@@ -413,11 +415,11 @@ function CatalogHub() {
   return (
     <div className="mx-auto w-full max-w-[1320px]">
       <PageHeader
-        title="内容库"
-        description="长文、怪问题、小说与随笔都在这里。按卷慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
+        title="作品"
+        description="长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
         actions={
           <Button asChild variant="outline">
-            <Link to="/issues">按卷浏览</Link>
+            <Link to="/issues">按合集浏览</Link>
           </Button>
         }
       />
@@ -433,8 +435,8 @@ function CatalogHub() {
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜内容、作者、话题"
-          aria-label="搜索内容"
+          placeholder="搜作品、作者、主题"
+          aria-label="搜索作品"
           className="h-11"
         />
         <Button type="submit" className="h-11 shrink-0 px-5">
@@ -462,11 +464,13 @@ function CatalogHub() {
             <div>
               <h2 className="font-serif text-2xl font-semibold tracking-tight">刚刚放上桌</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                {`最近公开的 ${latest.data.length} 篇。先读一两篇，再决定往哪走。`}
+                {lang === 'en'
+                  ? `The ${latest.data.length} most recently published works. Read one or two, then decide where to go.`
+                  : `最近公开的 ${latest.data.length} 篇作品。先读一两篇，再决定往哪走。`}
               </p>
             </div>
             <Link to="/catalog" search={{ sort: 'latest' }} className="text-sm text-primary hover:underline">
-              全部文字 →
+              {lang === 'en' ? 'All works →' : '全部作品 →'}
             </Link>
           </div>
           <div className="mt-2 grid border-t sm:grid-cols-2 sm:gap-x-12">

@@ -34,13 +34,13 @@ SITE_NAME = "Rubbish"
 SITE_TITLE = "Rubbish — 公开写作与讨论社区"
 DEFAULT_DESCRIPTION = (
     "Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。"
-    "长文在内容库，短帖在主题论坛，登录后可读；这里不做学术评价，也不出具任何证明。"
+    "长文在作品，短帖在主题论坛；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。"
 )
 
 PAGE_META: dict[str, tuple[str, str]] = {
     "": (SITE_TITLE, DEFAULT_DESCRIPTION),
     "catalog": (
-        "内容库 · 长文、怪问题与随手写",
+        "作品 · 长文、怪问题与随手写",
         "长文、怪问题、小说与随笔。按合集慢慢读，或随手翻开一篇。",
     ),
     "forum": (
@@ -72,7 +72,7 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "作品还在互评里，作者和正文先不公开。你能看到标题、简介和主题；想参与，就向站务组申请。",
     ),
     "guide": (
-        "怎么用 · 第一次来，先走一遍",
+        "指南 · 第一次来，先走一遍",
         "四步上手、全站地图与边界。第一次来，照着走一遍，不必着急。",
     ),
     "privacy": (
@@ -168,7 +168,7 @@ async def ai_txt(request: Request) -> Response:
     body = f"""# Rubbish AI Agent Policy
 
 ## 可以做什么
-- 读取公开页面、内容库、主题帖与 RSS，遵守 /robots.txt。
+- 读取公开页面、作品、主题帖与 RSS，遵守 /robots.txt。
 - 引用时保留标题、作者、出处与原文链接。
 
 ## 不可以做什么
@@ -180,7 +180,7 @@ async def ai_txt(request: Request) -> Response:
 - 首页：{root}/
 - 主题论坛：{root}/forum
 - 公开阅读列表：{root}/library
-- 内容库：{root}/catalog
+- 作品：{root}/catalog
 - 指南：{root}/guide
 - 关于：{root}/about
 - 机器可读站点说明：{root}/llms.txt
@@ -255,15 +255,15 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
     lines = [
         "# Rubbish",
         "",
-        "> Rubbish 是一个公开写作与讨论社区。主题帖做讨论，内容库做长文。",
+        "> Rubbish 是一个公开写作与讨论社区。主题帖做讨论，作品收长文。",
         "> 公开内容可读；管理端与个人数据需要授权。这里不做学术评价。",
         "",
         "## 核心入口",
         f"- [首页]({root}/)",
         f"- [主题论坛]({root}/forum)",
-        f"- [公开阅读列表]({root}/library)",
-        f"- [内容库]({root}/catalog)",
-        f"- [怎么用]({root}/guide)",
+        f"- [读者书单]({root}/library)",
+        f"- [作品]({root}/catalog)",
+        f"- [指南]({root}/guide)",
         f"- [关于]({root}/about)",
         f"- [隐私政策]({root}/privacy)",
         f"- [RSS]({root}/rss.xml)",
