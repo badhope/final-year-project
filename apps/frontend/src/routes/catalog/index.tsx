@@ -819,7 +819,7 @@ function Filters({
       )}
 
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <DialogContent className="max-h-[86dvh] max-w-md overflow-y-auto">
+        <DialogContent className="max-h-[86dvh] max-w-md overflow-y-auto max-sm:top-16 max-sm:max-h-[calc(100dvh-8rem)] max-sm:translate-y-0">
           <DialogHeader>
             <DialogTitle>筛选作品</DialogTitle>
           </DialogHeader>
@@ -867,7 +867,7 @@ function Filters({
               <AdvancedFilters search={search} updateSearch={updateSearch} />
             </section>
           </div>
-          <DialogFooter>
+          <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t bg-background px-6 py-3">
             <Button type="button" className="w-full" onClick={() => setMobileOpen(false)}>
               看结果
             </Button>
