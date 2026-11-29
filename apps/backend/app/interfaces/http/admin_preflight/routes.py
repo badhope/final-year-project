@@ -411,7 +411,9 @@ async def _member_areas(
         cleaned = [str(v).strip() for v in values if str(v).strip()]
         dupes = len(cleaned) != len(set(cleaned))
         unknown = [v for v in cleaned if key != "reviewer_tags" and known and v not in known]
-        status = "fail" if unknown or len(cleaned) > limit else "warn" if dupes else "ok"
+        status: Literal["ok", "warn", "fail"] = (
+            "fail" if unknown or len(cleaned) > limit else "warn" if dupes else "ok"
+        )
         detail = (
             f"{label}选了 {len(cleaned)} 个，超过上限 {limit}。"
             if len(cleaned) > limit
@@ -777,8 +779,8 @@ async def _report_disposition(
             f"说明 {len(note)} 字。" if len(note) <= 500 else "说明最多 500 字。",
         ),
     ]
-    report = None
-    target = None
+    report: Any = None
+    target: Any = None
     target_type = ""
     if source == "content":
         report = (

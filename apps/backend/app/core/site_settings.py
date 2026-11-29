@@ -128,25 +128,29 @@ def _policy_from_blob(blob: dict[str, Any] | None) -> AccessPolicy:
     base = default_access_policy()
     if not isinstance(blob, dict):
         return base
+    auth_wall = blob.get("auth_wall_enabled")
+    mainland_gate = blob.get("mainland_gate_enabled")
+    region_access = blob.get("region_access_enabled")
+    invite_required = blob.get("registration_invite_required")
+    email_code_required = blob.get("registration_email_code_required")
+    invite_code = blob.get("registration_invite_code")
     return AccessPolicy(
-        auth_wall_enabled=blob.get("auth_wall_enabled")
-        if isinstance(blob.get("auth_wall_enabled"), bool)
-        else base.auth_wall_enabled,
-        mainland_gate_enabled=blob.get("mainland_gate_enabled")
-        if isinstance(blob.get("mainland_gate_enabled"), bool)
+        auth_wall_enabled=auth_wall if isinstance(auth_wall, bool) else base.auth_wall_enabled,
+        mainland_gate_enabled=mainland_gate
+        if isinstance(mainland_gate, bool)
         else base.mainland_gate_enabled,
-        region_access_enabled=blob.get("region_access_enabled")
-        if isinstance(blob.get("region_access_enabled"), bool)
+        region_access_enabled=region_access
+        if isinstance(region_access, bool)
         else base.region_access_enabled,
-        registration_invite_required=blob.get("registration_invite_required")
-        if isinstance(blob.get("registration_invite_required"), bool)
+        registration_invite_required=invite_required
+        if isinstance(invite_required, bool)
         else base.registration_invite_required,
-        registration_email_code_required=blob.get("registration_email_code_required")
-        if isinstance(blob.get("registration_email_code_required"), bool)
+        registration_email_code_required=email_code_required
+        if isinstance(email_code_required, bool)
         else base.registration_email_code_required,
         registration_invite_code=(
-            str(blob.get("registration_invite_code")).strip().upper()
-            if isinstance(blob.get("registration_invite_code"), str)
+            str(invite_code).strip().upper()
+            if isinstance(invite_code, str)
             else base.registration_invite_code
         ),
     )
