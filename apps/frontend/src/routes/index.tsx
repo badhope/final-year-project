@@ -471,7 +471,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               <li><Link to="/forum" className="hover:text-primary">主题论坛</Link></li>
               <li><Link to="/search" className="hover:text-primary">站内搜索</Link></li>
               <li><Link to="/tags" className="hover:text-primary">标签与归档</Link></li>
-              <li><Link to="/library" className="hover:text-primary">读者书单</Link></li>
+              <li><Link to="/issues" search={{ tab: 'reader' }} className="hover:text-primary">读者书单</Link></li>
               <li><Link to="/guide" search={{ tab: 'start' }} className="hover:text-primary">指南</Link></li>
             </ul>
           </div>

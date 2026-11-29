@@ -50,6 +50,7 @@ import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
+import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -256,6 +257,11 @@ const AuthOidcCallbackRoute = AuthOidcCallbackRouteImport.update({
   path: '/auth/oidc/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollectionsVolumeIssueRoute = CollectionsVolumeIssueRouteImport.update({
+  id: '/collections/$volume/$issue',
+  path: '/collections/$volume/$issue',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -299,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
+  '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
+  '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -385,6 +393,7 @@ export interface FileRoutesById {
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
+  '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -430,6 +439,7 @@ export interface FileRouteTypes {
     | '/review/'
     | '/submissions/'
     | '/auth/oidc/callback'
+    | '/collections/$volume/$issue'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -472,6 +482,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/submissions'
     | '/auth/oidc/callback'
+    | '/collections/$volume/$issue'
   id:
     | '__root__'
     | '/'
@@ -515,6 +526,7 @@ export interface FileRouteTypes {
     | '/review/'
     | '/submissions/'
     | '/auth/oidc/callback'
+    | '/collections/$volume/$issue'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -554,6 +566,7 @@ export interface RootRouteChildren {
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
+  CollectionsVolumeIssueRoute: typeof CollectionsVolumeIssueRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -845,6 +858,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthOidcCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collections/$volume/$issue': {
+      id: '/collections/$volume/$issue'
+      path: '/collections/$volume/$issue'
+      fullPath: '/collections/$volume/$issue'
+      preLoaderRoute: typeof CollectionsVolumeIssueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -903,6 +923,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,
+  CollectionsVolumeIssueRoute: CollectionsVolumeIssueRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

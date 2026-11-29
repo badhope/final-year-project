@@ -403,7 +403,7 @@ export const TEXT_EN: Record<string, string> = {
   "子话题": 'Subtopic',
   "合集": 'Collection',
   "卷": 'Volume',
-  "卷索引": 'Volume index',
+  "合集索引": 'Collection index',
   "作品": 'Works',
   "文章": 'Article',
   "长文": 'Longform',
@@ -1817,8 +1817,8 @@ export const EXTRA_EN: Record<string, string> = {
     "Online reading is not available. Download the original, or ask the author for a Word version.",
   "这份记录的原件为扫描版 PDF": "The original is a scanned PDF.",
   "标签与归档": "Tags & archive",
-  "按标签、话题分区和年份找作品；卷是一条完整的阅读线。":
-    "Find work by tag, section and year. A volume is a complete reading line.",
+  "按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。":
+    "Find work by tag, section and year. A collection strings a reading line around one subject.",
   "还没有标签。作品公开后，标签会出现在这里。": "No tags yet. They appear here once work is published.",
   "展开全部": "Show all",
   "个标签": "tags",
@@ -1828,8 +1828,8 @@ export const EXTRA_EN: Record<string, string> = {
   "还没有分区。": "No sections yet.",
   "年份归档": "By year",
   "还没有按年份归档的作品。": "No work archived by year yet.",
-  "卷按题目串起一组阅读顺序，见": "A volume strings a reading order around one theme. See the",
-  "卷索引": "volume index",
+  "合集按主题串起一组阅读顺序，见": "A collection strings a reading order around one subject. See the",
+  "合集索引": "collection index",
   "站内搜索": "Site search",
   "同一个词，同时找内容库的作品和主题论坛的主题帖。":
     "One word searches both the Library and the Forum.",

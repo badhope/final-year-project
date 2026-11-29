@@ -1,0 +1,157 @@
+import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
+import { useResources } from '@/hooks/api/use-modules'
+import { PageHeader } from '@/components/common/page-header'
+import { Pagination } from '@/components/common/pagination'
+import { EmptyState, ErrorState } from '@/components/common/state'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { issueIntro, issueNo, issueTitle } from '@/lib/issue-meta'
+import { useLang } from '@/lib/i18n'
+import { CatalogIndexRow } from '../../catalog/-catalog-index-row'
+
+export const Route = createFileRoute('/collections/$volume/$issue')({
+  component: CollectionDetailPage,
+})
+
+function CollectionDetailPage() {
+  const lang = useLang()
+  const en = lang === 'en'
+  const { volume, issue } = Route.useParams()
+  const navigate = useNavigate()
+  const search = useSearch({ strict: false }) as { page?: number }
+  const page = Math.max(1, Number(search.page) || 1)
+
+  const { data, isLoading, isError, refetch } = useResources({
+    volume,
+    issue,
+    sort: 'issue',
+    page,
+    page_size: 10,
+  })
+
+  const title = issueTitle(issue, lang)
+  const intro = issueIntro(issue, lang)
+  const total = data?.meta.total ?? 0
+  const first = data?.data?.[0]
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <Link
+        to="/issues"
+        className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {en ? 'All collections' : '全部合集'}
+      </Link>
+
+      <div className="border-b pb-7">
+        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+          {en ? 'Collection' : '合集'} {issueNo(issue)}
+        </p>
+        <PageHeader
+          title={title}
+          description={intro}
+          actions={
+            first ? (
+              <Button asChild size="sm">
+                <Link to="/catalog/$resourceId" params={{ resourceId: String(first.id) }}>
+                  {en ? 'Start with the first piece' : '从第一篇开始'}
+                  <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            ) : undefined
+          }
+        />
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1">
+            <BookOpen className="h-3.5 w-3.5" />
+            {isLoading ? (en ? 'Counting…' : '正在数…') : en ? `${total} pieces` : `${total} 篇`}
+          </span>
+          {data?.data?.length ? (
+            <span>{en ? 'In publication order' : '按发布顺序排'}</span>
+          ) : null}
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="divide-y" aria-hidden>
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex gap-4 py-6">
+              <Skeleton className="h-4 w-8 shrink-0" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          message={en ? 'Collection failed to load' : '合集内容加载失败'}
+          onRetry={() => refetch()}
+        />
+      ) : !data || data.data.length === 0 ? (
+        <div className="pt-10">
+          <EmptyState
+            title={en ? 'No public work in this collection yet' : '这一组还没有公开作品'}
+            description={
+              en
+                ? 'When the first piece goes public, it will land here by itself.'
+                : '等第一篇公开，它会自己落进这里。'
+            }
+            action={
+              <Button asChild variant="outline" size="sm">
+                <Link to="/issues">{en ? 'See other collections' : '看其他合集'}</Link>
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <div className="divide-y border-b" data-testid="collection-resource-list">
+            {data.data.map((resource, index) => (
+              <div key={resource.id} className="py-1">
+                <CatalogIndexRow
+                  resource={resource}
+                  index={(page - 1) * 10 + index + 1}
+                />
+              </div>
+            ))}
+          </div>
+
+          {data.meta.total_pages > 1 ? (
+            <div className="pt-8">
+              <Pagination
+                page={data.meta.page}
+                totalPages={data.meta.total_pages}
+                onPageChange={(next) =>
+                  void navigate({
+                    to: '/collections/$volume/$issue',
+                    params: { volume, issue },
+                    search: { page: next },
+                    replace: true,
+                  } as never)
+                }
+              />
+            </div>
+          ) : null}
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t pt-5">
+            <p className="text-xs leading-5 text-muted-foreground">
+              {en
+                ? 'Collections only string work together by subject. No ranking, no higher or lower.'
+                : '合集只按主题把作品串起来，不排名，也不分高低。'}
+            </p>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/issues">
+                {en ? 'Try another reading line' : '换一条阅读线'}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

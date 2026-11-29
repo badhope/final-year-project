@@ -124,7 +124,14 @@ function matchesNavSearch(
 
 function resolvePublicNavPath(pathname: string): string | undefined {
   if (pathname === '/') return '/'
-  if (pathname === '/issues') return '/issues'
+  if (
+    pathname === '/issues' ||
+    pathname.startsWith('/collections/') ||
+    pathname === '/library' ||
+    pathname.startsWith('/library/')
+  ) {
+    return '/issues'
+  }
   if (pathname === '/catalog' || pathname.startsWith('/catalog/')) return '/catalog'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {

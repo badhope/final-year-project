@@ -143,7 +143,7 @@ function LibraryListDetailPage() {
             }
             action={
               <Button variant="outline" asChild>
-                <Link to="/library">
+                <Link to="/issues" search={{ tab: 'reader' }}>
                   <Globe2 className="h-4 w-4" />
                   浏览公开列表
                 </Link>
@@ -232,7 +232,7 @@ function LibraryListDetailPage() {
           action={
             canEdit ? null : (
               <Button variant="outline" size="sm" asChild>
-                <Link to="/library">先看别的公开列表</Link>
+                <Link to="/issues" search={{ tab: 'reader' }}>先看别的公开列表</Link>
               </Button>
             )
           }

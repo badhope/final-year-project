@@ -109,3 +109,42 @@ test.describe('登录后的社区壳', () => {
     }
   })
 })
+
+
+test.describe('1.20.30 作品与合集', () => {
+  test.beforeEach(async ({ page }) => {
+    await primeCookieConsent(page)
+  })
+
+  test('合集页把卷拆平，只按合集编号顺序列出', async ({ page }) => {
+    await page.goto('/issues')
+    await expect(page.getByRole('heading', { name: '合集', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /站方合集/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: /读者书单/ })).toBeVisible()
+    await expect(page.getByText(/站方按主题编的 \d+ 条阅读线/)).toBeVisible()
+  })
+
+  test('合集详情给出编号、说明与第一篇入口', async ({ page }) => {
+    await page.goto('/collections/1/01')
+    await expect(page.getByRole('heading', { name: '从这里读起', exact: true })).toBeVisible()
+    await expect(page.getByText('合集 01', { exact: true })).toBeVisible()
+    await expect(page.getByText('这一组还没有公开作品')).toBeVisible()
+  })
+
+  test('旧书单入口直接落到读者书单页签', async ({ page }) => {
+    await page.goto('/library')
+    await expect(page).toHaveURL(/\/issues\?tab=reader/)
+    await expect(page.getByRole('tab', { name: /读者书单/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  test('作品页手机筛选收进弹层', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/catalog?track=paper')
+    await expect(page.getByRole('button', { name: '打开筛选' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '按最近更新排序' })).toBeVisible()
+    await page.getByRole('button', { name: '打开筛选' }).click()
+    await expect(page.getByRole('heading', { name: '筛选作品' })).toBeVisible()
+    await page.getByRole('button', { name: '看结果' }).click()
+    await expect(page.getByRole('heading', { name: '筛选作品' })).toHaveCount(0)
+  })
+})

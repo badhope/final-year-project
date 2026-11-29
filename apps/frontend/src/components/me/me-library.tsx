@@ -213,7 +213,7 @@ export function MeLibrary({ section }: { section?: string }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="ghost" asChild>
-              <Link to="/library">
+              <Link to="/issues" search={{ tab: 'reader' }}>
                 <Globe2 className="h-3.5 w-3.5" />
                 公开列表
               </Link>

@@ -178,6 +178,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "admin",
         "auth",
         "catalog",
+        "collections",
         "editor",
         "explore",
         "fields",

@@ -28,6 +28,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   Table,
   TableBody,
   TableCell,
@@ -198,8 +205,8 @@ export function CatalogListPage() {
 
   return (
     <div>
-      <section className={cn('flex flex-col', isCover && 'min-h-[calc(100svh-5rem)]')}>
-      <div className={cn(isCover && 'flex flex-1 flex-col justify-center')}>
+      <section className={cn('flex flex-col', isCover && 'sm:min-h-[calc(100svh-5rem)]')}>
+      <div className={cn(isCover && 'sm:flex sm:flex-1 sm:flex-col sm:justify-center')}>
       {!search.q && effectiveTrack === 'paper' && (
         <p className="mb-2 text-center text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
           {search.issue ? `合集 ${String(search.issue).padStart(2, '0')}` : 'ARCHIVE'}
@@ -244,7 +251,7 @@ export function CatalogListPage() {
       ) : null}
 
       </div>
-      {isCover ? <ScrollCue label="往下翻" className="pb-36 sm:pb-10" /> : null}
+      {isCover ? <ScrollCue label="往下翻" className="hidden pb-10 sm:flex" /> : null}
       </section>
 
       {/* 筛选只露一层：搜索 + 话题；类型、分区、年份、作者收进“更多筛选”。 */}
@@ -278,9 +285,9 @@ export function CatalogListPage() {
           title={search.q ? '没有找到匹配的内容' : '这里还空着'}
           description={
             search.q
-              ? '换个更短的关键词，或清除搜索回到全部作品；也可以按卷顺着读。'
+              ? '换个更短的关键词，或清除搜索回到全部作品；也可以按合集顺着读。'
               : effectiveTrack === 'paper'
-                ? '换个话题或分区看看，也可以按卷顺着读。'
+                ? '换个话题或分区看看，也可以按合集顺着读。'
                 : '还没有匹配的自由创作，换个文体或关键词试试。'
           }
           action={
@@ -695,6 +702,7 @@ function Filters({
   onViewChange: (view: 'list' | 'index') => void
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const advancedActive = [
     search.type,
     search.section,
@@ -703,16 +711,60 @@ function Filters({
     search.year_to,
     search.author,
   ].filter(Boolean).length
+  const mobileActive = advancedActive + (search.discipline ? 1 : 0)
 
   return (
     <div className="mb-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 basis-56">
-          <DebouncedSearchInput
-            initial={search.q ?? ''}
-            onCommit={(q) => updateSearch({ q: q || undefined, page: 1 })}
-          />
-        </div>
+      <DebouncedSearchInput
+        initial={search.q ?? ''}
+        onCommit={(q) => updateSearch({ q: q || undefined, page: 1 })}
+      />
+
+      {/* 手机只露“最新 + 筛选”；排序、视图、话题和高级条件收进弹层。 */}
+      <div className="flex items-center gap-2 sm:hidden">
+        <Button
+          type="button"
+          variant={search.sort === 'latest' ? 'default' : 'outline'}
+          size="sm"
+          className="h-9 shrink-0 px-3 text-xs"
+          onClick={() => updateSearch({ sort: 'latest', page: 1 })}
+          aria-label="按最近更新排序"
+        >
+          最新
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 shrink-0 gap-1.5 px-3 text-xs"
+          onClick={() => setMobileOpen(true)}
+          aria-label="打开筛选"
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          筛选
+          {mobileActive > 0 && (
+            <span className="rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">
+              {mobileActive}
+            </span>
+          )}
+        </Button>
+        {onShuffle && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 shrink-0 gap-1 px-2.5 text-xs"
+            onClick={onShuffle}
+            aria-label="随机换一批"
+            title="随机换一批"
+          >
+            <RefreshCw className="h-4 w-4" />
+            换一批
+          </Button>
+        )}
+      </div>
+
+      <div className="hidden flex-wrap items-center gap-2 sm:flex">
         <Button
           type="button"
           variant={search.sort === 'latest' ? 'default' : 'outline'}
@@ -756,13 +808,72 @@ function Filters({
         </Button>
       </div>
 
-      <DisciplineChips search={search} updateSearch={updateSearch} track={track} resultTotal={resultTotal} />
+      <div className="hidden sm:block">
+        <DisciplineChips search={search} updateSearch={updateSearch} track={track} resultTotal={resultTotal} />
+      </div>
 
       {advancedOpen && (
-        <div className="rounded-lg border bg-muted/30 p-3">
+        <div className="hidden rounded-lg border bg-muted/30 p-3 sm:block">
           <AdvancedFilters search={search} updateSearch={updateSearch} />
         </div>
       )}
+
+      <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+        <DialogContent className="max-h-[86dvh] max-w-md overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>筛选作品</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5">
+            <section className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">排序</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant={search.sort === 'latest' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'latest', page: 1 })}
+                >
+                  最近更新
+                </Button>
+                <Button
+                  type="button"
+                  variant={search.sort === 'issue' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'issue', page: 1 })}
+                >
+                  合集顺序
+                </Button>
+                {onShuffle && (
+                  <Button type="button" variant="outline" size="sm" onClick={onShuffle}>
+                    <RefreshCw className="mr-1 h-4 w-4" />
+                    随机换一批
+                  </Button>
+                )}
+              </div>
+            </section>
+
+            <section className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">视图</p>
+              <ViewSwitcher value={viewMode} onChange={onViewChange} />
+            </section>
+
+            <section className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">按话题</p>
+              <DisciplineChips search={search} updateSearch={updateSearch} track={track} resultTotal={resultTotal} />
+            </section>
+
+            <section className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">更多条件</p>
+              <AdvancedFilters search={search} updateSearch={updateSearch} />
+            </section>
+          </div>
+          <DialogFooter>
+            <Button type="button" className="w-full" onClick={() => setMobileOpen(false)}>
+              看结果
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

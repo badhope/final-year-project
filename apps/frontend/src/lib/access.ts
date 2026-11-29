@@ -7,6 +7,7 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/forum\/\d+$/,
   /^\/tags$/,
   /^\/search$/,
+  /^\/collections\/[^/]+\/[^/]+$/,
   /^\/u\/[^/]+$/,
 ]
 
@@ -35,6 +36,7 @@ const PUBLIC_READ_PATTERNS = [
   /^\/library$/,
   /^\/library\/[^/]+$/,
   /^\/issues$/,
+  /^\/collections\/[^/]+\/[^/]+$/,
   /^\/levels$/,
   /^\/explore$/,
   /^\/fields\/[^/]+$/,
