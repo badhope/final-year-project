@@ -56,4 +56,17 @@ def is_public(resource: Resource | None, now: datetime | None = None) -> bool:
     return publish_at is None or publish_at <= moment
 
 
-__all__ = ["as_aware", "is_public", "public_conditions"]
+def viewer_can_read_bodies(viewer: object | None) -> bool:
+    """Whether this viewer may read full manuscripts (and anything quoted from them).
+
+    Mirrors the manuscript route: with the auth wall on (production), only a
+    signed-in reader opens a body; overseas guests get metadata, abstracts and
+    threads. Margin quotes and discovery opening lines are body text, so every
+    surface that shows them asks this one question.
+    """
+    from app.core.config import settings
+
+    return viewer is not None or not settings.auth_wall_enabled
+
+
+__all__ = ["as_aware", "is_public", "public_conditions", "viewer_can_read_bodies"]

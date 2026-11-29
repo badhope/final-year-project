@@ -110,8 +110,25 @@ function enMonth(value: string): string {
   return Number.isInteger(n) && n >= 1 && n <= 12 ? MONTHS_EN[n - 1] : value
 }
 
+const plural = (n: string, one: string, many: string) => (n === '1' ? one : many)
+
 function replacePatterns(source: string): string {
   return source
+    // Index of first lines (before the generic "N 分钟" rule below turns them into "N min")
+    .replace(/^约\s*(\d+)\s*分钟$/g, '$1 min read')
+    .replace(/^桌上最新的\s*(\d+)\s*篇，加起来约\s*(\d+)\s*分钟。$/g, (_m, n: string, m: string) =>
+      `The newest ${n === '1' ? 'piece' : `${n} pieces`}, about ${m} ${plural(m, 'minute', 'minutes')} in all.`)
+    .replace(/^十分钟读得完前\s*(\d+)\s*篇。$/g, (_m, n: string) =>
+      `Ten minutes covers the first ${n === '1' ? 'one' : n}.`)
+    .replace(/^十分钟里读得完\s*(\d+)\s*篇，共\s*(\d+)\s*篇约\s*(\d+)\s*分钟$/g, (_m, f: string, n: string, m: string) =>
+      `Ten minutes covers ${f} of ${n} ${plural(n, 'piece', 'pieces')}, about ${m} ${plural(m, 'minute', 'minutes')} in all`)
+    .replace(/^(\d+)\s*条页边讨论$/g, (_m, n: string) => `${n} margin ${plural(n, 'thread', 'threads')}`)
+    .replace(/^内容库里一共\s*(\d+)\s*篇。$/g, (_m, n: string) => `The Library holds ${n} ${plural(n, 'piece', 'pieces')}.`)
+    .replace(/^主题论坛里还有\s*(\d+)\s*条讨论$/g, (_m, n: string) =>
+      `${n} ${plural(n, 'thread', 'threads')} going in the Forum`)
+    .replace(/^展开其余\s*(\d+)\s*条$/g, 'Show $1 more')
+    .replace(/^还有\s*(\d+)\s*条$/g, '$1 more')
+    .replace(/^(\d+)\s*回复$/g, (_m, n: string) => `${n} ${plural(n, 'reply', 'replies')}`)
     // Full date: 2026年11月24日 / 2026 年 11 月 24 日
     .replace(
       /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g,
@@ -156,11 +173,11 @@ function replacePatterns(source: string): string {
     .replace(/(\d+)\s*篇作品/g, '$1 works')
     .replace(/(\d+)\s*关注者/g, '$1 followers')
     .replace(/(\d+)\s*条投稿记录/g, '$1 submissions')
-    .replace(/(\d+)\s*条回应/g, '$1 replies')
+    .replace(/(\d+)\s*条回应/g, (_m, n: string) => `${n} ${n === '1' ? 'reply' : 'replies'}`)
     .replace(/(\d+)\s*篇\s*·/g, '$1 works ·')
     .replace(/(\d+)\s*阅读/g, '$1 reads')
     .replace(/(\d+)\s*关注/g, '$1 followers')
-    .replace(/(\d+)\s*回应/g, '$1 replies')
+    .replace(/(\d+)\s*回应/g, (_m, n: string) => `${n} ${n === '1' ? 'reply' : 'replies'}`)
     .replace(/^关注作者\s*(\d+)/g, '$1 followed authors')
     .replace(/^订阅方向\s*(\d+)/g, '$1 field subscriptions')
     .replace(/^关注主题\s*(\d+)/g, '$1 followed threads')
@@ -191,6 +208,14 @@ function replacePatterns(source: string): string {
     .replace(/^回复 @(.+)$/g, 'Reply to @$1')
     .replace(/^正文\s*(\d+)\s*字\s*·\s*保存后立即对外可见$/g, 'Body: $1 characters · visible as soon as you save')
     .replace(/^讨论\s*·\s*(\d+)$/g, 'Discuss · $1')
+    // Margins (the quoted words after the colon are the author's own; left as written)
+    .replace(/^页边有\s*(\d+)\s*条讨论：([\s\S]*)$/g, (_m, n: string, q: string) =>
+      `${n} margin ${n === '1' ? 'thread' : 'threads'} on: ${q}`)
+    .replace(/^在正文中标出：([\s\S]*)$/g, 'Show in the text: $1')
+    .replace(/^页边讨论\s*(\d+)\s*条$/g, (_m, n: string) => `${n} margin ${n === '1' ? 'thread' : 'threads'}`)
+    .replace(/^(\d+)\s*条讨论贴在正文右侧的页边上$/g, (_m, n: string) =>
+      `${n} ${n === '1' ? 'thread sits' : 'threads sit'} in the margin to the right of the text`)
+    .replace(/^最后回应\s+(.+)$/g, 'Last reply $1')
     .replace(/^楼层互动（(\d+)）$/g, 'Replies ($1)')
     .replace(/^楼层互动\((\d+)\)$/g, 'Replies ($1)')
     // Paging

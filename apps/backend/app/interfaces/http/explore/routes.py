@@ -25,7 +25,8 @@ from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.catalog.engagement import load_raw_engagement
 from app.domain.catalog.models import Resource
-from app.domain.catalog.visibility import public_conditions
+from app.domain.catalog.openings import openings_for
+from app.domain.catalog.visibility import public_conditions, viewer_can_read_bodies
 from app.domain.follows.models import AuthorFollow, DisciplineSubscription
 from app.domain.forum.models import ForumReaction, ForumTopic, ForumTopicFollow
 from app.models import User
@@ -95,6 +96,44 @@ class ExploreOverviewResponse(BaseModel):
     top_topics: list[ExploreTopicCard]
     top_authors: list[ExploreAuthorCard]
     top_tags: list[ExploreTagCard]
+    generated_at: datetime
+
+
+class FirstLineMargin(BaseModel):
+    """The newest margin thread on a work: a conversation already under way."""
+
+    topic_id: int
+    title: str
+    # Quoted body text; present only for viewers who can read the body.
+    quote: str | None = None
+
+
+class FirstLineCard(BaseModel):
+    id: int
+    title: str
+    short_title: str | None = None
+    author_name: str
+    author_username: str | None = None
+    content_track: str | None = None
+    content_genre: str | None = None
+    discipline: str
+    year: int
+    published_at: datetime | None = None
+    # The author's own summary: public, shown when the opening is not.
+    note: str = ""
+    # Body text. ``None`` for viewers who cannot open the manuscript, or when
+    # the work has no online text.
+    opening: str | None = None
+    lang: str | None = None
+    reading_minutes: int | None = None
+    margin_count: int = 0
+    margin_latest: FirstLineMargin | None = None
+
+
+class FirstLinesResponse(BaseModel):
+    data: list[FirstLineCard]
+    total_works: int
+    shows_openings: bool
     generated_at: datetime
 
 
@@ -500,5 +539,136 @@ async def following(
         followed_authors=len(followed_owner_ids),
         subscribed_disciplines=len(disciplines),
         followed_topics=len(watched_topic_ids),
+        generated_at=utcnow(),
+    )
+
+
+@router.get("/first-lines", response_model=FirstLinesResponse)
+async def first_lines(
+    limit: int = Query(default=5, ge=1, le=8),
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> FirstLinesResponse:
+    """An index of first lines for the newest published works.
+
+    Someone with ten minutes and no title in mind chooses by how a piece
+    begins, how long it takes and whether people are already talking about it.
+    Openings and margin quotes are body text: they are returned only to viewers
+    who may read manuscripts. Everyone else gets the author's own summary,
+    reading time and the size of the conversation, which are public.
+    """
+    tenant_id = require_tenant_id()
+    shows_openings = viewer_can_read_bodies(viewer)
+    order = func.coalesce(Resource.publish_at, Resource.created_at)
+    rows = list(
+        (
+            await db.execute(
+                select(Resource)
+                .where(Resource.tenant_id == tenant_id, *public_conditions())
+                .order_by(order.desc(), Resource.id.desc())
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    total_works = int(
+        (
+            await db.execute(
+                select(func.count(Resource.id)).where(
+                    Resource.tenant_id == tenant_id, *public_conditions()
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    openings = await openings_for(
+        db,
+        tenant_id=tenant_id,
+        resources=[(row.id, row.title or "", row.abstract or "") for row in rows],
+    )
+
+    ids = [row.id for row in rows]
+    margin_counts: dict[int, int] = {}
+    latest: dict[int, ForumTopic] = {}
+    if ids:
+        visible = ForumTopic.moderation_status.in_(("published", "approved", "auto_approved"))
+        for paper_id, count in (
+            await db.execute(
+                select(ForumTopic.paper_id, func.count(ForumTopic.id))
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.deleted_at.is_(None),
+                    ForumTopic.paper_id.in_(ids),
+                    visible,
+                )
+                .group_by(ForumTopic.paper_id)
+            )
+        ).all():
+            margin_counts[int(paper_id)] = int(count)
+        for topic in (
+            (
+                await db.execute(
+                    select(ForumTopic)
+                    .where(
+                        ForumTopic.tenant_id == tenant_id,
+                        ForumTopic.deleted_at.is_(None),
+                        ForumTopic.paper_id.in_(ids),
+                        visible,
+                    )
+                    .order_by(
+                        func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc(),
+                        ForumTopic.id.desc(),
+                    )
+                    .limit(len(ids) * 8)
+                )
+            )
+            .scalars()
+            .all()
+        ):
+            latest.setdefault(int(topic.paper_id), topic)
+
+    owners = await _user_map(db, {row.owner_id for row in rows if row.owner_id})
+    cards: list[FirstLineCard] = []
+    for row in rows:
+        owner = owners.get(row.owner_id) if row.owner_id else None
+        found = openings.get(row.id)
+        topic = latest.get(row.id)
+        cards.append(
+            FirstLineCard(
+                id=row.id,
+                title=row.title,
+                short_title=row.short_title,
+                author_name=(
+                    (owner.display_name or owner.username)
+                    if owner
+                    else ((row.authors or ["佚名"])[0])
+                ),
+                author_username=owner.username if owner else None,
+                content_track=row.content_track,
+                content_genre=row.content_genre,
+                discipline=row.discipline,
+                year=row.year,
+                published_at=row.publish_at or row.created_at,
+                note=_plain_excerpt(row.preview or row.abstract or "", 160),
+                opening=found.text if (found and shows_openings) else None,
+                lang=found.lang if found else None,
+                reading_minutes=(found.minutes or None) if found else None,
+                margin_count=margin_counts.get(row.id, 0),
+                margin_latest=(
+                    FirstLineMargin(
+                        topic_id=topic.id,
+                        title=topic.title,
+                        quote=topic.passage_quote if shows_openings else None,
+                    )
+                    if topic is not None
+                    else None
+                ),
+            )
+        )
+    return FirstLinesResponse(
+        data=cards,
+        total_works=total_works,
+        shows_openings=shows_openings,
         generated_at=utcnow(),
     )
