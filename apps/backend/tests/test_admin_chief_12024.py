@@ -68,9 +68,7 @@ async def test_chief_can_use_business_admin_but_editor_cannot(
 
 
 @pytest.mark.asyncio
-async def test_chief_cannot_escalate_platform_admin(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_chief_cannot_escalate_platform_admin(client: AsyncClient, admin_user: dict) -> None:
     chief = await register_user(client, email="chief-noesc@example.com", username="chiefnoesc")
     victim = await register_user(client, email="victim12024@example.com", username="victim12024")
     chief_headers = await _grant(client, admin_user, chief, "chief_editor")

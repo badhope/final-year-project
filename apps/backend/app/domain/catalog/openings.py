@@ -127,7 +127,7 @@ def _strip_leading_title(block: str, title: str) -> str:
     heading = collapse(title)
     if not heading or not block.startswith(heading):
         return block
-    rest = block[len(heading):].lstrip(" \t:：—-·|")
+    rest = block[len(heading) :].lstrip(" \t:：—-·|")
     return rest if len(fold(rest)) >= 12 else block
 
 

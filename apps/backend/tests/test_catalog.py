@@ -675,9 +675,7 @@ def test_response_tolerates_legacy_invalid_content_genre() -> None:
         assert payload.content_genre is None
 
 
-async def test_volume_stats_are_full_public_counts(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_volume_stats_are_full_public_counts(client: AsyncClient, admin_user: dict) -> None:
     """合集索引给的是全量公开计数，不是分页切片的估算。"""
     for title in ("First in issue", "Second in issue"):
         response = await client.post(
@@ -689,7 +687,13 @@ async def test_volume_stats_are_full_public_counts(
 
     draft = await client.post(
         "/api/catalog",
-        json={**_SAMPLE, "title": "Draft stays out", "volume": "11", "issue": "1", "publication_status": "draft"},
+        json={
+            **_SAMPLE,
+            "title": "Draft stays out",
+            "volume": "11",
+            "issue": "1",
+            "publication_status": "draft",
+        },
         headers={"Authorization": f"Bearer {admin_user['token']}"},
     )
     assert draft.status_code == 201

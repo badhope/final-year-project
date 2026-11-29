@@ -175,8 +175,6 @@ async def test_admin_site_settings_roundtrip_and_audit(
     )
 
 
-
-
 @pytest.mark.asyncio
 async def test_admin_access_settings_gate_registration(
     client: AsyncClient, admin_user: dict
