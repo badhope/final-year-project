@@ -1108,7 +1108,7 @@ function DisciplineChips({
         className={chipCls(!search.discipline)}
         onClick={() => updateSearch({ discipline: undefined, page: 1 })}
       >
-        '全部'
+        全部
         <span className="tabular-nums opacity-60">{stats?.total ?? '…'}</span>
       </button>
       {visible.map(([name, count]) => (

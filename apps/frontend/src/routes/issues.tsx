@@ -8,7 +8,7 @@ import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { usePublicReadingLists } from '@/hooks/api/use-modules'
-import { issueNo, issueTitle, issueIntro } from '@/lib/issue-meta'
+import { issueNo, issueIntro, issueTitle, sortCollections } from '@/lib/issue-meta'
 import { useLang } from '@/lib/i18n'
 import type { ReadingListResponse } from '@/lib/types'
 
@@ -81,11 +81,11 @@ function CollectionsPage() {
     .sort((a, b) => Number(a.volume) - Number(b.volume))
 
   // 合集不再按“卷”分栏；The volume string only stays in the URL for old links.
-  const collections: CollectionRow[] = volumes.flatMap((volume) =>
-    volume.issues
-      .slice()
-      .sort((a, b) => Number(a.issue) - Number(b.issue))
-      .map((issue) => ({ ...issue, volume: volume.volume })),
+  // 全局按合集号排；卷只留在 URL，不再决定页面顺序。
+  const collections: CollectionRow[] = sortCollections(
+    volumes.flatMap((volume) =>
+      volume.issues.map((issue) => ({ ...issue, volume: volume.volume })),
+    ),
   )
   const totalArticles = collections.reduce((sum, item) => sum + item.article_count, 0)
   const readerTotal = readerQ.data?.meta.total ?? 0

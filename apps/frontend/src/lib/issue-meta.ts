@@ -72,3 +72,13 @@ export function issueIntro(issue: string, lang: IssueLang = 'zh'): string {
   }
   return ISSUE_INTROS[issue] ?? '这一组还没有写说明；先点进去，按顺序读。'
 }
+
+
+/** Flattened collection index: order by collection number, not by volume. */
+export function sortCollections<T extends { volume: string; issue: string }>(rows: T[]): T[] {
+  return rows
+    .slice()
+    .sort(
+      (a, b) => Number(a.issue) - Number(b.issue) || Number(a.volume) - Number(b.volume),
+    )
+}

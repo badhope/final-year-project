@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { issueIntro, issueNo, issueTitle } from '@/lib/issue-meta'
+import { issueIntro, issueNo, issueTitle, sortCollections } from '@/lib/issue-meta'
 
 describe('issue meta', () => {
   it('pads issue numbers without inventing leading zeros twice', () => {
@@ -26,5 +26,25 @@ describe('issue meta', () => {
       expect(issueTitle(issue, 'en')).not.toBe('Current batch')
       expect(issueIntro(issue, 'en')).not.toContain('No note')
     }
+  })
+})
+
+
+describe('sortCollections', () => {
+  it('orders by collection number even when volumes interleave', () => {
+    const rows = [
+      { volume: '1', issue: '01' },
+      { volume: '1', issue: '02' },
+      { volume: '2', issue: '07' },
+      { volume: '3', issue: '03' },
+      { volume: '3', issue: '06' },
+    ]
+    expect(sortCollections(rows).map((row) => row.issue)).toEqual([
+      '01',
+      '02',
+      '03',
+      '06',
+      '07',
+    ])
   })
 })
