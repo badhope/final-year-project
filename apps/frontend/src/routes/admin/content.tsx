@@ -81,7 +81,7 @@ const QUICK_ENTRIES = [
   },
   {
     title: '合集编排',
-    description: '按卷组织文章顺序与封面。',
+    description: '按合集组织文章顺序与封面。',
     to: '/editor/issue-plan',
     search: undefined,
     icon: Layers,
