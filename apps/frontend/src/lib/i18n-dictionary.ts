@@ -43,6 +43,9 @@ export const BRAND_EN: Record<string, string> = {
   '去作品': 'Browse works',
   '读别人的路，也写自己的停顿。登录后可以阅读、写作，也能在主题论坛说一句。':
     'Read where others have been. Write down where you paused. Sign in to read, publish, and say a line in the Forum.',
+  '读别人的路，也写自己的停顿。去作品翻一篇，或到主题论坛说一句。':
+    'Read where others have been. Write down where you paused. Open a piece in Works, or say a line in the Forum.',
+  '登录后开写': 'Sign in to write',
   '认真到荒诞，公开到失败。':
     'Serious to the point of absurdity. Public to the point of failure.',
   '一张摊开的桌面：问题可以怪，文字可以未竟，话要说明白。':
