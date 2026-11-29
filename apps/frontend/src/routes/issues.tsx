@@ -172,9 +172,9 @@ function CollectionsPage() {
                     key={`${item.volume}-${item.issue}`}
                     to="/collections/$volume/$issue"
                     params={{ volume: item.volume, issue: item.issue }}
-                    className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-start"
+                    className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
                   >
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                       {en ? 'Collection' : '合集'} {issueNo(item.issue)}
                     </span>
                     <span className="min-w-0">
@@ -292,9 +292,9 @@ function ReaderLists({
               key={list.id}
               to="/library/$listId"
               params={{ listId: String(list.id) }}
-              className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:items-start"
+              className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
             >
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                 {en ? 'List' : '书单'} {String(index + 1 + (page - 1) * 12).padStart(2, '0')}
               </span>
               <span className="min-w-0">
