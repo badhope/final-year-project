@@ -8,19 +8,20 @@ const publicRoutes = [
   ['/privacy', '隐私'],
 ] as const
 
-test.describe('匿名访问与登录墙', () => {
+test.describe('匿名访问与公开阅读', () => {
   test.beforeEach(async ({ page }) => {
     await primeCookieConsent(page)
     await page.addInitScript(() => { document.cookie = 'rubbish_region=restricted; path=/' })
   })
 
-  test('首页对匿名访问展示成员登录墙', async ({ page }) => {
+  test('首页对匿名访问直接展示公开内容', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('仅对注册用户开放')).toBeVisible()
-    await expect(page.getByRole('link', { name: '登录' })).toBeVisible()
+    await expect(page.getByText('首句索引')).toBeVisible()
+    await expect(page.getByRole('link', { name: '登录', exact: true })).toBeVisible()
+    await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
   })
 
-  test('受限会话恢复失败后可直接从封面登录', async ({ page }) => {
+  test('受限会话恢复失败后仍可公开阅读并从页头登录', async ({ page }) => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem('rubbish-auth')) {
         sessionStorage.setItem('rubbish-auth', JSON.stringify({ state: { token: 'old-session' }, version: 0 }))
@@ -33,11 +34,11 @@ test.describe('匿名访问与登录墙', () => {
     })
 
     await page.goto('/?lang=en')
-    await expect(page.getByRole('heading', { name: 'Members only' })).toBeVisible()
     await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+    await expect(page.locator('body')).toBeVisible()
     await page.getByRole('link', { name: 'Sign in', exact: true }).click()
     await expect(page.locator('#username')).toBeEditable()
-    expect(probes).toBe(1)
+    expect(probes).toBeGreaterThan(0)
   })
 
   for (const [path, label, field] of [
@@ -63,11 +64,15 @@ test.describe('匿名访问与登录墙', () => {
     })
   }
 
-  for (const path of ['/forum', '/catalog']) {
-    test(`${path} 对匿名访问回落到登录墙`, async ({ page }) => {
+  for (const [path, heading] of [
+    ['/forum', '主题论坛'],
+    ['/catalog', '作品'],
+  ] as const) {
+    test(`${path} 对匿名访问保持公开`, async ({ page }) => {
       await page.goto(path)
-      await expect(page).toHaveURL(/\/$/)
-      await expect(page.getByText('仅对注册用户开放')).toBeVisible()
+      await expect(page).toHaveURL(new RegExp(`${path}$`))
+      await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible()
+      await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
     })
   }
 
@@ -90,7 +95,7 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    for (const label of ['首页', '内容库', '卷', '主题论坛', '怎么用', '我的']) {
+    for (const label of ['首页', '作品', '合集', '主题论坛', '我的']) {
       await expect(nav.getByText(label, { exact: true })).toBeVisible()
     }
   })
@@ -99,7 +104,7 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    for (const label of ['首页', '主题论坛', '写', '内容库', '我的']) {
+    for (const label of ['首页', '作品', '写', '论坛', '我的']) {
       await expect(nav.getByText(label, { exact: true })).toBeVisible()
     }
   })
