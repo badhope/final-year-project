@@ -61,7 +61,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
     status === 404 &&
     (/\/catalog\/[^/]+\/manuscript(?:\?|$)/.test(rawUrl) ||
       /\/catalog\/[^/]+\/claim-status(?:\?|$)/.test(rawUrl) ||
-      /\/reader\/history\/[^/]+(?:\?|$)/.test(rawUrl))
+      /\/reader\/history\/[^/]+(?:\/progress)?(?:\?|$)/.test(rawUrl))
   ) {
     return
   }
