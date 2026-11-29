@@ -213,7 +213,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           <Link to="/" className="flex min-w-0 items-center gap-2">
             <BrandMark decorative className="h-6 w-6" />
             <span className="flex flex-col leading-none">
-              <span className="font-serif text-base font-semibold tracking-tight">Rubbish</span>
+              <span className="hidden font-serif text-base font-semibold tracking-tight min-[380px]:inline">Rubbish</span>
               <span className="mt-0.5 hidden text-[9px] tracking-[0.18em] text-muted-foreground sm:block">
                 公开写作与讨论
               </span>
@@ -275,20 +275,23 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="absolute -right-20 bottom-10 h-64 w-64 rounded-full border border-dashed border-border/70" />
           </div>
           <div className="relative mx-auto grid w-full max-w-[1280px] gap-8 px-5 pt-6 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,2fr)] lg:gap-16">
-            <div className="flex items-center gap-3 lg:block lg:pt-2">
-              <span className="hidden shrink-0 lg:block">
-                <BrandMark decorative className="h-16 w-16" />
-              </span>
+            <div className="flex items-start gap-4 lg:block lg:pt-2">
+              <BrandMark decorative className="h-12 w-12 shrink-0 lg:h-16 lg:w-16" />
               <div className="min-w-0 lg:mt-6">
-                <p className="hidden text-[10px] uppercase tracking-[0.3em] text-primary lg:block">
+                <p className="text-[10px] uppercase tracking-[0.3em] text-primary">
                   公开写作与讨论社区
                 </p>
-                <h1 className="sr-only font-serif tracking-tight lg:not-sr-only lg:mt-3 lg:block lg:text-5xl lg:leading-none">Rubbish</h1>
-                <p className="mt-1 text-[13px] leading-5 text-muted-foreground lg:mt-4 lg:max-w-xs lg:font-serif lg:text-lg lg:leading-snug lg:text-foreground">
+                <h1 className="mt-2 font-serif text-3xl leading-none tracking-tight lg:mt-3 lg:text-5xl">
+                  Rubbish
+                </h1>
+                <p className="mt-3 text-[13px] leading-5 text-muted-foreground lg:mt-4 lg:max-w-xs lg:font-serif lg:text-lg lg:leading-snug lg:text-foreground">
                   长文在作品，半句话在主题论坛。
                 </p>
-                <div className="mt-6 hidden flex-col items-start gap-3 lg:flex">
-                  <Button asChild variant="outline" className="h-10 px-4">
+                <p className="mt-2 hidden max-w-xs text-sm leading-6 text-muted-foreground sm:block lg:mt-3">
+                  读别人的路，也写自己的停顿。去作品翻一篇，或到主题论坛说一句。
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3 lg:mt-6 lg:flex-col lg:items-start">
+                  <Button asChild variant="outline" size="sm" className="h-9 lg:h-10 lg:px-4">
                     <Link to="/submissions/new">
                       <PenLine className="h-4 w-4" />
                       {publicViewer ? '登录后开写' : '我也写一篇'}
