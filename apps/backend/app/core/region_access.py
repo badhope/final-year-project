@@ -53,6 +53,8 @@ _OVERSEAS_EXACT = frozenset(
         "/api/catalog/editorial",
         "/api/catalog/updates",
         "/api/explore/overview",
+        # Index of first lines: guests get summaries and reading time; openings stay with the body.
+        "/api/explore/first-lines",
         "/api/search",
         "/api/catalog/disciplines",
         "/api/disciplines",

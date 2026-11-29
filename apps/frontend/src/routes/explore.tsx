@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { useExploreOverview, useFollowingFeed } from '@/hooks/api/use-explore'
+import { useFirstLines } from '@/hooks/api/use-first-lines'
+import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { useDisciplines } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
 import { ArticleCover } from '@/components/common/article-cover'
@@ -129,6 +131,7 @@ function ExplorePage() {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
   const overview = useExploreOverview()
+  const firstLines = useFirstLines(3)
   const disciplines = useDisciplines()
   const tab: ExploreTab = search.tab === 'following' ? 'following' : 'discover'
   const following = useFollowingFeed(tab === 'following' && isAuthenticated)
@@ -159,6 +162,20 @@ function ExplorePage() {
         title="发现"
         description="站内热读、正在讨论、活跃作者，三条路都开在下面。顺序跟着阅读和回应走，算法不替这里拿主意。"
       />
+
+      {/* 先给几句开头，再给数字：手机第一屏就能挑一篇读。 */}
+      {firstLines.data ? (
+        <div className="rounded-xl border bg-card px-4 py-5 sm:px-6 sm:py-6">
+          <FirstLinesIndex
+            items={firstLines.data.data}
+            from="explore"
+            variant="discover"
+            totalWorks={firstLines.data.total_works}
+            showsOpenings={firstLines.data.shows_openings}
+            threadCount={overview.data.stats.topics}
+          />
+        </div>
+      ) : null}
 
       <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
         {[

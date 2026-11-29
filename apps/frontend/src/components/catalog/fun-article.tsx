@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useCanGoBack, useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import axios from 'axios'
 import {
   Bookmark,
   ChevronLeft,
+  Clock3,
   FileDown,
   FileText,
   LogIn,
+  MoreHorizontal,
   Pencil,
   Share2,
   Trash2,
@@ -17,15 +19,19 @@ import { downloadCatalogArtifactWithFeedback } from '@/lib/catalog-download'
 import { essayGenreMeta } from '@/lib/essay-genres'
 import { cn, formatAuthors } from '@/lib/utils'
 import {
+  buildTextIndex,
   detectLang,
+  findPassage,
   paragraphChoices,
+  rangeFor,
   topicsByPassage,
   type MarginTopic,
   type ParagraphChoice,
   type Passage,
 } from '@/lib/margins'
+import { lastOpened, minutesLabel, readingMinutes, readingOrigin } from '@/lib/first-lines'
 import { useAuth } from '@/hooks/use-auth'
-import { useWorkMargins } from '@/hooks/api/use-work-margins'
+import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
 import { ManuscriptView } from '@/components/common/manuscript-view'
 import { Comments } from '@/components/common/comments'
 import { MarginLayer } from '@/components/margins/margin-layer'
@@ -39,6 +45,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import PdfImagePreview from '@/components/pdf-image-preview'
 
 // 自由创作详情页（v1.16）：和研究长文详情页不是同一套排版。
@@ -101,10 +114,27 @@ export function FunArticle({
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const search = useSearch({ strict: false }) as { passage?: number | string }
+  const search = useSearch({ strict: false }) as { passage?: number | string; from?: string }
+  const router = useRouter()
+  const canGoBack = useCanGoBack()
+  const origin = readingOrigin(search.from)
   const wide = useMinWidth(1280)
   const marginsQ = useWorkMargins(data.id, true)
-  const grouped = useMemo(() => topicsByPassage(marginsQ.data ?? []), [marginsQ.data])
+  // ?passage=<topicId>：讨论页“在原文里读”带过来。列表还没加载到这一条、或超出
+  // 加载上限时，单独取这一条，保证回得到那句话。
+  const deepTopic = Number(search.passage) || 0
+  const listed = marginsQ.data?.topics
+  const deepQ = useMarginTopic(
+    deepTopic,
+    deepTopic > 0 && !!listed && !listed.some((t) => t.id === deepTopic),
+  )
+  const marginTopics = useMemo(() => {
+    const list = listed ?? []
+    const extra = deepQ.data
+    if (extra && extra.paper_id === data.id && !list.some((t) => t.id === extra.id)) return [...list, extra]
+    return list
+  }, [listed, deepQ.data, data.id])
+  const grouped = useMemo(() => topicsByPassage(marginTopics), [marginTopics])
   const [articleEl, setArticleEl] = useState<HTMLElement | null>(null)
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null)
   const [located, setLocated] = useState<string[]>([])
@@ -127,7 +157,56 @@ export function FunArticle({
     !!fatal &&
     axios.isAxiosError(fatal) &&
     (fatal.response?.status === 401 || fatal.response?.status === 403)
-  const marginCount = marginsQ.data?.length ?? 0
+  // 数字以服务端为准：这个读者能看到的全部页边讨论（含自己待核验的），不受分页影响。
+  const marginCount = marginsQ.data?.total ?? 0
+  const [minutes, setMinutes] = useState<number | null>(null)
+  useEffect(() => {
+    setMinutes(articleEl ? readingMinutes(articleEl.textContent ?? '') : null)
+  }, [articleEl])
+
+  // 从首句索引进来：把读者选中的那句开篇在正文里标出来，读到它之后淡去。
+  useEffect(() => {
+    if (!origin || !articleEl) return
+    const opened = lastOpened()
+    if (!opened || opened.id !== data.id || !opened.opening) return
+    const registry = (globalThis.CSS as unknown as {
+      highlights?: { set: (n: string, h: unknown) => void; delete: (n: string) => void }
+    })?.highlights
+    const Ctor = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight
+    if (!registry || !Ctor) return
+    const index = buildTextIndex(articleEl)
+    const hit = findPassage(index, { quote: opened.opening.replace(/…$/, ''), prefix: '', suffix: '' })
+    const range = hit ? rangeFor(index, hit.start, hit.end) : null
+    if (!range) return
+    registry.set('first-line', new Ctor(range))
+    // 标记一直留着，直到读者看过它（在屏上停留约 1.5 秒）并读过去——
+    // “读过去”是这段滚到了屏幕上方；首屏排版晃一下把它挤到下面，不算。
+    const block = range.startContainer.parentElement?.closest('p, li, blockquote')
+    let timer: number | undefined
+    let seen = false
+    const io = block
+      ? new IntersectionObserver(
+          ([entry]) => {
+            window.clearTimeout(timer)
+            if (!entry) return
+            if (entry.isIntersecting) {
+              timer = window.setTimeout(() => {
+                seen = true
+              }, 1500)
+            } else if (seen && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0)) {
+              registry.delete('first-line')
+            }
+          },
+          { threshold: 0.6 },
+        )
+      : null
+    if (block && io) io.observe(block)
+    return () => {
+      window.clearTimeout(timer)
+      io?.disconnect()
+      registry.delete('first-line')
+    }
+  }, [origin, articleEl, data.id])
 
   const openComposer = useCallback(
     (passage: Passage | null, options?: { pick?: boolean }) => {
@@ -155,12 +234,11 @@ export function FunArticle({
     ;(row ?? document.getElementById('margins'))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
 
-  // ?passage=<topicId>：讨论页“在原文里读”带过来，落到那句话上。
-  const deepTopic = Number(search.passage) || 0
+  // 落到那句话上。
   const [deepHandled, setDeepHandled] = useState(0)
   useEffect(() => {
-    if (!deepTopic || deepHandled === deepTopic || !marginsQ.data || !bodyReady) return
-    const topic = marginsQ.data.find((t) => t.id === deepTopic)
+    if (!deepTopic || deepHandled === deepTopic || !listed || !bodyReady) return
+    const topic = marginTopics.find((t) => t.id === deepTopic)
     if (!topic) return
     const key = topicGroupKey(topic)
     if (key && located.includes(key)) {
@@ -174,7 +252,7 @@ export function FunArticle({
       setDeepHandled(deepTopic)
     }, 600)
     return () => window.clearTimeout(timer)
-  }, [deepTopic, deepHandled, marginsQ.data, bodyReady, located, scrollToMargins])
+  }, [deepTopic, deepHandled, listed, marginTopics, bodyReady, located, scrollToMargins])
 
   return (
     <div className="-mx-4 min-h-screen bg-[#fbf8f3] pb-16 dark:bg-background sm:-mx-6">
@@ -193,13 +271,35 @@ export function FunArticle({
         )}
       >
         <div className="flex items-center justify-between gap-2">
-          <Link
-            to="/catalog" search={{ track: 'essay' }}
-            className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm text-muted-foreground hover:text-amber-700"
-          >
-            <ChevronLeft className="mr-1 h-4 w-4" />
-            自由创作
-          </Link>
+          {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
+              恢复）；直接打开的链接仍回内容库的自由创作。 */}
+          {origin && canGoBack ? (
+            <button
+              type="button"
+              data-reading-back
+              onClick={() => router.history.back()}
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-sm text-sm text-muted-foreground hover:text-amber-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <ChevronLeft className="mr-1 h-4 w-4" />
+              {origin === 'home' ? '首页' : '发现'}
+            </button>
+          ) : origin ? (
+            <Link
+              to={origin === 'home' ? '/' : '/explore'}
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm text-muted-foreground hover:text-amber-700"
+            >
+              <ChevronLeft className="mr-1 h-4 w-4" />
+              {origin === 'home' ? '首页' : '发现'}
+            </Link>
+          ) : (
+            <Link
+              to="/catalog" search={{ track: 'essay' }}
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm text-muted-foreground hover:text-amber-700"
+            >
+              <ChevronLeft className="mr-1 h-4 w-4" />
+              自由创作
+            </Link>
+          )}
           <div className="flex min-w-0 items-center gap-0.5">
             <Button
               variant={saved ? 'secondary' : 'ghost'}
@@ -243,7 +343,7 @@ export function FunArticle({
               {marginCount ? <span className="tabular-nums">{marginCount}</span> : null}
             </Button>
             {data.has_markdown ? (
-              <>
+              <div className="hidden items-center gap-0.5 sm:flex">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -286,10 +386,10 @@ export function FunArticle({
                   <FileText className="h-4 w-4" />
                   <span className="hidden sm:inline">预览</span>
                 </Button>
-              </>
+              </div>
             ) : null}
             {isAdmin ? (
-              <>
+              <div className="hidden items-center gap-0.5 sm:flex">
                 <Button variant="ghost" size="sm" className="h-8 shrink-0 gap-1 px-2" aria-label="编辑" onClick={onEdit}>
                   <Pencil className="h-4 w-4" />
                   <span className="hidden sm:inline">编辑</span>
@@ -304,7 +404,62 @@ export function FunArticle({
                   <Trash2 className="h-4 w-4" />
                   <span className="hidden sm:inline">删除</span>
                 </Button>
-              </>
+              </div>
+            ) : null}
+            {/* 手机上一行放不下六个按钮（360/390px 会把“PDF 版式预览”挤出屏幕）：
+                下载、预览与管理收进“更多”，菜单可触摸也可键盘操作。 */}
+            {data.has_markdown || isAdmin ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 shrink-0 text-muted-foreground sm:hidden"
+                    aria-label="更多操作：下载与预览"
+                  >
+                    <MoreHorizontal className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-48">
+                  {data.has_markdown ? (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          void downloadCatalogArtifactWithFeedback({ resourceId: data.id, format: 'pdf', title: data.title })
+                        }}
+                      >
+                        <FileDown className="h-4 w-4" />
+                        下载 PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          void downloadCatalogArtifactWithFeedback({ resourceId: data.id, format: 'docx', title: data.title })
+                        }}
+                      >
+                        <FileDown className="h-4 w-4" />
+                        下载 Word
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setPreviewOpen(true)}>
+                        <FileText className="h-4 w-4" />
+                        PDF 版式预览
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                  {isAdmin ? (
+                    <>
+                      {data.has_markdown ? <DropdownMenuSeparator /> : null}
+                      <DropdownMenuItem onSelect={onEdit}>
+                        <Pencil className="h-4 w-4" />
+                        编辑
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={onDelete} className="text-destructive focus:text-destructive">
+                        <Trash2 className="h-4 w-4" />
+                        删除
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
           </div>
         </div>
@@ -317,6 +472,13 @@ export function FunArticle({
 
             <span>{data.year}</span>
             {data.reads != null ? <span>· 阅读 {data.reads}</span> : null}
+            {minutes ? (
+              <span className="inline-flex items-center gap-1">
+                <span aria-hidden>·</span>
+                <Clock3 className="h-3 w-3" aria-hidden />
+                <span>{minutesLabel(minutes)}</span>
+              </span>
+            ) : null}
             {data.is_special_issue ? (
               <span className="rounded-full border border-rose-300 px-2 py-0.5 text-rose-700">
                 长文
@@ -432,6 +594,7 @@ export function FunArticle({
           loginRedirect={location.pathname}
           onCompose={openComposer}
           onShowPassage={setFocusKey}
+          focusTopicId={deepTopic || null}
         />
 
         <p className="mt-8 border-t pt-4 text-[11px] leading-5 text-muted-foreground">

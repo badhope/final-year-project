@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, LogIn, MessageSquarePlus, ScanText, TextQuote } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,47 @@ function TopicLine({ topic, onShow }: { topic: MarginTopic; onShow?: () => void 
   )
 }
 
+/**
+ * The first few entries, then a toggle. A work with a hundred threads keeps a
+ * readable index; a thread a reader was sent to (focusId) is never folded away.
+ */
+function Capped<T extends { id: number }>({
+  items,
+  limit,
+  focusId,
+  listItem = false,
+  children,
+}: {
+  items: T[]
+  limit: number
+  focusId?: number | null
+  listItem?: boolean
+  children: (item: T) => ReactNode
+}) {
+  const [open, setOpen] = useState(
+    () => !!focusId && items.slice(limit).some((item) => item.id === focusId),
+  )
+  const shown = open ? items : items.slice(0, limit)
+  const rest = items.length - limit
+  const toggle =
+    rest > 0 ? (
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex min-h-8 items-center gap-1 rounded-sm text-[13px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+      >
+        {open ? '收起' : `展开其余 ${rest} 条`}
+      </button>
+    ) : null
+  return (
+    <>
+      {shown.map(children)}
+      {toggle ? listItem ? <li className="list-none pl-[1.05rem]">{toggle}</li> : toggle : null}
+    </>
+  )
+}
+
 interface MarginsSectionProps {
   groups: MarginGroup[]
   whole: MarginTopic[]
@@ -62,6 +104,8 @@ interface MarginsSectionProps {
   loginRedirect: string
   onCompose: (passage: Passage | null, options?: { pick?: boolean }) => void
   onShowPassage: (key: string) => void
+  /** a thread a reader was sent to; its list opens if it would be folded away */
+  focusTopicId?: number | null
 }
 
 /**
@@ -82,6 +126,7 @@ export function MarginsSection({
   loginRedirect,
   onCompose,
   onShowPassage,
+  focusTopicId,
 }: MarginsSectionProps) {
   const byKey = new Map(groups.map((g) => [g.key, g]))
   const found = located.map((key) => byKey.get(key)).filter((g): g is MarginGroup => !!g)
@@ -146,9 +191,11 @@ export function MarginsSection({
                 <li key={group.key} className="space-y-3">
                   <MarginQuote text={group.passage.quote} lang={workLang} clamp={4} />
                   <div className="space-y-3 pl-[1.05rem]">
-                    {group.topics.map((topic) => (
-                      <TopicLine key={topic.id} topic={topic} onShow={() => onShowPassage(group.key)} />
-                    ))}
+                    <Capped items={group.topics} limit={3} focusId={focusTopicId}>
+                      {(topic) => (
+                        <TopicLine key={topic.id} topic={topic} onShow={() => onShowPassage(group.key)} />
+                      )}
+                    </Capped>
                   </div>
                 </li>
               ))}
@@ -163,9 +210,9 @@ export function MarginsSection({
                   <li key={group.key} className="space-y-3">
                     <MarginQuote text={group.passage.quote} lang={workLang} faded clamp={3} />
                     <div className="space-y-3 pl-[1.05rem]">
-                      {group.topics.map((topic) => (
-                        <TopicLine key={topic.id} topic={topic} />
-                      ))}
+                      <Capped items={group.topics} limit={3} focusId={focusTopicId}>
+                        {(topic) => <TopicLine key={topic.id} topic={topic} />}
+                      </Capped>
                     </div>
                   </li>
                 ))}
@@ -194,11 +241,13 @@ export function MarginsSection({
                 ) : null}
               </div>
               <ol className="space-y-5">
-                {hidden.map((topic) => (
-                  <li key={topic.id} className="pl-[1.05rem]">
-                    <TopicLine topic={topic} />
-                  </li>
-                ))}
+                <Capped items={hidden} limit={5} focusId={focusTopicId} listItem>
+                  {(topic) => (
+                    <li key={topic.id} className="pl-[1.05rem]">
+                      <TopicLine topic={topic} />
+                    </li>
+                  )}
+                </Capped>
               </ol>
             </div>
           ) : null}
@@ -207,11 +256,13 @@ export function MarginsSection({
             <div className="space-y-4">
               <h3 className="margin-caption text-xs font-medium text-muted-foreground">关于整篇</h3>
               <ol className="space-y-5">
-                {whole.map((topic) => (
-                  <li key={topic.id} data-margin-whole={topic.id} className="rounded-lg pl-[1.05rem] transition-colors">
-                    <TopicLine topic={topic} />
-                  </li>
-                ))}
+                <Capped items={whole} limit={5} focusId={focusTopicId} listItem>
+                  {(topic) => (
+                    <li key={topic.id} data-margin-whole={topic.id} className="rounded-lg pl-[1.05rem] transition-colors">
+                      <TopicLine topic={topic} />
+                    </li>
+                  )}
+                </Capped>
               </ol>
             </div>
           ) : null}

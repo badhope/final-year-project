@@ -35,7 +35,6 @@ from app.api.deps import (
     require_tenant_id,
     user_has_role,
 )
-from app.core.config import settings
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
@@ -49,7 +48,7 @@ from app.core.moderation import SOFT_PATTERNS, assess_text, rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
-from app.domain.catalog.visibility import public_conditions
+from app.domain.catalog.visibility import public_conditions, viewer_can_read_bodies
 from app.domain.forum import engagement, passages
 from app.domain.forum import moderation_service as moderation
 from app.domain.forum.models import (
@@ -489,13 +488,8 @@ def _board_path(board: ForumBoard | None, index: dict[int, ForumBoard]) -> str |
 
 
 def _can_read_bodies(viewer: User | None) -> bool:
-    """Whether this viewer may read full manuscripts.
-
-    Mirrors the manuscript route: with the auth wall on (production), only a
-    signed-in reader opens a body; overseas guests get metadata and threads.
-    A quoted passage is part of the body, so it follows the same rule.
-    """
-    return viewer is not None or not settings.auth_wall_enabled
+    """A quoted passage is part of the body, so it follows the body's rule."""
+    return viewer_can_read_bodies(viewer)
 
 
 def _passage_out(t: ForumTopic, show: bool) -> PassageOut | None:

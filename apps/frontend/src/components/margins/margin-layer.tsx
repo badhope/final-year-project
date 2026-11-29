@@ -445,7 +445,7 @@ export function MarginLayer({
                   <MarginQuote text={group.passage.quote} lang={workLang} size="sm" clamp={active ? undefined : 2} />
                 </button>
                 <ul className="mt-2.5 space-y-2.5 border-t border-dashed border-margin-ink-soft/60 pt-2.5">
-                  {group.topics.map((topic) => (
+                  {group.topics.slice(0, 3).map((topic) => (
                     <li key={topic.id}>
                       <Link
                         to="/forum/$topicId"
@@ -474,6 +474,15 @@ export function MarginLayer({
                     </li>
                   ))}
                 </ul>
+                {group.topics.length > 3 ? (
+                  <button
+                    type="button"
+                    className="mt-2 inline-flex items-center rounded-sm text-[12px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+                    onClick={() => onOpenGroup(p.key)}
+                  >
+                    {`还有 ${group.topics.length - 3} 条`}
+                  </button>
+                ) : null}
                 {canWrite ? (
                   <button
                     type="button"

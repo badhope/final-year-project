@@ -2329,6 +2329,40 @@ const MARGINS_EN: Record<string, string> = {
   "其他": 'Other',
 }
 
+/**
+ * Round two: the index of first lines (首句索引) on Home, Discover and the
+ * guest cover, the step into a piece, and the essay toolbar's More menu.
+ * The opening lines themselves are authors' words and are never translated.
+ */
+const FIRST_LINES_EN: Record<string, string> = {
+  "首句索引": 'Index of first lines',
+  "有十分钟的话，从一句开头挑": 'Got ten minutes? Choose by the first line',
+  "从一句开头挑": 'Choose by the first line',
+  "现在桌上的几篇": 'On the desk right now',
+  "十分钟读得完全部。": 'Ten minutes covers all of them.',
+  "刚读过": 'Just read',
+  "最新一条：": 'Latest: ',
+  "桌上还空着。第一篇可以是你的。": 'Nothing on the desk yet. The first piece could be yours.',
+  "这就是目前公开的全部。": 'That is everything published so far.',
+  "首句索引加载中": 'Loading the index of first lines',
+  "编辑挑的": 'Picked by the editors',
+  "去主题论坛说一句": 'Say something in the Forum',
+  "更多操作：下载与预览": 'More: downloads and preview',
+  // Member home, below the index (these were still Chinese in English mode)
+  "本周写什么": 'This week',
+  "去回应": 'Answer it',
+  "只想说一句": 'Just one line',
+  "短帖留在主题论坛，长文去发布作品。登录就能说话，不必先攒经验。":
+    'Short posts go to the Forum; longform gets published as a work. Signing in is enough to speak — no points needed.',
+  "去说话": 'Say it',
+  "写长文": 'Write longform',
+  "走走": 'Wander',
+  "公开阅读列表": 'Public reading lists',
+  "Rubbish 是一张公开的桌面：可读，可写，可聊。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。":
+    'Rubbish is a public desk: read, write, talk. It does not do academic evaluation or issue titles, credits, degrees or certificates; site IDs only locate things.',
+  "认真写。允许荒诞。把话留在公开处。": 'Write seriously. Absurdity allowed. Leave the words in public.',
+}
+
 /** Merged lookup used by the runtime translator. */
 export const ZH_EN: Record<string, string> = {
   ...BRAND_EN,
@@ -2336,4 +2370,5 @@ export const ZH_EN: Record<string, string> = {
   ...EXTRA_EN,
   ...READING_EN,
   ...MARGINS_EN,
+  ...FIRST_LINES_EN,
 }

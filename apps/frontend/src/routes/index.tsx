@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ArrowDown,
   ArrowRight,
   ChevronRight,
   LogIn,
@@ -10,7 +9,9 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
-import { useEditorialPicks, useResources } from '@/hooks/api/use-modules'
+import { useEditorialPicks } from '@/hooks/api/use-modules'
+import { useFirstLines } from '@/hooks/api/use-first-lines'
+import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { formatAuthors } from '@/lib/utils'
 import { readAccessRegion } from '@/lib/access'
 import { navLabel, useLang } from '@/lib/i18n'
@@ -62,6 +63,9 @@ const SITE_QQ_GROUP = '1084870548'
 function GuestCover() {
   const overseas = readAccessRegion() === 'overseas'
   const lang = useLang()
+  // 境外访客能读元数据与简介：封面上摆三篇的简介和篇幅，正文开头仍留在登录之后。
+  // 受限地区的访客只有封面（接口本就 403），这里根本不发请求。
+  const firstLinesQ = useFirstLines(3, overseas)
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-5 py-16">
       <div className="absolute right-3 top-3 z-20">
@@ -142,6 +146,17 @@ function GuestCover() {
           </Button>
         </div>
 
+        {overseas && firstLinesQ.data && firstLinesQ.data.data.length ? (
+          <FirstLinesIndex
+            className="mt-10 w-full"
+            items={firstLinesQ.data.data}
+            from={null}
+            variant="cover"
+            totalWorks={firstLinesQ.data.total_works}
+            showsOpenings={firstLinesQ.data.shows_openings}
+          />
+        ) : null}
+
         <div className="mt-10 w-full border-t border-border/70 pt-6">
           <p className="text-xs leading-6 text-muted-foreground">
             没有账号，或访问不了？加入读者群完成认证。
@@ -165,7 +180,7 @@ function MemberHome() {
   const lang = useLang()
   const notice = useAnnouncementPortal()
   const editorialQuery = useEditorialPicks(4)
-  const latestQ = useResources({ page: 1, page_size: 6, sort: 'created_at', order: 'desc' })
+  const firstLinesQ = useFirstLines(5)
   const forumQ = useQuery({
     queryKey: ['home', 'forum-latest'],
     queryFn: async () =>
@@ -176,12 +191,10 @@ function MemberHome() {
       ).data,
   })
 
+  // 编辑精选只在真的有精选时出现；没有精选的日子不摆一个“正在整理”的空架子。
   const picks = editorialQuery.data?.data ?? []
   const featured = picks[0]
   const sidePicks = picks.slice(1, 4)
-  const latest = (latestQ.data?.data ?? [])
-    .filter((item) => !picks.some((pick) => pick.id === item.id))
-    .slice(0, 3)
   const topics: HomeTopic[] = forumQ.data?.data ?? []
 
   return (
@@ -244,76 +257,78 @@ function MemberHome() {
       </header>
 
       <main>
-        <section className="relative flex min-h-[calc(100svh-3.75rem)] items-center justify-center overflow-hidden border-b border-border/70 px-5 py-14 text-center sm:px-8">
-          <div className="pointer-events-none absolute inset-0 opacity-70" aria-hidden>
+        {/* 第一屏：小号刊头 + 首句索引。有十分钟、心里没有标题的人，
+            第一眼看到的是每篇怎么开头、要读多久、有没有人在聊。 */}
+        <section className="relative overflow-hidden border-b border-border/70">
+          <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
             <div className="absolute -left-24 top-16 h-56 w-56 rounded-full border border-border/60" />
             <div className="absolute -right-20 bottom-10 h-64 w-64 rounded-full border border-dashed border-border/70" />
           </div>
-
-          <div className="relative mx-auto flex w-full max-w-3xl flex-col items-center">
-            <BrandMark decorative className="h-20 w-20 sm:h-24 sm:w-24" />
-            <p className="mt-6 text-[10px] uppercase tracking-[0.34em] text-primary">
-              公开写作与讨论社区
-            </p>
-            <h1 className="mt-4 font-serif text-4xl leading-none tracking-tight sm:text-6xl">
-              Rubbish
-            </h1>
-            <p className="mt-5 max-w-xl font-serif text-xl leading-snug tracking-tight text-foreground sm:text-2xl">
-              长文在内容库，半句话在主题论坛。
-            </p>
-            <p className="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-muted-foreground">
-              读别人的路，也写自己的停顿。去内容库翻一篇，或到主题论坛说一句。
-            </p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <Button asChild size="lg" className="h-11 px-5">
-                <Link to="/catalog">
-                  先读一篇
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="h-11 px-5">
-                <Link to="/submissions/new">
-                  <PenLine className="h-4 w-4" />
-                  我也写一篇
-                </Link>
-              </Button>
+          <div className="relative mx-auto grid w-full max-w-[1280px] gap-8 px-5 pt-6 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,2fr)] lg:gap-16">
+            <div className="flex items-center gap-3 lg:block lg:pt-2">
+              <span className="hidden shrink-0 lg:block">
+                <BrandMark decorative className="h-16 w-16" />
+              </span>
+              <div className="min-w-0 lg:mt-6">
+                <p className="hidden text-[10px] uppercase tracking-[0.3em] text-primary lg:block">
+                  公开写作与讨论社区
+                </p>
+                <h1 className="sr-only font-serif tracking-tight lg:not-sr-only lg:mt-3 lg:block lg:text-5xl lg:leading-none">Rubbish</h1>
+                <p className="mt-1 text-[13px] leading-5 text-muted-foreground lg:mt-4 lg:max-w-xs lg:font-serif lg:text-lg lg:leading-snug lg:text-foreground">
+                  长文在内容库，半句话在主题论坛。
+                </p>
+                <div className="mt-6 hidden flex-col items-start gap-3 lg:flex">
+                  <Button asChild variant="outline" className="h-10 px-4">
+                    <Link to="/submissions/new">
+                      <PenLine className="h-4 w-4" />
+                      我也写一篇
+                    </Link>
+                  </Button>
+                  <Link to="/forum" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+                    去主题论坛说一句 <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
             </div>
 
-            <div className="mt-12 flex flex-col items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-              <span>往下读</span>
-              <ArrowDown className="h-4 w-4 animate-bounce" />
-            </div>
+            {firstLinesQ.isLoading ? (
+              <div className="space-y-6" aria-busy="true" aria-label="首句索引加载中">
+                <Skeleton className="h-8 w-2/3" />
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-20 w-full" />
+                ))}
+              </div>
+            ) : (
+              <FirstLinesIndex
+                items={firstLinesQ.data?.data ?? []}
+                from="home"
+                variant="home"
+                totalWorks={firstLinesQ.data?.total_works ?? 0}
+                showsOpenings={firstLinesQ.data?.shows_openings ?? false}
+                threadCount={forumQ.data?.meta?.total ?? topics.length}
+              />
+            )}
           </div>
         </section>
 
-        <section className="mx-auto flex w-full max-w-[1280px] flex-col justify-center px-5 py-10 sm:min-h-[calc(100svh-3.75rem)] sm:px-8 sm:py-14">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.28em] text-primary">精选</p>
-              <h2 className="mt-1 font-serif text-2xl tracking-tight">先读这些</h2>
+        {featured ? (
+          <section className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">精选</p>
+                <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
+              </div>
+              <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+                去内容库 <ChevronRight className="h-4 w-4" />
+              </Link>
             </div>
-            <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-              去内容库 <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {editorialQuery.isLoading ? (
-            <div className="grid gap-5 md:grid-cols-3">
-              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-64 w-full" />)}
-            </div>
-          ) : featured ? (
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
               <Link
                 to="/catalog/$resourceId"
                 params={{ resourceId: String(featured.id) }}
                 className="group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
               >
-                <ArticleCover
-                  resource={featured}
-                  aspect="aspect-[4/3]"
-                  priority
-                  showDiscipline={false}
-                />
+                <ArticleCover resource={featured} aspect="aspect-[4/3]" showDiscipline={false} />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
                     <span>{featured.discipline || '跨领域'}</span>
@@ -328,89 +343,37 @@ function MemberHome() {
                       {featured.editor_note}
                     </p>
                   ) : null}
-                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">
-                    {featured.abstract}
-                  </p>
+                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{featured.abstract}</p>
                   <p className="mt-4 text-xs text-foreground/70">{formatAuthors(featured.authors, 3)}</p>
                 </div>
               </Link>
-
-              <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-6">
-                {sidePicks.length > 0 ? sidePicks.map((item) => (
-                  <Link
-                    key={item.id}
-                    to="/catalog/$resourceId"
-                    params={{ resourceId: String(item.id) }}
-                    className="group flex gap-3 py-4 first:pt-0 last:pb-0"
-                  >
-                    <ArticleCover
-                      resource={item}
-                      aspect="aspect-square"
-                      showDiscipline={false}
-                      className="w-16 shrink-0"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium leading-5 group-hover:text-primary">
-                        {displayTitle(item)}
+              {sidePicks.length > 0 ? (
+                <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-6">
+                  {sidePicks.map((item) => (
+                    <Link
+                      key={item.id}
+                      to="/catalog/$resourceId"
+                      params={{ resourceId: String(item.id) }}
+                      className="group flex gap-3 py-4 first:pt-0 last:pb-0"
+                    >
+                      <ArticleCover resource={item} aspect="aspect-square" showDiscipline={false} className="w-16 shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium leading-5 group-hover:text-primary">
+                          {displayTitle(item)}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {item.discipline || '跨领域'} · {item.editor_note || '站内精选'}
+                        </span>
                       </span>
-                      <span className="mt-1 block text-xs text-muted-foreground">
-                        {item.discipline || '跨领域'} · {item.editor_note || '站内精选'}
-                      </span>
-                    </span>
-                  </Link>
-                )) : (
-                  <p className="py-4 text-sm text-muted-foreground">精选正在更新，先去内容库随便翻。</p>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="border-y py-8 text-sm text-muted-foreground">
-              精选正在整理。
-              <Link to="/catalog" className="ml-2 text-primary underline underline-offset-2 hover:underline">直接去内容库</Link>
-            </div>
-          )}
-
-          {latest.length > 0 ? (
-            <div className="mt-9 border-t pt-5">
-              <div className="flex flex-wrap items-end justify-between gap-2">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.28em] text-primary">最近</p>
-                  <h3 className="mt-1 font-serif text-lg tracking-tight">刚摆上桌</h3>
+                    </Link>
+                  ))}
                 </div>
-                <Link to="/catalog" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
-                  全部文字 <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                {latest.map((item) => (
-                  <Link
-                    key={item.id}
-                    to="/catalog/$resourceId"
-                    params={{ resourceId: String(item.id) }}
-                    className="group flex items-center gap-3 rounded-lg border bg-background/70 p-3 transition-colors hover:border-primary/40"
-                  >
-                    <ArticleCover
-                      resource={item}
-                      aspect="aspect-[4/3]"
-                      showDiscipline={false}
-                      className="w-24 shrink-0"
-                    />
-                    <span className="min-w-0">
-                      <span className="line-clamp-2 block text-sm font-medium leading-5 group-hover:text-primary">
-                        {displayTitle(item)}
-                      </span>
-                      <span className="mt-1 block text-[11px] text-muted-foreground">
-                        {item.discipline || '跨领域'} · {displayDate(item.created_at)}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              ) : null}
             </div>
-          ) : null}
-        </section>
+          </section>
+        ) : null}
 
-        <section className="border-t border-border/70 bg-muted/20 sm:flex sm:min-h-[calc(100svh-3.75rem)] sm:items-center">
+        <section className="border-t border-border/70 bg-muted/20">
           <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
@@ -438,7 +401,7 @@ function MemberHome() {
                         {topic.board_name || '讨论'} · {topic.author?.display_name || topic.author?.username || '匿名'} · {displayDate(topic.last_reply_at || topic.created_at)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{topic.reply_count} 回复</span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{`${topic.reply_count} 回复`}</span>
                   </Link>
                 ))}
               </div>

@@ -1908,6 +1908,60 @@ html {
     0 14px 30px -20px color-mix(in oklab, var(--margin-ink) 60%, transparent);
 }
 
+/* ---------------------------------------------------------------------------
+ * 首句索引（round two）：像诗集后面的“首句索引”——每篇用它自己的第一句出现，
+ * 页码换成分钟。琥珀色是自由创作页的颜色：索引里的“刚读过”和正文里
+ * “你从这一句进来”的标记用同一种琥珀，两个界面认得出彼此。
+ * ------------------------------------------------------------------------- */
+:root {
+  --first-line-wash: oklch(0.86 0.11 78 / 0.4);
+  --first-line-rule: oklch(0.62 0.14 66 / 0.75);
+  --just-read-bg: oklch(0.95 0.05 80);
+  --just-read-fg: oklch(0.45 0.1 60);
+}
+.dark {
+  --first-line-wash: oklch(0.55 0.1 70 / 0.35);
+  --first-line-rule: oklch(0.78 0.12 75 / 0.7);
+  --just-read-bg: oklch(0.32 0.05 70);
+  --just-read-fg: oklch(0.88 0.08 80);
+}
+::highlight(first-line) {
+  background-color: var(--first-line-wash);
+  text-decoration-line: underline;
+  text-decoration-color: var(--first-line-rule);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.32em;
+}
+.fl-just-read {
+  background: var(--just-read-bg);
+  color: var(--just-read-fg);
+}
+.fl-entry:hover .fl-leader,
+.fl-entry:focus-within .fl-leader {
+  border-color: var(--color-primary);
+}
+.fl-entry:hover .fl-minutes,
+.fl-entry:focus-within .fl-minutes {
+  color: var(--color-foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fl-entry {
+    animation: fl-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .fl-segment {
+    animation: fl-grow 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    transform-origin: left center;
+  }
+}
+@keyframes fl-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fl-grow {
+  from { transform: translateY(-50%) scaleX(0); }
+  to { transform: translateY(-50%) scaleX(1); }
+}
+
 /* 英文正文在窄屏上：左对齐 + 自动断字，不再用两端对齐撑出大空隙。
    中文保留两端对齐（inter-ideograph 对汉字是好的）。lang 由阅读页按作者
    原文判定后写在 <article> 上，不翻译、不改字。 */
