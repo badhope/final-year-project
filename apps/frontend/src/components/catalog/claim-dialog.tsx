@@ -55,7 +55,9 @@ export function ClaimDialog({
   const [evidenceValue, setEvidenceValue] = useState('')
   const [note, setNote] = useState('')
 
-  const availablePositions = (positions ?? []).filter((item) => !item.claimed)
+  const availablePositions = (positions ?? []).filter(
+    (item) => !item.claimed && !item.pending,
+  )
   const authorOptions = (authors ?? []).map((author) => ({
     position: author.order + 1,
     name: author.name,

@@ -18,11 +18,12 @@ from app.core.config import get_settings
 from app.core.lists import normalize_string_list
 from app.core.tracks import canonicalize_track_category, normalize_track
 from app.domain.catalog import cover_defaults
-from app.domain.catalog.author_meta import sync_author_meta
+from app.domain.catalog.author_meta import mark_owner_position, sync_author_meta
 from app.domain.catalog.genre import classify_essay_genre
 from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import Resource as ResourceORM
 from app.domain.submission.models import Submission, SubmissionVersion
+from app.models import User
 
 logger = logging.getLogger(__name__)
 
@@ -104,8 +105,8 @@ async def _materialize_resource_from_submission(
         issue=settings.current_issue,
         type=submission.type,
         title=submission.title,
-        # 发布即绑定作者（P0）：owner_id = 作者。已绑定的文章不再可被他人
-        # 认领（POST claim 返回 403）；历史批量导入稿 owner_id 为 NULL 才可走认领。
+        # 发布即绑定主归属（P0）：owner_id = 投稿人。署名位另由
+        # authors_meta 记录；其他作者可申领未绑定的共同署名位。
         owner_id=submission.submitted_by,
         # 赛道随物化带过去。目录的公开面按 track 分组，丢失这一列等于
         # 让读者无法区分"这是真研究"与"这是荒诞研究"——本站的立身之本。
@@ -158,6 +159,20 @@ async def _materialize_resource_from_submission(
     # 每篇刊出文章都留一份等长的 authors_meta：第 2 作者之后可以凭这篇文章
     # 申领共同署名，而不必等编辑部手工补结构。展示仍以 authors 为准。
     sync_author_meta(resource)
+    owner = (
+        await db.execute(select(User).where(User.id == submission.submitted_by))
+    ).scalar_one_or_none()
+    if owner is not None:
+        # 投稿人不一定是第一作者：按显示名/真名/用户名核对实际署名位，
+        # 匹配不上且多人署名时先留空，交给编辑部认领，不猜第一作者。
+        mark_owner_position(
+            resource,
+            user_id=owner.id,
+            username=owner.username,
+            display_name=owner.display_name,
+            real_name=owner.real_name,
+            user_email=owner.email,
+        )
     db.add(resource)
     await db.flush()
     await sync_resource_issue(db, resource)
@@ -176,7 +191,8 @@ async def _materialize_resource_from_submission(
         await ensure_resource_preview(db, resource)
     except Exception:
         logger.warning(
-            "materialize_preview_failed resource_id=%s", getattr(resource, "id", None),
+            "materialize_preview_failed resource_id=%s",
+            getattr(resource, "id", None),
             exc_info=True,
         )
     return resource

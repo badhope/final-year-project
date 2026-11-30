@@ -1455,13 +1455,18 @@ async def decide_claim(
                     venue=resource.venue,
                     discipline=resource.discipline,
                     subdiscipline=resource.subdiscipline,
+                    track=resource.track,
                     keywords=resource.keywords or [],
                     jel_codes=[],
                     tags=resource.tags or [],
                     abstract=resource.abstract or "",
                     preview=resource.preview or "",
                     status="accepted",
-                    admin_note="作者认领批准后自动创建的关联作品记录",
+                    admin_note=(
+                        "共同署名批准后自动创建的关联作品记录"
+                        if coauthor_claim
+                        else "作者认领批准后自动创建的关联作品记录"
+                    ),
                 )
             )
         claim.status = "approved"

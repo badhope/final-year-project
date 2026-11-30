@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from conftest import register_reviewer
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.catalog.author_meta import mark_owner_position, sync_author_meta
 from app.domain.catalog.models import Resource
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission
@@ -25,7 +28,7 @@ async def test_coauthor_claim_and_approve_keeps_primary_owner(
         tenant_id=tenant.id,
         title="两位作者的文章",
         type="paper",
-        authors=["甲作者", "乙作者"],
+        authors=["adminuser", "乙作者"],
         year=2026,
         discipline="computer-science",
         tags=[],
@@ -37,6 +40,17 @@ async def test_coauthor_claim_and_approve_keeps_primary_owner(
     db_session.add(resource)
     await db_session.commit()
     await db_session.refresh(resource)
+    sync_author_meta(resource)
+    assert (
+        mark_owner_position(
+            resource,
+            user_id=admin_user["user_id"],
+            username=str(admin_user["username"]),
+            user_email=str(admin_user["email"]),
+        )
+        == 1
+    )
+    await db_session.commit()
 
     hdr = {"Authorization": f"Bearer {test_user['token']}"}
 
@@ -69,6 +83,12 @@ async def test_coauthor_claim_and_approve_keeps_primary_owner(
     assert resp.status_code == 200, resp.text
     claim_id = resp.json()["id"]
 
+    st_pending = await client.get(f"/api/catalog/{resource.id}/claim-status", headers=hdr)
+    pending_body = st_pending.json()
+    assert pending_body["claimable"] is False
+    assert pending_body["state"] == "pending_review"
+    assert pending_body["author_positions"][1]["pending"] is True
+
     # 已绑定的位置不能重复申领。
     dup = await client.post(
         f"/api/catalog/{resource.id}/claim",
@@ -100,6 +120,59 @@ async def test_coauthor_claim_and_approve_keeps_primary_owner(
         )
     ).scalar_one_or_none()
     assert linked is not None  # 乙作者的作品列表能查到这篇
+
+
+async def test_owner_position_can_be_later_author(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    tenant = await _tenant(db_session)
+    resource = Resource(
+        tenant_id=tenant.id,
+        title="投稿人不是第一作者",
+        type="paper",
+        authors=["第一作者", "testuser"],
+        year=2026,
+        discipline="computer-science",
+        tags=[],
+        abstract="abstract body",
+        preview="preview",
+        publication_status="published",
+        owner_id=test_user["user_id"],
+    )
+    db_session.add(resource)
+    await db_session.commit()
+    await db_session.refresh(resource)
+    sync_author_meta(resource)
+    assert (
+        mark_owner_position(
+            resource,
+            user_id=test_user["user_id"],
+            username=str(test_user["username"]),
+            user_email=str(test_user["email"]),
+        )
+        == 2
+    )
+    await db_session.commit()
+
+    st = await client.get(
+        f"/api/catalog/{resource.id}/claim-status",
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    body = st.json()
+    assert body["state"] == "coauthor_open"
+    assert body["author_positions"][1]["claimed"] is True
+    assert body["author_positions"][0]["claimed"] is False
+
+
+def test_owner_name_match_is_not_forced_to_first_author() -> None:
+    resource = SimpleNamespace(
+        authors=["佳禾1", "图灵1*"],
+        authors_meta=None,
+        owner_id=46,
+    )
+    assert mark_owner_position(resource, user_id=46, username="艾伦图灵", display_name="图灵") == 2
+    assert resource.authors_meta[0]["claimed"] is False
+    assert resource.authors_meta[1]["claimed"] is True
 
 
 async def test_auto_assign_prefers_discipline_then_load(

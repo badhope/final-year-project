@@ -857,11 +857,7 @@ async def download_resource_file(
         try:
             preview = await ensure_resource_preview(db, resource)
             await db.commit()
-            blob = (
-                await get_storage().load(preview.docx_path)
-                if preview.docx_path
-                else None
-            )
+            blob = await get_storage().load(preview.docx_path) if preview.docx_path else None
         except Exception:
             logger.warning("catalog_preview_ensure_failed", resource_id=resource.id, exc_info=True)
             blob = None
@@ -2452,20 +2448,24 @@ async def get_resource(
     # “可下载”不等于“还留着作者原件”：2.0 退役原件后，有 Markdown 就能
     # 生成规范化 Word/PDF；持久预览资产同样算可下载。此前只查 file_path，
     # 导致 5 篇原始件缺失的文章在 UI 上被误判为不可下载。
-    has_file = bool(resource.preview_docx_path) or (
-        await db.execute(
-            select(Submission.id)
-            .where(
-                Submission.resource_id == resource.id,
-                Submission.tenant_id == tenant_id,
-                or_(
-                    Submission.file_path.is_not(None),
-                    Submission.markdown_path.is_not(None),
-                ),
+    has_file = (
+        bool(resource.preview_docx_path)
+        or (
+            await db.execute(
+                select(Submission.id)
+                .where(
+                    Submission.resource_id == resource.id,
+                    Submission.tenant_id == tenant_id,
+                    or_(
+                        Submission.file_path.is_not(None),
+                        Submission.markdown_path.is_not(None),
+                    ),
+                )
+                .limit(1)
             )
-            .limit(1)
-        )
-    ).scalar_one_or_none() is not None
+        ).scalar_one_or_none()
+        is not None
+    )
     response.has_file = has_file
     response.has_preview = bool(resource.preview_docx_path and resource.preview_pdf_path)
     has_markdown = (
@@ -3062,9 +3062,13 @@ async def _resource_claim_state(
         }
         for index, entry in enumerate(meta)
     ]
-    # 旧数据没有 authors_meta：有 owner 时第一署名位默认归原提交人，
-    # 不再作为共同署名位开放；新发布文章已在 authors_meta 里标好。
-    if resource.owner_id is not None and author_positions and not author_positions[0]["claimed"]:
+    # 旧数据没有 authors_meta：单作者稿的主归属人就是第 1 位；
+    # 多作者且匹配不到 owner 的实际位置时保留全部未绑定，交给认领审批核对。
+    if (
+        resource.owner_id is not None
+        and len(author_positions) == 1
+        and not author_positions[0]["claimed"]
+    ):
         author_positions[0]["claimed"] = True
     available = [item for item in author_positions if not item["claimed"]]
 
@@ -3137,9 +3141,9 @@ async def _resource_claim_state(
             "author_positions": author_positions,
         }
     pending_positions = {int(row.author_position or 1) for row in pending}
-    open_positions = [
-        item for item in available if int(item["position"]) not in pending_positions
-    ]
+    for item in author_positions:
+        item["pending"] = int(item["position"]) in pending_positions
+    open_positions = [item for item in available if int(item["position"]) not in pending_positions]
     if mine is not None:
         return {
             "claimable": False,
@@ -3258,26 +3262,12 @@ async def claim_resource(
         if resource.owner_id is None:
             author_position = 1
         else:
-            available = [
-                index + 1
-                for index, entry in enumerate(meta)
-                if not entry.get("claimed")
-                and not (index == 0 and resource.owner_id is not None)
-            ]
+            available = [index + 1 for index, entry in enumerate(meta) if not entry.get("claimed")]
             author_position = available[0]
     if not 1 <= int(author_position) <= author_count:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"署名位必须在 1–{author_count} 之间",
-        )
-    if (
-        resource.owner_id is not None
-        and int(author_position) == 1
-        and not meta[0].get("claimed")
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="第一署名位默认归原提交人，不能申领",
         )
     if position_is_claimed(resource, int(author_position)):
         raise HTTPException(

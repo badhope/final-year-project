@@ -428,6 +428,7 @@ export interface ClaimAuthorPosition {
   position: number
   name: string
   claimed: boolean
+  pending?: boolean
 }
 
 export interface ClaimStatusResponse {

@@ -12,11 +12,23 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 
 def _clean_name(value: Any) -> str:
     return str(value or "").strip()
+
+
+def _normalized_name(value: Any) -> str:
+    """去掉空格与标点后的小写串，用于账号名与署名比对。"""
+    return re.sub(r"[\W_]+", "", str(value or "").lower(), flags=re.UNICODE)
+
+
+def _name_tokens(value: Any) -> set[str]:
+    return {
+        token for token in re.split(r"[\W_]+", str(value or "").lower(), flags=re.UNICODE) if token
+    }
 
 
 def _roles(value: Any, *, position: int) -> list[str]:
@@ -81,6 +93,89 @@ def mark_position_claimed(
         entry["username"] = user_username
     meta[index] = entry
     resource.authors_meta = meta
+
+
+def mark_owner_position(
+    resource: Any,
+    *,
+    user_id: int,
+    username: str | None = None,
+    display_name: str | None = None,
+    real_name: str | None = None,
+    user_email: str | None = None,
+) -> int | None:
+    """把主归属人在署名列表里的实际位置标成已认领。
+
+    发布物化和存量回填共用。先按显示名、真实姓名、用户名与每个署名位
+    做精确/词集合/前后缀匹配；匹配到唯一位置才写。多作者且完全匹配不上
+    时不猜第一作者，宁可留空让人工认领。单作者稿没有别的可能，直接算
+    第 1 位。
+    """
+    meta = normalized_author_meta(resource)
+    if not meta:
+        return None
+
+    # 已经明确属于 owner 的位，不重复写。
+    for index, entry in enumerate(meta):
+        if entry.get("claimed") is True and entry.get("user_id") == int(user_id):
+            return index + 1
+
+    identities: list[str] = []
+    for value in (display_name, real_name, username):
+        text = _clean_name(value)
+        if text and text not in identities:
+            identities.append(text)
+
+    scores: list[tuple[int, int]] = []
+    for index, entry in enumerate(meta):
+        author = _clean_name(entry.get("name"))
+        author_norm = _normalized_name(author)
+        author_tokens = _name_tokens(author)
+        best = 0
+        for identity in identities:
+            identity_norm = _normalized_name(identity)
+            identity_tokens = _name_tokens(identity)
+            if not identity_norm or not author_norm:
+                continue
+            if identity_norm == author_norm or identity_tokens == author_tokens:
+                score = 5
+            elif identity_tokens and identity_tokens < author_tokens:
+                score = 4
+            elif len(identity_norm) >= 2 and (
+                author_norm.startswith(identity_norm) or author_norm.endswith(identity_norm)
+            ):
+                score = 3
+            elif len(identity_norm) >= 3 and identity_norm in author_norm:
+                score = 2
+            else:
+                score = 0
+            best = max(best, score)
+        if best:
+            scores.append((best, index + 1))
+
+    if scores:
+        top = max(score for score, _ in scores)
+        winners = [position for score, position in scores if score == top]
+        if top >= 3 and len(winners) == 1:
+            mark_position_claimed(
+                resource,
+                winners[0],
+                user_id,
+                user_email=user_email,
+                user_username=username,
+            )
+            return winners[0]
+
+    if len(meta) == 1:
+        mark_position_claimed(
+            resource,
+            1,
+            user_id,
+            user_email=user_email,
+            user_username=username,
+        )
+        return 1
+    return None
 
 
 def available_positions(resource: Any, *, skip_owner_primary: bool = False) -> list[dict[str, Any]]:
