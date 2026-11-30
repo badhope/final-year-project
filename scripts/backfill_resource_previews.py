@@ -97,7 +97,7 @@ async def main() -> int:
         print(
             json.dumps(
                 {
-                    "tenant": tenant_id,
+                    "tenant": str(tenant_id),
                     "total": len(resources),
                     "generated": done,
                     "cached": cached,
