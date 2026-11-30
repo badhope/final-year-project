@@ -185,7 +185,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const { isAuthenticated } = useAuth()
   const notice = useAnnouncementPortal()
   const editorialQuery = useEditorialPicks(4)
-  const firstLinesQ = useFirstLines(publicViewer ? 3 : 5)
+  const firstLinesQ = useFirstLines(3)
   const forumQ = useQuery({
     queryKey: ['home', 'forum-latest'],
     queryFn: async () =>
@@ -280,40 +280,50 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
       </header>
 
       <main>
-        {/* 第一屏：小号刊头 + 首句索引。有十分钟、心里没有标题的人，
-            第一眼看到的是每篇怎么开头、要读多久、有没有人在聊。 */}
+        {/* 刊头：先让标题和核心口号站住，再往下展开“读—选—聊”。 */}
         <section className="relative overflow-hidden border-b border-border/70">
           <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
-            <div className="absolute -left-24 top-16 h-56 w-56 rounded-full border border-border/60" />
-            <div className="absolute -right-20 bottom-10 h-64 w-64 rounded-full border border-dashed border-border/70" />
+            <div className="absolute -left-28 top-20 h-64 w-64 rounded-full border border-border/60" />
+            <div className="absolute -right-24 -bottom-10 h-72 w-72 rounded-full border border-dashed border-border/70" />
+            <div className="absolute right-[18%] top-10 hidden h-32 w-32 rounded-full bg-primary/[0.035] lg:block" />
           </div>
-          <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-5 pt-6 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,2fr)] lg:gap-16">
-            <div className="flex w-full flex-col gap-4 min-[390px]:flex-row min-[390px]:items-start lg:block lg:border-r lg:border-border/60 lg:pt-2 lg:pr-10 xl:pr-14">
-              <BrandMark decorative className="h-12 w-12 shrink-0 lg:h-16 lg:w-16" />
-              <div className="min-w-0 lg:mt-6">
-                <p className="text-[10px] uppercase tracking-[0.3em] text-primary">
-                  公开写作与讨论社区
-                </p>
-                <h1 className="mt-2 font-serif text-[2.45rem] leading-[0.95] tracking-tight sm:text-5xl lg:mt-3 lg:text-6xl">
-                  Rubbish
-                </h1>
-                <p className="mt-4 max-w-sm text-balance font-serif text-[14px] leading-6 text-foreground min-[380px]:text-[15px] lg:mt-5 lg:text-xl lg:leading-snug">
-                  长文在作品，半句话在主题论坛。
-                </p>
-                <div className="mt-5 flex flex-wrap items-center gap-4 lg:mt-7 lg:flex-col lg:items-start">
-                  <Button asChild variant="outline" size="sm" className="h-9 lg:h-10 lg:px-4">
-                    <Link to="/submissions/new">
-                      <PenLine className="h-4 w-4" />
-                      {publicViewer ? '登录后开写' : '我也写一篇'}
-                    </Link>
-                  </Button>
-                  <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
-                    先读几篇 <ChevronRight className="h-4 w-4" />
-                  </Link>
-                </div>
-              </div>
+          <div className="relative mx-auto w-full max-w-[1280px] px-5 pt-7 pb-10 sm:px-8 sm:pt-11 sm:pb-14 lg:pt-14 lg:pb-16">
+            <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3 text-[10px] uppercase tracking-[0.28em] text-primary">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <BrandMark decorative className="h-4 w-4 shrink-0" />
+                <span className="truncate">公开写作与讨论社区</span>
+              </span>
+              <span className="hidden shrink-0 tracking-[0.18em] text-muted-foreground sm:inline">
+                {firstLinesQ.data?.total_works ? `桌上 ${firstLinesQ.data.total_works} 篇` : '一张公开的桌子'}
+              </span>
             </div>
 
+            <h1 className="mt-5 font-serif text-[3.75rem] leading-[0.82] tracking-[-0.055em] sm:mt-7 sm:text-[6rem] lg:mt-8 lg:text-[8.5rem]">
+              Rubbish
+            </h1>
+
+            <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/60 pt-5 sm:mt-8 sm:flex-nowrap sm:items-end sm:justify-between lg:mt-9">
+              <p className="min-w-0 max-w-3xl text-balance font-serif text-[1.18rem] leading-[1.55] text-foreground sm:text-[1.6rem] lg:text-[1.95rem]">
+                长文在作品，半句话在主题论坛。
+              </p>
+              <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+                <Button asChild size="sm" className="h-10 px-4 sm:h-11 sm:px-5">
+                  <Link to="/submissions/new">
+                    <PenLine className="h-4 w-4" />
+                    {publicViewer ? '登录后开写' : '我也写一篇'}
+                  </Link>
+                </Button>
+                <Link to="/catalog" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
+                  先读几篇 <ChevronRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 首句索引单独成段：没有标题时，从第一句话进入。 */}
+        <section className="border-b border-border/70 bg-muted/20">
+          <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
             {firstLinesQ.isLoading ? (
               <div className="space-y-6" aria-busy="true" aria-label="首句索引加载中">
                 <Skeleton className="h-8 w-2/3" />
@@ -338,7 +348,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           <section className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">精选</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">02 / 精选</p>
                 <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
               </div>
             </div>
@@ -397,7 +407,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">主题论坛</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">03 / 主题论坛</p>
                 <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">正在发生的讨论</h2>
               </div>
               <Link to="/forum" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">

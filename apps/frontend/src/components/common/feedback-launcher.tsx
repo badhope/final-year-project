@@ -228,7 +228,8 @@ export function FeedbackLauncher() {
   const pathname = typeof window === 'undefined' ? '' : window.location.pathname
   const isAuthScreen = /^\/(login|register|reset-password|forgot-password)/.test(pathname)
 
-  if (isAuthScreen) return null
+  // 首页左侧是首句索引的 sticky 标题栏，浮钮会压住正文；反馈墙仍在“更多”里可达。
+  if (isAuthScreen || pathname === '/') return null
 
   return (
     <>

@@ -49,10 +49,48 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const [visibleViewport, setVisibleViewport] = React.useState<{
+    height: number
+    offsetTop: number
+    layoutHeight: number
+  } | null>(null)
+
+  // 手机键盘弹出时，100dvh 仍然按整个布局视口算，弹窗底部会被键盘吃掉。
+  // 用 visualViewport 把弹窗压回键盘上方的可见区域；桌面端不改变原有尺寸。
+  React.useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const sync = () => {
+      setVisibleViewport((current) => {
+        const layoutHeight = Math.max(current?.layoutHeight ?? window.innerHeight, vv.height)
+        return { height: vv.height, offsetTop: vv.offsetTop, layoutHeight }
+      })
+    }
+    sync()
+    vv.addEventListener('resize', sync)
+    vv.addEventListener('scroll', sync)
+    return () => {
+      vv.removeEventListener('resize', sync)
+      vv.removeEventListener('scroll', sync)
+    }
+  }, [])
+
+  const keyboardOpen = Boolean(
+    visibleViewport && visibleViewport.layoutHeight - visibleViewport.height > 120,
+  )
+  const viewportStyle =
+    keyboardOpen && visibleViewport
+      ? {
+          top: visibleViewport.offsetTop + visibleViewport.height / 2,
+          maxHeight: Math.max(260, visibleViewport.height - 24),
+        }
+      : undefined
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -62,6 +100,7 @@ function DialogContent({
           "fixed top-[50dvh] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-1 break-words translate-x-[-50%] translate-y-[-50%] gap-4 overflow-x-hidden overflow-y-auto rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
+        style={{ ...viewportStyle, ...style }}
         {...props}
       >
         {children}

@@ -623,7 +623,7 @@ function ForumListPage() {
                 )}
               >
                 <span>全部分区</span>
-                <span className="font-mono text-[10px] tabular-nums opacity-70">
+                <span className="font-mono text-[10px] tabular-nums text-current">
                   {boardTree.reduce((sum, board) => sum + board.total_topics, 0)}
                 </span>
               </button>
@@ -643,7 +643,7 @@ function ForumListPage() {
                       )}
                     >
                       <span className="truncate">{root.name}</span>
-                      <span className="font-mono text-[10px] tabular-nums opacity-70">
+                      <span className="font-mono text-[10px] tabular-nums text-current">
                         {root.total_topics}
                       </span>
                     </button>

@@ -124,6 +124,7 @@ export function FirstLinesIndex({
   const total = useMemo(() => items.reduce((sum, item) => sum + (item.reading_minutes ?? 0), 0), [items])
   const fit = fitsInTen(items)
   const big = variant === 'home'
+  const split = variant === 'home'
   const inlineMinutes = variant === 'cover'
 
   // On the way back from a piece: mark it, and give keyboard focus back to it.
@@ -164,10 +165,17 @@ export function FirstLinesIndex({
   return (
     <section
       aria-labelledby={`${ids}-title`}
-      className={cn('fl-index', variant === 'cover' && 'text-left', className)}
+      className={cn(
+        'fl-index',
+        split && 'lg:grid lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.55fr)] lg:items-start lg:gap-x-16 xl:gap-x-20',
+        variant === 'cover' && 'text-left',
+        className,
+      )}
     >
-      <header className={cn(variant === 'cover' && 'text-left')}>
-        <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">首句索引</p>
+      <header className={cn(variant === 'cover' && 'text-left', split && 'lg:sticky lg:top-24 lg:self-start')}>
+        <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">
+          {big ? '01 / 首句索引' : '首句索引'}
+        </p>
         <h2
           id={`${ids}-title`}
           className={cn(
@@ -195,7 +203,7 @@ export function FirstLinesIndex({
       </header>
 
       {items.length ? (
-        <ol className={cn('mt-6 border-t', big ? 'sm:mt-8' : '')}>
+        <ol className={cn('mt-6 border-t', big ? 'sm:mt-8 lg:col-start-2 lg:mt-0' : '')}>
           {items.map((item, index) => {
             const line = (showsOpenings && item.opening) || item.note || displayTitle(item)
             const isOpening = showsOpenings && !!item.opening
@@ -307,13 +315,19 @@ export function FirstLinesIndex({
           })}
         </ol>
       ) : (
-        <p className="mt-6 border-y border-dashed py-6 text-[14px] leading-6 text-muted-foreground">
+        <p className={cn(
+          'mt-6 border-y border-dashed py-6 text-[14px] leading-6 text-muted-foreground',
+          split && 'lg:col-start-2 lg:mt-0',
+        )}>
           桌上还空着。第一篇可以是你的。
         </p>
       )}
 
       {variant !== 'cover' && items.length ? (
-        <p className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
+        <p className={cn(
+          'mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground',
+          split && 'lg:col-start-2',
+        )}>
           <span>
             {totalWorks <= items.length ? '这就是目前公开的全部。' : `内容库里一共 ${totalWorks} 篇。`}
           </span>

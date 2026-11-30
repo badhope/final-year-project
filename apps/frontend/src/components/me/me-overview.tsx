@@ -255,7 +255,7 @@ export function MeOverview({
           <div className="flex flex-wrap items-center justify-between gap-3 border-y py-5">
             <p className="text-sm text-muted-foreground">
               还没有投过稿。先写一篇，或者
-              <Link to="/forum" className="ml-1 text-primary underline-offset-2 hover:underline">
+              <Link to="/forum" className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80">
                 去主题论坛聊两句
               </Link>
               。

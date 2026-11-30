@@ -108,15 +108,15 @@ export function DisciplinePicker({
       {helper ? <p className="text-[11px] leading-5 text-muted-foreground">{helper}</p> : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[86vh] overflow-hidden sm:max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-4 sm:max-h-[86vh] sm:max-w-2xl sm:p-6">
+          <DialogHeader className="shrink-0 text-left">
             <DialogTitle>选择{label}</DialogTitle>
             <DialogDescription>
               从站内受控词表里选，最多 {max} 个。选的是方向，不是职称；之后可以随时回来改。
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -184,7 +184,7 @@ export function DisciplinePicker({
             </p>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="shrink-0 flex-row justify-end gap-2 border-t pt-3">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               取消
             </Button>

@@ -118,7 +118,7 @@ export function CookieBanner() {
           <p className="hidden text-xs text-foreground/70 sm:block sm:truncate">
             <span className="font-medium text-foreground">必要 Cookie：</span>
             用于保持登录与防跨站伪造；本站无广告、无第三方追踪。
-            <a href="/privacy" className="ml-1 underline hover:text-foreground">
+            <a href="/privacy" className="ml-1 font-medium text-primary underline underline-offset-2 hover:text-foreground">
               隐私政策
             </a>
           </p>

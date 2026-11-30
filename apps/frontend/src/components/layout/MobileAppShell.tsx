@@ -195,7 +195,8 @@ export function MobileAppShell() {
     <>
       <nav
         className={cn(
-          'fixed inset-x-0 bottom-0 z-50 grid h-16 grid-cols-5 items-stretch border-t bg-background backdrop-blur pb-[env(safe-area-inset-bottom)]',
+          'z-50 grid h-16 shrink-0 grid-cols-5 items-stretch border-t bg-background backdrop-blur pb-[env(safe-area-inset-bottom)]',
+          immersive ? 'fixed inset-x-0 bottom-0' : 'relative',
           'transition-transform duration-300 ease-out',
           immersive && barHidden ? 'translate-y-full' : 'translate-y-0',
         )}
@@ -260,9 +261,9 @@ export function MobileAppShell() {
   // 首页：不套 MobileAppShell 头部，只渲染内容 + 底部 Tab
   if (isHome) {
     return (
-      <div className="flex min-h-screen flex-col bg-background">
+      <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
         <AmbientBackdrop />
-        <main className="relative z-10 min-w-0 flex-1 overflow-x-hidden pb-[calc(8rem+env(safe-area-inset-bottom))]">
+        <main className="relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
           {canRead && <CookieBanner />}
           <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6">
             <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
@@ -279,7 +280,7 @@ export function MobileAppShell() {
 
   // 普通内页：header + 内容 + 底部 Tab
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <AmbientBackdrop />
       {/* 紧凑头部：logo + 主题切换 + 显式「功能」入口 */}
       <header className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
@@ -322,14 +323,12 @@ export function MobileAppShell() {
       {/* 内容区：底部留白避开固定 Tab 栏 */}
       <main
         className={cn(
-          'relative z-10 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
+          'relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
           hasOwnBottomBar
             ? 'pb-[calc(8.5rem+env(safe-area-inset-bottom))]'
             : immersive
               ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
-              : showChrome
-                ? 'pb-[calc(8rem+env(safe-area-inset-bottom))]'
-                : 'pb-4',
+              : 'pb-6',
         )}
       >
         <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6 py-4">

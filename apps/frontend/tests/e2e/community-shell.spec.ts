@@ -339,7 +339,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await input.press('Enter')
     await expect(page).toHaveURL(/\/search\?q=/)
 
-    await page.getByRole('button', { name: '搜索', exact: true }).click()
+    await page.locator('header').getByRole('button', { name: '搜索', exact: true }).click()
     await expect(page.getByRole('dialog').getByRole('button', { name: /写作/ })).toBeVisible()
   })
 
