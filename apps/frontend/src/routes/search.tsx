@@ -20,6 +20,7 @@ import { translateText } from '@/lib/i18n'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
+import { Reveal } from '@/components/motion/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -100,11 +101,11 @@ function MetaLine({ children }: { children: ReactNode }) {
 function ResourceResult({ row, query }: { row: ExploreResourceCard; query: string }) {
   const reason = resourceReason(row, query)
   return (
-    <Link
+    <Reveal asChild>
+      <Link
       to="/catalog/$resourceId"
       params={{ resourceId: String(row.id) }}
-      data-reveal="up"
-      className="motion-reveal group flex gap-3 py-4 transition-colors hover:text-primary"
+      className="group flex gap-3 py-4 transition-colors hover:text-primary"
     >
       {row.cover_image ? (
         <img
@@ -140,18 +141,19 @@ function ResourceResult({ row, query }: { row: ExploreResourceCard; query: strin
         </MetaLine>
       </span>
       <ArrowRight className="mt-1 hidden h-4 w-4 shrink-0 text-muted-foreground/40 group-hover:text-primary sm:block" />
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 
 function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
   const reason = topicReason(row, query)
   return (
-    <Link
+    <Reveal asChild>
+      <Link
       to="/forum/$topicId"
       params={{ topicId: String(row.id) }}
-      data-reveal="up"
-      className="motion-reveal group block rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group block rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       <span className="flex min-w-0 items-start gap-2">
         <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -170,23 +172,25 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
         <span>{translateText(`· ${row.reply_count} 条回应`)}</span>
         {row.last_reply_at ? <span>· {shortDate(row.last_reply_at)}</span> : null}
       </MetaLine>
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 
 function TagResult({ row, query }: { row: { name: string; count: number }; query?: string }) {
   return (
-    <Link
+    <Reveal asChild>
+      <Link
       to="/search"
       search={{ q: row.name, type: 'resources' }}
-      data-reveal="up"
-      className="motion-reveal inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+      className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-xs transition-colors hover:border-primary/40 hover:text-primary"
     >
       <Tag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{row.name}</span>
       {query ? <ReasonChip reason="标签命中" /> : null}
       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{row.count}</span>
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 
@@ -202,11 +206,11 @@ function PersonResult({
   const reason = query ? personReason(row, query, disciplineNames) : null
   const areas = (row.subject_disciplines ?? []).slice(0, 4)
   return (
-    <Link
+    <Reveal asChild>
+      <Link
       to="/u/$username"
       params={{ username: row.username }}
-      data-reveal="up"
-      className="motion-reveal group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
         <img src={row.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
@@ -241,7 +245,8 @@ function PersonResult({
           {translateText(`${row.works} 篇作品 · ${row.followers} 关注者`)}
         </span>
       </span>
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 

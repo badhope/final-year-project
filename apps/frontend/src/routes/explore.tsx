@@ -21,6 +21,7 @@ import type {
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
+import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
 
 type ExploreTab = 'resources' | 'topics' | 'authors' | 'following'
@@ -96,11 +97,11 @@ function SectionHead({
 
 function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index: number }) {
   return (
-    <Link
+    <Reveal asChild index={index}>
+      <Link
       to="/catalog/$resourceId"
       params={{ resourceId: String(resource.id) }}
-      data-reveal={index % 2 === 0 ? 'left' : 'right'}
-      className="motion-reveal group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -119,17 +120,18 @@ function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index
           </span>
         </span>
       </span>
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 
 function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) {
   return (
-    <Link
+    <Reveal asChild index={index}>
+      <Link
       to="/forum/$topicId"
       params={{ topicId: String(topic.id) }}
-      data-reveal={index % 2 === 0 ? 'left' : 'right'}
-      className="motion-reveal group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -160,17 +162,18 @@ function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) 
           </span>
         </span>
       </span>
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 
 function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number }) {
   return (
-    <Link
+    <Reveal asChild index={index}>
+      <Link
       to="/u/$username"
       params={{ username: author.username }}
-      data-reveal={index % 2 === 0 ? 'left' : 'right'}
-      className="motion-reveal group flex min-w-0 items-center gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-center gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -191,7 +194,8 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
         </span>
       </span>
       <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 group-hover:text-primary" />
-    </Link>
+      </Link>
+    </Reveal>
   )
 }
 

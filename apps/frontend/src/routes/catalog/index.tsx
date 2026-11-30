@@ -12,7 +12,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { ScrollCue } from '@/components/common/scroll-cue'
 import { EmptyState, ErrorState } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -314,14 +314,9 @@ function CatalogListPage() {
         // 默认索引：手机一栏，桌面两栏；没有封面、没有卡片，标题和开头先读。
         <div className="grid border-t sm:grid-cols-2 sm:gap-x-12" data-testid="catalog-resource-list">
           {data.data.map((r, index) => (
-            <div
-              key={r.id}
-              data-reveal={index % 2 === 0 ? 'left' : 'right'}
-              style={motionDelay((index % 2) * 55)}
-              className="motion-reveal border-b"
-            >
+            <Reveal key={r.id} index={index} step={55} className="border-b">
               <CatalogIndexRow resource={r} query={search.q} index={index + 1} />
-            </div>
+            </Reveal>
           ))}
         </div>
       ) : (
@@ -498,14 +493,9 @@ function CatalogHub() {
           </div>
           <div className="mt-2 grid border-t sm:grid-cols-2 sm:gap-x-12">
             {latest.data.map((item, index) => (
-              <div
-                key={item.id}
-                data-reveal={index % 2 === 0 ? 'left' : 'right'}
-                style={motionDelay((index % 2) * 55)}
-                className="motion-reveal border-b"
-              >
+              <Reveal key={item.id} index={index} step={55} className="border-b">
                 <CatalogIndexRow resource={item} index={index + 1} />
-              </div>
+              </Reveal>
             ))}
           </div>
         </section>

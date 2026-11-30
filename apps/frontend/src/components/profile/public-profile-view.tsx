@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { CountUp } from '@/components/motion/count-up'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
 
 function fmtDate(value: string | null): string {
@@ -337,14 +337,12 @@ export function PublicProfileView({
                 ) : (
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {profile.works.map((work, index) => (
-                      <Link
-                        key={work.id}
-                        data-reveal={index % 2 === 0 ? 'left' : 'right'}
-                        style={motionDelay((index % 2) * 80)}
-                        className="motion-reveal group flex gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
-                        to="/catalog/$resourceId"
-                        params={{ resourceId: String(work.id) }}
-                      >
+                      <Reveal asChild key={work.id} index={index} step={80}>
+                        <Link
+                          className="group flex gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
+                          to="/catalog/$resourceId"
+                          params={{ resourceId: String(work.id) }}
+                        >
                         {work.cover_image ? (
                           <img
                             src={work.cover_image}
@@ -372,7 +370,8 @@ export function PublicProfileView({
                             <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
                           </span>
                         </span>
-                      </Link>
+                        </Link>
+                      </Reveal>
                     ))}
                   </div>
                 )}
@@ -409,12 +408,8 @@ export function PublicProfileView({
                 ) : (
                   <ul className="divide-y">
                     {profile.topics.map((topic, index) => (
-                      <li
-                        key={topic.id}
-                        data-reveal={index % 2 === 0 ? 'left' : 'right'}
-                        style={motionDelay((index % 2) * 70)}
-                        className="motion-reveal"
-                      >
+                      <Reveal asChild key={topic.id} index={index} step={70}>
+                        <li>
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(topic.id) }}
@@ -439,7 +434,8 @@ export function PublicProfileView({
                           </span>
                           <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
                         </Link>
-                      </li>
+                        </li>
+                      </Reveal>
                     ))}
                   </ul>
                 )}

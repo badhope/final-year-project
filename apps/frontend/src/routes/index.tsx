@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CountUp } from '@/components/motion/count-up'
 import { TypewriterText } from '@/components/motion/typewriter-text'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -305,15 +305,19 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </span>
             </div>
 
-            <h1 data-reveal="left" className="motion-reveal mt-5 font-serif text-[3.75rem] leading-[0.82] tracking-[-0.055em] sm:mt-7 sm:text-[6rem] lg:mt-8 lg:text-[8.5rem]">
-              Rubbish
-            </h1>
+            <Reveal asChild direction="left">
+              <h1 className="mt-5 font-serif text-[3.75rem] leading-[0.82] tracking-[-0.055em] sm:mt-7 sm:text-[6rem] lg:mt-8 lg:text-[8.5rem]">
+                Rubbish
+              </h1>
+            </Reveal>
 
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/60 pt-5 sm:mt-8 sm:flex-nowrap sm:items-end sm:justify-between lg:mt-9">
-              <p data-reveal="up" style={motionDelay(90)} className="motion-reveal min-w-0 max-w-3xl text-balance font-serif text-[1.18rem] leading-[1.55] text-foreground sm:text-[1.6rem] lg:text-[1.95rem]">
-                长文在作品，半句话在主题论坛。
-              </p>
-              <div data-reveal="right" style={motionDelay(160)} className="motion-reveal flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+              <Reveal asChild delay={90}>
+                <p className="min-w-0 max-w-3xl text-balance font-serif text-[1.18rem] leading-[1.55] text-foreground sm:text-[1.6rem] lg:text-[1.95rem]">
+                  长文在作品，半句话在主题论坛。
+                </p>
+              </Reveal>
+              <Reveal direction="right" delay={160} className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
                 <Button asChild size="sm" className="h-10 px-4 sm:h-11 sm:px-5">
                   <Link to="/submissions/new">
                     <PenLine className="h-4 w-4" />
@@ -323,7 +327,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                 <Link to="/catalog" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
                   先读几篇 <ChevronRight className="h-4 w-4" />
                 </Link>
-              </div>
+              </Reveal>
             </div>
           </div>
         </section>
@@ -353,19 +357,19 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
         {featured ? (
           <section className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <div data-reveal="up" className="motion-reveal mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+            <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="02 / 精选" speed={60} /></p>
                 <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
               </div>
-            </div>
+            </Reveal>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-              <Link
-                to="/catalog/$resourceId"
-                params={{ resourceId: String(featured.id) }}
-                data-reveal="left"
-                className="motion-reveal group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
-              >
+              <Reveal asChild direction="left">
+                <Link
+                  to="/catalog/$resourceId"
+                  params={{ resourceId: String(featured.id) }}
+                  className="group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
+                >
                 <ArticleCover resource={featured} aspect="aspect-[4/3]" showDiscipline={false} />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -384,18 +388,17 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                   <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{featured.abstract}</p>
                   <p className="mt-4 text-xs text-foreground/70">{formatAuthors(featured.authors, 3)}</p>
                 </div>
-              </Link>
+                </Link>
+              </Reveal>
               {sidePicks.length > 0 ? (
                 <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-6">
                   {sidePicks.map((item, index) => (
-                    <Link
-                      key={item.id}
-                      to="/catalog/$resourceId"
-                      params={{ resourceId: String(item.id) }}
-                      data-reveal="right"
-                      style={motionDelay(80 + index * 80)}
-                      className="motion-reveal group flex gap-3 py-4 first:pt-0 last:pb-0"
-                    >
+                    <Reveal asChild key={item.id} direction="right" delay={80 + index * 80}>
+                      <Link
+                        to="/catalog/$resourceId"
+                        params={{ resourceId: String(item.id) }}
+                        className="group flex gap-3 py-4 first:pt-0 last:pb-0"
+                      >
                       <ArticleCover resource={item} aspect="aspect-square" showDiscipline={false} className="w-16 shrink-0" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium leading-5 group-hover:text-primary">
@@ -405,7 +408,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                           {item.discipline || '跨领域'} · {item.editor_note || '站内精选'}
                         </span>
                       </span>
-                    </Link>
+                      </Link>
+                    </Reveal>
                   ))}
                 </div>
               ) : null}
@@ -415,7 +419,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
         <section className="border-t border-border/70 bg-muted/20">
           <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <div data-reveal="up" className="motion-reveal mb-4 flex items-end justify-between gap-3">
+            <Reveal className="mb-4 flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="03 / 主题论坛" speed={55} /></p>
                 <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">正在发生的讨论</h2>
@@ -423,20 +427,18 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               <Link to="/forum" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
                 去主题论坛 <ChevronRight className="h-4 w-4" />
               </Link>
-            </div>
+            </Reveal>
             {forumQ.isLoading ? (
               <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
             ) : topics.length > 0 ? (
               <div className="divide-y border-y bg-background/60">
                 {topics.map((topic, index) => (
-                  <Link
-                    key={topic.id}
-                    to="/forum/$topicId"
-                    params={{ topicId: String(topic.id) }}
-                    data-reveal={index % 2 === 0 ? 'left' : 'right'}
-                    style={motionDelay(index * 75)}
-                    className="motion-reveal group flex items-start justify-between gap-4 px-3 py-3.5 hover:bg-background"
-                  >
+                  <Reveal asChild key={topic.id} direction={index % 2 === 0 ? 'left' : 'right'} delay={index * 75}>
+                    <Link
+                      to="/forum/$topicId"
+                      params={{ topicId: String(topic.id) }}
+                      className="group flex items-start justify-between gap-4 px-3 py-3.5 hover:bg-background"
+                    >
                     <span className="min-w-0">
                       <span className="block text-sm font-medium leading-5 group-hover:text-primary">{topic.title}</span>
                       <span className="mt-1 block text-[11px] text-muted-foreground">
@@ -444,7 +446,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                       </span>
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={topic.reply_count} /> 回复</span>
-                  </Link>
+                    </Link>
+                  </Reveal>
                 ))}
               </div>
             ) : (
@@ -453,7 +456,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </p>
             )}
 
-            <div data-reveal="up" className="motion-reveal mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
+            <Reveal className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="本周写什么" speed={65} /></p>
                 <p className="mt-1.5 font-serif text-lg leading-snug">你最近一次推翻重写，是因为什么？</p>
@@ -465,7 +468,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               >
                 去回应 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-            </div>
+            </Reveal>
           </div>
         </section>
       </main>

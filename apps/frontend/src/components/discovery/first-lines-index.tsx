@@ -4,7 +4,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CountUp } from '@/components/motion/count-up'
 import { TypewriterText } from '@/components/motion/typewriter-text'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 import { useLang } from '@/lib/i18n'
 import { essayGenreLabel } from '@/lib/essay-genres'
 import { lastOpened, minutesLabel, rememberOpened, takeReturnFocus, type ReadingOrigin } from '@/lib/first-lines'
@@ -213,12 +213,13 @@ export function FirstLinesIndex({
             const metaId = `${ids}-meta-${item.id}`
             const read = justRead === item.id
             return (
-              <li
+              <Reveal
+                asChild
                 key={item.id}
-                data-reveal={index % 2 === 0 ? 'left' : 'right'}
-                className="fl-entry motion-reveal group/entry relative border-b py-5 sm:py-6"
-                style={motionDelay(index * 80)}
+                direction={index % 2 === 0 ? 'left' : 'right'}
+                delay={index * 80}
               >
+                <li className="fl-entry group/entry relative border-b py-5 sm:py-6">
                 <div
                   className={cn(
                     'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3',
@@ -314,7 +315,8 @@ export function FirstLinesIndex({
                     </span>
                   ) : null}
                 </div>
-              </li>
+                </li>
+              </Reveal>
             )
           })}
         </ol>

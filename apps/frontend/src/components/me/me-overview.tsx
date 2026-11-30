@@ -21,7 +21,7 @@ import { ForumCreditCard } from './forum-credit-card'
 import { MeCreator } from './me-creator'
 import { CountUp } from '@/components/motion/count-up'
 import { TypewriterText } from '@/components/motion/typewriter-text'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 
 function SectionHeading({
   kicker,
@@ -87,25 +87,17 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
     'group block border-r border-b p-4 transition-colors last:border-r-0 hover:bg-primary/[0.03] sm:border-b-0'
   if (item.key === 'draft') {
     return (
-      <div
-        data-reveal={index % 2 === 0 ? 'left' : 'right'}
-        style={motionDelay(index * 60)}
-        className="motion-reveal block border-r border-b p-4 last:border-r-0 sm:border-b-0"
-      >
+      <Reveal index={index} step={60} className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
         {inner}
-      </div>
+      </Reveal>
     )
   }
   return (
-    <Link
-      to="/submissions"
-      search={item.status ? { status: item.status } : undefined}
-      data-reveal={index % 2 === 0 ? 'left' : 'right'}
-      style={motionDelay(index * 60)}
-      className={`${cls} motion-reveal`}
-    >
-      {inner}
-    </Link>
+    <Reveal asChild index={index} step={60}>
+      <Link to="/submissions" search={item.status ? { status: item.status } : undefined} className={cls}>
+        {inner}
+      </Link>
+    </Reveal>
   )
 }
 
@@ -144,7 +136,7 @@ export function MeOverview({
   return (
     <div className="space-y-8">
       <section className="grid min-w-0 gap-4 lg:grid-cols-12">
-        <div data-reveal="left" className="motion-reveal min-w-0 overflow-hidden rounded-xl border bg-card/70 p-4 lg:col-span-7">
+        <Reveal direction="left" className="min-w-0 overflow-hidden rounded-xl border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
             kicker="CONTINUE"
             title="继续写"
@@ -181,10 +173,10 @@ export function MeOverview({
             <span>待修改 <CountUp value={stats.revision} /></span>
             <span>审核中 <CountUp value={stats.under_review} /></span>
           </div>
-        </div>
+        </Reveal>
 
         <div className="min-w-0 space-y-4 lg:col-span-5">
-          <section data-reveal="right" style={motionDelay(110)} className="motion-reveal rounded-xl border bg-card/70 p-4">
+          <Reveal direction="right" delay={110} className="rounded-xl border bg-card/70 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">READING</p>
@@ -229,7 +221,7 @@ export function MeOverview({
                 ))}
               </div>
             )}
-          </section>
+          </Reveal>
 
         </div>
       </section>

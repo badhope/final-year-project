@@ -1,3 +1,18 @@
+## [1.20.36] — 2026-11-30
+
+把散落在各页的入场属性收进一个组件，页面只声明方向和顺序。
+
+### 组件化
+
+- 新增 `Reveal`：统一生成 `data-reveal`、`motion-reveal` 与 `--motion-delay`，支持 `direction`、`delay`、`index`、`step`，列表项按序号自动左右错峰；`asChild` 可直接把属性合并到 `Link`、`li`、`article`、`h1`，不额外包一层 DOM。
+- 首页、作品目录、发现、论坛、指南、标签、搜索、我的、作者主页、首句索引全部改走 `Reveal`；路由里不再手写 `data-reveal` 或 `index % 2` 的三元表达式。
+- `PageHeader` 的页头动作、`Card` 的默认上浮仍由各自组件负责；`Card` 新增 `reveal={false}` 出口，弹窗、表格、嵌套卡片可以主动关掉入场，避免重复动画。
+- 删除 `motionDelay` 工具函数，延迟写法只剩 `Reveal` 一处。
+
+### 验证
+
+- `typecheck`、ESLint、`npm run build` 通过；Chromium e2e 30 条通过（首次公开页用例因 dev server 冷编译超时，原用例重跑通过）。
+
 ## [1.20.35] — 2026-11-30
 
 把动效铺到全站，并修手机端长标题顶出卡片。

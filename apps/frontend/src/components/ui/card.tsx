@@ -1,14 +1,21 @@
 import * as React from "react"
 
-import { cn } from "@/lib/utils"
+import type { RevealDirection } from '@/components/motion/reveal'
+import { cn } from '@/lib/utils'
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+type CardProps = React.ComponentProps<'div'> & {
+  /** 默认随页面滚动上浮；弹窗、表格或嵌套卡片里传 false 关掉，避免重复入场。 */
+  reveal?: RevealDirection | false
+}
+
+function Card({ className, reveal = 'up', ...props }: CardProps) {
   return (
     <div
       data-slot="card"
-      data-reveal="up"
+      data-reveal={reveal || undefined}
       className={cn(
-        "motion-reveal flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm",
+        'flex flex-col gap-6 rounded-xl border bg-card py-6 text-card-foreground shadow-sm',
+        reveal && 'motion-reveal',
         className
       )}
       {...props}

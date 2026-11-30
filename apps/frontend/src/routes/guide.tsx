@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
+import { Reveal } from '@/components/motion/reveal'
 import { ResearchGuide } from '@/components/guide/research-guide'
 import { CommunityGuide } from '@/components/guide/community-guide'
 import { CommunityRules } from '@/components/guide/community-rules'
@@ -140,11 +141,7 @@ function GuidePage() {
 
         <section className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3" aria-label="三步上手">
           {STEPS.map(({ no, icon: Icon, title, body, action, to }, index) => (
-            <div
-              key={no}
-              data-reveal={index % 2 === 0 ? 'left' : 'right'}
-              className="motion-reveal flex flex-col bg-card p-5 sm:p-6"
-            >
+            <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <span className="font-serif text-4xl leading-none tracking-tight text-primary/80">{no}</span>
                 <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
@@ -157,7 +154,7 @@ function GuidePage() {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
-            </div>
+            </Reveal>
           ))}
         </section>
 

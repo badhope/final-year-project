@@ -29,7 +29,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -980,17 +980,14 @@ function ForumListPage() {
                   t.moderation_status &&
                   !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
                 return (
-                  <article
-                    key={t.id}
-                    data-reveal={topicIndex % 2 === 0 ? 'left' : 'right'}
-                    style={motionDelay((topicIndex % 2) * 55)}
-                    className={cn(
-                      'motion-reveal',
-                      'group relative flex min-w-0 items-start gap-2.5 px-3.5 py-1 transition-colors hover:bg-muted/20 sm:px-4',
-                      (t.category === 'notice' || t.category === 'announcements') &&
-                        'border-l-2 border-l-primary',
-                    )}
-                  >
+                  <Reveal asChild key={t.id} index={topicIndex} step={55}>
+                    <article
+                      className={cn(
+                        'group relative flex min-w-0 items-start gap-2.5 px-3.5 py-1 transition-colors hover:bg-muted/20 sm:px-4',
+                        (t.category === 'notice' || t.category === 'announcements') &&
+                          'border-l-2 border-l-primary',
+                      )}
+                    >
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
                         {t.is_pinned ? (
@@ -1119,7 +1116,8 @@ function ForumListPage() {
                         </span>
                       </div>
                     </div>
-                  </article>
+                    </article>
+                  </Reveal>
                 )
               })}
             </div>

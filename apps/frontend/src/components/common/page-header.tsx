@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { motionDelay } from '@/lib/motion'
+import { Reveal } from '@/components/motion/reveal'
 
 interface Props {
   title: string
@@ -71,13 +71,9 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div
-          data-reveal="right"
-          style={motionDelay(90)}
-          className="motion-reveal flex items-center gap-2 sm:shrink-0"
-        >
+        <Reveal direction="right" delay={90} className="flex items-center gap-2 sm:shrink-0">
           {actions}
-        </div>
+        </Reveal>
       )}
     </div>
   )
