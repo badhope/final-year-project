@@ -257,10 +257,10 @@ async def audit_preview_assets(
             counts["missing_docx"] += 1
         if pdf_ok:
             counts["pdf_ready"] += 1
-        if docx_ok and pdf_ok:
-            counts["both_ready"] += 1
         else:
             counts["missing_pdf"] += 1
+        if docx_ok and pdf_ok:
+            counts["both_ready"] += 1
         if resource.preview_error:
             counts["errors"] += 1
         if stale:
