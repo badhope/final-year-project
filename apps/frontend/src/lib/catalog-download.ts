@@ -30,14 +30,12 @@ export async function downloadCatalogArtifact({
     responseType: 'blob',
     timeout: 180_000,
   }
-  if (!isOriginal) {
-    config.params = { format, v: 27 }
-  }
 
-  const response = await api.get(
-    `/catalog/${resourceId}/${isOriginal ? 'file' : 'export'}`,
-    config,
-  )
+  // Word 与 PDF 都直接取后台持久资产：Word 走 /file（缺失时服务端自愈），
+  // PDF 走 /preview（与文章页预览同一份文件），不再请求 /export 临时重排，
+  // 否则下载件与预览件可能不是同一版。
+  const endpoint = isOriginal || format === 'docx' ? 'file' : 'preview'
+  const response = await api.get(`/catalog/${resourceId}/${endpoint}`, config)
   const disposition = String(response.headers['content-disposition'] ?? '')
   const contentType = String(response.headers['content-type'] ?? '')
   const extension = isOriginal

@@ -949,21 +949,12 @@ async def download_resource_file(
     )
 
 
-@router.get("/{resource_id}/preview")
-async def preview_resource_pdf(
+async def _load_resource_preview_pdf(
+    db: AsyncSession,
     resource_id: int,
-    db: AsyncSession = Depends(get_db),
-    viewer: User | None = Depends(get_current_user_optional),
-) -> Response:
-    """内联打开每篇刊出文章自己的预览 PDF。
-
-    这不是管理员原件对照，而是与下载 Word 同源生成的规范化 PDF。授权
-    边界与 ``/file`` 完全一致；预览不计下载数，避免把版式检查算成取稿。
-    """
-    from urllib.parse import quote
-
-    from fastapi.responses import Response as FastAPIResponse
-
+    viewer: User | None,
+) -> tuple[Resource, bytes]:
+    """按与 /file 相同的可见性边界取持久预览 PDF。"""
     from app.core.storage import get_storage
     from app.domain.catalog.preview_assets import ensure_resource_preview
 
@@ -981,15 +972,10 @@ async def preview_resource_pdf(
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-
     try:
         preview = await ensure_resource_preview(db, resource)
         await db.commit()
-        pdf = (
-            await get_storage().load(preview.pdf_path)
-            if preview.pdf_path
-            else None
-        )
+        pdf = await get_storage().load(preview.pdf_path) if preview.pdf_path else None
     except Exception:
         logger.warning("catalog_preview_pdf_failed", resource_id=resource_id, exc_info=True)
         pdf = None
@@ -998,6 +984,25 @@ async def preview_resource_pdf(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="预览 PDF 暂不可用，可先下载 Word 版",
         )
+    return resource, pdf
+
+
+@router.get("/{resource_id}/preview")
+async def preview_resource_pdf(
+    resource_id: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> Response:
+    """内联打开每篇刊出文章自己的预览 PDF。
+
+    这不是管理员原件对照，而是与下载 Word 同源生成的规范化 PDF。授权
+    边界与 ``/file`` 完全一致；预览不计下载数，避免把版式检查算成取稿。
+    """
+    from urllib.parse import quote
+
+    from fastapi.responses import Response as FastAPIResponse
+
+    resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
     readable = _download_name(resource.title, "pdf")
     return FastAPIResponse(
         content=pdf,
@@ -1009,6 +1014,51 @@ async def preview_resource_pdf(
             ),
             "Cache-Control": "private, no-cache",
         },
+    )
+
+
+@router.get("/{resource_id}/preview/pages")
+async def preview_resource_pages(
+    resource_id: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> dict[str, int]:
+    """持久预览 PDF 的页数，供文章页按页取图。"""
+    import pymupdf
+
+    _resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        return {"pages": document.page_count}
+
+
+@router.get("/{resource_id}/preview/{page}.png")
+async def preview_resource_page(
+    resource_id: int,
+    page: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> Response:
+    """把持久预览 PDF 的指定页渲成 PNG；翻页按需取，不在手机端解析整份 PDF。"""
+    import pymupdf
+
+    _resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
+    try:
+        with pymupdf.open(stream=pdf, filetype="pdf") as document:
+            if page < 1 or page > document.page_count:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+            pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
+            png = pixmap.tobytes("png")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"预览页渲染失败：{exc}",
+        ) from exc
+    return Response(
+        content=png,
+        media_type="image/png",
+        headers={"Cache-Control": "private, max-age=600"},
     )
 
 

@@ -6,7 +6,7 @@
 
 - 每篇刊出文章在后台持久保存规范化 DOCX 与 PDF，路径、生成时间、正文指纹与失败原因落到 `resources`，临时缓存被清理也不会失去版本。
 - 发布、下载、内联预览、后台回填共用同一份渲染链路；正文或题录变化后指纹失效，自动重建。
-- 新增 `GET /api/catalog/{id}/preview`，所有赛道都可内联查看 PDF 版式；下载口优先返回持久 DOCX，缺失时自愈。
+- 新增 `GET /api/catalog/{id}/preview` 与分页 PNG 接口，所有赛道都可内联查看持久 PDF 版式；文章页的「PDF 版式预览」与「下载 PDF」「下载 Word」都改读持久资产，三处同源。
 - 后台新增「文档预览」巡检页，可查看 Word/PDF 可用数、待补、错误、过期，并单篇或批量重建。
 - 新增 `scripts/backfill_resource_previews.py`，支持审计、全量、指定 ID 与强制重建。
 

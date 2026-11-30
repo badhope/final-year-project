@@ -13,15 +13,15 @@ vi.mock('@/lib/catalog-download', () => ({
   downloadCatalogArtifactWithFeedback: vi.fn(),
 }))
 
-function formatOf(call: unknown[]): unknown {
-  return (call[1] as { params?: { format?: string } } | undefined)?.params?.format
+function isPageCountCall(call: unknown[]): boolean {
+  return String(call[0]).endsWith('/preview/pages')
 }
 
 beforeEach(() => {
   getMock.mockReset()
   getMock.mockImplementation(
-    (_url: string, config?: { params?: { format?: string } }) => {
-      if (config?.params?.format === 'info') {
+    (url: string) => {
+      if (url.endsWith('/preview/pages')) {
         return Promise.resolve({ data: { pages: 3 } })
       }
       return Promise.resolve({
@@ -57,13 +57,13 @@ describe('PdfImagePreview', () => {
       expect(screen.getByText('1 / 3 页')).toBeInTheDocument(),
     )
     expect(
-      getMock.mock.calls.filter((call) => formatOf(call) === 'info'),
+      getMock.mock.calls.filter(isPageCountCall),
     ).toHaveLength(1)
 
     fireEvent.click(screen.getByText('下一页'))
     fireEvent.click(screen.getByText('下一页'))
     expect(
-      getMock.mock.calls.filter((call) => formatOf(call) === 'info'),
+      getMock.mock.calls.filter(isPageCountCall),
     ).toHaveLength(1)
     await waitFor(() =>
       expect(screen.getByAltText('PDF 第 3 页')).toBeInTheDocument(),
@@ -83,8 +83,8 @@ describe('PdfImagePreview', () => {
 
     fireEvent.click(screen.getByText('重新加载本页'))
     await waitFor(() =>
-      expect(getMock).toHaveBeenLastCalledWith('/catalog/91/export', {
-        params: { format: 'png', v: '21', page: 1, retry: 1 },
+      expect(getMock).toHaveBeenLastCalledWith('/catalog/91/preview/1.png', {
+        params: { retry: 1 },
         responseType: 'blob',
         timeout: 120_000,
       }),

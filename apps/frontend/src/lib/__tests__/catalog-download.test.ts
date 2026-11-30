@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 
 describe('downloadCatalogArtifact', () => {
-  it('fetches exports through the authenticated api client', async () => {
+  it('fetches the persistent PDF through the authenticated api client', async () => {
     const blob = new Blob(['pdf'], { type: 'application/pdf' })
     getMock.mockResolvedValue({
       data: blob,
@@ -34,10 +34,9 @@ describe('downloadCatalogArtifact', () => {
       title: '光周期 / PADA',
     })
 
-    expect(getMock).toHaveBeenCalledWith('/catalog/304/export', {
+    expect(getMock).toHaveBeenCalledWith('/catalog/304/preview', {
       responseType: 'blob',
       timeout: 180_000,
-      params: { format: 'pdf', v: 27 },
     })
     expect(downloadBlobMock).toHaveBeenCalledWith(
       blob,

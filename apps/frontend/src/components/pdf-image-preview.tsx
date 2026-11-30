@@ -44,8 +44,7 @@ export default function PdfImagePreview({
     let cancelled = false
     setTotalState({ key: viewKey, total: 0 })
     api
-      .get(`/catalog/${resourceId}/export`, {
-        params: { format: 'info', v: version },
+      .get(`/catalog/${resourceId}/preview/pages`, {
         timeout: 60_000,
       })
       .then((response) => {
@@ -69,13 +68,8 @@ export default function PdfImagePreview({
         const cached = cache.get(page)
         if (cached) return cached
       }
-      const response = await api.get(`/catalog/${resourceId}/export`, {
-        params: {
-          format: 'png',
-          v: version,
-          page,
-          ...(retry > 0 ? { retry } : {}),
-        },
+      const response = await api.get(`/catalog/${resourceId}/preview/${page}.png`, {
+        params: retry > 0 ? { retry } : undefined,
         responseType: 'blob',
         timeout: 120_000,
       })
@@ -87,7 +81,7 @@ export default function PdfImagePreview({
       cache.set(page, dataUrl)
       return dataUrl
     },
-    [resourceId, version],
+    [resourceId],
   )
 
   return (
