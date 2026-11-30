@@ -2,6 +2,9 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { CountUp } from '@/components/motion/count-up'
+import { TypewriterText } from '@/components/motion/typewriter-text'
+import { motionDelay } from '@/lib/motion'
 import { useLang } from '@/lib/i18n'
 import { essayGenreLabel } from '@/lib/essay-genres'
 import { lastOpened, minutesLabel, rememberOpened, takeReturnFocus, type ReadingOrigin } from '@/lib/first-lines'
@@ -174,7 +177,7 @@ export function FirstLinesIndex({
     >
       <header className={cn(variant === 'cover' && 'text-left', split && 'lg:sticky lg:top-24 lg:self-start')}>
         <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">
-          {big ? '01 / 首句索引' : '首句索引'}
+          {big ? <TypewriterText text="01 / 首句索引" speed={55} /> : '首句索引'}
         </p>
         <h2
           id={`${ids}-title`}
@@ -212,8 +215,9 @@ export function FirstLinesIndex({
             return (
               <li
                 key={item.id}
-                className="fl-entry group/entry relative border-b py-5 sm:py-6"
-                style={{ animationDelay: `${index * 70}ms` }}
+                data-reveal={index % 2 === 0 ? 'left' : 'right'}
+                className="fl-entry motion-reveal group/entry relative border-b py-5 sm:py-6"
+                style={motionDelay(index * 80)}
               >
                 <div
                   className={cn(
@@ -329,7 +333,11 @@ export function FirstLinesIndex({
           split && 'lg:col-start-2',
         )}>
           <span>
-            {totalWorks <= items.length ? '这就是目前公开的全部。' : `内容库里一共 ${totalWorks} 篇。`}
+            {totalWorks <= items.length ? (
+              '这就是目前公开的全部。'
+            ) : (
+              <>内容库里一共 <CountUp value={totalWorks} /> 篇。</>
+            )}
           </span>
           <Link
             to="/catalog"
@@ -343,7 +351,7 @@ export function FirstLinesIndex({
               to="/forum"
               className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
             >
-              {`主题论坛里还有 ${threadCount} 条讨论`}
+              <>主题论坛里还有 <CountUp value={threadCount} /> 条讨论</>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : null}

@@ -12,6 +12,7 @@ import { api, bootstrapSession } from '@/lib/api'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
+import { ScrollMotion } from '@/components/motion/scroll-motion'
 import type { CapabilitiesResponse, UserResponse } from '@/lib/types'
 
 interface RouterContext {
@@ -127,6 +128,7 @@ function RootLayout() {
   const { isAuthenticated } = useAuth()
   return (
     <>
+      <ScrollMotion />
       {isMobile ? <MobileAppShell /> : <AppShell />}
       {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors closeButton />

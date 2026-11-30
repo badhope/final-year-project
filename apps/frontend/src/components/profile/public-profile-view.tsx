@@ -24,6 +24,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { CountUp } from '@/components/motion/count-up'
+import { motionDelay } from '@/lib/motion'
 import { typeLabel } from '@/lib/resource-labels'
 
 function fmtDate(value: string | null): string {
@@ -261,7 +263,7 @@ export function PublicProfileView({
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-y py-2.5 sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:py-3">
+          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-y py-2.5 sm:mt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2 sm:py-3">
             {STAT_ITEMS.map((item) => {
               const Icon = item.icon
               return (
@@ -274,7 +276,7 @@ export function PublicProfileView({
                 >
                   <Icon className="translate-y-0.5 h-3.5 w-3.5 text-muted-foreground" />
                   <span className="text-lg font-semibold tabular-nums leading-none sm:text-xl">
-                    {profile.stats[item.key]}
+                    <CountUp value={profile.stats[item.key]} />
                   </span>
                   <span className="text-[11px] text-muted-foreground sm:text-xs">{item.label}</span>
                 </div>
@@ -334,12 +336,14 @@ export function PublicProfileView({
                   </div>
                 ) : (
                   <div className="grid gap-2.5 sm:grid-cols-2">
-                    {profile.works.map((work) => (
+                    {profile.works.map((work, index) => (
                       <Link
                         key={work.id}
+                        data-reveal={index % 2 === 0 ? 'left' : 'right'}
+                        style={motionDelay((index % 2) * 80)}
+                        className="motion-reveal group flex gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
                         to="/catalog/$resourceId"
                         params={{ resourceId: String(work.id) }}
-                        className="group flex gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
                       >
                         {work.cover_image ? (
                           <img
@@ -376,7 +380,7 @@ export function PublicProfileView({
                   <div className="mt-3 flex justify-center border-t pt-3">
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/catalog" search={{ owner: user.username, sort: 'latest' }}>
-                        还有 {profile.stats.works - profile.works.length} 篇，查看全部
+                        还有 <CountUp value={profile.stats.works - profile.works.length} /> 篇，查看全部
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
@@ -404,8 +408,13 @@ export function PublicProfileView({
                   </div>
                 ) : (
                   <ul className="divide-y">
-                    {profile.topics.map((topic) => (
-                      <li key={topic.id}>
+                    {profile.topics.map((topic, index) => (
+                      <li
+                        key={topic.id}
+                        data-reveal={index % 2 === 0 ? 'left' : 'right'}
+                        style={motionDelay((index % 2) * 70)}
+                        className="motion-reveal"
+                      >
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(topic.id) }}

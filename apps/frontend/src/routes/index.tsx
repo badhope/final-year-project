@@ -27,6 +27,9 @@ import { ArticleCover } from '@/components/common/article-cover'
 import { BrandMark } from '@/components/common/brand-mark'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { CountUp } from '@/components/motion/count-up'
+import { TypewriterText } from '@/components/motion/typewriter-text'
+import { motionDelay } from '@/lib/motion'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -279,7 +282,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </header>
 
-      <main>
+      <main className="overflow-x-clip">
         {/* 刊头：先让标题和核心口号站住，再往下展开“读—选—聊”。 */}
         <section className="relative overflow-hidden border-b border-border/70">
           <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
@@ -291,22 +294,26 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3 text-[10px] uppercase tracking-[0.28em] text-primary">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <BrandMark decorative className="h-4 w-4 shrink-0" />
-                <span className="truncate">公开写作与讨论社区</span>
+                <span className="truncate"><TypewriterText text="公开写作与讨论社区" speed={46} /></span>
               </span>
               <span className="hidden shrink-0 tracking-[0.18em] text-muted-foreground sm:inline">
-                {firstLinesQ.data?.total_works ? `桌上 ${firstLinesQ.data.total_works} 篇` : '一张公开的桌子'}
+                {firstLinesQ.data?.total_works ? (
+                  <span className="inline-flex items-center gap-1">
+                    桌上 <CountUp value={firstLinesQ.data.total_works} /> 篇
+                  </span>
+                ) : '一张公开的桌子'}
               </span>
             </div>
 
-            <h1 className="mt-5 font-serif text-[3.75rem] leading-[0.82] tracking-[-0.055em] sm:mt-7 sm:text-[6rem] lg:mt-8 lg:text-[8.5rem]">
+            <h1 data-reveal="left" className="motion-reveal mt-5 font-serif text-[3.75rem] leading-[0.82] tracking-[-0.055em] sm:mt-7 sm:text-[6rem] lg:mt-8 lg:text-[8.5rem]">
               Rubbish
             </h1>
 
             <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-border/60 pt-5 sm:mt-8 sm:flex-nowrap sm:items-end sm:justify-between lg:mt-9">
-              <p className="min-w-0 max-w-3xl text-balance font-serif text-[1.18rem] leading-[1.55] text-foreground sm:text-[1.6rem] lg:text-[1.95rem]">
+              <p data-reveal="up" style={motionDelay(90)} className="motion-reveal min-w-0 max-w-3xl text-balance font-serif text-[1.18rem] leading-[1.55] text-foreground sm:text-[1.6rem] lg:text-[1.95rem]">
                 长文在作品，半句话在主题论坛。
               </p>
-              <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+              <div data-reveal="right" style={motionDelay(160)} className="motion-reveal flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
                 <Button asChild size="sm" className="h-10 px-4 sm:h-11 sm:px-5">
                   <Link to="/submissions/new">
                     <PenLine className="h-4 w-4" />
@@ -346,9 +353,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
         {featured ? (
           <section className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
+            <div data-reveal="up" className="motion-reveal mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">02 / 精选</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="02 / 精选" speed={60} /></p>
                 <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
               </div>
             </div>
@@ -356,7 +363,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               <Link
                 to="/catalog/$resourceId"
                 params={{ resourceId: String(featured.id) }}
-                className="group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
+                data-reveal="left"
+                className="motion-reveal group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
               >
                 <ArticleCover resource={featured} aspect="aspect-[4/3]" showDiscipline={false} />
                 <div className="min-w-0">
@@ -379,12 +387,14 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </Link>
               {sidePicks.length > 0 ? (
                 <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-6">
-                  {sidePicks.map((item) => (
+                  {sidePicks.map((item, index) => (
                     <Link
                       key={item.id}
                       to="/catalog/$resourceId"
                       params={{ resourceId: String(item.id) }}
-                      className="group flex gap-3 py-4 first:pt-0 last:pb-0"
+                      data-reveal="right"
+                      style={motionDelay(80 + index * 80)}
+                      className="motion-reveal group flex gap-3 py-4 first:pt-0 last:pb-0"
                     >
                       <ArticleCover resource={item} aspect="aspect-square" showDiscipline={false} className="w-16 shrink-0" />
                       <span className="min-w-0">
@@ -405,9 +415,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
         <section className="border-t border-border/70 bg-muted/20">
           <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <div className="mb-4 flex items-end justify-between gap-3">
+            <div data-reveal="up" className="motion-reveal mb-4 flex items-end justify-between gap-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">03 / 主题论坛</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="03 / 主题论坛" speed={55} /></p>
                 <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">正在发生的讨论</h2>
               </div>
               <Link to="/forum" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
@@ -418,12 +428,14 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
             ) : topics.length > 0 ? (
               <div className="divide-y border-y bg-background/60">
-                {topics.map((topic) => (
+                {topics.map((topic, index) => (
                   <Link
                     key={topic.id}
                     to="/forum/$topicId"
                     params={{ topicId: String(topic.id) }}
-                    className="group flex items-start justify-between gap-4 px-3 py-3.5 hover:bg-background"
+                    data-reveal={index % 2 === 0 ? 'left' : 'right'}
+                    style={motionDelay(index * 75)}
+                    className="motion-reveal group flex items-start justify-between gap-4 px-3 py-3.5 hover:bg-background"
                   >
                     <span className="min-w-0">
                       <span className="block text-sm font-medium leading-5 group-hover:text-primary">{topic.title}</span>
@@ -431,7 +443,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                         {topic.board_name || '讨论'} · {topic.author?.display_name || topic.author?.username || '匿名'} · {displayDate(topic.last_reply_at || topic.created_at)}
                       </span>
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{`${topic.reply_count} 回复`}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={topic.reply_count} /> 回复</span>
                   </Link>
                 ))}
               </div>
@@ -441,9 +453,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </p>
             )}
 
-            <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
+            <div data-reveal="up" className="motion-reveal mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">本周写什么</p>
+                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="本周写什么" speed={65} /></p>
                 <p className="mt-1.5 font-serif text-lg leading-snug">你最近一次推翻重写，是因为什么？</p>
               </div>
               <Link

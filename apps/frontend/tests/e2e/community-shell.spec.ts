@@ -329,7 +329,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
 
   test('Header 搜索是轻量层，最近搜索能带着关键词进结果页', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: '搜索', exact: true }).click()
+    await page.locator('header button[aria-label="搜索"]').filter({ visible: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText('最近搜索', { exact: true })).toBeVisible()
@@ -339,7 +339,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await input.press('Enter')
     await expect(page).toHaveURL(/\/search\?q=/)
 
-    await page.locator('header').getByRole('button', { name: '搜索', exact: true }).click()
+    await page.locator('header button[aria-label="搜索"]').filter({ visible: true }).click()
     await expect(page.getByRole('dialog').getByRole('button', { name: /写作/ })).toBeVisible()
   })
 

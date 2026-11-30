@@ -19,6 +19,9 @@ import { shortDate } from './format'
 import { MeAppeals } from './me-appeals'
 import { ForumCreditCard } from './forum-credit-card'
 import { MeCreator } from './me-creator'
+import { CountUp } from '@/components/motion/count-up'
+import { TypewriterText } from '@/components/motion/typewriter-text'
+import { motionDelay } from '@/lib/motion'
 
 function SectionHeading({
   kicker,
@@ -32,7 +35,7 @@ function SectionHeading({
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div>
-        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">{kicker}</p>
+        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground"><TypewriterText text={kicker} speed={55} /></p>
         <h2 className="mt-1 font-serif text-xl tracking-tight">{title}</h2>
       </div>
       {action}
@@ -68,7 +71,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const REVISION_STATUSES = new Set(['major_revision', 'minor_revision', 'rework_requested'])
 
-function WorkStatCard({ item, value }: { item: (typeof WORK_STATS)[number]; value: number }) {
+function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number]; value: number; index: number }) {
   const Icon = item.icon
   const inner = (
     <>
@@ -76,7 +79,7 @@ function WorkStatCard({ item, value }: { item: (typeof WORK_STATS)[number]; valu
         <Icon className="h-3.5 w-3.5" />
         {item.label}
       </span>
-      <span className="mt-2 block font-serif text-2xl leading-none tracking-tight">{value}</span>
+      <span className="mt-2 block font-serif text-2xl leading-none tracking-tight"><CountUp value={value} /></span>
       <span className="mt-1 block text-[11px] text-muted-foreground">{item.hint}</span>
     </>
   )
@@ -84,13 +87,23 @@ function WorkStatCard({ item, value }: { item: (typeof WORK_STATS)[number]; valu
     'group block border-r border-b p-4 transition-colors last:border-r-0 hover:bg-primary/[0.03] sm:border-b-0'
   if (item.key === 'draft') {
     return (
-      <div className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
+      <div
+        data-reveal={index % 2 === 0 ? 'left' : 'right'}
+        style={motionDelay(index * 60)}
+        className="motion-reveal block border-r border-b p-4 last:border-r-0 sm:border-b-0"
+      >
         {inner}
       </div>
     )
   }
   return (
-    <Link to="/submissions" search={item.status ? { status: item.status } : undefined} className={cls}>
+    <Link
+      to="/submissions"
+      search={item.status ? { status: item.status } : undefined}
+      data-reveal={index % 2 === 0 ? 'left' : 'right'}
+      style={motionDelay(index * 60)}
+      className={`${cls} motion-reveal`}
+    >
       {inner}
     </Link>
   )
@@ -131,7 +144,7 @@ export function MeOverview({
   return (
     <div className="space-y-8">
       <section className="grid gap-4 lg:grid-cols-12">
-        <div className="rounded-xl border bg-card/70 p-4 lg:col-span-7">
+        <div data-reveal="left" className="motion-reveal rounded-xl border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
             kicker="CONTINUE"
             title="继续写"
@@ -164,14 +177,14 @@ export function MeOverview({
             </span>
           </Link>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span>草稿 {stats.draft}</span>
-            <span>待修改 {stats.revision}</span>
-            <span>审核中 {stats.under_review}</span>
+            <span>草稿 <CountUp value={stats.draft} /></span>
+            <span>待修改 <CountUp value={stats.revision} /></span>
+            <span>审核中 <CountUp value={stats.under_review} /></span>
           </div>
         </div>
 
         <div className="space-y-4 lg:col-span-5">
-          <section className="rounded-xl border bg-card/70 p-4">
+          <section data-reveal="right" style={motionDelay(110)} className="motion-reveal rounded-xl border bg-card/70 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">READING</p>
@@ -227,8 +240,8 @@ export function MeOverview({
           title="创作进度"
         />
         <div className="grid grid-cols-2 border-y sm:grid-cols-4">
-          {WORK_STATS.map((item) => (
-            <WorkStatCard key={item.key} item={item} value={stats[item.key]} />
+          {WORK_STATS.map((item, index) => (
+            <WorkStatCard key={item.key} item={item} value={stats[item.key]} index={index} />
           ))}
         </div>
       </section>

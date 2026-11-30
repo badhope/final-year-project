@@ -1950,9 +1950,6 @@ html {
   color: var(--color-foreground);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fl-entry {
-    animation: fl-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
   .fl-segment {
     animation: fl-grow 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
     transform-origin: left center;
@@ -1990,4 +1987,58 @@ html {
     transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease,
       background-color 160ms ease, color 160ms ease, top 220ms ease;
   }
+}
+
+/* 阅读页外的滚动入场与打字机：元素只标 data-reveal，由 ScrollMotion 统一观察。
+   默认可见，只有浏览器允许动效时才隐藏等待入场，避免禁用 JS 时整页空白。 */
+.typewriter-caret {
+  display: inline-block;
+  width: 0.06em;
+  height: 1em;
+  margin-left: 0.08em;
+  background: currentColor;
+  vertical-align: -0.08em;
+  animation: typewriter-caret-blink 0.95s steps(1) infinite;
+}
+@keyframes typewriter-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-reveal {
+    --motion-x: 0rem;
+    --motion-y: 1.1rem;
+    opacity: 0;
+    transform: translate3d(var(--motion-x), var(--motion-y), 0);
+    transition:
+      opacity 0.78s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.92s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--motion-delay, 0ms);
+  }
+  .motion-reveal[data-reveal='left'] {
+    --motion-x: -1.9rem;
+    --motion-y: 0rem;
+  }
+  .motion-reveal[data-reveal='right'] {
+    --motion-x: 1.9rem;
+    --motion-y: 0rem;
+  }
+  .motion-reveal[data-reveal='up'] {
+    --motion-x: 0rem;
+    --motion-y: 1.35rem;
+  }
+  .motion-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .motion-reveal[data-reveal='left'] { --motion-x: -0.95rem; }
+  .motion-reveal[data-reveal='right'] { --motion-x: 0.95rem; }
+  .motion-reveal[data-reveal='up'] { --motion-y: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-reveal { opacity: 1; transform: none; transition: none; }
+  .typewriter-caret { display: none; }
 }
