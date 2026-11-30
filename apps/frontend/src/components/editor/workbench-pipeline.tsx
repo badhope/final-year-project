@@ -260,6 +260,10 @@ export function EditorPipeline() {
   }
 
   const onToggleReviewer = (id: number) => {
+    if (!selectedReviewers.includes(id) && selectedReviewers.length >= 3) {
+      toast.info('每篇作品最多指派 3 位互评成员')
+      return
+    }
     setSelectedReviewers((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
@@ -270,23 +274,41 @@ export function EditorPipeline() {
       toast.info('请至少选择一位互评成员')
       return
     }
-    try {
-      const res = await batchMut.mutateAsync({
-        items: [...checked].map((submission_id) => ({
-          submission_id,
-          reviewer_ids: selectedReviewers,
-        })),
-        due_days: dueDays,
-      })
-      toast.success(`已指派 ${res.created_count} 条互评任务`)
-      if (res.skipped.length > 0) {
-        toast.warning(`跳过 ${res.skipped.length} 条（自审/状态不符）`)
+    const ids = [...checked]
+    const batchSize = 20
+    let createdCount = 0
+    const skipped: Array<{ submission_id: number; reason: string }> = []
+    const processedIds = new Set<number>()
+    let failedBatches = 0
+    for (let offset = 0; offset < ids.length; offset += batchSize) {
+      const batchIds = ids.slice(offset, offset + batchSize)
+      try {
+        const res = await batchMut.mutateAsync({
+          items: batchIds.map((submission_id) => ({
+            submission_id,
+            reviewer_ids: selectedReviewers,
+          })),
+          due_days: dueDays,
+        })
+        createdCount += res.created_count
+        skipped.push(...res.skipped)
+        batchIds.forEach((id) => processedIds.add(id))
+      } catch {
+        failedBatches += 1
       }
-      setAssignOpen(false)
-      setChecked(new Set())
-    } catch (err) {
-      toast.error(extractError(err, '指派失败'))
     }
+    if (failedBatches > 0) {
+      toast.error(
+        `${failedBatches} 批指派失败，已成功指派 ${createdCount} 条互评任务；失败批次已保留勾选`,
+      )
+    } else {
+      toast.success(`已指派 ${createdCount} 条互评任务`)
+    }
+    if (skipped.length > 0) {
+      toast.warning(`跳过 ${skipped.length} 条（自审/状态不符）`)
+    }
+    if (failedBatches === 0) setAssignOpen(false)
+    setChecked((prev) => new Set([...prev].filter((id) => !processedIds.has(id))))
   }
 
   const onAutoAssign = async () => {
@@ -295,32 +317,55 @@ export function EditorPipeline() {
       toast.info('请先勾选至少一篇待指派作品')
       return
     }
+    const batchSize = 20
+    const batchCount = Math.ceil(ids.length / batchSize)
     if (
       !window.confirm(
-        `将为 ${ids.length} 篇作品自动配齐互评成员（每篇 2 人，优先审稿领域匹配、再按在手任务量最少，自动排除作者与同机构冲突）。确认执行？`,
+        `将为 ${ids.length} 篇作品自动配齐互评成员（每篇 2 人，优先审稿领域匹配、再按在手任务量最少，自动排除作者与同机构冲突）${
+          batchCount > 1 ? `，分 ${batchCount} 批执行` : ''
+        }。确认执行？`,
       )
     ) {
       return
     }
-    try {
-      const res = await autoAssignMut.mutateAsync({
-        submission_ids: ids,
-        reviewers_per_paper: 2,
-        due_days: dueDays,
-      })
-      toast.success(`已自动指派 ${res.created_count} 条互评任务`)
-      if (res.skipped.length > 0) {
-        const reasons = res.skipped
-          .map((item) => item.reason)
-          .filter((reason, index, all) => all.indexOf(reason) === index)
-          .slice(0, 4)
-          .join(' / ')
-        toast.warning(`跳过 ${res.skipped.length} 条（${reasons}）`)
+
+    let createdCount = 0
+    const skipped: Array<{ submission_id: number; reason: string }> = []
+    const processedIds = new Set<number>()
+    let failedBatches = 0
+    for (let offset = 0; offset < ids.length; offset += batchSize) {
+      const batchIds = ids.slice(offset, offset + batchSize)
+      try {
+        const res = await autoAssignMut.mutateAsync({
+          submission_ids: batchIds,
+          reviewers_per_paper: 2,
+          due_days: dueDays,
+        })
+        createdCount += res.created_count
+        skipped.push(...res.skipped)
+        batchIds.forEach((id) => processedIds.add(id))
+      } catch {
+        failedBatches += 1
       }
-      setChecked(new Set())
-    } catch (err) {
-      toast.error(extractError(err, '自动配齐失败'))
     }
+
+    if (failedBatches > 0) {
+      toast.error(
+        `${failedBatches} 批自动配齐失败，已成功指派 ${createdCount} 条互评任务；请稍后重试失败批次`,
+      )
+    } else {
+      toast.success(`已自动指派 ${createdCount} 条互评任务`)
+    }
+    if (skipped.length > 0) {
+      const reasons = skipped
+        .map((item) => item.reason)
+        .filter((reason, index, all) => all.indexOf(reason) === index)
+        .slice(0, 4)
+        .join(' / ')
+      toast.warning(`跳过 ${skipped.length} 条（${reasons}）`)
+    }
+    // 只清掉已提交成功的批次；失败批次保留勾选，避免用户重新找回。
+    setChecked((prev) => new Set([...prev].filter((id) => !processedIds.has(id))))
   }
 
   const onRemind = async (assignmentIds: number[]) => {
@@ -921,7 +966,7 @@ export function EditorPipeline() {
           <DialogHeader>
             <DialogTitle>{checked.size > 1 ? '批量指派互评成员' : '指派互评成员'}</DialogTitle>
             <DialogDescription>
-              已选 {checked.size} 篇作品。黄色警告为利益冲突项，默认不选。
+              已选 {checked.size} 篇作品。黄色警告为利益冲突项，默认不选；每篇最多 3 位互评成员。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

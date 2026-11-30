@@ -431,6 +431,19 @@ class ResourceResponse(ResourceBase):
             self.clc_code = None
             self.clc_label = None
             self.clc_status = "absent"
+        if self.authors_meta is not None:
+            # 公开响应里 authors_meta 与 authors_detail 会同时下发。detail
+            # 已经对未认领位隐藏邮箱，裸结构不能绕过去把同一邮箱再吐一遍。
+            sanitized_meta: list[AuthorMeta] = []
+            for entry in self.authors_meta:
+                data = entry.model_dump() if hasattr(entry, "model_dump") else dict(entry)
+                if not data.get("claimed"):
+                    # 未认领位不携带任何账号线索，和 authors_detail 同口径。
+                    data["email"] = None
+                    data["user_id"] = None
+                    data["username"] = None
+                sanitized_meta.append(AuthorMeta(**data))
+            self.authors_meta = sanitized_meta
         self.authors_detail = _build_authors_detail(self.authors, self.authors_meta)
         return self
 

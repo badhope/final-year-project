@@ -58,8 +58,10 @@ export function ClaimDialog({
   const availablePositions = (positions ?? []).filter(
     (item) => !item.claimed && !item.pending,
   )
+  // AuthorDetail.order 本身就是 1-based（与后端 authors_detail 一致），
+  // 再加 1 会把单作者稿的认领位次发成第 2 位，后端直接 400。
   const authorOptions = (authors ?? []).map((author) => ({
-    position: author.order + 1,
+    position: author.order,
     name: author.name,
     roles: author.roles,
   }))
@@ -173,6 +175,7 @@ export function ClaimDialog({
                 value={evidenceValue}
                 onChange={(event) => setEvidenceValue(event.target.value)}
                 placeholder={EVIDENCE_HINT[evidenceType]}
+                maxLength={255}
               />
             </div>
           </div>
@@ -185,6 +188,7 @@ export function ClaimDialog({
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="例如：原稿署名与站内用户名不同，说明对应关系。"
+              maxLength={2000}
             />
           </div>
         </div>

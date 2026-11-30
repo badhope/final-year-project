@@ -35,9 +35,13 @@ from sqlalchemy import select, text
 import app.main  # noqa: F401  # 初始化模块与路由
 from app.core.db import async_session_factory
 from app.core.tenant import TENANT_CONTEXT_VAR
-from app.domain.catalog.author_meta import mark_owner_position, sync_author_meta
+from app.domain.catalog.author_meta import (
+    mark_owner_position,
+    mark_position_claimed,
+    sync_author_meta,
+)
 from app.domain.catalog.models import Resource
-from app.models import User
+from app.models import AuditLog, User
 
 
 async def _active_tenant(db) -> UUID:
@@ -54,20 +58,87 @@ async def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--all", action="store_true", help="处理所有 authors_meta 为空的文章")
     parser.add_argument("--audit", action="store_true", help="只审计，不落库")
+    parser.add_argument(
+        "--repair", action="store_true", help="修复缺失、长度或姓名不一致的署名结构"
+    )
+    parser.add_argument("--bind-owner", default="", help="资源id:署名位，人工确认后绑定主归属人")
     parser.add_argument("--ids", default="", help="逗号分隔的资源 id")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
-    if not (args.all or args.audit or args.ids):
-        parser.error("需要 --all、--audit 或 --ids")
+    if not (args.all or args.audit or args.ids or args.repair or args.bind_owner):
+        parser.error("需要 --all、--audit、--repair、--bind-owner 或 --ids")
 
     async with async_session_factory() as db:
         tenant_id = await _active_tenant(db)
+
+        if args.bind_owner:
+            try:
+                resource_id, position = (int(x) for x in args.bind_owner.split(":", 1))
+            except ValueError:
+                parser.error("--bind-owner 格式应为 资源id:署名位")
+            resource = (
+                await db.execute(
+                    select(Resource).where(
+                        Resource.id == resource_id, Resource.tenant_id == tenant_id
+                    )
+                )
+            ).scalar_one_or_none()
+            if resource is None:
+                parser.error(f"资源 {resource_id} 不存在")
+            if resource.owner_id is None:
+                parser.error(f"资源 {resource_id} 没有主归属人")
+            if not 1 <= position <= len(resource.authors or []):
+                parser.error(f"署名位必须在 1–{len(resource.authors or [])} 之间")
+            owner = (
+                await db.execute(select(User).where(User.id == resource.owner_id))
+            ).scalar_one()
+            # 按姓名接收旧位，而不是按下标：结构已坏（长度或姓名对不上）时，
+            # 旧条目里的 ORCID/认领不能顺势挂到新名字上。
+            before = list(resource.authors_meta or [])
+            sync_author_meta(resource, preserve_meta=before)
+            mark_position_claimed(
+                resource,
+                position,
+                owner.id,
+                user_email=owner.email,
+                user_username=owner.username,
+            )
+            db.add(
+                AuditLog(
+                    tenant_id=tenant_id,
+                    actor_user_id=None,
+                    action="catalog.resource.author_position_bind",
+                    target_type="resource",
+                    target_id=str(resource_id),
+                    payload={"owner_id": owner.id, "position": position, "source": "script"},
+                )
+            )
+            await db.commit()
+            print(
+                json.dumps(
+                    {
+                        "tenant": str(tenant_id),
+                        "resource_id": resource_id,
+                        "owner_id": owner.id,
+                        "position": position,
+                        "meta": [
+                            {
+                                "position": index + 1,
+                                "name": entry.get("name"),
+                                "claimed": bool(entry.get("claimed")),
+                            }
+                            for index, entry in enumerate(resource.authors_meta or [])
+                        ],
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return 0
+
         ids = [int(x) for x in args.ids.split(",") if x.strip()]
-        stmt = (
-            select(Resource)
-            .where(Resource.tenant_id == tenant_id, Resource.authors_meta.is_(None))
-            .order_by(Resource.id.asc())
-        )
+        stmt = select(Resource).where(Resource.tenant_id == tenant_id).order_by(Resource.id.asc())
+        if not args.repair:
+            stmt = stmt.where(Resource.authors_meta.is_(None))
         if ids:
             stmt = stmt.where(Resource.id.in_(ids))
         if args.limit:
@@ -83,7 +154,10 @@ async def main() -> int:
                     await db.execute(select(User).where(User.id == resource.owner_id))
                 ).scalar_one_or_none()
 
-            sync_author_meta(resource)
+            # 与 bind-owner 同一规则：按姓名接收旧位。长度或姓名对不上的
+            # 旧结构（例如资源 109 只剩一条错名 meta）不能把字段顺位继承。
+            before = list(resource.authors_meta or [])
+            sync_author_meta(resource, preserve_meta=before)
             position = None
             if owner is not None:
                 position = mark_owner_position(
@@ -113,6 +187,17 @@ async def main() -> int:
                     ],
                 }
             )
+            if before != (resource.authors_meta or []):
+                db.add(
+                    AuditLog(
+                        tenant_id=tenant_id,
+                        actor_user_id=None,
+                        action="catalog.resource.author_meta_repair",
+                        target_type="resource",
+                        target_id=str(resource.id),
+                        payload={"source": "script"},
+                    )
+                )
             if not args.audit:
                 await db.commit()
                 written += 1

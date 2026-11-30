@@ -46,6 +46,7 @@ from app.core.db import get_db, paginate
 from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
+from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
 from app.domain.catalog.engagement import compute_engagement
 from app.domain.catalog.export_meta import (
     clean_export_abstract as _clean_export_abstract,
@@ -2665,6 +2666,31 @@ async def get_resource_public_reviews(
     )
 
 
+def _validate_author_meta_alignment(authors: list[str], metas: list[Any] | None) -> None:
+    """authors_meta 的前 N 位姓名必须与 authors 逐位一致。
+
+    ``authors`` 是展示与归属的唯一权威。结构化位若带着另一个名字，
+    按位落库会把 ORCID/认领挂到错误的人；这里直接 422，要求调用方
+    先对齐姓名，而不是让服务端猜。
+    """
+    if metas is None:
+        return
+    if len(metas) > len(authors):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="authors_meta 不能比 authors 更长",
+        )
+    for index, meta in enumerate(metas):
+        raw_name = meta.get("name") if isinstance(meta, dict) else getattr(meta, "name", "")
+        name = str(raw_name or "").strip()
+        expected = str(authors[index] or "").strip()
+        if name != expected:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(f"authors_meta 第 {index + 1} 位姓名「{name}」与 authors 的「{expected}」不一致"),
+            )
+
+
 @router.post("", response_model=ResourceResponse, status_code=status.HTTP_201_CREATED)
 async def create_resource(
     payload: ResourceCreate,
@@ -2673,6 +2699,7 @@ async def create_resource(
 ) -> ResourceResponse:
     """Create a new resource (admin only)."""
     tenant_id = require_tenant_id()
+    _validate_author_meta_alignment(payload.authors, payload.authors_meta)
     # AnyHttpUrl → str：SQLite 默认 DBAPI 不识别 Pydantic 的 Url 类型，
     # PostgreSQL 那边 asyncpg 倒是接受，但为保持两库行为一致统一转 str。
     # Ontology check: discipline must exist; if subdiscipline is
@@ -2771,6 +2798,9 @@ async def create_resource(
             else None
         ),
     )
+    # 后台手工建的文章也必须有等长署名位：否则认领状态会按“旧数据”
+    # 兜底，后台补的 ORCID/机构在下一次认领时被无意丢掉。
+    sync_author_meta(resource)
     db.add(resource)
     try:
         # flush 触发唯一约束（slug/doi 撞车）：必须在 try 内，让 IntegrityError
@@ -2822,6 +2852,34 @@ async def update_resource(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
     update_data: dict[str, Any] = payload.model_dump(exclude_unset=True)
+    if "authors" in update_data and not update_data["authors"]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="authors 至少保留 1 位作者",
+        )
+    if update_data.get("authors_meta") is not None:
+        effective_authors = update_data.get("authors") or resource.authors or []
+        _validate_author_meta_alignment(effective_authors, update_data["authors_meta"])
+        incoming_metas = list(update_data["authors_meta"])
+        # 只提交前几位结构化信息时，未提交的尾位按姓名沿用旧数据；
+        # 不能因为列表短就把后面作者的 ORCID/认领一起抹掉。
+        if len(incoming_metas) < len(effective_authors):
+            old_meta = normalized_author_meta(resource)
+            old_by_name = {
+                str(entry.get("name") or "").strip(): entry
+                for entry in old_meta
+                if str(entry.get("name") or "").strip()
+            }
+            merged_metas = []
+            for index, author in enumerate(effective_authors):
+                if index < len(incoming_metas):
+                    merged_metas.append(incoming_metas[index])
+                else:
+                    merged_metas.append(
+                        dict(old_by_name.get(str(author).strip(), {}))
+                    )
+            update_data["authors_meta"] = merged_metas
+    previous_meta = normalized_author_meta(resource) if "authors" in update_data else None
     # AnyHttpUrl → str（同 create_resource 的处理）
     for url_field in ("download_url", "external_url"):
         if url_field in update_data and update_data[url_field] is not None:
@@ -2869,6 +2927,13 @@ async def update_resource(
 
     for field, value in update_data.items():
         setattr(resource, field, value)
+
+    # 作者名单或结构化署名位变更后必须同步重建：只改 authors 时按姓名
+    # 保留原认领位，避免把 A 的认领错误挪到改了顺序后的 B 身上。
+    if "authors" in update_data and "authors_meta" not in update_data:
+        sync_author_meta(resource, preserve_meta=previous_meta)
+    elif "authors" in update_data or "authors_meta" in update_data:
+        sync_author_meta(resource)
 
     # 单一权威口径：PATCH 动了 track / category 任一者，落库前统一规范化。
     # track 权威胜出；只传 category 时按类别回推赛道（academic→paper，
@@ -3006,11 +3071,11 @@ async def delete_resource(
 
 
 class ClaimCreate(BaseModel):
-    note: str | None = None
+    note: str | None = Field(default=None, max_length=2000)
     # P1：申请人认领的作者位（1-based）与认领证据。
-    author_position: int | None = None
+    author_position: int | None = Field(default=None, ge=1)
     evidence_type: Literal["email", "orcid", "manuscript_id"] | None = None
-    evidence_value: str | None = None
+    evidence_value: str | None = Field(default=None, max_length=255)
 
 
 async def _notify_editors(
@@ -3274,6 +3339,7 @@ async def claim_resource(
             status_code=status.HTTP_409_CONFLICT,
             detail="该署名位已经绑定账号，不能再被申领",
         )
+    claimed_author_name = str(meta[int(author_position) - 1].get("name") or "").strip() or None
 
     # 同一署名位不允许两个人同时排队，避免审批时抢同一个位置。
     same_position = (
@@ -3312,17 +3378,55 @@ async def claim_resource(
     note = (body.note if body else None) or None
     evidence_type = body.evidence_type if body else None
     evidence_value = body.evidence_value if body else None
-    claim = AuthorClaim(
-        tenant_id=tenant_id,
-        resource_id=resource_id,
-        user_id=viewer.id,
-        note=note,
-        status="pending",
-        author_position=author_position,
-        evidence_type=evidence_type,
-        evidence_value=evidence_value,
-    )
-    db.add(claim)
+    existing_claim = (
+        await db.execute(
+            select(AuthorClaim)
+            .where(
+                AuthorClaim.resource_id == resource_id,
+                AuthorClaim.tenant_id == tenant_id,
+                AuthorClaim.user_id == viewer.id,
+            )
+            .order_by(AuthorClaim.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing_claim is not None:
+        # 表上有 (resource, user) 唯一约束：被驳回后不能直接 INSERT，
+        # 否则会撞约束变成 500，作者也没法补材料重新申请。
+        if existing_claim.status == "approved":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="该作品的认领申请已经通过，不需要重复提交",
+            )
+        if existing_claim.status != "rejected":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="该作品已有认领申请在审批中",
+            )
+        claim = existing_claim
+        claim.note = note
+        claim.status = "pending"
+        claim.author_position = author_position
+        claim.claimed_author_name = claimed_author_name
+        claim.evidence_type = evidence_type
+        claim.evidence_value = evidence_value
+        claim.decision_note = None
+        claim.decided_by = None
+        claim.decided_at = None
+        claim.created_at = utcnow()
+    else:
+        claim = AuthorClaim(
+            tenant_id=tenant_id,
+            resource_id=resource_id,
+            user_id=viewer.id,
+            note=note,
+            status="pending",
+            author_position=author_position,
+            claimed_author_name=claimed_author_name,
+            evidence_type=evidence_type,
+            evidence_value=evidence_value,
+        )
+        db.add(claim)
     await db.flush()
 
     await _notify_editors(

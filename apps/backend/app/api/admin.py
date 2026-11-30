@@ -1418,6 +1418,31 @@ async def decide_claim(
 
     coauthor_claim = False
     if body.action == "approve":
+        from app.domain.catalog.author_meta import normalized_author_meta
+
+        meta = normalized_author_meta(resource)
+        position = claim.author_position
+        if not meta or position is None or not 1 <= int(position) <= len(meta):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="作者署名位已变化，这条申请不能再批准；请驳回后让对方重新提交",
+            )
+        occupied = meta[int(position) - 1]
+        if occupied.get("claimed") and int(occupied.get("user_id") or 0) != claim.user_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="该署名位已被其他账号绑定，这条申请不能再批准",
+            )
+        claimed_name = str(claim.claimed_author_name or "").strip()
+        current_name = str(occupied.get("name") or "").strip()
+        if claimed_name and current_name != claimed_name:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"该署名位已从「{claimed_name}」变为「{current_name}」，"
+                    "这条申请不能再批准；请驳回后让对方重新提交"
+                ),
+            )
         # 有 owner 的文章：这次批准是共同署名，不覆盖第一提交人的 owner_id。
         # 无 owner 的存量稿：批准即绑定 owner，维持原语义。
         coauthor_claim = resource.owner_id is not None and resource.owner_id != claim.user_id
@@ -1432,13 +1457,15 @@ async def decide_claim(
         _mark_author_position_claimed(
             resource, claim.author_position, claim.user_id, claimer_email, claimer_username
         )
-        # 防重复：同一资源已有该用户名下的发布就不重复建
+        # 防重复：同资源下已有“已通过”的关联记录就不再建。注意不能把
+        # 被拒/撤回/待审的旧投稿当成已关联：那样批准后用户仍然看不到作品。
         existing_sub = (
             await db.execute(
                 select(Submission.id).where(
                     Submission.resource_id == resource.id,
                     Submission.submitted_by == claim.user_id,
                     Submission.tenant_id == tenant_id,
+                    Submission.status.in_(("accepted", "approved")),
                 )
             )
         ).scalar_one_or_none()
@@ -1560,6 +1587,11 @@ async def assign_owner(
     - 标记对应 author_position 为已认领，拷入该用户账号邮箱；
     - 每次写审计日志。
     """
+    from app.domain.catalog.author_meta import (
+        mark_owner_position,
+        mark_position_claimed,
+        normalized_author_meta,
+    )
     from app.domain.catalog.models import Resource
 
     tenant_id = require_tenant_id()
@@ -1571,17 +1603,103 @@ async def assign_owner(
     if resource is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
+    meta = normalized_author_meta(resource)
+    if not meta:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="这篇作品没有作者署名位，不能绑定归属",
+        )
+    if body.author_position is not None and not 1 <= body.author_position <= len(meta):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"作者位次必须在 1–{len(meta)} 之间",
+        )
+
     target = (
-        await db.execute(select(User.email, User.username).where(User.id == body.user_id))
+        await db.execute(
+            select(User.email, User.username, User.display_name, User.real_name).where(
+                User.id == body.user_id
+            )
+        )
     ).first()
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="目标用户不存在")
-    target_email, target_username = target[0], target[1]
+    target_email, target_username, target_display, target_real = target
 
+    actual_position = body.author_position
+    if actual_position is not None:
+        occupied = meta[actual_position - 1]
+        if occupied.get("claimed") and int(occupied.get("user_id") or 0) != body.user_id:
+            # 显式指派的位已被另一个账号绑定：不能悄悄过户。
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="该署名位已被其他账号绑定，不能直接改派；请先处理原认领",
+            )
+    if actual_position is None:
+        # 未指定位次时按账号显示名/真名/用户名核对实际署名位；多作者匹配不上
+        # 不猜第 1 位，直接要求调用方显式指定位次。
+        actual_position = mark_owner_position(
+            resource,
+            user_id=body.user_id,
+            username=target_username,
+            display_name=target_display,
+            real_name=target_real,
+            user_email=target_email,
+        )
+    else:
+        mark_position_claimed(
+            resource,
+            actual_position,
+            body.user_id,
+            user_email=target_email,
+            user_username=target_username,
+        )
+    if actual_position is None:
+        # owner_id 和 authors_meta 必须同时落地：只写 owner、不标署名位，
+        # 会让这篇在“我的文章”里出现，却在认领状态里显示为无人认领。
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="无法按姓名匹配作者位，请显式指定 author_position",
+        )
     resource.owner_id = body.user_id
-    _mark_author_position_claimed(
-        resource, body.author_position, body.user_id, target_email, target_username
-    )
+    from app.core.tracks import normalize_track
+    from app.domain.submission.models import Submission
+
+    linked = (
+        await db.execute(
+            select(Submission.id).where(
+                Submission.resource_id == resource.id,
+                Submission.submitted_by == body.user_id,
+                Submission.tenant_id == tenant_id,
+                Submission.status.in_(("accepted", "approved")),
+            )
+        )
+    ).scalar_one_or_none()
+    if linked is None:
+        # 后台指派 owner 也要补一条 accepted 关联：否则资源有 owner，
+        # “我的文章”和发表统计仍然查不到。
+        db.add(
+            Submission(
+                tenant_id=tenant_id,
+                submitted_by=body.user_id,
+                resource_id=resource.id,
+                title=resource.title,
+                type=resource.type,
+                authors=resource.authors,
+                year=resource.year,
+                venue=resource.venue,
+                discipline=resource.discipline,
+                subdiscipline=resource.subdiscipline,
+                track=normalize_track(resource.track),
+                keywords=resource.keywords or [],
+                jel_codes=[],
+                tags=resource.tags or [],
+                abstract=resource.abstract or "",
+                preview=resource.preview or "",
+                status="accepted",
+                admin_note="后台指派归属后自动创建的关联作品记录",
+            )
+        )
     db.add(
         AuditLog(
             tenant_id=tenant_id,
@@ -1589,14 +1707,14 @@ async def assign_owner(
             action="catalog.resource.assign_owner",
             target_type="resource",
             target_id=str(resource_id),
-            payload={"user_id": body.user_id, "author_position": body.author_position},
+            payload={"user_id": body.user_id, "author_position": actual_position},
         )
     )
     await db.commit()
     return {
         "resource_id": resource_id,
         "owner_id": body.user_id,
-        "author_position": body.author_position,
+        "author_position": actual_position,
     }
 
 
@@ -1645,6 +1763,7 @@ async def edit_resource_authors(
     current_admin: User = Depends(require_chief_editor),
 ) -> dict[str, Any]:
     """管理端编辑文章作者位（发布前）：保存 names + structured authors_meta。"""
+    from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
     from app.domain.catalog.models import Resource
 
     tenant_id = require_tenant_id()
@@ -1658,25 +1777,37 @@ async def edit_resource_authors(
 
     _validate_authors(body.authors)
     ordered = sorted(body.authors, key=lambda a: a.order)
+    previous = {
+        str(entry.get("name") or "").strip(): entry
+        for entry in normalized_author_meta(resource)
+        if str(entry.get("name") or "").strip()
+    }
     resource.authors = [a.name for a in ordered]
-    prev_meta = list(resource.authors_meta or [])
     new_meta: list[dict[str, Any]] = []
     for i, a in enumerate(ordered):
-        prior = prev_meta[i] if i < len(prev_meta) and isinstance(prev_meta[i], dict) else {}
-        new_meta.append(
+        # 按姓名接收旧位，不按下标：管理员重排作者后，认领不会跟着错人走；
+        # 同时保留本表单没有的字段（ORCID、其他结构化信息）。
+        prior = dict(previous.get(a.name.strip(), {}))
+        # 表单没填 affiliation/email 时不要覆盖旧值：已认领位的邮箱
+        # 是认领时从账号资料拷入的，后台改作者顺序不该把它清空。
+        affiliation = a.affiliation if a.affiliation is not None else prior.get("affiliation")
+        email = a.email if a.email is not None else prior.get("email")
+        prior.update(
             {
                 "name": a.name,
-                "affiliation": a.affiliation,
-                "email": a.email,
+                "order": a.order,
+                "affiliation": affiliation,
+                "email": email,
                 "roles": [r for r in a.roles if r in ("first", "corresponding")]
                 or (["first"] if i == 0 else []),
-                # 保留既有认领状态（管理员手动改稿不剥夺已认领位）
                 "claimed": bool(prior.get("claimed")),
                 "user_id": prior.get("user_id"),
                 "username": prior.get("username"),
             }
         )
+        new_meta.append(prior)
     resource.authors_meta = new_meta
+    sync_author_meta(resource)
     db.add(
         AuditLog(
             tenant_id=tenant_id,

@@ -347,6 +347,9 @@ class AuthorClaim(Base, TenantScopedMixin):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     # P1：申请人认领的作者位（1-based，对应 authors_detail 顺序）。
     author_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # 申请人提交时该署名位的姓名快照：审批前作者列表可能被重排，
+    # 只有位次无法确认现在坐这个位子的还是不是当初申请的人。
+    claimed_author_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # 认领证据类型：email / orcid / manuscript_id；evidence_value 为证据值。
     evidence_type: Mapped[str | None] = mapped_column(String(16), nullable=True)
     evidence_value: Mapped[str | None] = mapped_column(String(255), nullable=True)

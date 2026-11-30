@@ -39,19 +39,24 @@ def _roles(value: Any, *, position: int) -> list[str]:
     return roles
 
 
-def normalized_author_meta(resource: Any) -> list[dict[str, Any]]:
+def normalized_author_meta(
+    resource: Any, *, raw_meta: list[Any] | None = None
+) -> list[dict[str, Any]]:
     """返回与 ``resource.authors`` 等长、每条至少含 name 的署名位。
 
     不修改 resource；调用方需要持久化时再写回。已有 authors_meta 的
     额外字段（orcid/affiliation/claimed/user_id…）原样保留。
+    ``raw_meta`` 仅供重建时传入候选列表，默认读 resource.authors_meta。
     """
     authors = [_clean_name(name) for name in (getattr(resource, "authors", None) or [])]
-    raw_meta = getattr(resource, "authors_meta", None) or []
+    source = raw_meta if raw_meta is not None else (getattr(resource, "authors_meta", None) or [])
     meta: list[dict[str, Any]] = []
     for index, name in enumerate(authors):
-        raw = raw_meta[index] if index < len(raw_meta) else None
+        raw = source[index] if index < len(source) else None
         entry = dict(raw) if isinstance(raw, dict) else {}
-        entry["name"] = _clean_name(entry.get("name")) or name
+        # authors 是署名的唯一权威：结构里的 name 只用于内部比对，不能
+        # 覆盖展示名，否则后台改作者后会出现“第 1 位还是旧名字”。
+        entry["name"] = name
         entry["claimed"] = entry.get("claimed") is True
         if entry.get("user_id") is not None:
             try:
@@ -63,9 +68,26 @@ def normalized_author_meta(resource: Any) -> list[dict[str, Any]]:
     return meta
 
 
-def sync_author_meta(resource: Any) -> list[dict[str, Any]]:
-    """按当前 ``authors`` 重建 authors_meta 并写回 resource。"""
-    meta = normalized_author_meta(resource)
+def sync_author_meta(
+    resource: Any, *, preserve_meta: list[dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
+    """按当前 ``authors`` 重建 authors_meta 并写回 resource。
+
+    ``preserve_meta`` 用于后台改作者列表：按姓名精确匹配旧署名位，
+    保留同一位作者的 claimed/user_id 等字段；新名字从空白位开始。
+    不传时沿用 resource.authors_meta 的按位数据。
+    """
+    if preserve_meta is None:
+        meta = normalized_author_meta(resource)
+    else:
+        by_name = {
+            _normalized_name(entry.get("name")): entry
+            for entry in preserve_meta
+            if isinstance(entry, dict) and _normalized_name(entry.get("name"))
+        }
+        authors = [_clean_name(name) for name in (getattr(resource, "authors", None) or [])]
+        raw = [by_name.get(_normalized_name(name), {}) for name in authors]
+        meta = normalized_author_meta(resource, raw_meta=raw)
     resource.authors_meta = meta
     return meta
 
@@ -77,13 +99,19 @@ def mark_position_claimed(
     *,
     user_email: str | None = None,
     user_username: str | None = None,
-) -> None:
-    """把 1-based 署名位标记为已绑定；位置越界时夹到有效范围。"""
+) -> bool:
+    """把 1-based 署名位标记为已绑定；越界时不做任何写入。
+
+    这里刻意不再“夹到有效范围”：越界通常意味着申请提交后作者列表被改过，
+    静默绑到最后一位会把认领挂到错的人身上。调用方应自行报 409。
+    """
     meta = normalized_author_meta(resource)
     if not meta:
-        return
+        return False
     pos = position or 1
-    index = max(0, min(pos - 1, len(meta) - 1))
+    if pos < 1 or pos > len(meta):
+        return False
+    index = pos - 1
     entry = dict(meta[index])
     entry["claimed"] = True
     entry["user_id"] = int(user_id)
@@ -93,6 +121,7 @@ def mark_position_claimed(
         entry["username"] = user_username
     meta[index] = entry
     resource.authors_meta = meta
+    return True
 
 
 def mark_owner_position(
@@ -157,6 +186,10 @@ def mark_owner_position(
         top = max(score for score, _ in scores)
         winners = [position for score, position in scores if score == top]
         if top >= 3 and len(winners) == 1:
+            current = meta[winners[0] - 1]
+            if current.get("claimed") and int(current.get("user_id") or 0) != int(user_id):
+                # 自动匹配到别人已绑定的位：交给调用方显式处理，不能覆盖。
+                return None
             mark_position_claimed(
                 resource,
                 winners[0],

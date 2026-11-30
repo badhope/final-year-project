@@ -246,3 +246,128 @@ async def test_auto_assign_prefers_discipline_then_load(
     }
     # 投稿人本人不会被派给自己。
     assert sub.submitted_by not in {row.reviewer_id for row in rows}
+
+
+async def test_claim_approval_rejects_when_author_at_position_changed(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    """申请提交后作者列表被重排，不能让认领落到新坐这个位子的人身上。"""
+    tenant = await _tenant(db_session)
+    resource = Resource(
+        tenant_id=tenant.id,
+        title="作者重排后的认领",
+        type="paper",
+        authors=["甲作者", "乙作者"],
+        year=2026,
+        discipline="computer-science",
+        tags=[],
+        abstract="abstract body",
+        preview="preview",
+        publication_status="published",
+        owner_id=admin_user["user_id"],
+    )
+    db_session.add(resource)
+    await db_session.commit()
+    await db_session.refresh(resource)
+    sync_author_meta(resource)
+    mark_owner_position(
+        resource,
+        user_id=admin_user["user_id"],
+        username=str(admin_user["username"]),
+        user_email=str(admin_user["email"]),
+    )
+    await db_session.commit()
+
+    resp = await client.post(
+        f"/api/catalog/{resource.id}/claim",
+        json={"author_position": 2},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert resp.status_code == 200, resp.text
+    claim_id = resp.json()["id"]
+
+    before = list(resource.authors_meta or [])
+    resource.authors = ["乙作者", "甲作者"]
+    sync_author_meta(resource, preserve_meta=before)
+    await db_session.commit()
+    await db_session.refresh(resource)
+
+    decide = await client.post(
+        f"/api/admin/claims/{claim_id}/decision",
+        json={"action": "approve"},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert decide.status_code == 409, decide.text
+    assert "变为" in decide.text
+    await db_session.refresh(resource)
+    assert resource.authors_meta is not None
+    assert resource.authors_meta[1]["claimed"] is False
+
+
+async def test_rejected_claim_can_be_reapplied_without_unique_conflict(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    """被驳回的申请再次提交时复用原行，不能撞唯一约束变成 500。"""
+    tenant = await _tenant(db_session)
+    resource = Resource(
+        tenant_id=tenant.id,
+        title="驳回后重新认领",
+        type="paper",
+        authors=["甲作者", "乙作者"],
+        year=2026,
+        discipline="computer-science",
+        tags=[],
+        abstract="abstract body",
+        preview="preview",
+        publication_status="published",
+        owner_id=admin_user["user_id"],
+    )
+    db_session.add(resource)
+    await db_session.commit()
+    await db_session.refresh(resource)
+    sync_author_meta(resource)
+    mark_owner_position(
+        resource,
+        user_id=admin_user["user_id"],
+        username=str(admin_user["username"]),
+        user_email=str(admin_user["email"]),
+    )
+    await db_session.commit()
+
+    hdr = {"Authorization": f"Bearer {test_user['token']}"}
+    first = await client.post(
+        f"/api/catalog/{resource.id}/claim",
+        json={"author_position": 2},
+        headers=hdr,
+    )
+    assert first.status_code == 200, first.text
+    claim_id = first.json()["id"]
+
+    rejected = await client.post(
+        f"/api/admin/claims/{claim_id}/decision",
+        json={"action": "reject", "note": "材料不足"},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert rejected.status_code == 200, rejected.text
+
+    second = await client.post(
+        f"/api/catalog/{resource.id}/claim",
+        json={"author_position": 2, "evidence_value": "补充材料"},
+        headers=hdr,
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["id"] == claim_id
+
+    from app.domain.catalog.models import AuthorClaim
+
+    rows = (
+        await db_session.execute(
+            select(AuthorClaim).where(
+                AuthorClaim.resource_id == resource.id,
+                AuthorClaim.user_id == test_user["user_id"],
+            )
+        )
+    ).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].status == "pending"
+    assert rows[0].decision_note is None

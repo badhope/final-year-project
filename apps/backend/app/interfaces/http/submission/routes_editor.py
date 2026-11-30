@@ -438,19 +438,20 @@ async def list_reviewer_candidates(
     for reviewer_id, submission in history_rows:
         history_by_reviewer.setdefault(reviewer_id, []).append(submission)
 
-    active_counts = dict(
-        (
-            await db.execute(
-                select(ReviewAssignment.reviewer_id, func.count(ReviewAssignment.id))
-                .where(
-                    ReviewAssignment.tenant_id == tenant_id,
-                    ReviewAssignment.reviewer_id.in_(reviewer_ids),
-                    ReviewAssignment.status.in_(["pending", "accepted"]),
-                )
-                .group_by(ReviewAssignment.reviewer_id)
+    active_rows = (
+        await db.execute(
+            select(ReviewAssignment.reviewer_id, func.count(ReviewAssignment.id))
+            .where(
+                ReviewAssignment.tenant_id == tenant_id,
+                ReviewAssignment.reviewer_id.in_(reviewer_ids),
+                ReviewAssignment.status.in_(["pending", "accepted"]),
             )
-        ).all()
-    )
+            .group_by(ReviewAssignment.reviewer_id)
+        )
+    ).all()
+    active_counts: dict[int, int] = {
+        int(reviewer_id): int(count) for reviewer_id, count in active_rows
+    }
 
     coi_year = current_coi_year()
     declarations = await declarations_for_reviewers(

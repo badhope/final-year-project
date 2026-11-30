@@ -17,9 +17,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 from urllib.parse import quote
+from xml.etree.ElementTree import Element
 
 import httpx
-from defusedxml import ElementTree as ET
+from defusedxml import ElementTree as ET  # type: ignore[attr-defined]
 
 from app.core.config import settings
 from app.domain.ingest.types import IngestResource
@@ -148,13 +149,13 @@ async def fetch_crossref(doi: str) -> IngestResource:
     )
 
 
-def _arxiv_text(entry: ET.Element, tag: str) -> str:
+def _arxiv_text(entry: Element, tag: str) -> str:
     """Read a namespaced Atom child's text, or empty string if absent."""
     node = entry.find(f"{_ATOM_NS}{tag}")
     return (node.text or "").strip() if node is not None and node.text else ""
 
 
-def _arxiv_authors(entry: ET.Element) -> list[str]:
+def _arxiv_authors(entry: Element) -> list[str]:
     out: list[str] = []
     for author_node in entry.findall(f"{_ATOM_NS}author"):
         name_node = author_node.find(f"{_ATOM_NS}name")
