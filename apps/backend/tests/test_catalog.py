@@ -196,6 +196,50 @@ async def test_list_filters_by_type(client: AsyncClient, admin_user: dict) -> No
     assert r_book.json()["data"][0]["title"] == "A Test Book"
 
 
+async def test_list_filters_by_owner_account(
+    client: AsyncClient, admin_user: dict, db_session: AsyncSession
+) -> None:
+    created = await client.post(
+        "/api/catalog",
+        json=_SAMPLE,
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    rid = created.json()["id"]
+    # 作者主页统计走 Submission.submitted_by，而不是 Resource.owner_id；
+    # 这里复现同一条投稿链路，验证 ?owner= 不会把作者的作品漏掉。
+    tenant = (
+        await db_session.execute(sa_select(Tenant).where(Tenant.slug == "default"))
+    ).scalar_one()
+    db_session.add(
+        Submission(
+            tenant_id=tenant.id,
+            resource_id=rid,
+            submitted_by=admin_user["user_id"],
+            title=_SAMPLE["title"],
+            type="paper",
+            discipline="computer-science",
+            authors=_SAMPLE["authors"],
+            year=2024,
+            abstract=_SAMPLE["abstract"],
+            preview=_SAMPLE["preview"],
+            tags=_SAMPLE["tags"],
+            status="accepted",
+        )
+    )
+    await db_session.commit()
+
+    # 作者主页的「全部作品」按账号归属过滤，而不是按可能变化的笔名。
+    r_owner = await client.get(f"/api/catalog?owner={admin_user['username']}")
+    assert r_owner.status_code == 200
+    assert r_owner.json()["meta"]["total"] == 1
+    assert r_owner.json()["data"][0]["id"] == rid
+
+    r_other = await client.get("/api/catalog?owner=nobody")
+    assert r_other.status_code == 200
+    assert r_other.json()["data"] == []
+    assert r_other.json()["meta"]["total"] == 0
+
+
 async def test_list_search_by_query(client: AsyncClient, admin_user: dict) -> None:
     await client.post(
         "/api/catalog",

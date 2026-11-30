@@ -63,6 +63,8 @@ interface CatalogSearch {
   year_from?: number
   year_to?: number
   author?: string
+  /** 按账号归属筛选（作者主页“全部作品”入口）。 */
+  owner?: string
   doi?: string
   clc?: string
   /** 话题分区 slug（article_section）。 */
@@ -89,7 +91,7 @@ const TYPE_OPTIONS: { value: ResourceType | 'all'; label: string }[] = [
 ]
 
 
-export function CatalogListPage() {
+function CatalogListPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as CatalogSearch
 
@@ -108,6 +110,7 @@ export function CatalogListPage() {
     Boolean(search.track || search.kind) &&
     !search.q &&
     !search.author &&
+    !search.owner &&
     search.sort !== 'latest' &&
     search.sort !== 'issue'
 
@@ -125,6 +128,7 @@ export function CatalogListPage() {
     year_from: search.year_from,
     year_to: search.year_to,
     author: search.author || undefined,
+    owner: search.owner || undefined,
     doi: search.doi || undefined,
     clc: search.clc || undefined,
     section: search.section || undefined,
@@ -187,7 +191,7 @@ export function CatalogListPage() {
   // 总目录不把内容混成一列：先选「研究长文 / 自由创作」，
   // 档案里再选「实证 / 荒诞」。
   const hasCatalogFilter = Boolean(
-    search.q || search.type || search.category || search.discipline || search.year || search.kind || search.volume || search.issue,
+    search.q || search.type || search.category || search.discipline || search.year || search.kind || search.volume || search.issue || search.owner,
   )
   if (!effectiveTrack && !hasCatalogFilter) {
     return <CatalogHub />
@@ -200,6 +204,7 @@ export function CatalogListPage() {
     !search.year &&
     !search.volume &&
     !search.issue &&
+    !search.owner &&
     !search.type &&
     !search.category
 
@@ -216,27 +221,31 @@ export function CatalogListPage() {
         title={
           search.q
             ? '搜索结果'
-            : search.volume
-              ? search.issue
-                ? `合集 ${String(search.issue).padStart(2, '0')}`
-                : `合集 ${String(search.volume).padStart(2, '0')}`
-              : effectiveTrack === 'paper'
-                ? '长文'
-                : effectiveTrack === 'essay'
-                  ? '随笔与小说'
-                  : '全部作品'
+            : search.owner
+              ? `@${search.owner} 的作品`
+              : search.volume
+                ? search.issue
+                  ? `合集 ${String(search.issue).padStart(2, '0')}`
+                  : `合集 ${String(search.volume).padStart(2, '0')}`
+                : effectiveTrack === 'paper'
+                  ? '长文'
+                  : effectiveTrack === 'essay'
+                    ? '随笔与小说'
+                    : '全部作品'
         }
-        size={!search.q && effectiveTrack === 'paper' ? 'cover' : 'default'}
+        size={!search.q && !search.owner && !search.volume && effectiveTrack === 'paper' ? 'cover' : 'default'}
         description={
           search.q
             ? `在全站公开文字中检索“${search.q}”，命中 ${data?.meta.total ?? '…'} 条。`
-            : search.volume
-              ? `${search.issue ? `合集 ${String(search.issue).padStart(2, '0')}` : `合集 ${String(search.volume).padStart(2, '0')}`}共 ${data?.meta.total ?? '…'} 篇作品，按发布顺序排列。`
-              : effectiveTrack === 'paper'
-                ? '把真问题做清楚，也允许把荒唐的设定做完整。材料、过程与结论都留在纸面上；各读各的，不必互相假装。'
-                : effectiveTrack === 'essay'
-                  ? '小说、随笔、评论、指南与吐槽。无须借研究的骨架，文字自己走路。'
-                  : '按条件筛出的全部作品；研究长文与自由创作都在这里，先看标题和开头。'
+            : search.owner
+              ? `只看 @${search.owner} 名下已公开的作品，共 ${data?.meta.total ?? '…'} 篇。笔名会变，账号不会。`
+              : search.volume
+                ? `${search.issue ? `合集 ${String(search.issue).padStart(2, '0')}` : `合集 ${String(search.volume).padStart(2, '0')}`}共 ${data?.meta.total ?? '…'} 篇作品，按发布顺序排列。`
+                : effectiveTrack === 'paper'
+                  ? '把真问题做清楚，也允许把荒唐的设定做完整。材料、过程与结论都留在纸面上；各读各的，不必互相假装。'
+                  : effectiveTrack === 'essay'
+                    ? '小说、随笔、评论、指南与吐槽。无须借研究的骨架，文字自己走路。'
+                    : '按条件筛出的全部作品；研究长文与自由创作都在这里，先看标题和开头。'
         }
       />
 
@@ -710,6 +719,7 @@ function Filters({
     search.year_from,
     search.year_to,
     search.author,
+    search.owner,
   ].filter(Boolean).length
   const mobileActive = advancedActive + (search.discipline ? 1 : 0)
 
@@ -720,6 +730,20 @@ function Filters({
         onCommit={(q) => updateSearch({ q: q || undefined, page: 1 })}
       />
 
+      {search.owner ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          <span>
+            只看 <span className="font-medium text-foreground">@{search.owner}</span> 名下公开的作品
+          </span>
+          <button
+            type="button"
+            onClick={() => updateSearch({ owner: undefined, page: 1 })}
+            className="text-primary underline-offset-2 hover:underline"
+          >
+            清除
+          </button>
+        </div>
+      ) : null}
       {/* 手机只露“最新 + 筛选”；排序、视图、话题和高级条件收进弹层。 */}
       <div className="flex items-center gap-2 sm:hidden">
         <Button
@@ -1062,6 +1086,9 @@ function DisciplineChips({
     () => Object.entries(stats?.by_discipline ?? {}).sort((a, b) => b[1] - a[1]),
     [stats],
   )
+  // 按作者账号过滤时，话题 chip 的计数来自全站 stats，继续显示会出现
+  // “共 251 篇”旁边写着“全部 273”的矛盾。作者页只保留上方筛选条。
+  if (search.owner) return null
   // 搜索态下研究方向 chip 的计数是“全站存量”，与命中数无关，
   // 继续展示会让人以为“心理学 38 条”就是搜索结果。这里换成结果概览。
   if (search.q) {

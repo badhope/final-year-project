@@ -372,6 +372,16 @@ export function PublicProfileView({
                     ))}
                   </div>
                 )}
+                {profile.stats.works > profile.works.length ? (
+                  <div className="mt-3 flex justify-center border-t pt-3">
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link to="/catalog" search={{ owner: user.username, sort: 'latest' }}>
+                        还有 {profile.stats.works - profile.works.length} 篇，查看全部
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           ) : null}

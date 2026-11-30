@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   CheckCircle2,
   Clock3,
@@ -10,15 +9,12 @@ import {
   PenLine,
 } from 'lucide-react'
 import type { MeWorkStats } from '@/hooks/api/use-modules'
-import type { NotificationResponse, SubmissionStatus } from '@/lib/types'
+import type { SubmissionStatus } from '@/lib/types'
 import {
-  useMarkRead,
   useMySubmissions,
-  useNotifications,
   useReadingHistory,
 } from '@/hooks/api/use-modules'
 import { Button } from '@/components/ui/button'
-import { notificationDestination } from '@/lib/notification-link'
 import { shortDate } from './format'
 import { MeAppeals } from './me-appeals'
 import { ForumCreditCard } from './forum-credit-card'
@@ -88,9 +84,9 @@ function WorkStatCard({ item, value }: { item: (typeof WORK_STATS)[number]; valu
     'group block border-r border-b p-4 transition-colors last:border-r-0 hover:bg-primary/[0.03] sm:border-b-0'
   if (item.key === 'draft') {
     return (
-      <Link to="/submissions/new" className={cls}>
+      <div className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
         {inner}
-      </Link>
+      </div>
     )
   }
   return (
@@ -100,18 +96,6 @@ function WorkStatCard({ item, value }: { item: (typeof WORK_STATS)[number]; valu
   )
 }
 
-/** 同一标题、同一天的多条通知合成一行，避免个人中心出现“看起来重复”的通知。 */
-function groupNotifications(items: NotificationResponse[]) {
-  const groups = new Map<string, { item: NotificationResponse; count: number }>()
-  for (const item of items) {
-    const key = `${item.title}|${shortDate(item.created_at)}`
-    const existing = groups.get(key)
-    if (existing) existing.count += 1
-    else groups.set(key, { item, count: 1 })
-  }
-  return Array.from(groups.values())
-}
-
 function progressText(percent: number | null | undefined, completed: boolean) {
   if (completed) return '已读完'
   if (percent == null || percent <= 0) return '刚开始'
@@ -119,39 +103,16 @@ function progressText(percent: number | null | undefined, completed: boolean) {
 }
 
 export function MeOverview({
-  onOpenNotifications,
   highlightAppealId,
   workStats,
-  unreadCount,
 }: {
-  onOpenNotifications: () => void
   highlightAppealId?: number
   workStats?: MeWorkStats
-  unreadCount?: number | null
 }) {
-  const notifications = useNotifications(1, 4)
-  const latestNotifications = notifications.data?.data ?? []
   const recentWorks = useMySubmissions(undefined, 1, 4)
   const history = useReadingHistory(1, 3)
-  const markOne = useMarkRead()
-  const navigate = useNavigate()
-
-  const openNotification = (item: NotificationResponse) => {
-    const destination = notificationDestination(item)
-    if (!item.is_read) markOne.mutate(item.id)
-    if (!destination) {
-      onOpenNotifications()
-      return
-    }
-    void navigate({
-      to: destination.to,
-      params: destination.params,
-      search: destination.search,
-    } as never)
-  }
 
   const stats = workStats ?? { total: 0, draft: 0, under_review: 0, revision: 0, published: 0 }
-  const grouped = groupNotifications(latestNotifications).slice(0, 3)
   const works = recentWorks.data?.data ?? []
   const nextWork =
     works.find((work) => REVISION_STATUSES.has(work.status)) ??
@@ -206,9 +167,6 @@ export function MeOverview({
             <span>草稿 {stats.draft}</span>
             <span>待修改 {stats.revision}</span>
             <span>审核中 {stats.under_review}</span>
-            <Link to="/submissions/new" className="text-primary hover:underline">
-              写新作品
-            </Link>
           </div>
         </div>
 
@@ -260,57 +218,6 @@ export function MeOverview({
             )}
           </section>
 
-          <section className="rounded-xl border bg-card/70 p-4">
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">NOTICES</p>
-                <h2 className="mt-1 flex items-center gap-2 font-serif text-lg tracking-tight">
-                  通知
-                  {unreadCount ? (
-                    <span className="rounded-full bg-primary px-1.5 py-0.5 font-mono text-[10px] leading-none text-primary-foreground">
-                      {unreadCount > 99 ? '99+' : unreadCount}
-                    </span>
-                  ) : null}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenNotifications}
-                className="text-[11px] text-muted-foreground hover:text-primary"
-              >
-                打开通知
-              </button>
-            </div>
-            {notifications.isLoading ? (
-              <p className="py-4 text-xs text-muted-foreground">加载中…</p>
-            ) : grouped.length === 0 ? (
-              <p className="py-4 text-xs leading-5 text-muted-foreground">还没有通知。</p>
-            ) : (
-              <div className="mt-1 divide-y">
-                {grouped.map(({ item, count }) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => openNotification(item)}
-                    className="flex w-full min-w-0 items-start gap-2 py-2.5 text-left transition-colors hover:text-primary"
-                  >
-                    <span
-                      aria-hidden
-                      className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${item.is_read ? 'bg-transparent' : 'bg-primary'}`}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px]">{item.title}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">
-                        {shortDate(item.created_at)}
-                        {count > 1 ? ` · 同标题 ${count} 条` : ''}
-                      </span>
-                    </span>
-                   <ArrowUpRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
         </div>
       </section>
 
@@ -318,14 +225,6 @@ export function MeOverview({
         <SectionHeading
           kicker="WRITING"
           title="创作进度"
-          action={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/submissions">
-                看作品台
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          }
         />
         <div className="grid grid-cols-2 border-y sm:grid-cols-4">
           {WORK_STATS.map((item) => (
@@ -338,11 +237,6 @@ export function MeOverview({
         <SectionHeading
           kicker="RECENT"
           title="最近作品"
-          action={
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/submissions">查看进度</Link>
-            </Button>
-          }
         />
         {recentWorks.isLoading ? (
           <p className="border-y py-5 text-sm text-muted-foreground">加载中…</p>
@@ -360,14 +254,12 @@ export function MeOverview({
         ) : works.length === 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-3 border-y py-5">
             <p className="text-sm text-muted-foreground">
-              还没有投过稿。先写一篇，或者去主题论坛聊两句。
-            </p>
-            <Button size="sm" asChild>
-              <Link to="/submissions/new">
-                <PenLine className="h-3.5 w-3.5" />
-                开始写
+              还没有投过稿。先写一篇，或者
+              <Link to="/forum" className="ml-1 text-primary underline-offset-2 hover:underline">
+                去主题论坛聊两句
               </Link>
-            </Button>
+              。
+            </p>
           </div>
         ) : (
           <div className="divide-y border-y">

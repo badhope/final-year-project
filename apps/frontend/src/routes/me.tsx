@@ -143,10 +143,8 @@ function MePage() {
       <div className="pt-6 sm:pt-7">
         {activeTab === 'creator' ? (
           <MeOverview
-            onOpenNotifications={() => setNotificationsOpen(true)}
             highlightAppealId={search.appeal}
             workStats={data.work_stats}
-            unreadCount={unread.data?.unread}
           />
         ) : null}
         {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}

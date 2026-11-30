@@ -276,7 +276,7 @@ function ExplorePage() {
     <div className="mx-auto w-full max-w-[1180px] space-y-6">
       <PageHeader
         title="动态"
-        description="站内热读、正在讨论、活跃作者，三栏并排。顺序跟着阅读和回应走，算法不替这里拿主意。"
+        description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。"
       />
 
       {isAuthenticated ? (

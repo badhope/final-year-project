@@ -38,6 +38,7 @@ export function PublicAboutMenu() {
         <Button
           variant="ghost"
           size="sm"
+          aria-label={text('更多', lang)}
           className="inline-flex gap-1 px-2 text-xs text-muted-foreground"
         >
           <span className="hidden md:inline">{text('更多', lang)}</span>

@@ -121,12 +121,12 @@ export default function AdminPointsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>日常收入每日上限（经验）</Label>
-                <Input type="number" min={1} value={policy.daily_earn_cap} onChange={(e) => setPolicy({ ...policy, daily_earn_cap: Number(e.target.value) })} />
+                <Label htmlFor="daily-earn-cap">日常收入每日上限（经验）</Label>
+                <Input id="daily-earn-cap" type="number" min={1} value={policy.daily_earn_cap} onChange={(e) => setPolicy({ ...policy, daily_earn_cap: Number(e.target.value) })} />
               </div>
               <div className="space-y-1.5">
-                <Label>全站每月发放上限（经验）</Label>
-                <Input type="number" min={1} value={policy.monthly_issue_cap} onChange={(e) => setPolicy({ ...policy, monthly_issue_cap: Number(e.target.value) })} />
+                <Label htmlFor="monthly-issue-cap">全站每月发放上限（经验）</Label>
+                <Input id="monthly-issue-cap" type="number" min={1} value={policy.monthly_issue_cap} onChange={(e) => setPolicy({ ...policy, monthly_issue_cap: Number(e.target.value) })} />
               </div>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
@@ -250,12 +250,12 @@ export default function AdminPointsPage() {
                     <p className="text-xs text-muted-foreground">{rule.reason}</p>
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">每次发放</Label>
-                    <Input type="number" min={0} value={edit.amount} onChange={(e) => setRuleEdits({ ...ruleEdits, [rule.reason]: { ...edit, amount: Number(e.target.value) } })} />
+                    <Label className="text-xs" htmlFor={`rule-amount-${rule.reason}`}>每次发放</Label>
+                    <Input id={`rule-amount-${rule.reason}`} type="number" min={0} value={edit.amount} onChange={(e) => setRuleEdits({ ...ruleEdits, [rule.reason]: { ...edit, amount: Number(e.target.value) } })} />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">每日上限（0 = 不单限）</Label>
-                    <Input type="number" min={0} value={edit.daily_cap} onChange={(e) => setRuleEdits({ ...ruleEdits, [rule.reason]: { ...edit, daily_cap: Number(e.target.value) } })} />
+                    <Label className="text-xs" htmlFor={`rule-cap-${rule.reason}`}>每日上限（0 = 不单限）</Label>
+                    <Input id={`rule-cap-${rule.reason}`} type="number" min={0} value={edit.daily_cap} onChange={(e) => setRuleEdits({ ...ruleEdits, [rule.reason]: { ...edit, daily_cap: Number(e.target.value) } })} />
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">

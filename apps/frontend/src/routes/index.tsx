@@ -214,11 +214,11 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
-          <Link to="/" className="flex min-w-0 items-center gap-2">
+          <Link to="/" aria-label="Rubbish 首页" className="flex min-w-0 items-center gap-2">
             <BrandMark decorative className="h-6 w-6" />
             <span className="flex flex-col leading-none">
-              <span className="hidden font-serif text-base font-semibold tracking-tight min-[380px]:inline">Rubbish</span>
-              <span className="mt-0.5 hidden text-[9px] tracking-[0.18em] text-muted-foreground sm:block">
+              <span className="hidden font-serif text-base font-semibold tracking-tight sm:inline">Rubbish</span>
+              <span className="mt-0.5 hidden text-[9px] tracking-[0.18em] text-muted-foreground lg:block">
                 公开写作与讨论
               </span>
             </span>
@@ -287,45 +287,29 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="absolute -left-24 top-16 h-56 w-56 rounded-full border border-border/60" />
             <div className="absolute -right-20 bottom-10 h-64 w-64 rounded-full border border-dashed border-border/70" />
           </div>
-          <div className="relative mx-auto grid w-full max-w-[1280px] gap-8 px-5 pt-6 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,2fr)] lg:gap-16">
-            <div className="flex items-start gap-4 lg:block lg:pt-2">
+          <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-5 pt-6 pb-10 sm:px-8 sm:pt-12 sm:pb-14 lg:grid lg:grid-cols-[minmax(0,0.95fr)_minmax(0,2fr)] lg:gap-16">
+            <div className="flex w-full flex-col gap-4 min-[390px]:flex-row min-[390px]:items-start lg:block lg:border-r lg:border-border/60 lg:pt-2 lg:pr-10 xl:pr-14">
               <BrandMark decorative className="h-12 w-12 shrink-0 lg:h-16 lg:w-16" />
               <div className="min-w-0 lg:mt-6">
                 <p className="text-[10px] uppercase tracking-[0.3em] text-primary">
                   公开写作与讨论社区
                 </p>
-                <h1 className="mt-2 font-serif text-3xl leading-none tracking-tight lg:mt-3 lg:text-5xl">
+                <h1 className="mt-2 font-serif text-[2.45rem] leading-[0.95] tracking-tight sm:text-5xl lg:mt-3 lg:text-6xl">
                   Rubbish
                 </h1>
-                <p className="mt-3 text-[13px] leading-5 text-muted-foreground lg:mt-4 lg:max-w-xs lg:font-serif lg:text-lg lg:leading-snug lg:text-foreground">
+                <p className="mt-4 max-w-sm text-balance font-serif text-[14px] leading-6 text-foreground min-[380px]:text-[15px] lg:mt-5 lg:text-xl lg:leading-snug">
                   长文在作品，半句话在主题论坛。
                 </p>
-                <p className="mt-2 hidden max-w-xs text-sm leading-6 text-muted-foreground sm:block lg:mt-3">
-                  读别人的路，也写自己的停顿。去作品翻一篇，或到主题论坛说一句。
-                </p>
-                <div className="mt-4 flex flex-wrap items-center gap-3 lg:mt-6 lg:flex-col lg:items-start">
+                <div className="mt-5 flex flex-wrap items-center gap-4 lg:mt-7 lg:flex-col lg:items-start">
                   <Button asChild variant="outline" size="sm" className="h-9 lg:h-10 lg:px-4">
                     <Link to="/submissions/new">
                       <PenLine className="h-4 w-4" />
                       {publicViewer ? '登录后开写' : '我也写一篇'}
                     </Link>
                   </Button>
-                  <Link to="/forum" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-                    去主题论坛说一句 <ChevronRight className="h-4 w-4" />
+                  <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
+                    先读几篇 <ChevronRight className="h-4 w-4" />
                   </Link>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <Link to="/explore" className="hover:text-primary">查看全部动态</Link>
-                    <span aria-hidden className="text-border">|</span>
-                    {isAuthenticated ? (
-                      <Link to="/explore" search={{ tab: 'following' }} className="hover:text-primary">
-                        关注动态
-                      </Link>
-                    ) : (
-                      <Link to="/login" search={{ redirect: '/explore?tab=following' }} reloadDocument className="hover:text-primary">
-                        关注动态
-                      </Link>
-                    )}
-                  </div>
                 </div>
               </div>
             </div>
@@ -357,9 +341,6 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary">精选</p>
                 <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
               </div>
-              <Link to="/catalog" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-                去作品 <ChevronRight className="h-4 w-4" />
-              </Link>
             </div>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
               <Link
@@ -417,9 +398,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary">主题论坛</p>
-                <h2 className="mt-1 font-serif text-2xl tracking-tight">正在发生的讨论</h2>
+                <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">正在发生的讨论</h2>
               </div>
-              <Link to="/forum" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+              <Link to="/forum" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
                 去主题论坛 <ChevronRight className="h-4 w-4" />
               </Link>
             </div>
@@ -446,33 +427,22 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </div>
             ) : (
               <p className="border-y py-8 text-sm text-muted-foreground">
-                主题论坛还空着。你可以发第一个主题帖。
-                <Link to="/forum" search={{ compose: 1 }} className="ml-2 text-primary underline underline-offset-2 hover:underline">去说一句</Link>
+                主题论坛还空着。下面的问题，正好可以拿去开场。
               </p>
             )}
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border bg-background/70 p-4">
+            <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
                 <p className="text-[10px] uppercase tracking-[0.28em] text-primary">本周写什么</p>
-                <p className="mt-2 font-serif text-lg leading-snug">你最近一次推翻重写，是因为什么？</p>
-                <Link
-                  to="/forum"
-                  search={{ compose: 1 }}
-                  className="mt-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
-                >
-                  去回应 <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <p className="mt-1.5 font-serif text-lg leading-snug">你最近一次推翻重写，是因为什么？</p>
               </div>
-              <div className="rounded-lg border border-dashed bg-background/40 p-4">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary">只想说一句</p>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  短帖留在主题论坛，长文去发布作品。登录就能说话，不必先攒经验。
-                </p>
-                <div className="mt-3 flex flex-wrap gap-4 text-sm">
-                  <Link to="/forum" search={{ compose: 1 }} className="text-primary underline underline-offset-2 hover:underline">去说话</Link>
-                  <Link to="/submissions/new" className="text-muted-foreground hover:text-primary">写长文</Link>
-                </div>
-              </div>
+              <Link
+                to="/forum"
+                search={{ compose: 1 }}
+                className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary"
+              >
+                去回应 <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </div>
         </section>
@@ -494,6 +464,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <ul className="space-y-1.5">
               <li><Link to="/catalog" className="hover:text-primary">作品</Link></li>
               <li><Link to="/issues" className="hover:text-primary">合集</Link></li>
+              <li><Link to="/explore" className="hover:text-primary">动态</Link></li>
               <li><Link to="/forum" className="hover:text-primary">主题论坛</Link></li>
               <li><Link to="/search" className="hover:text-primary">站内搜索</Link></li>
               <li><Link to="/tags" className="hover:text-primary">标签与归档</Link></li>

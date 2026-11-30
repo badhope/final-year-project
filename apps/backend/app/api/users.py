@@ -349,6 +349,7 @@ async def get_public_profile(
                 Submission.status.in_(("accepted", "approved")),
                 Resource.tenant_id == tenant_id,
                 Resource.publication_status == "published",
+                or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
             )
         )
     ).scalar_one()

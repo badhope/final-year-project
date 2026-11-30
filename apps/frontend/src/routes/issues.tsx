@@ -212,9 +212,6 @@ function CollectionsPage() {
                     : '想读散的，去作品翻；想说一句，去主题论坛。'}
                 </p>
               </div>
-              <Button asChild variant="outline" size="sm">
-                <Link to="/catalog">{en ? 'Browse works' : '去作品'}</Link>
-              </Button>
             </div>
           </>
         )

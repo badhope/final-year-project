@@ -165,9 +165,6 @@ function GuidePage() {
                 写之前，先看四条边界
               </h2>
             </div>
-            <Link to="/guide" search={{ tab: 'policies' }} className="text-xs text-muted-foreground hover:text-primary">
-              完整规则
-            </Link>
           </div>
           <div className="grid gap-3 py-4 sm:grid-cols-2">
             {BOUNDARIES.map(({ icon: Icon, title, body, link, to }) => (

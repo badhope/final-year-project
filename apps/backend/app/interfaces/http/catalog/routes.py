@@ -194,6 +194,9 @@ async def list_resources(
     year_from: int | None = Query(default=None, ge=1900, le=2200),
     year_to: int | None = Query(default=None, ge=1900, le=2200),
     author: str | None = Query(default=None, max_length=100),
+    # 按账号归属筛选，用于作者主页的「全部作品」入口；与作者署名筛选
+    # （author）分开：同一账号可能用多个笔名发表。
+    owner: str | None = Query(default=None, max_length=100),
     doi: str | None = Query(default=None, max_length=200),
     volume: str | None = None,
     issue: str | None = None,
@@ -227,7 +230,7 @@ async def list_resources(
     # Meilisearch documents carry no publication_status, so the relevance
     # ids are re-fetched through the same publication filter as the DB path
     # below — an indexed draft can never leak just because it ranked high.
-    advanced_filters = any(value is not None for value in (year_from, year_to, author, doi))
+    advanced_filters = any(value is not None for value in (year_from, year_to, author, owner, doi))
     if q is not None and fulltext.search_enabled() and not advanced_filters:
         hit = await fulltext.search_resource_ids(
             tenant_id=str(tenant_id),
@@ -325,6 +328,31 @@ async def list_resources(
             select(1)
             .select_from(_authors)
             .where(_authors.c.value.ilike(f"%{author.strip()}%"))
+            .exists()
+        )
+    if owner and owner.strip():
+        # 作者主页只返回最近 12 篇作为预览；「全部作品」走 ?owner=<username>
+        # 在这里按投稿账号精确过滤，不依赖可能变化的笔名。归属判断与作者主页
+        # 的 works 统计保持同一口径：Resource.owner_id 记录的是上传/管理归属，
+        # 不等于作者账号，直接拿它筛会把老作品漏光。
+        from app.domain.submission.models import Submission
+
+        owner_id = (
+            await db.execute(
+                select(User.id).where(
+                    User.tenant_id == tenant_id,
+                    User.username == owner.strip(),
+                )
+            )
+        ).scalar_one_or_none()
+        stmt = stmt.where(
+            select(Submission.id)
+            .where(
+                Submission.tenant_id == tenant_id,
+                Submission.resource_id == Resource.id,
+                Submission.submitted_by == (owner_id if owner_id is not None else -1),
+                Submission.status.in_(("accepted", "approved")),
+            )
             .exists()
         )
     if doi:

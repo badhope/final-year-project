@@ -149,7 +149,7 @@ test.describe('1.20.30 作品与合集', () => {
   })
 })
 
-test.describe('1.20.31 论坛、我的、动态与公开页', () => {
+test.describe('1.20.32 论坛、我的、动态与公开页', () => {
   test('论坛桌面是左侧分区栏，默认按最新排，主题行收紧', async ({ page }) => {
     await loginViaUi(page, ADMIN)
     const token = await page.evaluate(() => {
@@ -248,7 +248,7 @@ test.describe('1.20.31 论坛、我的、动态与公开页', () => {
     }
     await expect(tabs.getByRole('button', { name: '继续写', exact: true })).toHaveCount(0)
 
-    await page.getByRole('button', { name: '通知', exact: true }).click()
+    await page.getByRole('button', { name: '看通知', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading', { name: '通知', exact: true })).toBeVisible()
@@ -353,5 +353,68 @@ test.describe('1.20.31 论坛、我的、动态与公开页', () => {
     await expect(page.getByText('站点服务', { exact: true })).toBeVisible()
     await expect(page.getByText('数据库连通', { exact: true })).toBeVisible()
     await expect(page.getByText('限流存储', { exact: true })).toBeVisible()
+  })
+
+  test('作者主页作品超过预览上限时能进入全部作品', async ({ page }) => {
+    await page.route('**/api/users/rubbish_ai_admin/public', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          user: {
+            id: 1,
+            username: 'rubbish_ai_admin',
+            display_name: 'Rubbish 站方',
+            avatar_url: null,
+            banner_url: null,
+            accent_color: '#2f5d46',
+            bio: '站方账号',
+            affiliation: null,
+            department: null,
+            academic_title: null,
+            research_interests: null,
+            subject_disciplines: [],
+            location: null,
+            website: null,
+            google_scholar: null,
+            orcid: null,
+            contact_email: null,
+            created_at: null,
+          },
+          is_owner: false,
+          following: false,
+          stats: {
+            works: 251,
+            forum_topics: 5,
+            forum_replies: 1,
+            followers: 0,
+            following: 0,
+            badges: 5,
+          },
+          works: [
+            {
+              id: 278,
+              title: '高敏感依恋模型',
+              type: 'paper',
+              cover_image: null,
+              published_at: '2026-11-29T00:00:00Z',
+              authors: ['第一作者大润发杀鱼工'],
+              discipline: 'psychology',
+            },
+          ],
+          topics: [],
+          badges: [],
+        }),
+      })
+    })
+    await page.goto('/u/rubbish_ai_admin')
+    const more = page.getByRole('link', { name: /还有 250 篇，查看全部/ })
+    await expect(more).toBeVisible()
+    await more.click()
+    await expect(page).toHaveURL(/\/catalog\?owner=rubbish_ai_admin/)
+    await expect(
+      page.getByRole('heading', { name: '@rubbish_ai_admin 的作品' }),
+    ).toBeVisible()
+    await expect(page.getByText('只看 @rubbish_ai_admin 名下公开的作品')).toBeVisible()
   })
 })

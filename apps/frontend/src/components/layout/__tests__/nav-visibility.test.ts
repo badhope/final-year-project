@@ -11,6 +11,7 @@ describe('chief editor navigation', () => {
       const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: [role] })
       expect(labels).toContain('互评台')
       expect(labels).toContain('内容台')
+      expect(labels).toContain('互评校准')
       expect(labels).toContain('站务管理')
     }
   })
@@ -18,7 +19,15 @@ describe('chief editor navigation', () => {
   it('普通编辑能进内容台，但不冒充主编进站务管理', () => {
     const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: ['editor'] })
     expect(labels).toContain('内容台')
+    expect(labels).toContain('互评校准')
     expect(labels).not.toContain('站务管理')
+  })
+
+  it('普通成员看不到工作台入口', () => {
+    const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: ['user'] })
+    expect(labels).not.toContain('互评台')
+    expect(labels).not.toContain('内容台')
+    expect(labels).not.toContain('互评校准')
   })
 
   it('平台管理员不受角色限制', () => {
