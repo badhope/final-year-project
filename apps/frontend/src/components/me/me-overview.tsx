@@ -143,8 +143,8 @@ export function MeOverview({
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-4 lg:grid-cols-12">
-        <div data-reveal="left" className="motion-reveal rounded-xl border bg-card/70 p-4 lg:col-span-7">
+      <section className="grid min-w-0 gap-4 lg:grid-cols-12">
+        <div data-reveal="left" className="motion-reveal min-w-0 overflow-hidden rounded-xl border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
             kicker="CONTINUE"
             title="继续写"
@@ -183,7 +183,7 @@ export function MeOverview({
           </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           <section data-reveal="right" style={motionDelay(110)} className="motion-reveal rounded-xl border bg-card/70 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>

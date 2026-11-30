@@ -7,6 +7,8 @@ import { useDisciplines, useCatalogStats } from '@/hooks/api/use-modules'
 import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, Loading } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
+import { motionDelay } from '@/lib/motion'
 
 export const Route = createFileRoute('/tags')({
   component: TagsPage,
@@ -33,17 +35,19 @@ function FacetCloud({
   }
   return (
     <div className="flex flex-wrap gap-2">
-      {buckets.map((b) => (
+      {buckets.map((b, index) => (
         <Link
           key={b.value}
           to={to}
           search={search(b.value)}
-          className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+          data-reveal={index % 2 === 0 ? 'left' : 'right'}
+          style={motionDelay((index % 2) * 45)}
+          className="motion-reveal inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
         >
           <span className="min-w-0 truncate" title={b.value}>
             {b.value}
           </span>
-          <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{b.count}</span>
+          <span className="shrink-0 font-mono text-[10px] text-muted-foreground"><CountUp value={b.count} /></span>
         </Link>
       ))}
     </div>

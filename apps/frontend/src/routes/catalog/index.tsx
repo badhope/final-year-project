@@ -11,6 +11,8 @@ import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
 import { PageHeader } from '@/components/common/page-header'
 import { ScrollCue } from '@/components/common/scroll-cue'
 import { EmptyState, ErrorState } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
+import { motionDelay } from '@/lib/motion'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -312,7 +314,12 @@ function CatalogListPage() {
         // 默认索引：手机一栏，桌面两栏；没有封面、没有卡片，标题和开头先读。
         <div className="grid border-t sm:grid-cols-2 sm:gap-x-12" data-testid="catalog-resource-list">
           {data.data.map((r, index) => (
-            <div key={r.id} className="border-b">
+            <div
+              key={r.id}
+              data-reveal={index % 2 === 0 ? 'left' : 'right'}
+              style={motionDelay((index % 2) * 55)}
+              className="motion-reveal border-b"
+            >
               <CatalogIndexRow resource={r} query={search.q} index={index + 1} />
             </div>
           ))}
@@ -491,7 +498,12 @@ function CatalogHub() {
           </div>
           <div className="mt-2 grid border-t sm:grid-cols-2 sm:gap-x-12">
             {latest.data.map((item, index) => (
-              <div key={item.id} className="border-b">
+              <div
+                key={item.id}
+                data-reveal={index % 2 === 0 ? 'left' : 'right'}
+                style={motionDelay((index % 2) * 55)}
+                className="motion-reveal border-b"
+              >
                 <CatalogIndexRow resource={item} index={index + 1} />
               </div>
             ))}
@@ -508,7 +520,7 @@ function CatalogHub() {
             <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight">研究长文</h2>
           </div>
           <p className="font-mono text-sm tabular-nums text-muted-foreground">
-            {paperTotal ?? '…'} 篇
+            {paperTotal != null ? <CountUp value={paperTotal} /> : '…'} 篇
           </p>
         </div>
 
@@ -522,7 +534,7 @@ function CatalogHub() {
               </span>
             </span>
             <span className="font-mono text-sm tabular-nums text-muted-foreground">
-              {seriousTotal ?? '…'} 篇 →
+              {seriousTotal != null ? <CountUp value={seriousTotal} /> : '…'} 篇 →
             </span>
           </Link>
 
@@ -535,7 +547,7 @@ function CatalogHub() {
               </span>
             </span>
             <span className="font-mono text-sm tabular-nums text-muted-foreground">
-              {absurdTotal ?? '…'} 篇 →
+              {absurdTotal != null ? <CountUp value={absurdTotal} /> : '…'} 篇 →
             </span>
           </Link>
         </div>
@@ -562,7 +574,7 @@ function CatalogHub() {
         </div>
 
         <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-          {essayTotal ?? '…'} 篇 · 小说、随笔、评论、指南、吐槽；不套研究格式，也不计分。
+          {essayTotal != null ? <CountUp value={essayTotal} /> : '…'} 篇 · 小说、随笔、评论、指南、吐槽；不套研究格式，也不计分。
         </p>
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
           <Link to="/catalog" search={{ track: 'essay' }} className="text-muted-foreground hover:text-primary">

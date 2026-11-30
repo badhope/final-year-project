@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { translateText } from '@/lib/i18n'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -102,7 +103,8 @@ function ResourceResult({ row, query }: { row: ExploreResourceCard; query: strin
     <Link
       to="/catalog/$resourceId"
       params={{ resourceId: String(row.id) }}
-      className="group flex gap-3 py-4 transition-colors hover:text-primary"
+      data-reveal="up"
+      className="motion-reveal group flex gap-3 py-4 transition-colors hover:text-primary"
     >
       {row.cover_image ? (
         <img
@@ -148,7 +150,8 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
     <Link
       to="/forum/$topicId"
       params={{ topicId: String(row.id) }}
-      className="group block rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      data-reveal="up"
+      className="motion-reveal group block rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       <span className="flex min-w-0 items-start gap-2">
         <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -176,7 +179,8 @@ function TagResult({ row, query }: { row: { name: string; count: number }; query
     <Link
       to="/search"
       search={{ q: row.name, type: 'resources' }}
-      className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+      data-reveal="up"
+      className="motion-reveal inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-xs transition-colors hover:border-primary/40 hover:text-primary"
     >
       <Tag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{row.name}</span>
@@ -201,7 +205,8 @@ function PersonResult({
     <Link
       to="/u/$username"
       params={{ username: row.username }}
-      className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      data-reveal="up"
+      className="motion-reveal group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
         <img src={row.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
@@ -252,7 +257,7 @@ function SectionHead({
   return (
     <div className="flex items-baseline justify-between gap-3 border-b pb-2">
       <h2 className="text-sm font-medium">
-        {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">{count}</span>
+        {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground"><CountUp value={count} /></span>
       </h2>
       {onMore && count > 0 ? (
         <button
@@ -408,7 +413,7 @@ function SearchPage() {
                   {tab.label}
                   {typeof tab.count === 'number' ? (
                     <span className={`font-mono text-[10px] ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
-                      {compact(tab.count)}
+                      <CountUp value={tab.count} />
                     </span>
                   ) : null}
                 </button>

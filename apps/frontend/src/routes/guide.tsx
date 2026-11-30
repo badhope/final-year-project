@@ -139,8 +139,12 @@ function GuidePage() {
         />
 
         <section className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3" aria-label="三步上手">
-          {STEPS.map(({ no, icon: Icon, title, body, action, to }) => (
-            <div key={no} className="flex flex-col bg-card p-5 sm:p-6">
+          {STEPS.map(({ no, icon: Icon, title, body, action, to }, index) => (
+            <div
+              key={no}
+              data-reveal={index % 2 === 0 ? 'left' : 'right'}
+              className="motion-reveal flex flex-col bg-card p-5 sm:p-6"
+            >
               <div className="flex items-start justify-between gap-3">
                 <span className="font-serif text-4xl leading-none tracking-tight text-primary/80">{no}</span>
                 <Icon className="mt-1 h-5 w-5 text-muted-foreground" />

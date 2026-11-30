@@ -28,6 +28,8 @@ import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
+import { motionDelay } from '@/lib/motion'
 import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -607,7 +609,7 @@ function ForumListPage() {
                 <h2 className="mt-0.5 font-serif text-lg tracking-tight">分区</h2>
               </div>
               <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                {boardTree.reduce((sum, board) => sum + board.total_topics, 0)} 帖
+                <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
               </span>
             </div>
             <nav aria-label="论坛分区" className="max-h-[calc(100vh-10rem)] overflow-y-auto p-2">
@@ -624,7 +626,7 @@ function ForumListPage() {
               >
                 <span>全部分区</span>
                 <span className="font-mono text-[10px] tabular-nums text-current">
-                  {boardTree.reduce((sum, board) => sum + board.total_topics, 0)}
+                  <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} />
                 </span>
               </button>
               {boardTree.map((root) => {
@@ -971,7 +973,7 @@ function ForumListPage() {
             />
           ) : (
             <div className="divide-y">
-              {topics.map((t) => {
+              {topics.map((t, topicIndex) => {
                 const authorName = t.author?.display_name || t.author?.username || '已注销用户'
                 const agreed = t.reactions?.agree ?? 0
                 const showModeration =
@@ -980,7 +982,10 @@ function ForumListPage() {
                 return (
                   <article
                     key={t.id}
+                    data-reveal={topicIndex % 2 === 0 ? 'left' : 'right'}
+                    style={motionDelay((topicIndex % 2) * 55)}
                     className={cn(
+                      'motion-reveal',
                       'group relative flex min-w-0 items-start gap-2.5 px-3.5 py-1 transition-colors hover:bg-muted/20 sm:px-4',
                       (t.category === 'notice' || t.category === 'announcements') &&
                         'border-l-2 border-l-primary',

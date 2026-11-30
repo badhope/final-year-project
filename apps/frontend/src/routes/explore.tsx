@@ -20,6 +20,7 @@ import type {
 } from '@/hooks/api/use-explore'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, Loading } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
 import { cn } from '@/lib/utils'
 
 type ExploreTab = 'resources' | 'topics' | 'authors' | 'following'
@@ -98,7 +99,8 @@ function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index
     <Link
       to="/catalog/$resourceId"
       params={{ resourceId: String(resource.id) }}
-      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      data-reveal={index % 2 === 0 ? 'left' : 'right'}
+      className="motion-reveal group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -126,7 +128,8 @@ function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) 
     <Link
       to="/forum/$topicId"
       params={{ topicId: String(topic.id) }}
-      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      data-reveal={index % 2 === 0 ? 'left' : 'right'}
+      className="motion-reveal group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -166,7 +169,8 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
     <Link
       to="/u/$username"
       params={{ username: author.username }}
-      className="group flex min-w-0 items-center gap-3 border-b py-3 last:border-b-0"
+      data-reveal={index % 2 === 0 ? 'left' : 'right'}
+      className="motion-reveal group flex min-w-0 items-center gap-3 border-b py-3 last:border-b-0"
     >
       <span className="w-6 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
@@ -492,7 +496,7 @@ function ExplorePage() {
           ))}
         </div>
         <p className="mt-3 text-[11px] text-muted-foreground">
-          {stats.resources} 篇公开作品 · {stats.topics} 条主题 · {stats.members} 位成员 · {stats.tags} 个标签
+          <CountUp value={stats.resources} /> 篇公开作品 · <CountUp value={stats.topics} /> 条主题 · <CountUp value={stats.members} /> 位成员 · <CountUp value={stats.tags} /> 个标签
         </p>
       </section>
     </div>

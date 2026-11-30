@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { motionDelay } from '@/lib/motion'
 
 interface Props {
   title: string
@@ -33,9 +34,13 @@ export function PageHeader({
         : 'section-title type-page font-semibold'
   const titleNode =
     headingLevel === 2 ? (
-      <h2 className={titleClass}>{title}</h2>
+      <h2 className={titleClass}>
+        <span className="page-title-typed">{title}</span>
+      </h2>
     ) : (
-      <h1 className={titleClass}>{title}</h1>
+      <h1 className={titleClass}>
+        <span className="page-title-typed">{title}</span>
+      </h1>
     )
 
   return (
@@ -66,7 +71,13 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 sm:shrink-0">{actions}</div>
+        <div
+          data-reveal="right"
+          style={motionDelay(90)}
+          className="motion-reveal flex items-center gap-2 sm:shrink-0"
+        >
+          {actions}
+        </div>
       )}
     </div>
   )
