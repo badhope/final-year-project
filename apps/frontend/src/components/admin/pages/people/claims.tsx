@@ -245,13 +245,18 @@ export default function ClaimsAdminPage({ highlightClaimId }: { highlightClaimId
                     </div>
                   )}
                 </div>
-                <Link
-                  to="/catalog/$resourceId"
-                  params={{ resourceId: String(row.resource_id) }}
-                  className="block text-sm leading-snug underline-offset-4 hover:underline"
-                >
-                  《{row.resource_title}》
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/catalog/$resourceId"
+                    params={{ resourceId: String(row.resource_id) }}
+                    className="block text-sm leading-snug underline-offset-4 hover:underline"
+                  >
+                    《{row.resource_title}》
+                  </Link>
+                  {row.coauthor ? (
+                    <Badge variant="secondary" className="text-[10px]">共同署名</Badge>
+                  ) : null}
+                </div>
                 <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">
                   <p>位次：第 {row.author_position} 作者</p>
                   <p>依据类型：{EVIDENCE_LABEL[row.evidence_type] ?? row.evidence_type}</p>

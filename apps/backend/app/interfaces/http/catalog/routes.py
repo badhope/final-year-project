@@ -3044,26 +3044,30 @@ async def _notify_editors(
 async def _resource_claim_state(
     db: AsyncSession, resource: Resource, viewer: User | None
 ) -> dict[str, object]:
-    """汇总一篇资源当前的认领状态（claim-status 与 claim 共用）。
+    """汇总一篇资源当前的认领/共同署名状态（claim-status 与 claim 共用）。
 
-    P0 口径：
-    - ``owner_id`` 已绑定（发布时写入或认领批准时写入）→ 已认领，不可再认；
-    - ``owner_id`` 为 NULL 且无 pending 申请 → 才可认领；
-    - 有 pending 申请 → 审批中（不再"点一下就认领"）。
+    口径：
+    - 无 owner：未认领的存量稿，走原“作者认领”；
+    - 有 owner 且还有未绑定署名位：第 2..N 作者可申领共同署名；
+    - 有 owner、署名位都绑完、或查看者就是 owner：只显示已归属，不再开放。
     """
-    # 已绑定作者：以 owner_id 为准（这是新的唯一权威归属）。
-    if resource.owner_id is not None:
-        owner_name = (
-            await db.execute(select(User.username).where(User.id == resource.owner_id))
-        ).scalar_one_or_none()
-        owner = {
-            "user_id": resource.owner_id,
-            "username": owner_name,
-            "claimed": True,
-        }
-        return {"claimable": False, "state": "claimed", "claimer": owner_name, "owner": owner}
+    from app.domain.catalog.author_meta import normalized_author_meta
 
-    # owner_id 未绑定：检查是否有 pending 申请（审批流）。
+    meta = normalized_author_meta(resource)
+    author_positions = [
+        {
+            "position": index + 1,
+            "name": entry.get("name") or "",
+            "claimed": bool(entry.get("claimed")),
+        }
+        for index, entry in enumerate(meta)
+    ]
+    # 旧数据没有 authors_meta：有 owner 时第一署名位默认归原提交人，
+    # 不再作为共同署名位开放；新发布文章已在 authors_meta 里标好。
+    if resource.owner_id is not None and author_positions and not author_positions[0]["claimed"]:
+        author_positions[0]["claimed"] = True
+    available = [item for item in author_positions if not item["claimed"]]
+
     pending = (
         (
             await db.execute(
@@ -3084,13 +3088,93 @@ async def _resource_claim_state(
     if viewer is not None:
         for row in pending:
             if row.user_id == viewer.id:
-                mine = {"id": row.id, "status": row.status, "created_at": row.created_at}
+                mine = {
+                    "id": row.id,
+                    "status": row.status,
+                    "author_position": row.author_position,
+                    "evidence_type": row.evidence_type,
+                    "evidence_value": row.evidence_value,
+                    "note": row.note,
+                    "created_at": row.created_at,
+                }
                 break
 
+    owner = None
+    owner_name = None
+    if resource.owner_id is not None:
+        owner_name = (
+            await db.execute(select(User.username).where(User.id == resource.owner_id))
+        ).scalar_one_or_none()
+        owner = {"user_id": resource.owner_id, "username": owner_name, "claimed": True}
+
+    if resource.owner_id is None:
+        if pending:
+            return {
+                "claimable": False,
+                "state": "pending_review",
+                "mode": "owner",
+                "mine": mine,
+                "owner": None,
+                "author_positions": author_positions,
+            }
+        return {
+            "claimable": True,
+            "state": "open",
+            "mode": "owner",
+            "mine": None,
+            "owner": None,
+            "author_positions": author_positions,
+        }
+
+    # 已归属：作者本人不再看到申领入口；其他署名位未绑定时开放共同署名。
+    if viewer is not None and viewer.id == resource.owner_id:
+        return {
+            "claimable": False,
+            "state": "claimed",
+            "mode": "owner",
+            "mine": None,
+            "owner": owner,
+            "author_positions": author_positions,
+        }
+    pending_positions = {int(row.author_position or 1) for row in pending}
+    open_positions = [
+        item for item in available if int(item["position"]) not in pending_positions
+    ]
+    if mine is not None:
+        return {
+            "claimable": False,
+            "state": "pending_review",
+            "mode": "coauthor",
+            "mine": mine,
+            "owner": owner,
+            "author_positions": author_positions,
+        }
+    if open_positions:
+        return {
+            "claimable": True,
+            "state": "coauthor_open",
+            "mode": "coauthor",
+            "mine": None,
+            "owner": owner,
+            "author_positions": author_positions,
+        }
     if pending:
-        # 有 pending 申请：审批中，不再开放认领。
-        return {"claimable": False, "state": "pending_review", "mine": mine, "owner": None}
-    return {"claimable": True, "state": "open", "mine": None, "owner": None}
+        return {
+            "claimable": False,
+            "state": "pending_review",
+            "mode": "coauthor",
+            "mine": mine,
+            "owner": owner,
+            "author_positions": author_positions,
+        }
+    return {
+        "claimable": False,
+        "state": "claimed",
+        "mode": "coauthor",
+        "mine": None,
+        "owner": owner,
+        "author_positions": author_positions,
+    }
 
 
 @router.get("/{resource_id}/claim-status")
@@ -3136,11 +3220,12 @@ async def claim_resource(
     if resource is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
-    # P0：已绑定 owner_id 的文章一律 403，前端隐藏不隐藏都拦得住。
-    if resource.owner_id is not None:
+    # 已归属的文章不再整体 403：第 2..N 作者可以申领未绑定的共同署名位。
+    # owner 本人仍然不能重复申领。
+    if resource.owner_id == viewer.id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="该文章已归属作者，不可再被认领",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="你已经是这篇记录的主归属作者，不需要重复申领",
         )
 
     state = await _resource_claim_state(db, resource, viewer)
@@ -3152,10 +3237,89 @@ async def claim_resource(
                 else "该文章已有认领申请在审批中"
             )
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=msg)
+        if resource.owner_id is not None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="该文章已归属作者，且没有可申领的共同署名位",
+            )
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该文章已被认领")
 
-    note = (body.note if body else None) or None
+    from app.domain.catalog.author_meta import normalized_author_meta, position_is_claimed
+    from app.domain.submission.models import Submission
+
+    meta = normalized_author_meta(resource)
+    author_count = len(meta)
+    if author_count == 0:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="该文章没有署名信息")
+
     author_position = body.author_position if body else None
+    if author_position is None:
+        # 无 owner 的存量稿默认第 1 位；已归属稿默认第一个未绑定位。
+        if resource.owner_id is None:
+            author_position = 1
+        else:
+            available = [
+                index + 1
+                for index, entry in enumerate(meta)
+                if not entry.get("claimed")
+                and not (index == 0 and resource.owner_id is not None)
+            ]
+            author_position = available[0]
+    if not 1 <= int(author_position) <= author_count:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"署名位必须在 1–{author_count} 之间",
+        )
+    if (
+        resource.owner_id is not None
+        and int(author_position) == 1
+        and not meta[0].get("claimed")
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="第一署名位默认归原提交人，不能申领",
+        )
+    if position_is_claimed(resource, int(author_position)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="该署名位已经绑定账号，不能再被申领",
+        )
+
+    # 同一署名位不允许两个人同时排队，避免审批时抢同一个位置。
+    same_position = (
+        await db.execute(
+            select(AuthorClaim.id).where(
+                AuthorClaim.resource_id == resource_id,
+                AuthorClaim.tenant_id == tenant_id,
+                AuthorClaim.status == "pending",
+                AuthorClaim.author_position == int(author_position),
+            )
+        )
+    ).scalar_one_or_none()
+    if same_position is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="该署名位已有申请在审批中",
+        )
+
+    # 已经通过其他方式挂在这篇文章名下的人，不再重复建申请。
+    linked = (
+        await db.execute(
+            select(Submission.id).where(
+                Submission.resource_id == resource_id,
+                Submission.submitted_by == viewer.id,
+                Submission.tenant_id == tenant_id,
+                Submission.status.in_(("accepted", "approved")),
+            )
+        )
+    ).scalar_one_or_none()
+    if linked is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="该作品已经挂在你名下，不需要重复申领",
+        )
+
+    note = (body.note if body else None) or None
     evidence_type = body.evidence_type if body else None
     evidence_value = body.evidence_value if body else None
     claim = AuthorClaim(

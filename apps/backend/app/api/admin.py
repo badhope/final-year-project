@@ -1314,33 +1314,18 @@ def _mark_author_position_claimed(
 ) -> None:
     """把 resource.authors_meta 里对应作者位标记为已认领。
 
-    - position 为 1-based；缺失时默认第 1 位。
-    - 未初始化 authors_meta 时按 authors 列表补齐（全部 claimed=false）。
-    - 已认领位的 email / username 在此拷入账号资料，公开面才透出；未认领位为 null。
+    统一委托 catalog.author_meta：发布物化、认领审批、状态查询必须用同一
+    套补齐规则，否则会出现某接口认为第 2 位空着、另一个接口认为已绑定。
     """
-    count = len(resource.authors or [])
-    if count == 0:
-        return
-    pos = position or 1
-    idx = max(0, min(pos - 1, count - 1))
-    meta = list(resource.authors_meta or [])
-    # 补齐到与 authors 等长，每条至少带 name（AuthorMeta 必填）
-    while len(meta) < count:
-        meta.append({"name": resource.authors[len(meta)]})
-    entry = dict(meta[idx] or {})
-    entry.setdefault("name", resource.authors[idx])
-    entry["claimed"] = True
-    entry["user_id"] = user_id
-    if user_email:
-        entry["email"] = user_email
-    if user_username:
-        entry["username"] = user_username
-    roles = entry.get("roles") or (["first"] if idx == 0 else [])
-    entry["roles"] = [r for r in roles if r in ("first", "corresponding")] or (
-        ["first"] if idx == 0 else []
+    from app.domain.catalog.author_meta import mark_position_claimed
+
+    mark_position_claimed(
+        resource,
+        position,
+        user_id,
+        user_email=user_email,
+        user_username=user_username,
     )
-    meta[idx] = entry
-    resource.authors_meta = meta
 
 
 @router.get("/claims")
@@ -1354,7 +1339,7 @@ async def list_claims(
 
     tenant_id = require_tenant_id()
     stmt = (
-        select(AuthorClaim, Resource.title, User.username)
+        select(AuthorClaim, Resource.title, Resource.owner_id, User.username)
         .join(Resource, Resource.id == AuthorClaim.resource_id)
         .join(User, User.id == AuthorClaim.user_id)
         .where(AuthorClaim.tenant_id == tenant_id)
@@ -1379,8 +1364,9 @@ async def list_claims(
             "decision_note": claim.decision_note,
             "created_at": claim.created_at,
             "decided_at": claim.decided_at,
+            "coauthor": owner_id is not None and owner_id != claim.user_id,
         }
-        for claim, title, username in rows
+        for claim, title, owner_id, username in rows
     ]
 
 
@@ -1430,9 +1416,13 @@ async def decide_claim(
     if resource is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
+    coauthor_claim = False
     if body.action == "approve":
-        # P0：批准即绑定 owner_id——这是认领的权威归属，POST claim 据此 403。
-        resource.owner_id = claim.user_id
+        # 有 owner 的文章：这次批准是共同署名，不覆盖第一提交人的 owner_id。
+        # 无 owner 的存量稿：批准即绑定 owner，维持原语义。
+        coauthor_claim = resource.owner_id is not None and resource.owner_id != claim.user_id
+        if resource.owner_id is None:
+            resource.owner_id = claim.user_id
         # P1：把对应作者位标记为已认领，拷入账号邮箱（公开面据此透出）。
         claimer = (
             await db.execute(select(User.email, User.username).where(User.id == claim.user_id))
@@ -1475,8 +1465,12 @@ async def decide_claim(
                 )
             )
         claim.status = "approved"
-        notify_title = f"认领已批准：{resource.title}"
-        notify_body = "内容整理已批准你对该作品的认领，作品已挂到你的名下。"
+        if coauthor_claim:
+            notify_title = f"共同署名已批准：{resource.title}"
+            notify_body = "内容整理已确认你的共同作者身份，这篇作品已同步挂到你的作品列表；主归属仍保留在原提交人。"
+        else:
+            notify_title = f"认领已批准：{resource.title}"
+            notify_body = "内容整理已批准你对该作品的认领，作品已挂到你的名下。"
         # 活跃经验：认领审核通过 +20（幂等，同一 claim 只记一次）。
         # 旧身份内积分账本仍保留，但它不参与全站 Level 展示。
         from app.domain.gamification import levels_axis
@@ -1535,6 +1529,7 @@ async def decide_claim(
                 "action": body.action,
                 "resource_id": claim.resource_id,
                 "user_id": claim.user_id,
+                "coauthor": coauthor_claim if body.action == "approve" else None,
             },
         )
     )

@@ -412,7 +412,9 @@ function CatalogDetailPage() {
               </Button>
               {isAuthenticated && claimStatus.data?.claimable ? (
                 <Button variant="outline" size="sm" className="min-w-0" onClick={() => setClaimOpen(true)}>
-                  <span className="truncate">认领这篇记录</span>
+                  <span className="truncate">
+                    {claimStatus.data.state === 'coauthor_open' ? '共同作者申领' : '认领这篇记录'}
+                  </span>
                 </Button>
               ) : null}
               {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
@@ -870,6 +872,8 @@ function CatalogDetailPage() {
           onOpenChange={setClaimOpen}
           resourceId={id}
           authors={data.authors_detail ?? null}
+          mode={claimStatus.data?.mode}
+          positions={claimStatus.data?.author_positions ?? null}
         />
       )}
 

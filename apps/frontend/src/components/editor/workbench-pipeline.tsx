@@ -13,6 +13,7 @@ import {
   MailWarning,
   Search,
   Send,
+  Sparkles,
   UserPlus,
   Users,
   XCircle,
@@ -21,6 +22,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useBatchAssign,
+  useAutoAssignReviews,
   useCancelAssignment,
   useCheckConflicts,
   useEditorDecision,
@@ -117,6 +119,7 @@ export function EditorPipeline() {
   )
   const workload = useReviewerWorkload()
   const batchMut = useBatchAssign()
+  const autoAssignMut = useAutoAssignReviews()
   const cancelAssignMut = useCancelAssignment()
   const conflictsMut = useCheckConflicts()
   const remindMut = useRemindReviewers()
@@ -286,6 +289,40 @@ export function EditorPipeline() {
     }
   }
 
+  const onAutoAssign = async () => {
+    const ids = [...checked]
+    if (ids.length === 0) {
+      toast.info('请先勾选至少一篇待指派作品')
+      return
+    }
+    if (
+      !window.confirm(
+        `将为 ${ids.length} 篇作品自动配齐互评成员（每篇 2 人，优先审稿领域匹配、再按在手任务量最少，自动排除作者与同机构冲突）。确认执行？`,
+      )
+    ) {
+      return
+    }
+    try {
+      const res = await autoAssignMut.mutateAsync({
+        submission_ids: ids,
+        reviewers_per_paper: 2,
+        due_days: dueDays,
+      })
+      toast.success(`已自动指派 ${res.created_count} 条互评任务`)
+      if (res.skipped.length > 0) {
+        const reasons = res.skipped
+          .map((item) => item.reason)
+          .filter((reason, index, all) => all.indexOf(reason) === index)
+          .slice(0, 4)
+          .join(' / ')
+        toast.warning(`跳过 ${res.skipped.length} 条（${reasons}）`)
+      }
+      setChecked(new Set())
+    } catch (err) {
+      toast.error(extractError(err, '自动配齐失败'))
+    }
+  }
+
   const onRemind = async (assignmentIds: number[]) => {
     if (assignmentIds.length === 0) return
     try {
@@ -403,6 +440,13 @@ export function EditorPipeline() {
               disabled={checked.size === 0}
             >
               清空
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => void onAutoAssign()}
+              disabled={checked.size === 0 || autoAssignMut.isPending}
+            >
+              <Sparkles className="h-4 w-4" /> 自动配齐
             </Button>
             <Button
               onClick={() => openAssignDialog()}

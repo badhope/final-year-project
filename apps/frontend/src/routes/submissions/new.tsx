@@ -1790,6 +1790,10 @@ function StepAuthors({
           className={fieldError('authors') ? 'border-destructive' : ''}
         />
         {fieldError('authors') && <FieldError>至少填写一位署名者</FieldError>}
+        <p className="text-xs text-muted-foreground">
+          一篇可以有多个作者，按署名顺序用逗号分隔。发布后，其他作者登录自己的账号，
+          可在文章页申领共同署名；内容整理核对通过后，这篇也会挂到对方作品列表。
+        </p>
       </div>
 
       <div className="space-y-2">

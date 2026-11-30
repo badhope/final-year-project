@@ -424,11 +424,19 @@ export interface ClaimMine {
   created_at?: string
 }
 
+export interface ClaimAuthorPosition {
+  position: number
+  name: string
+  claimed: boolean
+}
+
 export interface ClaimStatusResponse {
   claimable: boolean
-  state: 'open' | 'claimed' | string
+  state: 'open' | 'claimed' | 'coauthor_open' | 'pending_review' | string
+  mode?: 'owner' | 'coauthor'
   mine: ClaimMine | null
   owner: ClaimOwner | null
+  author_positions?: ClaimAuthorPosition[]
 }
 
 export type ClaimEvidenceType = 'email' | 'orcid' | 'manuscript_id'
@@ -480,6 +488,7 @@ export interface AdminClaimEntry {
   status: 'pending' | 'approved' | 'rejected'
   note?: string | null
   created_at: string
+  coauthor?: boolean
 }
 
 export type AdminClaimListResponse = AdminClaimEntry[]

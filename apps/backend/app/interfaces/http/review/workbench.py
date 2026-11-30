@@ -966,6 +966,199 @@ async def batch_assign(
     return {"created": created, "skipped": skipped, "created_count": len(created)}
 
 
+class AutoAssignBody(BaseModel):
+    submission_ids: list[int] = Field(min_length=1, max_length=20)
+    reviewers_per_paper: int = Field(default=2, ge=1, le=3)
+    due_days: int = Field(default=14, ge=1, le=90)
+
+
+@router.post("/editor/workbench/auto-assign", status_code=status.HTTP_201_CREATED)
+async def auto_assign(
+    body: AutoAssignBody,
+    current_user: User = Depends(require_editor),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """按固定规则自动配齐互评成员（默认每篇 2 人）。
+
+    规则顺序（不写死在数据库里，每次可解释）：
+    1. 只从候选池里排除已指派、作者本人、同名作者、同机构/已声明冲突的人；
+    2. 审稿领域命中作品学科的人排前面；
+    3. 再用「在手待办 + 本次已计划」的总量升序，最后看历史匹配分；
+    4. 只补到目标人数，已有完整评审的不重复派人。
+
+    自动配齐仍然走 ``batch_assign``，通知、邮件、审计、round/slot
+    全部复用既有链路，不另造一套派单。
+    """
+    tenant_id = require_tenant_id()
+    plans: list[dict[str, Any]] = []
+    skipped: list[dict[str, Any]] = []
+    items: list[BatchAssignItem] = []
+    planned_load: dict[int, int] = {}
+
+    # 延后导入，避免 review 与 submission 路由模块在启动时互相导入。
+    from app.interfaces.http.submission.routes_editor import list_reviewer_candidates
+
+    for submission_id in body.submission_ids:
+        sub = (
+            await db.execute(
+                select(Submission).where(
+                    Submission.id == submission_id,
+                    Submission.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if sub is None:
+            skipped.append({"submission_id": submission_id, "reason": "not_found"})
+            continue
+        if sub.status not in ("pending", "under_review", "resubmitted"):
+            skipped.append(
+                {"submission_id": submission_id, "reason": f"status_{sub.status}"}
+            )
+            continue
+
+        existing = (
+            (
+                await db.execute(
+                    select(ReviewAssignment).where(
+                        ReviewAssignment.submission_id == sub.id,
+                        ReviewAssignment.tenant_id == tenant_id,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        current_round = max((a.round or 1 for a in existing), default=1)
+        filled = [
+            a
+            for a in existing
+            if (a.round or 1) == current_round and a.status in ("pending", "accepted", "completed")
+        ]
+        already_assigned = {
+            a.reviewer_id for a in existing if (a.round or 1) == current_round
+        }
+        need = body.reviewers_per_paper - len(filled)
+        if need <= 0:
+            skipped.append(
+                {
+                    "submission_id": submission_id,
+                    "reason": "already_full",
+                    "filled": len(filled),
+                }
+            )
+            continue
+
+        try:
+            candidates_resp = await list_reviewer_candidates(
+                limit=200,
+                submission_id=submission_id,
+                discipline=None,
+                _=current_user,
+                db=db,
+            )
+        except HTTPException as exc:
+            skipped.append(
+                {
+                    "submission_id": submission_id,
+                    "reason": "candidate_lookup_failed",
+                    "message": str(exc.detail),
+                }
+            )
+            continue
+
+        pool = [
+            candidate
+            for candidate in candidates_resp.data
+            if candidate.id != sub.submitted_by
+            and not candidate.conflict
+            and candidate.id not in already_assigned
+        ]
+        if not pool:
+            skipped.append(
+                {
+                    "submission_id": submission_id,
+                    "reason": "no_candidate",
+                    "message": "没有可派且无冲突的互评成员",
+                }
+            )
+            continue
+
+        sub_discipline = sub.discipline
+
+        def _rank(
+            candidate: Any, sub_discipline: str | None = sub_discipline
+        ) -> tuple[int, int, int, str]:
+            discipline_match = bool(
+                sub_discipline
+                and sub_discipline in (getattr(candidate, "reviewer_disciplines", None) or [])
+            )
+            load = int(getattr(candidate, "active_assignments", 0) or 0) + planned_load.get(
+                candidate.id, 0
+            )
+            # 领域命中优先；同领域内按在手量最少；最后用系统匹配分兜底。
+            return (
+                0 if discipline_match else 1,
+                load,
+                -int(getattr(candidate, "score", 0) or 0),
+                str(getattr(candidate, "username", "") or ""),
+            )
+
+        ranked = sorted(pool, key=_rank)
+        chosen = ranked[:need]
+        if len(chosen) < need:
+            skipped.append(
+                {
+                    "submission_id": submission_id,
+                    "reason": "not_enough_candidates",
+                    "need": need,
+                    "available": len(chosen),
+                }
+            )
+        if not chosen:
+            continue
+
+        for candidate in chosen:
+            planned_load[candidate.id] = planned_load.get(candidate.id, 0) + 1
+            discipline_match = bool(
+                sub.discipline
+                and sub.discipline in (getattr(candidate, "reviewer_disciplines", None) or [])
+            )
+            plans.append(
+                {
+                    "submission_id": submission_id,
+                    "reviewer_id": candidate.id,
+                    "username": candidate.username,
+                    "reason": (
+                        "审稿领域命中" if discipline_match else "无同领域候选，按历史匹配与负载补位"
+                    ),
+                    "discipline_match": discipline_match,
+                    "active_assignments": int(getattr(candidate, "active_assignments", 0) or 0),
+                    "score": int(getattr(candidate, "score", 0) or 0),
+                }
+            )
+        items.append(BatchAssignItem(submission_id=submission_id, reviewer_ids=[c.id for c in chosen]))
+
+    if not items:
+        return {
+            "created": [],
+            "skipped": skipped,
+            "created_count": 0,
+            "plans": plans,
+        }
+
+    result = await batch_assign(
+        BatchAssignBody(items=items, due_days=body.due_days),
+        current_user=current_user,
+        db=db,
+    )
+    return {
+        "created": result["created"],
+        "skipped": [*skipped, *result["skipped"]],
+        "created_count": result["created_count"],
+        "plans": plans,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Conflict check (provenance / COI hints)
 # ---------------------------------------------------------------------------

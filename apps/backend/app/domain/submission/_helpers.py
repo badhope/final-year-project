@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.lists import normalize_string_list
 from app.core.tracks import canonicalize_track_category, normalize_track
 from app.domain.catalog import cover_defaults
+from app.domain.catalog.author_meta import sync_author_meta
 from app.domain.catalog.genre import classify_essay_genre
 from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import Resource as ResourceORM
@@ -154,6 +155,9 @@ async def _materialize_resource_from_submission(
         resource.content_genre = classify_essay_genre(
             submission.title, category=resource.content_category
         )
+    # 每篇刊出文章都留一份等长的 authors_meta：第 2 作者之后可以凭这篇文章
+    # 申领共同署名，而不必等编辑部手工补结构。展示仍以 authors 为准。
+    sync_author_meta(resource)
     db.add(resource)
     await db.flush()
     await sync_resource_issue(db, resource)

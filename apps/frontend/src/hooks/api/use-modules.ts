@@ -2621,6 +2621,40 @@ export function useBatchAssign() {
   })
 }
 
+export interface AutoAssignPlan {
+  submission_id: number
+  reviewer_id: number
+  username?: string
+  reason: string
+  discipline_match: boolean
+  active_assignments: number
+  score: number
+}
+
+export interface AutoAssignResponse {
+  created: BatchAssignCreated[]
+  skipped: BatchAssignSkipped[]
+  created_count: number
+  plans: AutoAssignPlan[]
+}
+
+export function useAutoAssignReviews() {
+  const qc = useQueryClient()
+  return useMutation<
+    AutoAssignResponse,
+    Error,
+    { submission_ids: number[]; reviewers_per_paper?: number; due_days?: number }
+  >({
+    mutationFn: async (body) =>
+      (await api.post<AutoAssignResponse>('/editor/workbench/auto-assign', body)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['workbench'] })
+      void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['notifications'] })
+    },
+  })
+}
+
 export interface ConflictCandidate {
   reviewer_id: number
   username?: string
