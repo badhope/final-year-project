@@ -146,6 +146,19 @@ class Resource(Base, TenantScopedMixin):
     # 封面：主题图本地化的相对路径（/assets/covers/xxx.jpg）。
     # 为空时前端回退到生成的纸面卡（CoverArt），不会出现破图。
     cover_image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 持久预览资产（1.20.37）：每篇刊出文章在存储里至少留一份规范化
+    # DOCX 和一份 PDF，不再只靠请求时临时生成。路径是 storage 相对 key，
+    # 由 preview_assets 服务写入；旧数据由回填任务补齐。
+    preview_docx_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    preview_pdf_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    preview_built_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # 生成时的正文/题录指纹。后台巡检用它判断文章改过、预览是否过期，
+    # 而不是只看文件在不在——"有文件但内容还是旧版"是最难发现的错。
+    preview_source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # 最近一次生成失败的原因。成功时清空；后台巡检把它作为待修队列。
+    preview_error: Mapped[str | None] = mapped_column(Text, nullable=True)
     # 内容类别（v1.11）：编辑部评定的一等公民属性——academic（学术研究）/
     # fun（娱乐向）/ rant（吐槽向）。这是「类别」而不是「等级」：内容不分
     # 等级，层级只与创作者经验挂钩；同类别内容才能互相比对（排行/推荐

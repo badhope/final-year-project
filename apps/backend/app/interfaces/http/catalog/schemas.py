@@ -358,6 +358,9 @@ class ResourceResponse(ResourceBase):
     has_file: bool = False
     # 是否有在线阅读用 Markdown 作品（列表与详情都返回）
     has_markdown: bool = False
+    # 是否有持久 Word/PDF 预览资产（1.20.37）。详情据此给“PDF 版式预览”
+    # 入口；列表也下发，避免卡片显示可下载却点开 404。
+    has_preview: bool = False
     # 内容赛道（唯一权威）：paper|essay。响应层按 track 校正 content_category。
     content_track: str | None = None  # type: ignore[assignment]
     # 特别篇：篇幅超过轨道上限、经显式特许的作品。阅读端显示标签。

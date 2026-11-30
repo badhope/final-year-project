@@ -164,6 +164,17 @@ async def _materialize_resource_from_submission(
     # 同步全文索引（best-effort）。即使后续事务回滚产生幽灵文档也无害：
     # 搜索路由按 id 回读 DB，查不到的命中会被静默丢弃。
     await fulltext.index_resource(resource)
+    # 1.20.37：刊出即生成持久 DOCX/PDF。失败不让发布失败——正文仍可读，
+    # preview_error 会进入后台巡检队列，后续可重试。
+    try:
+        from app.domain.catalog.preview_assets import ensure_resource_preview
+
+        await ensure_resource_preview(db, resource)
+    except Exception:
+        logger.warning(
+            "materialize_preview_failed resource_id=%s", getattr(resource, "id", None),
+            exc_info=True,
+        )
     return resource
 
 

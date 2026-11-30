@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, ClipboardCheck, Kanban, Layers, SlidersHorizontal } from 'lucide-react'
+import { ArrowUpRight, ClipboardCheck, FileText, Kanban, Layers, SlidersHorizontal } from 'lucide-react'
 import { requireChiefGuard } from '@/lib/route-guards'
 import { AdminSectionTabs, type AdminSectionItem } from '@/components/admin/admin-section-tabs'
 import AnnouncementsPage from '@/components/admin/pages/content/announcements'
@@ -10,8 +10,9 @@ import ForumModerationPage from '@/components/admin/pages/content/moderation'
 import ReportsPage from '@/components/admin/pages/content/reports'
 import CommentsPage from '@/components/admin/pages/content/comments'
 import AppealsPage from '@/components/admin/pages/content/appeals'
+import PreviewAssetsPage from '@/components/admin/pages/content/preview-assets'
 
-type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'reports' | 'comments' | 'appeals'
+type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'reports' | 'comments' | 'appeals' | 'previews'
 
 interface ContentSearch {
   section?: string
@@ -27,6 +28,7 @@ const SECTIONS: readonly AdminSectionItem<SectionKey>[] = [
   { key: 'reports', label: '举报' },
   { key: 'comments', label: '评论' },
   { key: 'appeals', label: '申诉' },
+  { key: 'previews', label: '文档预览' },
 ]
 
 function isSectionKey(value: string | undefined): value is SectionKey {
@@ -37,7 +39,8 @@ function isSectionKey(value: string | undefined): value is SectionKey {
     value === 'boards' ||
     value === 'reports' ||
     value === 'comments' ||
-    value === 'appeals'
+    value === 'appeals' ||
+    value === 'previews'
   )
 }
 
@@ -85,6 +88,13 @@ const QUICK_ENTRIES = [
     to: '/editor/issue-plan',
     search: undefined,
     icon: Layers,
+  },
+  {
+    title: '文档预览',
+    description: '巡检每篇文章的 Word/PDF 是否齐全、内容是否过期。',
+    to: '/admin/content',
+    search: { section: 'previews' },
+    icon: FileText,
   },
 ] as const
 
@@ -148,6 +158,7 @@ function AdminContentPage() {
           onClearHighlight={() => navigate({ to: '/admin/content', search: { section: 'appeals' }, replace: true })}
         />
       ) : null}
+      {section === 'previews' ? <PreviewAssetsPage /> : null}
     </div>
   )
 }

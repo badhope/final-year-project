@@ -47,6 +47,12 @@ from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
 from app.domain.catalog.engagement import compute_engagement
+from app.domain.catalog.export_meta import (
+    clean_export_abstract as _clean_export_abstract,
+)
+from app.domain.catalog.export_meta import (
+    docx_meta_for_resource as _docx_meta_for_resource,
+)
 from app.domain.catalog.genre import classify_essay_genre
 from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import (
@@ -55,6 +61,9 @@ from app.domain.catalog.models import (
     Issue,
     Resource,
     ResourcePublicEvent,
+)
+from app.domain.catalog.preview_render import (
+    redact_essay_sensitive as _redact_essay_sensitive,
 )
 from app.domain.catalog.visibility import as_aware, is_public, public_conditions
 from app.domain.follows.fanout import notify_publication
@@ -670,6 +679,10 @@ async def get_facets(
 async def _with_engagement(db: AsyncSession, rows: Any) -> list[ResourceResponse]:
     """Serialize rows and attach R-index engagement in one extra pass."""
     responses = [ResourceResponse.model_validate(r) for r in rows]
+    preview_flags = {
+        r.id: bool(getattr(r, "preview_docx_path", None) and getattr(r, "preview_pdf_path", None))
+        for r in rows
+    }
     engagement = await compute_engagement(db, list(rows))
     for response in responses:
         metrics = engagement.get(response.id)
@@ -701,12 +714,13 @@ async def _with_engagement(db: AsyncSession, rows: Any) -> list[ResourceResponse
         with_file: set[int] = set()
         with_md: set[int] = set()
         for resource_id, file_path, markdown_path in rows:
-            if file_path:
+            if file_path or markdown_path:
                 with_file.add(resource_id)
             if markdown_path:
                 with_md.add(resource_id)
         for response in responses:
-            response.has_file = response.id in with_file
+            response.has_preview = preview_flags.get(response.id, False)
+            response.has_file = response.id in with_file or response.has_preview
             response.has_markdown = response.id in with_md
     return responses
 
@@ -836,34 +850,35 @@ async def download_resource_file(
         from fastapi.responses import Response as FastAPIResponse
 
         from app.core.storage import get_storage
-        from app.domain.submission.docx_template import build as build_docx
+        from app.domain.catalog.preview_assets import ensure_resource_preview
 
+        # 1.20.37：优先用持久预览资产；缺失或正文改过时在这条请求上自愈，
+        # 回填任务和日常下载共用同一份生成逻辑。生成失败仍回退旧原件通道。
         try:
-            md_data = await get_storage().load(submission.markdown_path)
-        except FileNotFoundError:
-            md_data = None
-        if md_data is not None:
-            md_text = _redact_essay_sensitive(md_data.decode("utf-8", errors="replace"), resource)
-            md_text = _localize_catalog_images(md_text, resource_id, submission)
-            meta = _docx_meta_for_resource(resource, md_text)
-            try:
-                blob = build_docx(md_text, meta)
-            except Exception:
-                blob = None
-            if blob is not None:
-                readable = _download_name(resource.title, "docx")
-                return FastAPIResponse(
-                    content=blob,
-                    media_type=(
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                    ),
-                    headers={
-                        "Content-Disposition": (
-                            f'attachment; filename="{resource.id}-manuscript.docx"; '
-                            f"filename*=UTF-8''{quote(readable)}"
-                        )
-                    },
-                )
+            preview = await ensure_resource_preview(db, resource)
+            await db.commit()
+            blob = (
+                await get_storage().load(preview.docx_path)
+                if preview.docx_path
+                else None
+            )
+        except Exception:
+            logger.warning("catalog_preview_ensure_failed", resource_id=resource.id, exc_info=True)
+            blob = None
+        if blob is not None:
+            readable = _download_name(resource.title, "docx")
+            return FastAPIResponse(
+                content=blob,
+                media_type=(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ),
+                headers={
+                    "Content-Disposition": (
+                        f'attachment; filename="{resource.id}-manuscript.docx"; '
+                        f"filename*=UTF-8''{quote(readable)}"
+                    )
+                },
+            )
 
     if submission is None or not submission.file_path:
         raise HTTPException(
@@ -931,6 +946,69 @@ async def download_resource_file(
         iter([data]),
         media_type=media_type,
         headers={"Accept-Ranges": "bytes", "Content-Disposition": disposition},
+    )
+
+
+@router.get("/{resource_id}/preview")
+async def preview_resource_pdf(
+    resource_id: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> Response:
+    """内联打开每篇刊出文章自己的预览 PDF。
+
+    这不是管理员原件对照，而是与下载 Word 同源生成的规范化 PDF。授权
+    边界与 ``/file`` 完全一致；预览不计下载数，避免把版式检查算成取稿。
+    """
+    from urllib.parse import quote
+
+    from fastapi.responses import Response as FastAPIResponse
+
+    from app.core.storage import get_storage
+    from app.domain.catalog.preview_assets import ensure_resource_preview
+
+    tenant_id = require_tenant_id()
+    resource = (
+        await db.execute(
+            select(Resource).where(
+                Resource.id == resource_id,
+                Resource.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    is_published = is_public(resource)
+    if resource is None or (
+        not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
+    ):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
+
+    try:
+        preview = await ensure_resource_preview(db, resource)
+        await db.commit()
+        pdf = (
+            await get_storage().load(preview.pdf_path)
+            if preview.pdf_path
+            else None
+        )
+    except Exception:
+        logger.warning("catalog_preview_pdf_failed", resource_id=resource_id, exc_info=True)
+        pdf = None
+    if pdf is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="预览 PDF 暂不可用，可先下载 Word 版",
+        )
+    readable = _download_name(resource.title, "pdf")
+    return FastAPIResponse(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": (
+                f'inline; filename="{resource.id}-preview.pdf"; '
+                f"filename*=UTF-8''{quote(readable)}"
+            ),
+            "Cache-Control": "private, no-cache",
+        },
     )
 
 
@@ -1565,229 +1643,6 @@ def _export_cache_root() -> Path:
     )
     root.mkdir(parents=True, exist_ok=True)
     return root
-
-
-def _redact_essay_sensitive(md_text: str, resource) -> str:
-    """娱乐轨正文里的个人邮箱/手机号对读者隐藏。
-
-    论文轨保留通信作者邮箱（学术惯例）；娱乐轨是面向大众的创作，
-    联系方式不应出现在网页、Word、PDF 任一出口。之前只改了在线阅读
-    接口，下载件仍原样打印，这里统一收口。
-    """
-    if (getattr(resource, "content_track", "") or "").lower() != "essay":
-        return md_text
-    import re as _re
-
-    md_text = _re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
-    md_text = _re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[手机号已隐藏]", md_text)
-    return md_text
-
-
-def _site_id_for(resource) -> str:
-    """本站站内编号：R-六位站内编号-YYYYMMDD-四位流水。
-
-    流水取 resources.id（全站自增），因此按站内编号排序与按入库时间排序一致。
-    这不是 DOI，官方 DOI 仍由作者另行注册后填入 resources.doi。
-    """
-    from app.core.config import settings
-
-    created = getattr(resource, "created_at", None)
-    rid = getattr(resource, "id", None)
-    if not created or rid is None:
-        return ""
-    code = (settings.publication_code or "000001").strip()
-    return f"R-{code}-{created:%Y%m%d}-{int(rid):04d}"
-
-
-def _clean_export_abstract(text: str) -> str:
-    """剥离误存进 abstract 的 PDF 首页元数据。
-
-    少数旧稿把「RUBBISH / 篇名 / 作者 / 单位 / Keywords / DOI」整块塞进摘要字段，
-    导出后会在「摘要：」后面重复一遍作者与刊头。这里只在摘要以 RUBBISH 开头时
-    生效：取最后一条元数据行（DOI/收稿/关键词）之后的正文作为真摘要；没有正文
-    就留空，绝不把作者名单当摘要印出去。
-    """
-    raw = (text or "").strip()
-    if not raw.lstrip().startswith("RUBBISH"):
-        return _strip_export_abstract_prefix(raw)
-    lines = raw.splitlines()
-    cut = -1
-    for idx, line in enumerate(lines):
-        if re.match(
-            r"^\s*(DOI\s*[:：]|Received\b|Accepted\b|Keywords?\s*[:：]|关键词\s*[:：])",
-            line,
-            re.I,
-        ):
-            cut = idx
-    if cut < 0:
-        return ""
-    body = " ".join(" ".join(lines[cut + 1 :]).split())
-    return _strip_export_abstract_prefix(body)
-
-
-_CE_RE = re.compile(r"[†*]?\s*Contributed\s+equally[^.]*\.", re.I)
-
-
-def _strip_export_abstract_prefix(text: str) -> str:
-    """继续剥掉摘要开头的作者脚注与 Keywords 行。"""
-    raw = (text or "").strip()
-    m = _CE_RE.search(raw)
-    if m and m.start() < 1200:
-        raw = raw[m.end() :].strip()
-    km = re.search(r"Keywords?\s*[:：]", raw, re.I)
-    if km and km.start() < 260:
-        tail = raw[km.end() :]
-        # 关键词用分号分隔；取第一段 160 字内最后一个分号后的正文
-        cut = max(tail.rfind("；", 0, 160), tail.rfind(";", 0, 160))
-        if cut > 0:
-            raw = tail[cut + 1 :].strip()
-    raw = re.sub(r"^[†*\s]+", "", raw)
-    return raw
-
-
-def _localize_catalog_images(md_text: str, resource_id: int, submission) -> str:
-    """把正文里的 /api/catalog/{id}/img/{n} 换成本地缓存绝对路径。
-
-    下载件由同步的 python-docx 在请求线程里生成；若让它再 HTTP 请求
-    同站 /img/{n}，单 worker 会被自己阻塞，4 张图就把下载拖过 30 秒，
-    反向代理直接断开（线上 118 实测 SSL EOF）。图片缓存本来就在
-    storage 的 `<markdown_stem>.img/` 下，直接读本地文件即可。
-    """
-    from app.core.config import get_settings
-    from app.core.storage import get_storage
-
-    if not submission or not submission.markdown_path:
-        return md_text
-    try:
-        if get_storage().backend != "local":
-            return md_text
-        storage_root = Path(get_settings().storage_path)
-        md_path = storage_root / submission.markdown_path
-        img_dir = md_path.parent / f"{md_path.stem}.img"
-        if not img_dir.is_dir():
-            return md_text
-    except Exception:
-        return md_text
-
-    pattern = re.compile(rf"(?:https://rubbish\.argjiemi\.cn)?/api/catalog/{resource_id}/img/(\d+)")
-
-    def _replace(match: re.Match) -> str:
-        n = match.group(1)
-        candidates = sorted(img_dir.glob(f"{n}.*"))
-        return str(candidates[0]) if candidates else match.group(0)
-
-    return pattern.sub(_replace, md_text)
-
-
-def _docx_meta_for_resource(resource, md_text: str):
-    """统一的下载件元数据：作者单位取 authors_meta，不把刊名当单位；
-    关键词只取作者关键词，不拼内部学科标签；合集/页码/DOI 一并带入。"""
-    from app.domain.submission.docx_template import Meta as DocxMeta
-
-    affs = []
-    for item in getattr(resource, "authors_meta", None) or []:
-        if isinstance(item, dict):
-            aff = (item.get("affiliation") or "").strip()
-            if aff and aff not in affs:
-                affs.append(aff)
-    if not affs:
-        # 作者正文里常见的“姓名（单位）”行：只认行首且括号前的名字确实
-        # 是本文作者。此前抓“前 800 字里第一个括号”，会把 PADA 缩写里的
-        # “（光周期）”、正文注释“（注：不含金钱交易）”印成作者单位。
-        _authors = {(a or "").strip() for a in (getattr(resource, "authors", None) or [])}
-        for _line in (md_text or "").splitlines()[:20]:
-            _line = _line.strip()
-            if not _line or _line.startswith("#"):
-                continue
-            m = re.match(r"^([^。；\n]{2,40})（([^）]{1,40})）", _line)
-            if not m:
-                continue
-            _name, _aff = m.group(1).strip(" 　*"), m.group(2).strip()
-            if not _name or not _aff:
-                continue
-            if _name not in _authors and not any(_name.endswith(a) for a in _authors if a):
-                continue
-            if re.search(r"通讯作者|作者简介|收稿日期|基金项目|注：|图\s*\d|表\s*\d", _aff):
-                continue
-            affs = [_aff]
-            break
-    # 找不到单位就留空：绝不能把刊名“Rubbish”印成作者单位。
-
-    kws = [k.strip(" 　*~；;，,。.") for k in (getattr(resource, "keywords", None) or [])]
-    kws = [k for k in kws if k]
-    if not kws:
-        # 元数据关键词为空时，从正文关键词行回填；否则模板不印关键词、
-        # 正文里的“## 关键词”又会被当成一级章节编号（4 篇命中）。
-        m = re.search(r"^\s*\**\s*关键词[：:]\s*(.+)$", md_text or "", re.M)
-        if not m:
-            # `## 关键词` 独占一行、内容在下一段的旧稿（301/294/199/80）。
-            m2 = re.search(
-                r"^#{1,6}\s*关键词\s*$\s*\n+([^#]+?)(?=\n#{1,6}|$)",
-                md_text or "",
-                re.M | re.S,
-            )
-            if m2:
-                _raw = " ".join(m2.group(1).split())
-                kws = [k.strip(" 　*~；;，,。.") for k in re.split(r"[；;]", _raw)]
-                kws = [k for k in kws if k]
-        elif m:
-            kws = [k.strip(" 　*~；;，,。.") for k in re.split(r"[；;]", m.group(1))]
-            kws = [k for k in kws if k]
-    # 摘要优先从正文的 `## 摘要` 重算：上传器曾把标题/作者/单位/Keywords
-    # 整块塞进 resources.abstract，导出后“导读”后面跟着一串作者信息。
-    from app.domain.submission.docx_template import parse_meta as _parse_meta
-
-    _parsed = _parse_meta(md_text or "", fallback_title=getattr(resource, "title", "") or "")
-    _abs = (_parsed.abstract or "").strip()
-    _title = (getattr(resource, "title", "") or "").strip()
-    if (
-        len(_abs) >= 60
-        and not _abs.startswith("RUBBISH")
-        and not (_title and _abs.startswith(_title))
-    ):
-        _abstract = _abs
-    else:
-        _abstract = getattr(resource, "abstract", "") or ""
-
-    _raw_authors = [
-        str(a).strip() for a in (getattr(resource, "authors", None) or []) if str(a).strip()
-    ]
-    _clean_authors = []
-    for _a in _raw_authors:
-        _core = _title.split("——")[0].strip() if _title else ""
-        _hit = (
-            _title
-            if (_title and _a.startswith(_title))
-            else (_core if (_core and _a.startswith(_core)) else "")
-        )
-        if _hit:
-            _tail = _a[len(_hit) :].strip()
-            # 77：“篇名 M uzi”被整段存进作者字段，去掉篇名后还原成 Muzi。
-            _tail = _tail.replace(" ", "") if len(_tail) <= 20 else _tail
-            _a = _tail or _a
-        _a = re.sub(r"[\*†]+$", "", _a).strip()
-        if _a:
-            _clean_authors.append(_a)
-    _abstract = _clean_export_abstract(_abstract)
-    return DocxMeta(
-        title=getattr(resource, "title", "") or "",
-        authors=_clean_authors,
-        affiliations=affs,
-        abstract=_abstract,
-        keywords=kws,
-        doi=(getattr(resource, "doi", None) or "").strip(),
-        site_id=_site_id_for(resource),
-        volume=str(getattr(resource, "volume", None) or ""),
-        issue=str(getattr(resource, "issue", None) or ""),
-        pages=(getattr(resource, "pages", None) or "").strip(),
-        year=str(getattr(resource, "year", None) or ""),
-        track=(getattr(resource, "content_track", None) or ""),
-        license=(getattr(resource, "license", None) or "").strip(),
-        funding=(getattr(resource, "funding", None) or "").strip(),
-        data_availability=(getattr(resource, "data_availability", None) or "").strip(),
-        coi_statement=(getattr(resource, "coi_statement", None) or "").strip(),
-        author_contributions=(getattr(resource, "author_contributions", None) or "").strip(),
-    )
 
 
 def _studio_meta_for_resource(resource, md_text: str, meta=None) -> dict[str, object]:
@@ -2544,18 +2399,25 @@ async def get_resource(
     # here instead of letting the UI probe and collect a 404.
     from app.domain.submission.models import Submission
 
-    has_file = (
+    # “可下载”不等于“还留着作者原件”：2.0 退役原件后，有 Markdown 就能
+    # 生成规范化 Word/PDF；持久预览资产同样算可下载。此前只查 file_path，
+    # 导致 5 篇原始件缺失的文章在 UI 上被误判为不可下载。
+    has_file = bool(resource.preview_docx_path) or (
         await db.execute(
             select(Submission.id)
             .where(
                 Submission.resource_id == resource.id,
                 Submission.tenant_id == tenant_id,
-                Submission.file_path.is_not(None),
+                or_(
+                    Submission.file_path.is_not(None),
+                    Submission.markdown_path.is_not(None),
+                ),
             )
             .limit(1)
         )
-    ).scalar_one_or_none()
-    response.has_file = has_file is not None
+    ).scalar_one_or_none() is not None
+    response.has_file = has_file
+    response.has_preview = bool(resource.preview_docx_path and resource.preview_pdf_path)
     has_markdown = (
         await db.execute(
             select(Submission.id)
@@ -3005,6 +2867,34 @@ async def update_resource(
             detail=_conflict_detail(exc),
         ) from exc
     await db.refresh(resource)
+    # 题录或赛道改了，旧预览就可能与网页不一致。重建立刻做，失败留给
+    # 后台巡检；不把管理员的保存请求卡在错误上。
+    try:
+        from app.domain.catalog.preview_assets import ensure_resource_preview
+        from app.domain.submission.models import Submission
+
+        linked_md = (
+            await db.execute(
+                select(Submission.id)
+                .where(
+                    Submission.resource_id == resource.id,
+                    Submission.tenant_id == resource.tenant_id,
+                    Submission.markdown_path.is_not(None),
+                    Submission.markdown_path != "",
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if linked_md is not None:
+            await ensure_resource_preview(db, resource, force=True)
+            await db.commit()
+            await db.refresh(resource)
+    except Exception:
+        await db.rollback()
+        # rollback 会让 resource 全部属性过期；不同步刷回来，后面的
+        # fulltext 与响应序列化会在异步上下文里触发懒加载 MissingGreenlet。
+        await db.refresh(resource)
+        logger.warning("catalog_preview_refresh_failed", resource_id=resource_id, exc_info=True)
     await fulltext.index_resource(resource)  # best-effort, never raises
     return ResourceResponse.model_validate(resource)
 
@@ -3030,6 +2920,7 @@ async def delete_resource(
     # entry can still describe what was removed.
     deleted_slug = resource.slug
     deleted_title = resource.title
+    preview_keys = [k for k in (resource.preview_docx_path, resource.preview_pdf_path) if k]
     await db.delete(resource)
     await fulltext.unindex_resource(resource_id)  # best-effort, never raises
     db.add(
@@ -3043,6 +2934,15 @@ async def delete_resource(
         )
     )
     await db.commit()
+    if preview_keys:
+        from app.core.storage import get_storage
+
+        storage = get_storage()
+        for key in preview_keys:
+            try:
+                await storage.delete(key)
+            except Exception:
+                logger.warning("catalog_preview_delete_failed", extra={"key": key}, exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -3372,6 +3272,94 @@ def _feedback_row(entry: AuditLog) -> dict[str, object]:
         "images": payload.get("images") or [],
         "created_at": entry.created_at.isoformat() if entry.created_at else None,
     }
+
+
+class PreviewRebuildIn(BaseModel):
+    ids: list[int] = Field(default_factory=list)
+    force: bool = False
+
+
+@router.get("/admin/preview-assets")
+async def admin_preview_assets(
+    check_stale: bool = Query(default=False),
+    _: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: int = Depends(require_tenant_id),
+) -> dict[str, object]:
+    """后台巡检：每篇文章的持久 Word/PDF 是否齐全、内容是否过期。"""
+    from app.domain.catalog.preview_assets import audit_preview_assets
+
+    return await audit_preview_assets(
+        db, tenant_id=tenant_id, check_stale=check_stale, limit=10_000
+    )
+
+
+@router.post("/admin/preview-assets/rebuild")
+async def admin_rebuild_previews(
+    payload: PreviewRebuildIn,
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+    tenant_id: int = Depends(require_tenant_id),
+) -> dict[str, object]:
+    """按 id 重建预览资产（后台巡检的“补齐”按钮走这里）。"""
+    from app.core.storage import get_storage
+    from app.domain.catalog.preview_assets import ensure_resource_preview
+
+    stmt = select(Resource).where(Resource.tenant_id == tenant_id)
+    if payload.ids:
+        stmt = stmt.where(Resource.id.in_(payload.ids))
+    else:
+        # 不传 id 时只补“路径为空”的，避免误触发全量重渲染。
+        stmt = stmt.where(
+            or_(
+                Resource.preview_docx_path.is_(None),
+                Resource.preview_pdf_path.is_(None),
+            )
+        ).limit(50)
+    resources = (await db.execute(stmt.order_by(Resource.id.asc()))).scalars().all()
+    results: list[dict[str, object]] = []
+    for resource in resources:
+        try:
+            preview = await ensure_resource_preview(db, resource, force=payload.force)
+            await db.commit()
+            results.append(
+                {
+                    "id": resource.id,
+                    "ok": preview.docx_path is not None and preview.pdf_path is not None,
+                    "cached": preview.cached,
+                    "docx_bytes": preview.docx_bytes,
+                    "pdf_bytes": preview.pdf_bytes,
+                    "error": preview.pdf_error,
+                }
+            )
+        except Exception as exc:
+            await db.rollback()
+            results.append(
+                {"id": resource.id, "ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+            )
+    # 删除资源时已清对象；这里再确认一遍，避免失败结果让旧路径冒充新文件。
+    for item in results:
+        if not item.get("ok"):
+            continue
+        resource = next((r for r in resources if r.id == item["id"]), None)
+        if resource is None:
+            continue
+        for key in (resource.preview_docx_path, resource.preview_pdf_path):
+            if key and not await get_storage().exists(key):
+                item["ok"] = False
+                item["error"] = "生成后存储对象不存在"
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_admin.id,
+            action="catalog.preview_assets.rebuild",
+            target_type="resource",
+            target_id="batch",
+            payload={"ids": [r.id for r in resources], "force": payload.force},
+        )
+    )
+    await db.commit()
+    return {"requested": len(resources), "results": results}
 
 
 @router.get("/feedback/board")

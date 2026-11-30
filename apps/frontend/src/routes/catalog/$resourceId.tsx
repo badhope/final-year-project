@@ -369,7 +369,7 @@ function CatalogDetailPage() {
             {/* 移动端：桌面右栏在 xl 以下整块隐藏，这里补回“规范 PDF / 作者原件”入口，
                否则手机上根本进不去两个预览（只剩底栏直接下载 Word）。 */}
             <div className="mt-3 flex flex-wrap gap-2">
-              {data.has_file && isPaperTrack && (
+              {data.has_file && (
                 <div className="flex flex-wrap gap-2 xl:hidden">
                   <Button variant="outline" size="sm" className="min-w-0" onClick={() => setPdfPreviewOpen(true)}>
                     <FileText className="h-4 w-4 shrink-0" />
@@ -616,7 +616,7 @@ function CatalogDetailPage() {
                   <FileDown className="h-4 w-4" />
                   Word 文档（.docx）
                 </Button>
-                {isPaperTrack && (
+                {data.has_file && (
                   <>
                     <Button
                       variant="outline"

@@ -366,6 +366,8 @@ export interface ResourceResponse extends ResourceBase {
   has_file?: boolean
   /** 是否有在线阅读用 Markdown 稿件 */
   has_markdown?: boolean
+  /** 是否有持久 Word/PDF 预览资产 */
+  has_preview?: boolean
   /** R 指数互动指标（列表与详情都会返回） */
   reads?: number | null
   downloads?: number | null
