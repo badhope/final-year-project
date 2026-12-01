@@ -530,14 +530,12 @@ function ForumListPage() {
       <PageHeader
         title="主题论坛"
         description="短话、问题、复盘、组队。写在这里，等人接一句。"
-        actionsInline
         actions={
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
               <Link to="/forum" search={{ view: 'feedback' }}>
                 <MessageSquare className="h-4 w-4" />
-                <span className="hidden sm:inline">反馈墙</span>
-                <span className="sr-only sm:hidden">反馈墙</span>
+                <span>反馈墙</span>
               </Link>
             </Button>
             <Button size="sm" className="flex-1 sm:flex-none" onClick={() => openComposer()}>
@@ -551,12 +549,12 @@ function ForumListPage() {
       {isAuthenticated ? <ForumStarterCard /> : null}
 
       {!activeBoard && !keyword ? (
-        <div className="overflow-hidden rounded-lg border bg-muted/15 px-3 py-2.5 sm:px-4 lg:hidden">
+        <div className="overflow-hidden rounded-lg border bg-muted/15 px-4 py-3 sm:px-4 lg:hidden">
           <div className="flex items-center gap-3">
             <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
               <CircleHelp className="h-3.5 w-3.5" />
             </span>
-            <p className="min-w-0 flex-1 truncate text-[12px] leading-5 text-muted-foreground sm:text-[13px]">
+            <p className="min-w-0 flex-1 truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
               <span className="mr-2 font-medium uppercase tracking-[0.14em] text-primary">本周话题</span>
               <span className="font-serif text-foreground">{WEEKLY_PROMPT}</span>
             </p>
@@ -602,13 +600,13 @@ function ForumListPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:block">
-          <div className="rounded-xl border bg-card/70">
+          <div className="public-module">
             <div className="flex items-end justify-between gap-2 border-b px-4 py-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">BOARDS</p>
-                <h2 className="mt-0.5 font-serif text-lg tracking-tight">分区</h2>
+                <p className="text-[10px] uppercase tracking-[0.24em] text-primary">BOARDS</p>
+                <h2 className="mt-0.5 font-serif text-[1.4rem] leading-tight tracking-tight">分区</h2>
               </div>
-              <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                 <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
               </span>
             </div>
@@ -618,14 +616,14 @@ function ForumListPage() {
                 aria-current={!activeBoard ? 'page' : undefined}
                 onClick={() => updateSearch({ category: undefined, page: 1 })}
                 className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors',
+                  'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                   !activeBoard
                     ? 'bg-primary/10 font-medium text-primary'
                     : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                 )}
               >
                 <span>全部分区</span>
-                <span className="font-mono text-[10px] tabular-nums text-current">
+                <span className="font-mono text-[11px] tabular-nums text-current">
                   <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} />
                 </span>
               </button>
@@ -638,14 +636,14 @@ function ForumListPage() {
                       aria-current={activeRoot ? 'page' : undefined}
                       onClick={() => updateSearch({ category: root.slug, page: 1 })}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] transition-colors',
+                        'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                         activeRoot
                           ? 'bg-primary/10 font-medium text-primary'
                           : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                       )}
                     >
                       <span className="truncate">{root.name}</span>
-                      <span className="font-mono text-[10px] tabular-nums text-current">
+                      <span className="font-mono text-[11px] tabular-nums text-current">
                         {root.total_topics}
                       </span>
                     </button>
@@ -660,14 +658,14 @@ function ForumListPage() {
                               aria-current={activeChild ? 'page' : undefined}
                               onClick={() => updateSearch({ category: child.slug, page: 1 })}
                               className={cn(
-                                'flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors',
+                                'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
                                 activeChild
                                   ? 'text-primary'
                                   : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                               )}
                             >
                               <span className="truncate">{child.name}</span>
-                              <span className="font-mono text-[10px] tabular-nums opacity-60">
+                              <span className="font-mono text-[11px] tabular-nums opacity-60">
                                 {child.total_topics}
                               </span>
                             </button>
@@ -757,7 +755,7 @@ function ForumListPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border bg-card/70">
+          <div className="public-module">
             <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="tablist"
@@ -780,7 +778,7 @@ function ForumListPage() {
                       aria-selected={active}
                       onClick={() => updateSearch({ sort: key, page: 1 })}
                       className={cn(
-                        'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs transition-colors',
+                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] transition-colors',
                         active
                           ? 'bg-primary/10 font-medium text-primary'
                           : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
@@ -805,7 +803,7 @@ function ForumListPage() {
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="搜索标题或正文"
                   aria-label="搜索主题帖"
-                  className="h-8 pl-8 pr-8 text-xs"
+                  className="h-9 pl-8 pr-8 text-[13px]"
                 />
                 {queryInput ? (
                   <button
@@ -983,7 +981,7 @@ function ForumListPage() {
                   <Reveal asChild key={t.id} index={topicIndex} step={55}>
                     <article
                       className={cn(
-                        'group relative flex min-w-0 items-start gap-2.5 px-3.5 py-1 transition-colors hover:bg-muted/20 sm:px-4',
+                        'group relative flex min-w-0 items-start gap-2.5 px-4 py-3.5 transition-colors hover:bg-muted/20 sm:px-5 sm:py-4',
                         (t.category === 'notice' || t.category === 'announcements') &&
                           'border-l-2 border-l-primary',
                       )}
@@ -1008,7 +1006,7 @@ function ForumListPage() {
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(t.id) }}
-                          className="line-clamp-1 min-w-0 text-[15px] font-medium leading-5 tracking-tight hover:text-primary sm:text-[16px]"
+                          className="line-clamp-2 min-w-0 text-[17px] font-medium leading-snug tracking-[-0.02em] hover:text-primary sm:text-[18px]"
                         >
                           {t.title}
                         </Link>
@@ -1024,12 +1022,12 @@ function ForumListPage() {
                         />
                       ) : null}
                       {t.body.trim() ? (
-                        <p className="line-clamp-1 text-[12px] leading-4 text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
                           {plainExcerpt(t.body)}
                         </p>
                       ) : null}
 
-                      <div className="flex min-w-0 items-center gap-x-2 gap-y-0.5 text-[11px] leading-4 text-muted-foreground">
+                      <div className="mt-1.5 flex min-w-0 items-center gap-x-2 gap-y-0.5 text-[12px] leading-5 text-muted-foreground">
                         <span className="max-w-[9rem] truncate text-foreground/70">
                           {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
                         </span>

@@ -186,8 +186,8 @@ export function MobileAppShell() {
           aria-modal="true"
           aria-label="全部导航"
           className={cn(
-            'absolute inset-y-0 left-0 flex w-[88vw] max-w-[360px] flex-col border-r bg-background shadow-2xl transition-transform duration-250 ease-out',
-            drawerOpen ? 'translate-x-0' : '-translate-x-full',
+            'absolute inset-y-0 left-0 flex w-[88vw] max-w-[360px] flex-col border-r bg-background shadow-2xl transition-transform duration-200 ease-out will-change-transform',
+            drawerOpen ? 'translate-x-0' : '-translate-x-2',
           )}
         >
           <div className="flex h-16 items-center justify-between border-b px-5">

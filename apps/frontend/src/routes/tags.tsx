@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Archive, BookOpen, Tags } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useDisciplines, useCatalogStats } from '@/hooks/api/use-modules'
 import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
+import { SectionHeading } from '@/components/common/section-heading'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
@@ -41,12 +41,12 @@ function FacetCloud({
           <Link
             to={to}
             search={search(b.value)}
-            className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+            className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
           >
           <span className="min-w-0 truncate" title={b.value}>
             {b.value}
           </span>
-            <span className="shrink-0 font-mono text-[10px] text-muted-foreground"><CountUp value={b.count} /></span>
+            <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={b.count} /></span>
           </Link>
         </Reveal>
       ))}
@@ -83,31 +83,45 @@ function TagsPage() {
   const hiddenTagCount = sortedTags.length - visibleTags.length
 
   return (
-    <div className="mx-auto w-full max-w-[880px] space-y-8">
-      <PageHeader
-        title="标签与归档"
-        description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
-      />
-      <BrowseHubTabs />
-
-      <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-medium">
-          <Tags className="h-4 w-4 text-primary" />
-          标签
-        </h2>
-        <FacetCloud
-          buckets={visibleTags}
-          to="/search"
-          search={(value) => ({ q: value })}
-          empty="还没有标签。作品公开后，标签会出现在这里。"
+    <div className="mx-auto w-full max-w-[880px] space-y-5 sm:space-y-7">
+      {/* 入口与浏览层级同处一张纸面；标签、分区、年份各自成块，不再一条流铺到底。 */}
+      <section className="public-module p-5 sm:p-7">
+        <PageHeader
+          title="标签与归档"
+          description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
         />
+        <BrowseHubTabs />
+      </section>
+
+      <section className="public-module p-5 sm:p-7">
+        <SectionHeading
+          index="01"
+          eyebrow="TAGS"
+          title="标签"
+          description="从具体的词进去，看同一件事被不同人怎么写。"
+          actionAside
+          action={
+            <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+              {sortedTags.length}
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+            </span>
+          }
+        />
+        <div className="mt-6">
+          <FacetCloud
+            buckets={visibleTags}
+            to="/search"
+            search={(value) => ({ q: value })}
+            empty="还没有标签。作品公开后，标签会出现在这里。"
+          />
+        </div>
         {hiddenTagCount > 0 || showAllTags ? (
-          <div className="flex flex-wrap items-center gap-3 pt-0.5">
+          <div className="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
             {hiddenTagCount > 0 ? (
               <button
                 type="button"
                 onClick={() => setShowAllTags(true)}
-                className="text-xs text-primary hover:underline"
+                className="text-[13px] font-medium text-primary hover:underline"
               >
                 展开全部 {sortedTags.length} 个标签
               </button>
@@ -116,77 +130,92 @@ function TagsPage() {
               <button
                 type="button"
                 onClick={() => setShowAllTags(false)}
-                className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                className="text-[13px] text-muted-foreground hover:text-foreground hover:underline"
               >
                 收起，只看常用
               </button>
             ) : null}
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <span className="font-mono text-[11px] text-muted-foreground">
               当前显示 {visibleTags.length} / {sortedTags.length}
             </span>
           </div>
         ) : null}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-medium">
-          <BookOpen className="h-4 w-4 text-primary" />
-          话题分区
-        </h2>
-        {disciplineRows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">还没有分区。</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {disciplineRows.map((d) => (
-              <Link
-                key={d.slug}
-                to="/catalog"
-                search={{ discipline: d.name }}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                <span className="min-w-0 truncate">{d.name}</span>
-                {disciplineCounts[d.name] != null ? (
-                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                    {disciplineCounts[d.name]}
-                  </span>
-                ) : null}
-              </Link>
-            ))}
-          </div>
-        )}
+      <section className="public-module p-5 sm:p-7">
+        <SectionHeading
+          index="02"
+          eyebrow="SECTIONS"
+          title="话题分区"
+          description="按学科和题目的位置走；看这一块长期在收什么。"
+          actionAside
+          action={
+            <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+              {disciplineRows.length}
+              <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+            </span>
+          }
+        />
+        <div className="mt-6">
+          {disciplineRows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">还没有分区。</p>
+          ) : (
+            <div className="flex flex-wrap gap-2.5">
+              {disciplineRows.map((d) => (
+                <Link
+                  key={d.slug}
+                  to="/catalog"
+                  search={{ discipline: d.name }}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <span className="min-w-0 truncate">{d.name}</span>
+                  {disciplineCounts[d.name] != null ? (
+                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      {disciplineCounts[d.name]}
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-base font-medium">
-          <Archive className="h-4 w-4 text-primary" />
-          年份归档
-        </h2>
-        {years.length === 0 ? (
-          <p className="text-sm text-muted-foreground">还没有按年份归档的作品。</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {years.map((y) => (
-              <Link
-                key={y.value}
-                to="/catalog"
-                search={{ year: Number(y.value) as number }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                <span className="font-mono">{y.value}</span>
-                <span className="font-mono text-[10px] text-muted-foreground">{y.count}</span>
-              </Link>
-            ))}
-          </div>
-        )}
+      <section className="public-module p-5 sm:p-7">
+        <SectionHeading
+          index="03"
+          eyebrow="ARCHIVE"
+          title="年份归档"
+          description="按年份往回翻；旧文不删，只按时间排好。"
+        />
+        <div className="mt-6">
+          {years.length === 0 ? (
+            <p className="text-sm text-muted-foreground">还没有按年份归档的作品。</p>
+          ) : (
+            <div className="flex flex-wrap gap-2.5">
+              {years.map((y) => (
+                <Link
+                  key={y.value}
+                  to="/catalog"
+                  search={{ year: Number(y.value) as number }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <span className="font-mono text-[14px]">{y.value}</span>
+                  <span className="font-mono text-[11px] text-muted-foreground">{y.count}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        <p className="mt-6 border-t pt-4 text-[13px] leading-6 text-muted-foreground">
+          合集按主题串起一组阅读顺序，见
+          <Link to="/issues" className="mx-1 text-primary hover:underline">
+            合集索引
+          </Link>
+          。
+        </p>
       </section>
-
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        合集按主题串起一组阅读顺序，见
-        <Link to="/issues" className="mx-1 text-primary hover:underline">
-          合集索引
-        </Link>
-        。
-      </p>
     </div>
   )
+
 }

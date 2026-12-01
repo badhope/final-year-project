@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
+import { SectionHeading } from '@/components/common/section-heading'
 import { Reveal } from '@/components/motion/reveal'
 import { ResearchGuide } from '@/components/guide/research-guide'
 import { CommunityGuide } from '@/components/guide/community-guide'
@@ -133,21 +134,28 @@ function GuidePage() {
 
   return (
     <div className="guide-page">
-      <div className="mx-auto w-full max-w-[1100px]">
+      <div className="mx-auto w-full max-w-[1100px] space-y-5 sm:space-y-7">
         <PageHeader
           title="指南"
-          description="第一次来，先知道三件事：读什么、怎么写、怎么聊。其余规则，遇到再看。"
+          description="第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。"
         />
 
-        <section className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3" aria-label="三步上手">
+        <section className="public-module p-5 sm:p-7" aria-label="三步上手">
+          <SectionHeading
+            index="01"
+            eyebrow="START HERE"
+            title="先走这三步"
+            description="读、写、聊，各有一条最短路径；先走一遍，再决定从哪篇开始。"
+          />
+          <div className="mt-6 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
           {STEPS.map(({ no, icon: Icon, title, body, action, to }, index) => (
             <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
-                <span className="font-serif text-4xl leading-none tracking-tight text-primary/80">{no}</span>
+                <span className="font-serif text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
                 <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
               </div>
-              <h2 className="mt-4 font-serif text-xl tracking-tight">{title}</h2>
-              <p className="mt-2 flex-1 text-sm leading-6 text-muted-foreground">{body}</p>
+              <h2 className="mt-4 font-serif text-[1.35rem] tracking-tight">{title}</h2>
+              <p className="mt-2 flex-1 text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">{body}</p>
               <Button variant="outline" size="sm" className="mt-5 self-start" asChild>
                 <Link to={to}>
                   {action}
@@ -156,26 +164,25 @@ function GuidePage() {
               </Button>
             </Reveal>
           ))}
+          </div>
         </section>
 
-        <section className="mt-10" aria-labelledby="guide-boundaries">
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-3">
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">BOUNDARIES</p>
-              <h2 id="guide-boundaries" className="mt-1 font-serif text-2xl tracking-tight">
-                写之前，先看四条边界
-              </h2>
-            </div>
-          </div>
-          <div className="grid gap-3 py-4 sm:grid-cols-2">
+        <section className="public-module p-5 sm:p-7" aria-label="写之前，先看四条边界">
+          <SectionHeading
+            index="02"
+            eyebrow="BOUNDARIES"
+            title="写之前，先看四条边界"
+            description="虚构、隐私、举报和站方边界，四件事先说清楚；遇到具体问题再回来查。"
+          />
+          <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {BOUNDARIES.map(({ icon: Icon, title, body, link, to }) => (
-              <div key={title} className="rounded-lg border bg-card/60 p-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium">
+              <div key={title} className="rounded-xl border bg-muted/15 p-4 sm:p-5">
+                <h3 className="flex items-center gap-1.5 text-[15px] font-medium">
                   <Icon className="h-4 w-4 text-primary" />
                   {title}
                 </h3>
-                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{body}</p>
-                <a href={to} className="mt-2 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline">
+                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{body}</p>
+                <a href={to} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
                   {link}
                   <ArrowRight className="h-3 w-3" />
                 </a>
@@ -184,27 +191,27 @@ function GuidePage() {
           </div>
         </section>
 
-        <section className="mt-8" aria-labelledby="guide-faq">
-          <div className="border-b pb-3">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">FAQ</p>
-            <h2 id="guide-faq" className="mt-1 font-serif text-2xl tracking-tight">
-              常见问题
-            </h2>
-          </div>
-          <div className="divide-y">
+        <section className="public-module p-5 sm:p-7" aria-label="常见问题">
+          <SectionHeading
+            index="03"
+            eyebrow="FAQ"
+            title="常见问题"
+            description="进门之前最常被问到的四件事；答案短，够用。"
+          />
+          <div className="mt-2 divide-y">
             {FAQ.map((item) => (
-              <details key={item.q} className="group py-3">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium">
+              <details key={item.q} className="group py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-medium">
                   {item.q}
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
                 </summary>
-                <p className="mt-2 text-xs leading-6 text-muted-foreground">{item.a}</p>
+                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{item.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4 text-xs text-muted-foreground">
+        <section className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-[12px] text-muted-foreground">
           <span className="font-medium text-foreground">再走深一点</span>
           <Link
             to="/guide"

@@ -21,7 +21,6 @@ import type {
 import { PageHeader } from '@/components/common/page-header'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, Loading } from '@/components/common/state'
-import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
 
@@ -75,23 +74,23 @@ function SectionHead({
   moreLabel?: string
 }) {
   return (
-    <div className="mb-2 border-b pb-2">
+    <div className="mb-1 border-b pb-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">{eyebrow}</p>
-          <h2 className="mt-0.5 font-serif text-xl tracking-tight">{title}</h2>
+          <p className="text-[10px] uppercase tracking-[0.24em] text-primary">{eyebrow}</p>
+          <h2 className="mt-1 font-serif text-[1.5rem] leading-[1.15] tracking-[-0.03em] sm:text-[1.65rem]">{title}</h2>
         </div>
         {moreHref ? (
           <a
             href={moreHref}
-            className="inline-flex shrink-0 items-center gap-0.5 pb-0.5 text-[11px] text-muted-foreground hover:text-primary"
+            className="inline-flex shrink-0 items-center gap-0.5 pb-0.5 text-[12px] text-muted-foreground hover:text-primary"
           >
             {moreLabel ?? '查看更多'}
             <ArrowRight className="h-3 w-3" />
           </a>
         ) : null}
       </div>
-      <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{note}</p>
+      <p className="mt-2 text-[12px] leading-5 text-muted-foreground sm:text-[12.5px]">{note}</p>
     </div>
   )
 }
@@ -102,16 +101,16 @@ function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index
       <Link
       to="/catalog/$resourceId"
       params={{ resourceId: String(resource.id) }}
-      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
     >
-      <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-serif text-[16px] font-medium leading-snug tracking-tight group-hover:text-primary">
+        <span className="line-clamp-2 font-serif text-[17px] font-medium leading-snug tracking-tight group-hover:text-primary sm:text-[18px]">
           {resource.short_title?.trim() || resource.title}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
           <span className="truncate">{resource.author_name}</span>
           <span aria-hidden>·</span>
           <span>{resource.discipline}</span>
@@ -132,19 +131,19 @@ function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) 
       <Link
       to="/forum/$topicId"
       params={{ topicId: String(topic.id) }}
-      className="group flex min-w-0 items-start gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
     >
-      <span className="w-6 shrink-0 pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-[14px] font-medium leading-snug group-hover:text-primary">
+        <span className="line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-primary sm:text-[16px]">
           {topic.title}
         </span>
-        <span className="mt-1 line-clamp-1 block text-[11px] leading-5 text-muted-foreground">
+        <span className="mt-1 line-clamp-1 min-h-[1.25rem] text-[12px] leading-5 text-muted-foreground">
           {topic.excerpt}
         </span>
-        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
           <span>{topic.author_name}</span>
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-0.5">
@@ -174,9 +173,9 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
       <Link
       to="/u/$username"
       params={{ username: author.username }}
-      className="group flex min-w-0 items-center gap-3 border-b py-3 last:border-b-0"
+      className="group flex min-w-0 items-center gap-3 border-b py-3.5 last:border-b-0"
     >
-      <span className="w-6 shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       {author.avatar_url ? (
@@ -193,10 +192,10 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-medium group-hover:text-primary">
+        <span className="block truncate text-[14px] font-medium group-hover:text-primary sm:text-[15px]">
           {author.display_name || author.username}
         </span>
-        <span className="mt-0.5 block text-[10px] text-muted-foreground">
+        <span className="mt-1 block text-[11px] text-muted-foreground">
           {author.works} 篇 · {compact(author.reads)} 阅读
         </span>
       </span>
@@ -346,8 +345,8 @@ function ExplorePage() {
         </section>
       ) : null}
 
-      <div className="hidden gap-8 lg:grid lg:grid-cols-3">
-        <section id="resources">
+      <div className="hidden items-start gap-5 lg:grid lg:grid-cols-3">
+        <section id="resources" className="public-module p-6">
           <SectionHead
             eyebrow="READ, NOT RANKED"
             title="热读"
@@ -364,7 +363,7 @@ function ExplorePage() {
           )}
         </section>
 
-        <section id="topics">
+        <section id="topics" className="public-module p-6">
           <SectionHead
             eyebrow="LIVE THREADS"
             title="正在讨论"
@@ -381,7 +380,7 @@ function ExplorePage() {
           )}
         </section>
 
-        <section id="authors">
+        <section id="authors" className="public-module p-6">
           <SectionHead
             eyebrow="PEOPLE AT THE TABLE"
             title="活跃作者"
@@ -390,7 +389,7 @@ function ExplorePage() {
             moreLabel="看作者"
           />
           {authors.length ? (
-            authors.slice(0, 5).map((author, index) => (
+            authors.slice(0, 6).map((author, index) => (
               <AuthorRow key={author.username} author={author} index={index} />
             ))
           ) : (
@@ -399,8 +398,8 @@ function ExplorePage() {
         </section>
       </div>
 
-      <div className="lg:hidden">
-        <div className="flex gap-1 overflow-x-auto border-b pb-1" role="tablist" aria-label="动态分类">
+      <div className="public-module p-4 sm:p-5 lg:hidden">
+        <div className="flex gap-1 overflow-x-auto border-b pb-2" role="tablist" aria-label="动态分类">
           {mobileTabs.map(({ key, label, icon: Icon }) => {
             const active = tab === key
             return (
@@ -411,7 +410,7 @@ function ExplorePage() {
                 aria-selected={active}
                 onClick={() => switchTab(key)}
                 className={cn(
-                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs transition-colors',
+                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors',
                   active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
                 )}
               >
@@ -422,7 +421,7 @@ function ExplorePage() {
           })}
         </div>
 
-        <div className="mt-4">
+        <div className="mt-2">
           {tab === 'following' ? (
             following.isLoading ? <Loading /> : following.isError ? (
               <ErrorState message="加载关注动态失败" onRetry={() => following.refetch()} />
@@ -483,18 +482,34 @@ function ExplorePage() {
         </div>
       </div>
 
-      <section className="border-t pt-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      <section className="public-module p-5 sm:p-7">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">TAG MAP</p>
-            <h2 className="mt-0.5 font-serif text-lg tracking-tight">标签地图</h2>
+            <p className="text-[10px] uppercase tracking-[0.24em] text-primary">TAG MAP</p>
+            <h2 className="mt-1 font-serif text-[1.5rem] leading-[1.15] tracking-[-0.03em] sm:text-[1.7rem]">标签地图</h2>
+            <p className="mt-2 text-[13px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
           </div>
-          <Link to="/tags" className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary">
+          <Link to="/tags" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-primary">
             全部标签
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: '公开作品', value: stats.resources },
+            { label: '主题帖', value: stats.topics },
+            { label: '成员', value: stats.members },
+            { label: '标签', value: stats.tags },
+          ].map((item) => (
+            <div key={item.label} className="rounded-xl border border-border/70 bg-muted/15 px-4 py-3">
+              <p className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                {compact(item.value)}
+              </p>
+              <p className="mt-1.5 text-[11px] tracking-[0.08em] text-muted-foreground">{item.label}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
           {tags.map((tag) => (
             <Link
               key={tag.name}
@@ -507,8 +522,8 @@ function ExplorePage() {
             </Link>
           ))}
         </div>
-        <p className="mt-3 text-[11px] text-muted-foreground">
-          <CountUp value={stats.resources} /> 篇公开作品 · <CountUp value={stats.topics} /> 条主题 · <CountUp value={stats.members} /> 位成员 · <CountUp value={stats.tags} /> 个标签
+        <p className="mt-5 border-t pt-4 text-[12px] leading-6 text-muted-foreground">
+          标签只用来定位，不替代标题；同一篇作品可以出现在多个词下面。
         </p>
       </section>
     </div>

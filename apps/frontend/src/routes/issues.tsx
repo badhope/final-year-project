@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, BookMarked, Layers3, UserRound } from 'lucide-react'
 import { api } from '@/lib/api'
 import { PageHeader } from '@/components/common/page-header'
+import { SectionHeading } from '@/components/common/section-heading'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
@@ -87,7 +88,6 @@ function CollectionsPage() {
       volume.issues.map((issue) => ({ ...issue, volume: volume.volume })),
     ),
   )
-  const totalArticles = collections.reduce((sum, item) => sum + item.article_count, 0)
   const readerTotal = readerQ.data?.meta.total ?? 0
 
   const setTab = (next: 'system' | 'reader') => {
@@ -99,72 +99,93 @@ function CollectionsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeader
-        title={en ? 'Collections' : '合集'}
-        description={
-          tab === 'reader'
-            ? en
-              ? `Reading lists kept by readers. Only public ones appear here. ${readerTotal} so far.`
-              : `读者自己攒的书单，公开的才出现在这里。现在有 ${readerTotal} 份。`
-            : en
-              ? `${collections.length} reading lines arranged by subject, ${totalArticles} pieces in all. No ranking; enter anywhere.`
-              : `站方按主题编的 ${collections.length} 条阅读线，共 ${totalArticles} 篇。没有排名，从哪里进都行。`
-        }
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/catalog">
-              {en ? 'Browse works' : '去作品'}
-              <ArrowRight className="ml-1 h-3.5 w-3.5" />
-            </Link>
-          </Button>
-        }
-      />
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-7">
+      {/* 页标题与合集切换收在同一块入口纸面；下面两档列表各自成模块。 */}
+      <section className="public-module p-5 sm:p-7 lg:p-8">
+        <PageHeader
+          title={en ? 'Collections' : '合集'}
+          description={
+            en
+              ? 'Reading lines arranged by subject, plus lists readers keep in public. Enter anywhere; no ranking.'
+              : '站方按主题编好的阅读线，加上读者公开的书单。没有排名，从哪里进都行。'
+          }
+          actions={
+            <Button asChild variant="outline" size="sm">
+              <Link to="/catalog">
+                {en ? 'Browse works' : '去作品'}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          }
+        />
 
-      <div className="mt-6 flex items-end gap-6 border-b" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'system'}
-          onClick={() => setTab('system')}
-          className={
-            tab === 'system'
-              ? '-mb-px border-b-2 border-primary pb-3 text-sm font-medium text-foreground'
-              : '-mb-px border-b-2 border-transparent pb-3 text-sm text-muted-foreground hover:text-foreground'
-          }
-        >
-          {en ? 'Site collections' : '站方合集'}
-          <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{collections.length}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'reader'}
-          onClick={() => setTab('reader')}
-          className={
-            tab === 'reader'
-              ? '-mb-px border-b-2 border-primary pb-3 text-sm font-medium text-foreground'
-              : '-mb-px border-b-2 border-transparent pb-3 text-sm text-muted-foreground hover:text-foreground'
-          }
-        >
-          {en ? 'Reader lists' : '读者书单'}
-          <span className="ml-1.5 font-mono text-[11px] text-muted-foreground">{readerTotal}</span>
-        </button>
-      </div>
+        <div className="mt-1 flex items-end gap-6 border-b" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'system'}
+            onClick={() => setTab('system')}
+            className={
+              tab === 'system'
+                ? '-mb-px border-b-2 border-primary pb-3 text-[15px] font-medium text-foreground'
+                : '-mb-px border-b-2 border-transparent pb-3 text-[15px] text-muted-foreground hover:text-foreground'
+            }
+          >
+            {en ? 'Site collections' : '站方合集'}
+            <span className="ml-1.5 font-mono text-[12px] text-muted-foreground">{collections.length}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'reader'}
+            onClick={() => setTab('reader')}
+            className={
+              tab === 'reader'
+                ? '-mb-px border-b-2 border-primary pb-3 text-[15px] font-medium text-foreground'
+                : '-mb-px border-b-2 border-transparent pb-3 text-[15px] text-muted-foreground hover:text-foreground'
+            }
+          >
+            {en ? 'Reader lists' : '读者书单'}
+            <span className="ml-1.5 font-mono text-[12px] text-muted-foreground">{readerTotal}</span>
+          </button>
+        </div>
+      </section>
 
       {tab === 'system' ? (
         collections.length === 0 ? (
-          <EmptyState
-            title={en ? 'No collections yet' : '还没有合集'}
-            description={
-              en
-                ? 'When work goes public it falls into a collection by itself.'
-                : '作品公开后，会自己落进合集里。'
-            }
-          />
+          <section className="public-module p-5 sm:p-7 lg:p-8">
+            <EmptyState
+              title={en ? 'No collections yet' : '还没有合集'}
+              description={
+                en
+                  ? 'When work goes public it falls into a collection by itself.'
+                  : '作品公开后，会自己落进合集里。'
+              }
+            />
+          </section>
         ) : (
-          <>
-            <div className="divide-y border-b">
+          <section className="public-module p-5 sm:p-7 lg:p-8">
+            <SectionHeading
+              index="01"
+              eyebrow={en ? 'SITE COLLECTIONS' : '站方合集'}
+              title={en ? 'Read a line, top to bottom' : '一条线，往下读'}
+              description={
+                en
+                  ? 'Seven reading lines arranged by subject. Start anywhere; the order is the argument.'
+                  : '按主题编好的阅读线，从任意一条进入；顺序本身就是一种说法。'
+              }
+              actionAside
+              action={
+                <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                  {collections.length}
+                  <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">
+                    {en ? 'lines' : '条'}
+                  </span>
+                </span>
+              }
+            />
+
+            <div className="mt-2 divide-y">
               {collections.map((item) => {
                 const years = yearRange(item.first_year, item.last_year)
                 return (
@@ -174,31 +195,31 @@ function CollectionsPage() {
                     params={{ volume: item.volume, issue: item.issue }}
                     className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
                   >
-                    <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
+                    <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted-foreground">
                       {en ? 'Collection' : '合集'} {issueNo(item.issue)}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-serif text-xl font-semibold tracking-tight">
+                      <span className="block font-serif text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">
                         {issueTitle(item.issue, lang)}
                       </span>
-                      <span className="mt-1.5 block max-w-2xl text-sm leading-6 text-muted-foreground">
+                      <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
                         {issueIntro(item.issue, lang)}
                       </span>
-                      <span className="mt-2 block text-[11px] text-muted-foreground">
+                      <span className="mt-2 block text-[12px] text-muted-foreground">
                         {en ? `${item.article_count} pieces` : `${item.article_count} 篇`}
                         {years ? ` · ${years}` : ''}
                       </span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground group-hover:text-primary sm:pt-1">
+                    <span className="inline-flex items-center gap-1 text-[14px] text-muted-foreground group-hover:text-primary sm:pt-1">
                       {en ? 'Follow the line' : '顺着读'}
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-4 w-4" />
                     </span>
                   </Link>
                 )
               })}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3 border border-dashed bg-muted/20 px-4 py-4">
+            <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-4">
               <Layers3 className="h-5 w-5 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
@@ -206,31 +227,55 @@ function CollectionsPage() {
                     ? 'Free writing skips the subject groups and lands in the latest collection'
                     : '自由创作不按主题分组，也会落进最新合集'}
                 </p>
-                <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
                   {en
                     ? 'For scattered reading, browse Works. For half a thought, use the Forum.'
                     : '想读散的，去作品翻；想说一句，去主题论坛。'}
                 </p>
               </div>
             </div>
-          </>
+          </section>
         )
       ) : (
-        <ReaderLists
-          lists={readerQ.data?.data ?? []}
-          totalPages={readerQ.data?.meta.total_pages ?? 0}
-          page={page}
-          en={en}
-          isLoading={readerQ.isLoading}
-          isError={readerQ.isError}
-          onRetry={() => readerQ.refetch()}
-          onPageChange={(next) =>
-            void navigate({ to: '/issues', search: { tab: 'reader', page: next }, replace: true } as never)
-          }
-        />
+        <section className="public-module p-5 sm:p-7 lg:p-8">
+          <SectionHeading
+            index="01"
+            eyebrow={en ? 'READER LISTS' : '读者书单'}
+            title={en ? 'Lists people keep' : '别人攒的书单'}
+            description={
+              en
+                ? 'Public lists kept by readers, most recently arranged first. Read the contents before following one.'
+                : '读者自己攒的公开书单，按最近整理排序；先看目录，再决定跟不跟。'
+            }
+            actionAside
+            action={
+              <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                {readerTotal}
+                <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">
+                  {en ? 'lists' : '份'}
+                </span>
+              </span>
+            }
+          />
+          <div className="mt-2">
+            <ReaderLists
+              lists={readerQ.data?.data ?? []}
+              totalPages={readerQ.data?.meta.total_pages ?? 0}
+              page={page}
+              en={en}
+              isLoading={readerQ.isLoading}
+              isError={readerQ.isError}
+              onRetry={() => readerQ.refetch()}
+              onPageChange={(next) =>
+                void navigate({ to: '/issues', search: { tab: 'reader', page: next }, replace: true } as never)
+              }
+            />
+          </div>
+        </section>
       )}
     </div>
   )
+
 }
 
 function ReaderLists({
@@ -291,22 +336,22 @@ function ReaderLists({
               params={{ listId: String(list.id) }}
               className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
             >
-              <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
+              <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted-foreground">
                 {en ? 'List' : '书单'} {String(index + 1 + (page - 1) * 12).padStart(2, '0')}
               </span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-serif text-xl font-semibold tracking-tight">{list.name}</span>
+                  <span className="font-serif text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">{list.name}</span>
                   <Badge variant="outline" className="border-primary/25 text-[10px] text-primary">
                     {en ? 'Public' : '公开'}
                   </Badge>
                 </span>
-                <span className="mt-1.5 block max-w-2xl text-sm leading-6 text-muted-foreground">
+                <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
                   {list.description ||
                     (en ? 'No note for this list yet. Read the contents first.' : '这组作品还没有写说明，先读目录。')}
                 </span>
                 {list.preview_items?.length ? (
-                  <span className="mt-2 block truncate text-[11px] text-muted-foreground">
+                  <span className="mt-2 block truncate text-[12px] text-muted-foreground">
                     {list.preview_items.slice(0, 2).map((item) => item.title).join(' / ')}
                     {list.item_count > 2
                       ? en
@@ -315,7 +360,7 @@ function ReaderLists({
                       : ''}
                   </span>
                 ) : null}
-                <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <UserRound className="h-3 w-3" />
                     {owner}
@@ -324,7 +369,7 @@ function ReaderLists({
                   <span>{shortDate(list.updated_at, en)}</span>
                 </span>
               </span>
-              <span className="inline-flex items-center gap-1 text-sm text-muted-foreground group-hover:text-primary sm:pt-1">
+              <span className="inline-flex items-center gap-1 text-[14px] text-muted-foreground group-hover:text-primary sm:pt-1">
                 {en ? 'Read through' : '连读'}
                 <ArrowRight className="h-3.5 w-3.5" />
               </span>
@@ -333,11 +378,11 @@ function ReaderLists({
         })}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border border-dashed bg-muted/20 px-4 py-4">
+      <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-4">
         <BookMarked className="h-5 w-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{en ? 'Keep a list of your own' : '自己攒一条书单'}</p>
-          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          <p className="text-[15px] font-medium">{en ? 'Keep a list of your own' : '自己攒一条书单'}</p>
+          <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
             {en
               ? 'Save from a work page, arrange it in your library, and make it public if you want it to appear here.'
               : '在作品页收藏，去「我的收藏」整理；愿意公开，就会出现在这一页。'}
