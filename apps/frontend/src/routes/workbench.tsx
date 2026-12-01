@@ -1,0 +1,377 @@
+import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import {
+  ArrowRight,
+  BookOpen,
+  ChevronDown,
+  ClipboardCheck,
+  FileText,
+  Gavel,
+  LayoutDashboard,
+  PenLine,
+  Settings,
+} from 'lucide-react'
+import { useAuth } from '@/hooks/use-auth'
+import { getAuthState } from '@/lib/auth'
+import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
+import { cn } from '@/lib/utils'
+import {
+  useEditorWorkbench,
+  useReviewerWorkbench,
+  useSubmissionOverview,
+} from '@/hooks/api/use-modules'
+import { PageHeader } from '@/components/common/page-header'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+
+export const Route = createFileRoute('/workbench')({
+  beforeLoad: () => {
+    if (!getAuthState().isAuthenticated) {
+      throw redirect({ to: '/login', search: { redirect: '/workbench' } })
+    }
+  },
+  component: WorkbenchPage,
+})
+
+const REVIEWER_ROLES = [
+  'reviewer',
+  'senior_reviewer',
+  'editor',
+  'section_editor',
+  'board_editor',
+  ...CHIEF_EDITOR_ROLES,
+]
+const EDITOR_ROLES = ['editor', 'section_editor', 'board_editor', ...CHIEF_EDITOR_ROLES]
+
+function WorkbenchPage() {
+  const { isAdmin, user } = useAuth()
+  const roles = user?.roles ?? []
+  const canReview =
+    isAdmin || roles.some((role) => REVIEWER_ROLES.includes(role))
+  const canEdit = isAdmin || roles.some((role) => EDITOR_ROLES.includes(role))
+
+  const reviewerQ = useReviewerWorkbench({ enabled: canReview })
+  const editorQ = useEditorWorkbench({ enabled: canEdit })
+  const overviewQ = useSubmissionOverview()
+
+  const overview = overviewQ.data
+  const reviewPending = reviewerQ.data?.pending.items ?? []
+  const toAssign = editorQ.data?.columns.to_assign.items ?? []
+  const toDecide = editorQ.data?.columns.to_decide.items ?? []
+
+  const totalAssign = editorQ.data?.columns.to_assign.count
+  const totalDecide = editorQ.data?.columns.to_decide.count
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      <PageHeader
+        title="工作台"
+        description="按你现在的角色，把待办、稿件和最近要处理的几件事放在同一张桌面上。"
+        actions={
+          <Button size="sm" asChild>
+            <Link to="/submissions/new">
+              <PenLine className="mr-1 h-4 w-4" />
+              写一篇
+            </Link>
+          </Button>
+        }
+      />
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {canReview ? (
+          <WorkbenchCard
+            to="/review"
+            search={{ tab: 'assignments' }}
+            icon={ClipboardCheck}
+            label="待我互评"
+            value={reviewerQ.data?.pending.count}
+            hint="邀请与在手互评"
+            accent="bg-sky-500/10 text-sky-700 dark:text-sky-400"
+          />
+        ) : null}
+        {canEdit ? (
+          <WorkbenchCard
+            to="/submissions/pending"
+            search={{ stage: 'pipeline' }}
+            icon={ClipboardCheck}
+            label="待配审"
+            value={totalAssign}
+            hint="已过初审，等分配互评"
+            accent="bg-amber-500/10 text-amber-700 dark:text-amber-400"
+          />
+        ) : null}
+        {canEdit ? (
+          <WorkbenchCard
+            to="/submissions/pending"
+            search={{ stage: 'pipeline' }}
+            icon={Gavel}
+            label="待复核"
+            value={totalDecide}
+            hint="互评意见已齐，等决定"
+            accent="bg-rose-500/10 text-rose-700 dark:text-rose-400"
+          />
+        ) : null}
+        <WorkbenchCard
+          to="/submissions"
+          icon={FileText}
+          label="我的稿件"
+          value={overview?.total}
+          hint="投稿、修回与已公开"
+          accent="bg-primary/10 text-primary"
+        />
+        <WorkbenchCard
+          to="/me"
+          search={{ tab: 'creator' }}
+          icon={BookOpen}
+          label="已公开作品"
+          value={overview?.published}
+          hint="进入创作数据与作品表现"
+          accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+        />
+      </div>
+
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+        {canReview ? (
+          <WorkbenchPanel
+            title="待我互评"
+            count={reviewerQ.data?.pending.count}
+            to="/review"
+            search={{ tab: 'assignments' }}
+            empty="目前没有待处理的互评。"
+          >
+            {reviewPending.slice(0, 4).map((item) => (
+              <WorkbenchRow
+                key={item.assignment_id}
+                to="/review"
+                search={{ tab: 'assignments', assignment: item.assignment_id }}
+                title={item.title ?? `稿件 #${item.submission_id}`}
+                meta={
+                  item.status === 'pending'
+                    ? '互评邀请'
+                    : item.due_label
+                      ? `截止 ${item.due_label}`
+                      : '已接受，等待提交意见'
+                }
+                overdue={item.is_overdue}
+              />
+            ))}
+          </WorkbenchPanel>
+        ) : null}
+
+        {canEdit ? (
+          <WorkbenchPanel
+            title="等待配审"
+            count={totalAssign}
+            to="/submissions/pending"
+            search={{ stage: 'pipeline' }}
+            empty="待配审队列是空的。"
+          >
+            {toAssign.slice(0, 4).map((item) => (
+              <WorkbenchRow
+                key={item.submission_id}
+                to="/submissions/pending"
+                search={{ submission: item.submission_id }}
+                title={item.title ?? `稿件 #${item.submission_id}`}
+                meta={[item.discipline, item.status].filter(Boolean).join(' · ')}
+                overdue={item.is_overdue}
+              />
+            ))}
+          </WorkbenchPanel>
+        ) : null}
+
+        {canEdit ? (
+          <WorkbenchPanel
+            title="等待复核"
+            count={totalDecide}
+            to="/submissions/pending"
+            search={{ stage: 'pipeline' }}
+            empty="待复核队列是空的。"
+          >
+            {toDecide.slice(0, 4).map((item) => (
+              <WorkbenchRow
+                key={item.submission_id}
+                to="/submissions/pending"
+                search={{ submission: item.submission_id }}
+                title={item.title ?? `稿件 #${item.submission_id}`}
+                meta={[item.discipline, item.status].filter(Boolean).join(' · ')}
+                overdue={item.is_overdue}
+              />
+            ))}
+          </WorkbenchPanel>
+        ) : null}
+
+        <section className="rounded-xl border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
+                QUICK LINKS
+              </p>
+              <h2 className="mt-1 font-serif text-xl tracking-tight">下一步</h2>
+            </div>
+            <LayoutDashboard className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <QuickLink to="/submissions/new" icon={PenLine} label="写一篇" />
+            <QuickLink to="/submissions" icon={FileText} label="作品台" />
+            <QuickLink to="/library" icon={BookOpen} label="读者书单" />
+            <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
+          </div>
+          {overview ? (
+            <div className="mt-4 flex flex-wrap gap-2 border-t pt-3 text-[11px] text-muted-foreground">
+              <span>草稿 {overview.draft}</span>
+              <span>·</span>
+              <span>待修回 {overview.revision_count}</span>
+              <span>·</span>
+              <span>投稿记录 {overview.total}</span>
+            </div>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function WorkbenchCard({
+  to,
+  search,
+  icon: Icon,
+  label,
+  value,
+  hint,
+  accent,
+}: {
+  to: '/review' | '/submissions/pending' | '/submissions' | '/me'
+  search?: {
+    tab?: 'assignments' | 'creator'
+    stage?: 'pipeline' | 'triage'
+    submission?: number
+  }
+  icon: typeof FileText
+  label: string
+  value?: number
+  hint: string
+  accent: string
+}) {
+  return (
+    <Link
+      to={to}
+      search={search}
+      className="group flex min-h-[132px] flex-col justify-between rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className={cn('flex h-8 w-8 items-center justify-center rounded-full', accent)}>
+          <Icon className="h-4 w-4" />
+        </span>
+      </div>
+      <div className="mt-3">
+        <p className="font-serif text-3xl leading-none tabular-nums">
+          {value ?? '—'}
+        </p>
+        <div className="mt-2 flex items-end justify-between gap-2">
+          <p className="text-[11px] leading-5 text-muted-foreground">{hint}</p>
+          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+function WorkbenchPanel({
+  title,
+  count,
+  to,
+  search,
+  empty,
+  children,
+}: {
+  title: string
+  count?: number
+  to: '/review' | '/submissions/pending'
+  search: { tab?: 'assignments'; stage?: 'pipeline' | 'triage' }
+  empty: string
+  children: React.ReactNode
+}) {
+  const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children)
+  return (
+    <details open className="group rounded-xl border bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {typeof count === 'number' ? (
+          <Badge variant="secondary" className="tabular-nums">{count}</Badge>
+        ) : null}
+        <Link
+          to={to}
+          search={search}
+          className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+        >
+          全部
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="border-t">
+        {hasChildren ? (
+          <div className="divide-y">{children}</div>
+        ) : (
+          <p className="px-4 py-5 text-sm text-muted-foreground">{empty}</p>
+        )}
+      </div>
+    </details>
+  )
+}
+
+function WorkbenchRow({
+  to,
+  search,
+  title,
+  meta,
+  overdue,
+}: {
+  to: '/review' | '/submissions/pending'
+  search: { tab?: 'assignments'; assignment?: number; submission?: number }
+  title: string
+  meta: string
+  overdue?: boolean
+}) {
+  return (
+    <Link
+      to={to}
+      search={search}
+      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/35"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-1 text-sm font-medium">{title}</span>
+        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{meta}</span>
+      </span>
+      {overdue ? (
+        <Badge variant="outline" className="shrink-0 border-destructive/40 text-[10px] text-destructive">
+          逾期
+        </Badge>
+      ) : null}
+      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
+    </Link>
+  )
+}
+
+function QuickLink({
+  to,
+  search,
+  icon: Icon,
+  label,
+}: {
+  to: '/submissions/new' | '/submissions' | '/library' | '/me'
+  search?: { tab?: 'settings' }
+  icon: typeof PenLine
+  label: string
+}) {
+  return (
+    <Link
+      to={to}
+      search={search}
+      className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2.5 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+    </Link>
+  )
+}

@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { useDisciplines, useCatalogStats } from '@/hooks/api/use-modules'
 import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
+import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
@@ -87,6 +88,7 @@ function TagsPage() {
         title="标签与归档"
         description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
       />
+      <BrowseHubTabs />
 
       <section className="space-y-3">
         <h2 className="flex items-center gap-2 text-base font-medium">

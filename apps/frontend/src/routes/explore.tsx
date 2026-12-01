@@ -19,6 +19,7 @@ import type {
   FollowingFeed,
 } from '@/hooks/api/use-explore'
 import { PageHeader } from '@/components/common/page-header'
+import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
@@ -286,6 +287,7 @@ function ExplorePage() {
         title="动态"
         description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。"
       />
+      <BrowseHubTabs />
 
       {isAuthenticated ? (
         <section className="hidden rounded-xl border bg-card/70 px-4 py-3 lg:block">

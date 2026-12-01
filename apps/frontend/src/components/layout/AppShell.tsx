@@ -13,11 +13,11 @@ import {
   Gavel,
   Home,
   Kanban,
+  LayoutDashboard,
   Menu,
   Search,
   ShieldCheck,
   Sparkles,
-  Tags,
   User,
   Award,
   FileText,
@@ -67,17 +67,10 @@ const NAV: NavItem[] = [
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '作品台', icon: FileText, auth: true, group: '我的空间' },
+  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '社区' },
   { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },
   { to: '/library', label: '读者书单', icon: Globe2, group: '社区' },
-  { to: '/tags', label: '标签与归档', icon: Tags, group: '社区' },
-  {
-    to: '/review',
-    label: '互评台',
-    icon: ClipboardCheck,
-    auth: true,
-    roles: ['reviewer', 'senior_reviewer', 'editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
-  },
+  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
   {
     to: '/submissions/pending',
     label: '内容台',
@@ -102,6 +95,7 @@ const WORK_ROUTE_PREFIXES = [
   '/admin',
   '/editor',
   '/submissions/pending',
+  '/workbench',
 ]
 
 function isWorkRoute(pathname: string, search?: Record<string, unknown>): boolean {

@@ -204,6 +204,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "submissions",
         "tags",
         "verify-email",
+        "workbench",
         "guide",
         "u",
     }

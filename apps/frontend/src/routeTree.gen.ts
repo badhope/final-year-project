@@ -30,6 +30,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as TagsRouteImport } from './routes/tags'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as WorkbenchRouteImport } from './routes/workbench'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminEconomyRouteImport } from './routes/admin/economy'
@@ -155,6 +156,11 @@ const TagsRoute = TagsRouteImport.update({
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WorkbenchRoute = WorkbenchRouteImport.update({
+  id: '/workbench',
+  path: '/workbench',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -285,6 +291,7 @@ export interface FileRoutesByFullPath {
   '/status': typeof StatusRoute
   '/tags': typeof TagsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -328,6 +335,7 @@ export interface FileRoutesByTo {
   '/status': typeof StatusRoute
   '/tags': typeof TagsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -373,6 +381,7 @@ export interface FileRoutesById {
   '/status': typeof StatusRoute
   '/tags': typeof TagsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -419,6 +428,7 @@ export interface FileRouteTypes {
     | '/status'
     | '/tags'
     | '/verify-email'
+    | '/workbench'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -462,6 +472,7 @@ export interface FileRouteTypes {
     | '/status'
     | '/tags'
     | '/verify-email'
+    | '/workbench'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/status'
     | '/tags'
     | '/verify-email'
+    | '/workbench'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -551,6 +563,7 @@ export interface RootRouteChildren {
   StatusRoute: typeof StatusRoute
   TagsRoute: typeof TagsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  WorkbenchRoute: typeof WorkbenchRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
   EditorCalibrationRoute: typeof EditorCalibrationRoute
   EditorIssuePlanRoute: typeof EditorIssuePlanRoute
@@ -716,6 +729,13 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/workbench': {
+      id: '/workbench'
+      path: '/workbench'
+      fullPath: '/workbench'
+      preLoaderRoute: typeof WorkbenchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -908,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatusRoute: StatusRoute,
   TagsRoute: TagsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  WorkbenchRoute: WorkbenchRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
   EditorCalibrationRoute: EditorCalibrationRoute,
   EditorIssuePlanRoute: EditorIssuePlanRoute,

@@ -2536,12 +2536,13 @@ export interface EditorWorkbenchResponse {
   email_digest: EmailDigestSummary
 }
 
-export function useReviewerWorkbench() {
+export function useReviewerWorkbench(options?: { enabled?: boolean }) {
   return useQuery<ReviewerWorkbenchResponse>({
     queryKey: ['workbench', 'reviewer'] as const,
     queryFn: async () =>
       (await api.get<ReviewerWorkbenchResponse>('/review/workbench')).data,
     refetchInterval: 30_000,
+    enabled: options?.enabled ?? true,
   })
 }
 

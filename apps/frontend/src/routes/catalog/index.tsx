@@ -20,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
+import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ContentSpectrum } from '@/components/catalog/content-spectrum'
 import { FunCatalog } from '@/components/catalog/fun-feed'
 import {
@@ -441,6 +442,7 @@ function CatalogHub() {
           </Button>
         }
       />
+      <BrowseHubTabs />
 
       <form
         className="mt-8 flex w-full max-w-2xl gap-2"

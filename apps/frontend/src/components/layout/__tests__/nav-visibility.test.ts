@@ -9,7 +9,7 @@ describe('chief editor navigation', () => {
   it('主编、副主编与总协调都能看到业务工作台和站务管理', () => {
     for (const role of ['chief_editor', 'deputy_editor', 'editor_in_chief']) {
       const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: [role] })
-      expect(labels).toContain('互评台')
+      expect(labels).toContain('工作台')
       expect(labels).toContain('内容台')
       expect(labels).toContain('互评校准')
       expect(labels).toContain('站务管理')
@@ -23,15 +23,17 @@ describe('chief editor navigation', () => {
     expect(labels).not.toContain('站务管理')
   })
 
-  it('普通成员看不到工作台入口', () => {
+  it('普通成员能看到自己的工作台，但看不到编辑队列', () => {
     const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: ['user'] })
-    expect(labels).not.toContain('互评台')
+    expect(labels).toContain('工作台')
+    expect(labels).toContain('互评广场')
     expect(labels).not.toContain('内容台')
     expect(labels).not.toContain('互评校准')
   })
 
   it('平台管理员不受角色限制', () => {
     const labels = labelsFor({ isAuthenticated: true, isAdmin: true, roles: [] })
+    expect(labels).toContain('工作台')
     expect(labels).toContain('站务管理')
   })
 })
