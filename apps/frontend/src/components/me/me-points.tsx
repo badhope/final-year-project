@@ -5,6 +5,10 @@ import { ArrowRight, CheckCheck, ChevronDown, Coins, Gift, ShoppingBag } from 'l
 import { toast } from 'sonner'
 import { useCheckin, useWallet } from '@/hooks/api/use-currency'
 import { useMyPurchases, usePurchaseItem, useShopItems } from '@/hooks/api/use-shop'
+import { useGamificationProfile } from '@/hooks/api/use-modules'
+import { useSetProfileLook } from '@/hooks/api/use-growth'
+import { BadgeWall } from '@/components/growth/badge-wall'
+import { frameText, titleText } from '@/lib/growth'
 import { Button } from '@/components/ui/button'
 import { extractError } from '@/lib/utils'
 import { formatCoins, shortDateTime } from './format'
@@ -37,9 +41,23 @@ export function MePoints() {
   const checkin = useCheckin()
   const items = useShopItems()
   const purchases = useMyPurchases()
+  const growth = useGamificationProfile()
+  const setLook = useSetProfileLook()
   const buy = usePurchaseItem()
   const [showLedger, setShowLedger] = useState(false)
   const [buyingId, setBuyingId] = useState<number | null>(null)
+  const currentFrame = growth.data?.profile_frame ?? ''
+  const currentTitle = growth.data?.custom_title ?? ''
+  const ownedFrames = growth.data?.owned_frames ?? []
+  const ownedTitles = growth.data?.owned_titles ?? []
+  const onLook = async (nextFrame: string, nextTitle: string) => {
+    try {
+      await setLook.mutateAsync({ profile_frame: nextFrame || null, custom_title: nextTitle || null })
+      toast.success('装扮已换好')
+    } catch (err) {
+      toast.error(extractError(err, '换装扮失败'))
+    }
+  }
 
   const onCheckin = async () => {
     try {
@@ -107,6 +125,105 @@ export function MePoints() {
         </div>
       </section>
 
+      {growth.data ? (
+        <section>
+          <SectionTitle
+            kicker="DRESS"
+            title="身份装扮"
+            hint="称号和头像框只改展示，不进权限判断。兑换过的款式可以随时换回来，不用再花经验。"
+            action={
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/levels">
+                  看完整勋章墙
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            }
+          />
+          <div className="grid gap-4 border-y py-5 sm:grid-cols-2">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">当前称号</p>
+              <p className="mt-1 font-serif text-xl">{currentTitle || titleText(growth.data.title_key)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {currentTitle ? '来自兑换或授予的自定义称号' : '按累计经验自动给的称号'}
+              </p>
+              {ownedTitles.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void onLook(currentFrame, '')
+                    }}
+                    className={`border px-2 py-1 text-[11px] ${!currentTitle ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                  >
+                    等级称号
+                  </button>
+                  {ownedTitles.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        void onLook(currentFrame, item)
+                      }}
+                      className={`border px-2 py-1 text-[11px] ${currentTitle === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">还没有自定义称号；下面兑换台有「夜航员」和「拾荒者」。</p>
+              )}
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">当前头像框</p>
+              <p className="mt-1 font-serif text-xl">{frameText(currentFrame)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">只在身份卡和公开主页生效，不改变头像本身。</p>
+              {ownedFrames.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void onLook('', currentTitle)
+                    }}
+                    className={`border px-2 py-1 text-[11px] ${!currentFrame ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                  >
+                    默认
+                  </button>
+                  {ownedFrames.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        void onLook(item, currentTitle)
+                      }}
+                      className={`border px-2 py-1 text-[11px] ${currentFrame === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                    >
+                      {frameText(item)}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">还没有头像框；兑换台有两款，兑完可反复切换。</p>
+              )}
+            </div>
+          </div>
+          <div className="mt-4 border bg-muted/10 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                {growth.data.unlocked_count} / {growth.data.total_badges} 枚勋章
+              </p>
+              <Link to="/levels" className="text-xs text-primary hover:underline">
+                看整面墙
+              </Link>
+            </div>
+            <div className="mt-3">
+              <BadgeWall badges={growth.data.badges} compact />
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       <section>
         <SectionTitle
           kicker="SHOP"
@@ -140,9 +257,11 @@ export function MePoints() {
                     <div className="min-w-0">
                       <p className="text-sm font-medium">
                         {item.name}
-                        {item.effect === 'accent_unlock' ? (
+                        {item.effect === 'accent_unlock' || item.effect.startsWith('frame:') || item.effect.startsWith('title:') ? (
                           <span className="ml-2 text-[10px] font-normal text-primary">自动生效</span>
-                        ) : null}
+                        ) : (
+                          <span className="ml-2 text-[10px] font-normal text-muted-foreground">人工处理</span>
+                        )}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.description || '暂无说明'}</p>
                     </div>

@@ -2156,3 +2156,83 @@ html {
   .motion-reveal { transform: none; transition: none; }
   .typewriter-caret { display: none; }
 }
+
+/* --- 成长页：勋章、称号、头像框 -----------------------------------------
+   勋章用纸面上的压印圆盘，不靠大色块；铜/银/金/异只在边和内环上分层。
+   锁定态保留形状和进度，避免整面墙都是灰色空格。 */
+.growth-medal {
+  --medal-ink: #6d5a45;
+  --medal-wash: rgba(109, 90, 69, 0.08);
+  border-color: color-mix(in srgb, var(--medal-ink) 28%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.medal-bronze { --medal-ink: #8a6242; --medal-wash: rgba(138, 98, 66, 0.09); }
+.medal-silver { --medal-ink: #5f6b70; --medal-wash: rgba(95, 107, 112, 0.09); }
+.medal-gold { --medal-ink: #9a7528; --medal-wash: rgba(154, 117, 40, 0.10); }
+.medal-special { --medal-ink: #7d3f4b; --medal-wash: rgba(125, 63, 75, 0.10); }
+.medal-disc {
+  position: relative;
+  display: flex;
+  height: 3.2rem;
+  width: 3.2rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--medal-ink) 45%, transparent);
+  border-radius: 999px;
+  background: var(--medal-wash);
+  color: var(--medal-ink);
+}
+.medal-disc::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed color-mix(in srgb, var(--medal-ink) 35%, transparent);
+  border-radius: inherit;
+}
+.medal-disc::after {
+  content: '';
+  position: absolute;
+  bottom: -0.42rem;
+  left: 50%;
+  height: 0.55rem;
+  width: 0.9rem;
+  transform: translateX(-50%);
+  border-left: 1px solid color-mix(in srgb, var(--medal-ink) 35%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--medal-ink) 35%, transparent);
+  background: var(--medal-wash);
+}
+.medal-disc.is-locked { filter: grayscale(0.7); opacity: 0.55; }
+.medal-disc-inner {
+  display: flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--medal-wash) 70%, transparent);
+}
+.medal-glyph {
+  font-family: var(--font-serif, Georgia, 'Songti SC', serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  text-indent: 0;
+}
+.medal-disc.is-unlocked {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--medal-ink) 12%, transparent), 0 6px 16px -10px var(--medal-ink);
+}
+
+.avatar-frame-manuscript {
+  box-shadow: 0 0 0 2px #b8a58c, 0 0 0 5px rgba(184, 165, 140, 0.12);
+}
+.avatar-frame-seal {
+  box-shadow: 0 0 0 2px #9d4a43, 0 0 0 5px rgba(157, 74, 67, 0.12);
+}
+
+.growth-rule {
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--color-border) 65%, transparent), transparent);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 50%;
+}

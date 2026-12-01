@@ -302,9 +302,18 @@ class Settings(BaseSettings):
     # 这不是 DOI；官方 DOI 仍由作者决定是否另行注册。
     publication_code: str = "000001"
     # 新通过文章默认进入的卷、期（文章归档，不是身份等级）。
-    # 旧文章已归入第 1 卷第 01–06 期；2026-11-21 起新通过文章进入第 07 期。
-    current_volume: str = "1"
-    current_issue: str = "07"
+    # 2026-12-02 起回到第 2 卷第 03 期（第三版）：新稿统一进这一版，
+    # 07 只保留为历史入口，不再接收新文章。
+    current_volume: str = "2"
+    current_issue: str = "03"
+
+    # --- GitHub 开源支持 ---
+    # 站点底部的 Star 入口指向主仓库；提交 GitHub 用户名后，服务端用
+    # 服务端 token 查 stargazers，确认已点星才发一次性经验；建议后续换成只读 fine-grained token。
+    # token 为空时接口明确返回“暂不可核验”，绝不靠自己点按钮发经验。
+    github_star_repo: str = "badhope/rubbish"
+    github_star_token: str = ""
+    github_star_url: str = "https://github.com/badhope/rubbish"
 
     # --- CORS / Trusted hosts ---
     cors_origins: str = "http://localhost:5173,http://localhost"

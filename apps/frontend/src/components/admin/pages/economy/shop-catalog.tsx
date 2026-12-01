@@ -35,7 +35,7 @@ type ItemForm = {
   description: string
   price_coin: string
   stock: string
-  effect: 'none' | 'accent_unlock'
+  effect: string
   cover_url: string
   sort_order: string
   is_active: boolean
@@ -319,7 +319,7 @@ export function ShopCatalogCard() {
                           {item.is_active ? '已上架' : '已下架'}
                         </Badge>
                         <span className="text-[10px] text-muted-foreground">
-                          {item.effect === 'accent_unlock' ? '自动生效' : '人工发货'}
+                          {item.effect === 'none' ? '人工发货' : '自动生效'}
                         </span>
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -425,10 +425,14 @@ export function ShopCatalogCard() {
                   <SelectContent>
                     <SelectItem value="none">人工发货</SelectItem>
                     <SelectItem value="accent_unlock">自动解锁主题色</SelectItem>
+                    <SelectItem value="frame:manuscript">自动换上「手稿边」头像框</SelectItem>
+                    <SelectItem value="frame:seal">自动换上「朱印」头像框</SelectItem>
+                    <SelectItem value="title:夜航员">自动戴上称号「夜航员」</SelectItem>
+                    <SelectItem value="title:拾荒者">自动戴上称号「拾荒者」</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-[11px] text-muted-foreground">
-                  只有主题色会自动生效；其他权益兑换后进入人工履约队列。
+                  主题色、头像框、称号会自动生效；其余权益兑换后进入人工履约队列。
                 </p>
               </div>
               <div className="space-y-1.5">

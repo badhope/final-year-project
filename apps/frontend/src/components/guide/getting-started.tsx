@@ -70,7 +70,7 @@ const MAP = [
     items: [
       { label: '我的', body: '概览、收藏、经验、设置和通知。', to: '/me', icon: User },
       { label: '我的稿件', body: '发布进度、修改要求和历史版本。', to: '/submissions', icon: FileText },
-      { label: '参与记录', body: '档位与经验来源；不换权限。', to: '/levels', icon: Users },
+      { label: '成长记录', body: '称号、勋章与经验来源；不换权限。', to: '/levels', icon: Users },
     ],
   },
   {

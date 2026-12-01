@@ -324,3 +324,63 @@ async def test_admin_shop_item_can_be_created_unlisted(
     assert listed.status_code == 200, listed.text
     public_items = await client.get("/api/gamification/shop/items")
     assert any(row["id"] == item_id for row in public_items.json()["data"])
+
+
+@pytest.mark.asyncio
+async def test_cosmetic_frame_and_title_are_fulfilled_and_switchable(
+    client: AsyncClient, test_user: dict, admin_user: dict, db_session: AsyncSession
+) -> None:
+    """装扮类兑换自动生效，写入已拥有清单；之后可在 /profile/look 反复切换。"""
+    await _set_balance(db_session, str(test_user["username"]), 200)
+    frame_id = await _create_item(
+        client, admin_user, price=30, stock=1, effect="frame:manuscript"
+    )
+    title_id = await _create_item(
+        client, admin_user, price=60, stock=1, effect="title:夜航员"
+    )
+
+    bought_frame = await client.post(
+        f"/api/gamification/shop/items/{frame_id}/purchase", headers=auth_headers(test_user)
+    )
+    assert bought_frame.status_code == 200, bought_frame.text
+    assert bought_frame.json()["status"] == "fulfilled"
+    bought_title = await client.post(
+        f"/api/gamification/shop/items/{title_id}/purchase", headers=auth_headers(test_user)
+    )
+    assert bought_title.status_code == 200, bought_title.text
+
+    profile = await client.get("/api/gamification/me", headers=auth_headers(test_user))
+    assert profile.status_code == 200, profile.text
+    body = profile.json()
+    assert body["profile_frame"] == "manuscript"
+    assert body["custom_title"] == "夜航员"
+    assert "manuscript" in body["owned_frames"]
+    assert "夜航员" in body["owned_titles"]
+
+    reset = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": None, "custom_title": None},
+        headers=auth_headers(test_user),
+    )
+    assert reset.status_code == 200, reset.text
+    assert reset.json()["profile_frame"] is None
+    assert reset.json()["custom_title"] is None
+
+    restore = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": "manuscript", "custom_title": "夜航员"},
+        headers=auth_headers(test_user),
+    )
+    assert restore.status_code == 200, restore.text
+    assert restore.json()["profile_frame"] == "manuscript"
+    assert restore.json()["custom_title"] == "夜航员"
+
+    # 换回默认后再次购买同一件，不能因为“当前没戴”而重复扣经验。
+    duplicate_frame = await client.post(
+        f"/api/gamification/shop/items/{frame_id}/purchase", headers=auth_headers(test_user)
+    )
+    assert duplicate_frame.status_code == 400, duplicate_frame.text
+    duplicate_title = await client.post(
+        f"/api/gamification/shop/items/{title_id}/purchase", headers=auth_headers(test_user)
+    )
+    assert duplicate_title.status_code == 400, duplicate_title.text

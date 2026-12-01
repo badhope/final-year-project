@@ -614,7 +614,14 @@ async def get_volume_stats(
     data = sorted(volumes.values(), key=lambda v: v.volume, reverse=True)
     for summary in data:
         summary.issues.sort(key=lambda i: i.issue, reverse=True)
-    return VolumeSummaryList(data=data)
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    return VolumeSummaryList(
+        data=data,
+        current_volume=settings.current_volume,
+        current_issue=settings.current_issue,
+    )
 
 
 @router.get("/facets", response_model=ResourceFacets)

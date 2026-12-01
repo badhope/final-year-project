@@ -34,6 +34,8 @@ interface VolumeSummary {
 
 interface VolumeStats {
   data: VolumeSummary[]
+  current_volume?: string | null
+  current_issue?: string | null
 }
 
 interface CollectionRow extends IssueSummary {
@@ -91,8 +93,19 @@ function CollectionsPage() {
     ),
   )
   const readerTotal = readerQ.data?.meta.total ?? 0
-  const latestCollection = collections[collections.length - 1]
-  const themedCollections = collections.slice(0, -1)
+  // “第三版”是当前收稿期，不是最大期号：04–06 是其他卷的历史线，
+  // 不能因为它们号更大就把 03 挤下去。
+  const currentVolume = collectionsQ.data?.current_volume ?? null
+  const currentIssue = collectionsQ.data?.current_issue ?? null
+  const latestCollection =
+    collections.find(
+      (collection) =>
+        currentVolume != null &&
+        currentIssue != null &&
+        collection.volume === currentVolume &&
+        collection.issue === currentIssue,
+    ) ?? collections[collections.length - 1]
+  const themedCollections = collections.filter((collection) => collection !== latestCollection)
   const visibleThemed = showAllThemed ? themedCollections : themedCollections.slice(0, 3)
 
   const setTab = (next: 'system' | 'reader') => {
@@ -172,19 +185,19 @@ function CollectionsPage() {
           <section className="public-module p-5 sm:p-7 lg:p-8">
             <SectionHeading
               index="01"
-              eyebrow={en ? 'LATEST FIRST' : '最新收录'}
+              eyebrow={en ? 'CURRENT EDITION' : '当前一版'}
               title={en ? 'New work lands here first' : '新稿先落这里'}
               description={
                 en
                   ? 'Read the newest desk first, then follow a subject line. Old lines stay folded until you ask for them.'
-                  : '先读最新一本，再按主题往下。旧线默认收着，想全看再展开。'
+                  : '先读当前一版，再按主题往下。旧线默认收着，想全看再展开。'
               }
               actionAside
               action={
                 <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                   {collections.length}
                   <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">
-                    {en ? 'lines' : '条'}
+                    {en ? 'lines' : '版'}
                   </span>
                 </span>
               }
@@ -200,7 +213,7 @@ function CollectionsPage() {
                 <span className="flex flex-wrap items-center gap-1.5 whitespace-nowrap font-mono text-[12px] tabular-nums text-primary">
                   {en ? 'Collection' : '合集'} {issueNo(latestCollection.issue)}
                   <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-normal tracking-normal text-primary">
-                    {en ? 'latest' : '最新'}
+                    {en ? 'current' : '当前'}
                   </span>
                 </span>
                 <span className="min-w-0">
@@ -218,7 +231,7 @@ function CollectionsPage() {
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[14px] font-medium text-primary sm:pt-1">
-                  {en ? 'Start here' : '从最新读起'}
+                  {en ? 'Start here' : '从这一版读起'}
                   <ArrowRight className="h-4 w-4" />
                 </span>
               </Link>

@@ -4,6 +4,7 @@ import { BookOpen, Coins, ExternalLink, Gauge, Globe2, GraduationCap, MapPin, Pe
 import type { MeProfile } from '@/hooks/api/use-modules'
 import type { UserResponse } from '@/lib/types'
 import { useWallet } from '@/hooks/api/use-currency'
+import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { roleLabel } from '@/lib/role-labels'
+import { titleText } from '@/lib/growth'
 
 const ROLE_STYLE: Record<string, string> = {
   user: 'border-border bg-muted/40 text-foreground',
@@ -37,6 +39,9 @@ export function MeIdentityHeader({
   const displayName = account?.display_name || account?.username || profile.username
   const initials = displayName.slice(0, 2).toUpperCase()
   const wallet = useWallet()
+  const growth = useGamificationProfile()
+  const title = growth.data?.custom_title?.trim() || titleText(growth.data?.title_key)
+  const frame = growth.data?.profile_frame
   const [profileOpen, setProfileOpen] = useState(false)
 
   const avatarButton = (
@@ -46,7 +51,10 @@ export function MeIdentityHeader({
       className="group relative shrink-0 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-primary/50"
       aria-label="查看个人资料卡"
     >
-      <Avatar className={compact ? 'h-11 w-11 border-2 border-background bg-muted/30 ring-2 ring-primary/15' : 'h-20 w-20 border-4 border-background bg-muted/30 ring-2 ring-primary/15 sm:h-24 sm:w-24'}>
+      <Avatar className={cn(
+        compact ? 'h-11 w-11 border-2 border-background bg-muted/30 ring-2 ring-primary/15' : 'h-20 w-20 border-4 border-background bg-muted/30 ring-2 ring-primary/15 sm:h-24 sm:w-24',
+        frame ? `avatar-frame-${frame}` : '',
+      )}>
         <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
         <AvatarFallback className={compact ? 'font-serif text-sm' : 'font-serif text-xl'}>
           {initials}
@@ -75,7 +83,7 @@ export function MeIdentityHeader({
           {avatarButton}
           <div className="min-w-0">
             <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
-              我的空间
+              我的空间 · {title}
             </p>
             <p className="truncate font-serif text-lg leading-tight">{displayName}</p>
           </div>
@@ -102,6 +110,9 @@ export function MeIdentityHeader({
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="max-w-full break-all font-mono text-xs">@{profile.username}</span>
+              <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-2 py-0.5 text-[11px] text-primary">
+                称号 · {title}
+              </span>
               <Badge
                 variant="outline"
                 className={cn('rounded-none px-2 py-0.5 text-[11px]', ROLE_STYLE[profile.permission_role])}
@@ -119,6 +130,11 @@ export function MeIdentityHeader({
               >
                 <Gauge className="h-3.5 w-3.5" />
                 档位 {profile.activity.level}
+                {growth.data ? (
+                  <span className="hidden text-[10px] text-muted-foreground sm:inline">
+                    · {growth.data.unlocked_count} 枚勋章
+                  </span>
+                ) : null}
                 <span className="hidden text-[10px] text-muted-foreground sm:inline">成长记录</span>
               </Link>
               <Link

@@ -35,6 +35,26 @@ ACTIVITY_BANDS: tuple[ActivityBand, ...] = (
 
 MAX_LEVEL = ACTIVITY_BANDS[-1].level
 
+# 每个活跃等级对应一个可展示的称号。称号只描述参与方式，不带权限：
+# 「掌灯人」能做的事和「初来」完全一样，区别只在经验账本。
+ACTIVITY_TITLES: tuple[str, ...] = (
+    "newcomer",       # 1 初来
+    "regular",        # 2 常客
+    "night_reader",   # 3 夜读者
+    "warden",         # 4 巡场人
+    "collator",       # 5 校勘者
+    "lead_writer",    # 6 主笔
+    "chronicler",     # 7 编年者
+    "night_watch",    # 8 守夜人
+    "lamp_keeper",    # 9 掌灯人
+    "archivist",      # 10 档案管理员
+)
+
+
+def title_key_for_level(level: int) -> str:
+    index = max(1, min(MAX_LEVEL, int(level or 1))) - 1
+    return ACTIVITY_TITLES[index]
+
 
 def level_for_xp(xp: int) -> int:
     points = max(0, int(xp or 0))
@@ -60,6 +80,7 @@ def activity_snapshot(xp: int) -> dict[str, object]:
     return {
         "level": level,
         "max_level": MAX_LEVEL,
+        "title_key": title_key_for_level(level),
         "xp": points,
         "current_floor": floor,
         "current_ceiling": ceiling,
@@ -79,4 +100,5 @@ __all__ = [
     "activity_snapshot",
     "bands_payload",
     "level_for_xp",
+    "title_key_for_level",
 ]

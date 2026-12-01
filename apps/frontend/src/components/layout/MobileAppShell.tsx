@@ -18,6 +18,7 @@ import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER, MOBILE_PRIMARY } from './mobile-nav'
+import { SiteFooter } from './site-footer'
 
 export function MobileAppShell() {
   const lang = useLang()
@@ -189,6 +190,11 @@ export function MobileAppShell() {
               <Outlet />
             </PageTransition>
           </ModuleErrorBoundary>
+          {!isAuthPage ? (
+            <div className="-mx-5 mt-8 sm:-mx-6">
+              <SiteFooter compact />
+            </div>
+          ) : null}
         </div>
       </main>
 

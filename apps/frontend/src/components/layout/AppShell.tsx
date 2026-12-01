@@ -26,6 +26,7 @@ import {
 import { toast } from 'sonner'
 import { OnboardingTour } from '@/components/common/onboarding-tour'
 import { SearchOverlay } from '@/components/layout/search-overlay'
+import { SiteFooter } from '@/components/layout/site-footer'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
@@ -454,6 +455,7 @@ export function AppShell() {
             </ModuleErrorBoundary>
           </div>
         </main>
+        <SiteFooter />
         {isAuthenticated && <OnboardingTour />}
         {isAuthenticated && <CookieBanner />}
         <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />

@@ -245,6 +245,22 @@ class User(Base, TenantScopedMixin):
     accent_unlocked: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # 主页视觉装扮（2026-12-02）：都只是展示，不改变权限。
+    # profile_frame 是商店兑换的头像/身份卡框样式 key；空串表示默认。
+    profile_frame: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="", server_default=""
+    )
+    # custom_title 是商店兑换或站务授予的自定义称号；空串回落到等级称号。
+    custom_title: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="", server_default=""
+    )
+    # 已购买/获得的装扮清单：兑换后可以反复切换，不会每次换回来都再花一次。
+    owned_frames: Mapped[list[str]] = mapped_column(
+        JSONBVariant, nullable=False, default=list, server_default="[]"
+    )
+    owned_titles: Mapped[list[str]] = mapped_column(
+        JSONBVariant, nullable=False, default=list, server_default="[]"
+    )
     # Soft-delete timestamp. Set when the user requests account deletion
     # (GDPR right-to-erasure). The row is anonymised in place, and a
     # background job hard-deletes it after the grace window.

@@ -132,7 +132,43 @@ class RoleApplication(Base, TenantScopedMixin):
     )
 
 
-__all__ = ["PointEvent", "RoleApplication", "UserAchievement", "UserLevel", "UserXpEvent"]
+class GitHubStarClaim(Base, TenantScopedMixin):
+    """一次 GitHub Star 支持登记；服务端核验通过后发一次性经验。
+
+    不在前端点击时直接发经验：GitHub 的 star 状态只有服务端拿 token 查
+    stargazers 才能确认。一个账号只能领一次；唯一约束同时挡住并发双击。
+    """
+
+    __tablename__ = "github_star_claims"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "user_id", name="uq_github_star_claim_user"),
+        UniqueConstraint("tenant_id", "github_username", name="uq_github_star_claim_github"),
+        Index("ix_github_star_claims_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    github_username: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="pending", server_default="pending"
+    )
+    reward_xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+__all__ = [
+    "GitHubStarClaim",
+    "PointEvent",
+    "RoleApplication",
+    "UserAchievement",
+    "UserLevel",
+    "UserXpEvent",
+]
 
 
 # ---------------------------------------------------------------------------

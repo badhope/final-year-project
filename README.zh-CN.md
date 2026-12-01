@@ -9,6 +9,7 @@
 **[English](README.md) · 简体中文**
 
 [![CI](https://github.com/badhope/rubbish/actions/workflows/ci.yml/badge.svg)](https://github.com/badhope/rubbish/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/badhope/rubbish?style=social)](https://github.com/badhope/rubbish/stargazers)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-orange.svg)](LICENSE)
 
 </div>
@@ -16,6 +17,24 @@
 Rubbish 不挑格式。长文可以是扎实的调查，也可以是一篇小说、一篇随笔；短话可以是一句卡点，也可以是一场争论。写下的东西放进内容库，没想完的话留在主题论坛，读的人可以接一句，也可以只看看。
 
 整个项目是一个 FastAPI 服务、一个 React 前端和一份 PostgreSQL 数据库，一台小服务器就能跑起来。
+
+> **如果这里还值得再办一版，去 [给仓库点个 Star](https://github.com/badhope/rubbish)。** 一个 Star 能让下一个读者更容易找到这里。站内登录后可以登记点星的 GitHub 账号，服务端会去核对 stargazers，确认后一次性加 25 经验。不点也没关系，读一篇已经算参与。
+
+## 这个项目为什么存在
+
+大多数写作平台在优化“被多少人看到”。这里想留下的是**一份可以核对的公开记录**：一个问题、它背后的材料、改过几版、哪些回应让它更准。虚构有标记，草稿有标记，审核规则放在明处。界面安静，是故意的。
+
+当前收稿期是 **第三版 · 日常观察**（`2/03`）。新稿默认落在这里；旧的主题合集仍按阅读线保留，不再被压成一条无限信息流。
+
+![第三版、成长记录与 Star 入口](docs/screenshots/third-edition-1.20.48.png)
+
+## 可以帮什么
+
+- **读，然后反驳。** 带一个真问题、一份查过的材料，或一个没站住的判断来开帖。
+- **写一篇。** 长篇、田野笔记、标明虚构的小说、公开的失败，都可以走投稿。
+- **接一个小工程任务。** 从 [`good first issue`](https://github.com/badhope/rubbish/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) 里挑一个；迁移、测试、MCP 客户端都在这个仓库里。
+- **改一句界面英文。** 英文是人工写的站方文案，不是机器直译；更准的句子一直欢迎。
+- **报告一个坏掉的地方。** 手机上的错位、算错的计数、断掉的链接都是 bug；带上 URL 和你原本期待看到什么。
 
 ## 界面语言
 
@@ -104,7 +123,14 @@ npm run dev
 
 ## 作品正文
 
-当前服务器上的作品正文与作者姓名在 [`content/articles`](content/articles/README.md)：263 篇已发布，正文、标题、分类、图源与文献说明已完成核查。这里只放公开内容，不存放评分、互评意见、账号信息或服务器密钥。
+当前服务器上的作品正文与作者姓名在 [`content/articles`](content/articles/README.md)：只放已公开的篇目，正文、标题、分类、图源与文献说明已完成核查。这里不存放评分、互评意见、账号信息或服务器密钥。
+
+## 1.20.48 改了什么
+
+- 新稿默认进入 **2/03（第三版 · 日常观察）**；原先停在 `1/07` 的 14 篇也并进这一版。
+- 站点底部多了一张 GitHub Star 卡。点星由服务端核对 stargazers，一个账号只发一次经验，不靠前端点击糊弄。
+- 成长页不再是一排空格：十档各有名字，整面勋章墙带进度，称号随等级自动给，兑换台补了头像框和自定义称号。
+- 仓库描述与这份 README 重新说明了项目是什么、写给谁、第一次能接什么任务。
 
 ## 文档
 

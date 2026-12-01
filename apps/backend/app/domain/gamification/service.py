@@ -419,18 +419,28 @@ async def profile(db: AsyncSession, user: User, *, include_secret: bool) -> dict
         .scalars()
         .all()
     )
+    level_payload = await level_snapshot(db, user, roles)
+    activity = level_payload.get("activity") if isinstance(level_payload, dict) else None
     return {
         "user_id": user.id,
         "username": user.username,
         "xp": user.xp or 0,
-        "level": await level_snapshot(db, user, roles),
+        "level": level_payload,
+        # 展示称号：自定义称号优先，否则按活跃等级自动给一个。
+        # 两者都只是展示，不进入任何 require_role 判断。
+        "title_key": activity.get("title_key") if isinstance(activity, dict) else None,
+        "custom_title": (user.custom_title or "").strip() or None,
+        "profile_frame": (user.profile_frame or "").strip() or None,
+        "owned_frames": list(user.owned_frames or []),
+        "owned_titles": list(user.owned_titles or []),
         "identities": identities_payload(),
         # 旧键名保留一版：前端/第三方按 ladder 读取的地方不立刻断。
         "ladder": identities_payload(),
         "badges": badges,
         "unlocked_count": len(owned),
-        "total_badges": len([b for b in BADGES if include_secret or not b.secret])
-        + (len([b for b in BADGES if b.secret]) if include_secret else 0),
+        # 可见勋章总数：管理员看全部；普通用户看非隐藏 + 自己已解锁的隐藏款。
+        # 不能把隐藏款重复加一次，否则 27 枚会显示成 31。
+        "total_badges": len([b for b in BADGES if include_secret or not b.secret or b.key in owned]),
         "metrics": metrics,
         "recent_xp": [
             {

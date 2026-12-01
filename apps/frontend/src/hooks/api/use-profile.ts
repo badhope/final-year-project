@@ -19,6 +19,10 @@ export interface PublicProfileUser {
   google_scholar: string | null
   orcid: string | null
   contact_email: string | null
+  level?: number
+  title_key?: string | null
+  custom_title?: string | null
+  profile_frame?: string | null
   created_at: string | null
 }
 

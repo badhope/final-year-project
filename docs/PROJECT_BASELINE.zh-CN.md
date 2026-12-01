@@ -1,7 +1,7 @@
 # Rubbish 项目基线
 
-> 版本：1.20.47（2026-12-01）
-> 更新：2026-12-01
+> 版本：1.20.48（2026-12-02）
+> 更新：2026-12-02
 > 仓库：`/home/user/work/rubbish-src`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -17,13 +17,20 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 | 项目 | 状态 |
 |---|---|
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.47`；1.20.47 已部署 |
+| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.48`；1.20.48 已部署 |
 | 应用目录 | `/opt/rubbish-app` |
 | 静态目录 | `/opt/rubbish-app/static` |
-| 数据库 | Docker 容器 `rubbish-db-1`，库名 `rubbish`；迁移已到 `076_forum_moderation_tuning`（1.20.19 队列权重与灰度；前置 `075_user_subject_disciplines`、`074_public_reviews`、`073_infra_hardening`） |
+| 数据库 | Docker 容器 `rubbish-db-1`，库名 `rubbish`；迁移已到 `080_third_edition_gamification`（1.20.48 第三版归并、Star 领取表与装扮字段；前置 `079_author_claim_name`） |
 | 访问策略 | 全站公开浏览：登录墙、地区限制、国内入口密码门均关闭；写操作与账号页仍需登录；后台「访问设置」可随时开关，编辑及以上可改；系统健康、审计、运营月报仍只给站务管理员 |
 | 注册 | 开放注册，需邮箱验证码；邀请码已关闭，后台可开启并生成新码 |
-| 内容 | 276 篇已公开作品，正文、标题、分类、图源与文献说明已完成四轮机器核查 |
+| 内容 | 277 篇已公开作品；`2/03` 为 74 篇，`1/07` 已归零；正文、标题、分类、图源与文献说明已完成核查 |
+
+### 2.1 1.20.48 新增口径
+
+- 新稿默认 `current_volume="2"`、`current_issue="03"`；`GET /api/catalog/volumes/stats` 返回这两个字段，前端按“当前收稿期”置顶。
+- GitHub Star 奖励只认服务端核验：`RUBBISH_GITHUB_STAR_TOKEN` 放在生产 `.env`，未配置时接口 503；一个站内账号一次 25 XP，一个 GitHub 账号只能绑定一个站内账号。
+- 勋章 27 枚、称号 10 档；称号与头像框只改展示，不参与权限判断；兑换按 `owned_frames` / `owned_titles` 判重。
+- 迁移 `080_third_edition_gamification` 将原 `1/07` 的 14 篇并入 `2/03`，总量不变；`2/03=74`、`1/07=0`。
 
 ### 3. 论坛内容流转
 
@@ -39,7 +46,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 ### 4. 后台数据口径
 
-- 站务总览“已公开文章”只统计 `publication_status=published`，当前 276 篇；不再混入草稿或投稿记录。
+- 站务总览“已公开文章”只统计 `publication_status=published`，当前 277 篇；不再混入草稿或投稿记录。
 - 内容台是投稿工作台，不是文章库：当前 317 条投稿记录，对应 276 部作品，276 部均已公开；另 19 条投稿尚未形成公开作品（待处理、修订中或已撤回）。
 - “已通过”视图按 `resource_id` 折叠历史重复投稿，当前折叠 16 条；历史记录仍可在“全部”与详情/版本中查看。
 - 草稿作品在内容台显示“已通过 · 草稿”，不再显示“已公开”。
@@ -59,8 +66,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 发布邮件：`publication_digest` job 每日 09:00 后汇总，一人一天一封，独立于站内通知开关。
 - 下载：文章 PDF / Word / 原件统一经 axios blob 鉴权下载，避免浏览器直链不带 Bearer 被区域访问或 AuthWall 拦截；PDF 版式预览的页数与页图同样走鉴权请求。投稿文件与审稿附件的手机端/微信端原生直链带 `ticket` 参数，中间件只放行该签名下载路径，票据权限仍由端点复核。
 - 论坛回归：`tests/test_forum.py` 20 项、`tests/test_forum_moderation.py` 8 项、50 条批量压力回归 1 项；1.19.56 新增 `tests/test_infra_11956.py` 5 项。
-- 后端全量 `1081 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 63 个文件 / 302 项全部通过（1.20.47；约 2 分 30 秒）。
+- 后端全量 `1089 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 63 个文件 / 302 项全部通过（1.20.48；约 2 分 30 秒）。
 - 1.20.43 收口：管理端作者 ORCID、资源作者编辑器、存量认领身份回填、`scripts` ruff 清零、入口命名统一、图片懒加载与预取缓存、测试门槛见 `docs/QUALITY_GATE_12043.zh-CN.md`。
+- 1.20.48 收口：第三版 `2/03` 默认收稿与迁移、GitHub Star 服务端核验、27 枚勋章墙、十档称号、头像框/称号兑换、重复购买与查询失效修复；质量门见 `docs/QUALITY_GATE_12048.zh-CN.md`。
 
 ## 二、已交付功能清单
 

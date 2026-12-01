@@ -23,6 +23,7 @@ from app.api.deps import (
     user_has_role,
 )
 from app.api.levels import CURRENT_RULES_VERSION
+from app.core.config import get_settings
 from app.core.db import get_db, paginate
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
@@ -37,9 +38,11 @@ from app.domain.gamification.models import (
     CoinPurchase,
     CoinRule,
     CoinShopItem,
+    GitHubStarClaim,
     PointEvent,
     RoleApplication,
 )
+from app.domain.gamification.xp import XP_RULES
 from app.models import AuditLog, User, UserRole
 
 router = APIRouter(prefix="/gamification", tags=["gamification"])
@@ -69,6 +72,16 @@ async def require_shop_manager(
             "message": "需要积分管理权限。",
         },
     )
+
+
+class GitHubStarClaimRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=39)
+
+
+class AppearanceRequest(BaseModel):
+    # 空串/None 表示回到默认头像框或等级称号；非空值必须在已拥有清单里。
+    profile_frame: str | None = Field(default=None, max_length=32)
+    custom_title: str | None = Field(default=None, max_length=40)
 
 
 class LevelGrantRequest(BaseModel):
@@ -139,6 +152,7 @@ async def get_ladder() -> dict[str, object]:
 
 @router.get("/me")
 async def get_my_profile(
+    full: bool = Query(default=False, description="返回完整勋章墙（等级页使用）"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
@@ -151,15 +165,196 @@ async def get_my_profile(
     await db.commit()
     include_secret = bool(current_user.is_admin)
     payload = await service.profile(db, current_user, include_secret=include_secret)
-    if not include_secret:
+    if not include_secret and not full:
         # Progressive reveal: keep unlocked badges + the next three locked
         # ones, so the wall grows instead of showing 25 empty slots.
+        # ``full=1`` is used by the growth page's medal wall, where seeing
+        # the whole shelf is the point.
         unlocked = [b for b in payload["badges"] if b["unlocked"]]
         locked = [b for b in payload["badges"] if not b["unlocked"]][:3]
         payload["badges"] = unlocked + locked
     payload["rules_version"] = CURRENT_RULES_VERSION
     payload["rules_accepted"] = current_user.rules_ack_version == CURRENT_RULES_VERSION
     return payload
+
+
+@router.get("/github/star")
+async def get_github_star_claim(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """当前账号的 Star 支持状态；没有登记过就返回未登记，不是错误。"""
+    claim = (
+        await db.execute(
+            select(GitHubStarClaim).where(
+                GitHubStarClaim.tenant_id == current_user.tenant_id,
+                GitHubStarClaim.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    settings = get_settings()
+    repo_url = settings.github_star_url
+    if claim is None:
+        return {"status": "none", "github_username": None, "reward_xp": 0, "repo_url": repo_url}
+    return {
+        "status": claim.status,
+        "github_username": claim.github_username,
+        "reward_xp": claim.reward_xp,
+        "repo_url": repo_url,
+    }
+
+
+@router.post("/github/star")
+async def claim_github_star(
+    body: GitHubStarClaimRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """登记 GitHub 用户名，服务端核验已点星后发一次性经验。
+
+    这不是“点一下按钮就加分”：token 查不到 stargazers 时明确返回不可用，
+    查到没有该账号时返回 400，只有确认后才写 claim 与 XP。
+    """
+    from app.domain.gamification import github_star
+
+    settings = get_settings()
+    try:
+        login = github_star.normalize_login(body.username)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    canonical = login.casefold()
+    existing = (
+        await db.execute(
+            select(GitHubStarClaim).where(
+                GitHubStarClaim.tenant_id == current_user.tenant_id,
+                GitHubStarClaim.user_id == current_user.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None and existing.status == "verified":
+        return {
+            "status": "verified",
+            "github_username": existing.github_username,
+            "reward_xp": existing.reward_xp,
+            "already_claimed": True,
+            "balance_xp": current_user.xp,
+        }
+    if existing is None:
+        # 一个 GitHub 账号只对应一个站内账号，避免同一颗 Star 被多次兑换。
+        conflict = (
+            await db.execute(
+                select(GitHubStarClaim.id).where(
+                    GitHubStarClaim.tenant_id == current_user.tenant_id,
+                    GitHubStarClaim.github_username == canonical,
+                    GitHubStarClaim.user_id != current_user.id,
+                    GitHubStarClaim.status == "verified",
+                )
+            )
+        ).scalar_one_or_none()
+        if conflict is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="这个 GitHub 账号已经在另一个站内账号登记过了。",
+            )
+
+    result = await github_star.check_star(settings.github_star_repo, login)
+    if result.status == "unavailable":
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=result.message)
+    if result.status != "starred":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="没在 Star 列表里找到这个账号。先点 Star，再回来登记；GitHub 有时有几分钟延迟。",
+        )
+
+    reward = XP_RULES.get("github.star", 25)
+    await service.award(
+        db,
+        current_user,
+        "github.star",
+        ref_type="github",
+        ref_id=canonical,
+        note=f"GitHub @{login} 已为 {settings.github_star_repo} 点 Star",
+        commit=False,
+    )
+    if existing is None:
+        existing = GitHubStarClaim(
+            tenant_id=current_user.tenant_id,
+            user_id=current_user.id,
+            github_username=canonical,
+            status="verified",
+            reward_xp=reward,
+            checked_at=utcnow(),
+        )
+        db.add(existing)
+    else:
+        existing.github_username = canonical
+        existing.status = "verified"
+        existing.reward_xp = reward
+        existing.checked_at = utcnow()
+    await service.evaluate_badges(db, current_user)
+    try:
+        await db.commit()
+    except IntegrityError:
+        # 并发双击（或同一 GitHub 账号被同时登记）输给唯一约束时，读回已落地状态。
+        await db.rollback()
+        settled = (
+            await db.execute(
+                select(GitHubStarClaim).where(
+                    GitHubStarClaim.tenant_id == current_user.tenant_id,
+                    GitHubStarClaim.user_id == current_user.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if settled is not None and settled.status == "verified":
+            return {
+                "status": "verified",
+                "github_username": settled.github_username,
+                "reward_xp": settled.reward_xp,
+                "already_claimed": True,
+                "balance_xp": current_user.xp,
+            }
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="这个 GitHub 账号已经在另一个站内账号登记过了。",
+        ) from None
+    await db.refresh(current_user)
+    return {
+        "status": "verified",
+        "github_username": canonical,
+        "reward_xp": reward,
+        "already_claimed": False,
+        "balance_xp": current_user.xp,
+    }
+
+
+@router.post("/profile/look")
+async def set_profile_look(
+    body: AppearanceRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """切换已拥有的头像框/称号；只改展示字段，不碰任何权限。"""
+    frame = (body.profile_frame or "").strip()
+    title = (body.custom_title or "").strip()
+    if frame:
+        if frame not in list(current_user.owned_frames or []):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="这个头像框还没拥有")
+    if title:
+        if title not in list(current_user.owned_titles or []):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="这个称号还没拥有")
+        if len(title) > 40:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="称号太长")
+    current_user.profile_frame = frame
+    current_user.custom_title = title
+    await db.commit()
+    return {
+        "profile_frame": frame or None,
+        "custom_title": title or None,
+        "title_key": (await service.level_snapshot(
+            db, current_user, await service._user_role_names(db, current_user)
+        ))["activity"]["title_key"],
+    }
 
 
 @router.post("/onboarding/community")
@@ -699,7 +894,7 @@ class ShopItemIn(BaseModel):
     price_coin: int = Field(ge=1, le=100000)
     stock: int | None = Field(default=None, ge=0, le=100000)
     is_active: bool = True
-    effect: Literal["none", "accent_unlock"] = "none"
+    effect: str = Field(default="none", max_length=64)
     cover_url: str | None = Field(default=None, max_length=500)
     sort_order: int = Field(default=0, ge=0, le=1000)
 
@@ -710,7 +905,7 @@ class ShopItemPatch(BaseModel):
     price_coin: int | None = Field(default=None, ge=1, le=100000)
     stock: int | None = Field(default=None, ge=0, le=100000)
     is_active: bool | None = None
-    effect: Literal["none", "accent_unlock"] | None = None
+    effect: str | None = Field(default=None, max_length=64)
     cover_url: str | None = Field(default=None, max_length=500)
     sort_order: int | None = Field(default=None, ge=0, le=1000)
 

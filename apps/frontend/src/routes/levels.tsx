@@ -1,13 +1,18 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Gauge, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, Award, Gauge, LockKeyhole, Sparkles } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
+import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
-import { PageHeader } from '@/components/common/page-header'
+import { useShopItems } from '@/hooks/api/use-shop'
+import { BadgeWall } from '@/components/growth/badge-wall'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { PageHeader } from '@/components/common/page-header'
 import { RoleApplicationPanel } from '@/components/levels/role-application-panel'
 import { ACTIVITY_BANDS, levelForXp, nextBand } from '@/lib/activity-levels'
+import { LEVEL_COPY, titleLine, titleText } from '@/lib/growth'
+import { useLang } from '@/lib/i18n'
 
 export const Route = createFileRoute('/levels')({
   component: LevelsPage,
@@ -32,66 +37,106 @@ const IDENTITY_ROWS = [
 ]
 
 const XP_SOURCES = [
-    '注册、补全资料、确认写作规范',
-    '说话、回应、每日签到',
-    '发布作品、作品公开、参与互评',
-    '内容整理与社区治理',
+  '注册、补全资料、确认写作规范',
+  '说话、回应、每日签到',
+  '发布作品、作品公开、参与互评',
+  '内容整理与社区治理',
 ]
 
 function LevelsPage() {
+  const lang = useLang()
+  const en = lang === 'en'
   const { isAuthenticated } = useAuth()
   const me = useMe(isAuthenticated)
-  const xp = me.data?.xp ?? 0
-  const currentLevel = levelForXp(xp)
+  const profile = useGamificationProfile({ enabled: isAuthenticated, full: true })
+  const shop = useShopItems()
+  const xp = me.data?.xp ?? profile.data?.xp ?? 0
+  const currentLevel = profile.data?.level?.activity?.level ?? me.data?.level ?? levelForXp(xp)
   const currentBand = ACTIVITY_BANDS.find((band) => band.level === currentLevel) ?? ACTIVITY_BANDS[0]
   const next = nextBand(currentLevel)
   const toNext = next ? Math.max(0, next.floor - xp) : 0
   const progress = next
     ? Math.max(0, Math.min(1, (xp - currentBand.floor) / Math.max(1, next.floor - currentBand.floor)))
     : 1
+  const titleKey = profile.data?.title_key ?? LEVEL_COPY.find((row) => row.level === currentLevel)?.key ?? 'newcomer'
+  const customTitle = profile.data?.custom_title?.trim()
+  const displayTitle = customTitle || titleText(titleKey, lang)
+  const badgeCount = profile.data?.unlocked_count ?? 0
+  const totalBadges = profile.data?.total_badges ?? 0
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7">
+    <div className="mx-auto max-w-5xl space-y-8">
       <PageHeader
-        title="参与记录"
-        description="这里记脚印，不记头衔。说话、回应、写一篇、参与互评、签到，都会留下经验。经验不换权限，所有人从第一档开始。"
+        title={en ? 'Growth record' : '成长记录'}
+        description={
+          en
+            ? 'XP records participation, not authority. Titles are names people call you; medals are marks left by what you did. Permissions still live on the identity axis.'
+            : '经验记录参与，不记录权力。称号只是别人怎么叫你，勋章是做过的事留下的印。权限仍在身份轴上，和这一页无关。'
+        }
       />
 
       {isAuthenticated ? (
-        <Card className="border-primary/20 bg-primary/[0.03]">
-          <CardContent className="flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap sm:p-5">
-            <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center border border-primary/30 bg-background">
-              <span className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground">档位</span>
-              <span className="font-mono text-2xl font-semibold leading-none text-primary">{currentLevel}</span>
+        <Card className="overflow-hidden border-primary/20 bg-primary/[0.03]">
+          <CardContent className="grid gap-6 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-7">
+            <div className="relative flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
+              <span className="text-[9px] uppercase tracking-[0.26em] text-muted-foreground">
+                {en ? 'Level' : '档位'}
+              </span>
+              <span className="font-mono text-3xl font-semibold leading-none text-primary">
+                {String(currentLevel).padStart(2, '0')}
+              </span>
+              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-background px-2 py-0.5 font-serif text-[11px] text-primary">
+                {displayTitle}
+              </span>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-serif text-lg font-semibold">你在这里走了多远</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {xp} 经验{next ? ` · 离下一档还差 ${toNext}` : ' · 已到最高档'}
-              </p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{
-                    width: `${Math.round(progress * 100)}%`,
-                  }}
-                />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="editorial-kicker text-[10px] text-muted-foreground">
+                    {en ? 'Your title' : '你现在的称号'}
+                  </p>
+                  <h2 className="mt-1 font-serif text-2xl tracking-tight">{displayTitle}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{titleLine(titleKey)}</p>
+                </div>
+                <div className="text-right text-sm text-muted-foreground">
+                  <p>
+                    <span className="font-mono text-lg text-foreground">{xp}</span> {en ? 'XP' : '累计经验'}
+                  </p>
+                  <p className="mt-1 text-xs">
+                    {next ? (en ? `${toNext} to next` : `还差 ${toNext} 到下一档`) : en ? 'Top band' : '已到最高档'}
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full rounded-full bg-primary/70" style={{ width: `${Math.round(progress * 100)}%` }} />
+              </div>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 border bg-background px-2 py-1 text-xs">
+                  <Award className="h-3.5 w-3.5 text-primary" />
+                  {en ? `${badgeCount} / ${totalBadges} medals` : `${badgeCount} / ${totalBadges} 枚勋章`}
+                </span>
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/me" search={{ tab: 'points' }}>
+                    {en ? 'Redeem and dress' : '去兑换与装扮'}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
               </div>
             </div>
-            <Button asChild variant="outline" size="sm" className="shrink-0">
-              <Link to="/me">
-                我的空间
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
           </CardContent>
         </Card>
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted-foreground sm:p-5">
-            <span>登录后，能看见自己的经验与档位，以及离下一档还有多远。</span>
+            <span>
+              {en
+                ? 'Sign in to see your own XP, title, and medal wall.'
+                : '登录后能看见自己的经验、称号和整面勋章墙。游客也可以先看下面的轨道。'}
+            </span>
             <Button asChild size="sm">
-              <Link to="/login" search={{ redirect: '/levels' }}>登录查看</Link>
+              <Link to="/login" search={{ redirect: '/levels' }}>
+                {en ? 'Sign in' : '登录查看'}
+              </Link>
             </Button>
           </CardContent>
         </Card>
@@ -99,48 +144,47 @@ function LevelsPage() {
 
       {isAuthenticated ? <RoleApplicationPanel /> : null}
 
-      <section className="grid gap-4 border-y py-6 sm:grid-cols-2">
-        <div className="border-l-2 border-primary pl-4">
-          <p className="flex items-center gap-2 font-medium">
-            <ShieldCheck className="h-4 w-4 text-primary" />
-            身份决定“能做什么”
-          </p>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            角色一层层往下继承：站点管理组有内容工作组的全部能力，内容工作组有成员组的能力。
-          </p>
-        </div>
-        <div className="border-l-2 border-border pl-4">
-          <p className="flex items-center gap-2 font-medium">
-            <Gauge className="h-4 w-4 text-primary" />
-            经验，只说明你走了多远
-          </p>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            档位 1 到 10 由经验推进，所有人同一条起跑线。经验高，不会自动拿到互评或管理权限；低，也不会被挡在阅读和说话之外。
-          </p>
-        </div>
-      </section>
-
       <section>
-        <h2 className="font-serif text-xl font-semibold">十档经验</h2>
-        <p className="mt-1 text-sm text-muted-foreground">档位从 1 到 10，只看累计经验，不看身份。</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {ACTIVITY_BANDS.map((band) => {
-            const active = band.level === currentLevel && isAuthenticated
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'THE LADDER' : '称号轨道'}</p>
+            <h2 className="mt-1 font-serif text-2xl tracking-tight">{en ? 'Ten bands, one table' : '十档，一张桌子'}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {en
+                ? 'Same thresholds for everyone. No purchase, no shortcut, no inherited rank.'
+                : '同一条起跑线，同一个门槛。不能买，不能继承，也没有谁能替你走。'}
+            </p>
+          </div>
+          <span className="font-mono text-[11px] text-muted-foreground">
+            {en ? `current ${currentLevel}/10` : `当前 ${currentLevel}/10`}
+          </span>
+        </div>
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          {LEVEL_COPY.map((row) => {
+            const band = ACTIVITY_BANDS.find((item) => item.level === row.level)!
+            const active = row.level === currentLevel
+            const passed = row.level < currentLevel
             return (
               <div
-                key={band.level}
+                key={row.level}
                 className={[
-                  'border px-3 py-3 text-center',
-                  active ? 'border-primary bg-primary/5' : 'bg-card',
+                  'relative border px-3 py-3',
+                  active
+                    ? 'border-primary bg-primary/[0.06]'
+                    : passed
+                      ? 'border-primary/15 bg-background'
+                      : 'bg-muted/10',
                 ].join(' ')}
               >
-                <p className="font-mono text-lg font-semibold">{band.level}</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  {band.floor === 0 ? '起步' : `${band.floor}+`}
-                </p>
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-lg font-semibold leading-none">{String(row.level).padStart(2, '0')}</p>
+                  <p className="font-mono text-[10px] text-muted-foreground">{band.floor}+</p>
+                </div>
+                <p className="mt-2 font-serif text-sm">{titleText(row.key, lang)}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{row.short}</p>
                 {active ? (
-                  <Badge variant="outline" className="mt-1 border-primary/30 text-[9px] text-primary">
-                    当前
+                  <Badge variant="outline" className="mt-2 border-primary/30 text-[9px] text-primary">
+                    {en ? 'You are here' : '你在这里'}
                   </Badge>
                 ) : null}
               </div>
@@ -150,9 +194,70 @@ function LevelsPage() {
       </section>
 
       <section>
-        <h2 className="flex items-center gap-2 font-serif text-xl font-semibold">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'THE WALL' : '勋章墙'}</p>
+            <h2 className="mt-1 font-serif text-2xl tracking-tight">{en ? 'Marks left by what you did' : '做过的事，留下的印'}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {en
+                ? 'Locked medals show what is still missing, not a ranking. Secret ones appear only after they are earned.'
+                : '锁着的勋章会写出还差什么，不写成排行榜。隐藏勋章只在拿到后出现。'}
+            </p>
+          </div>
+          {profile.data ? (
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {en ? `${profile.data.unlocked_count} unlocked` : `已解锁 ${profile.data.unlocked_count} 枚`}
+            </span>
+          ) : null}
+        </div>
+        {!isAuthenticated ? (
+          <div className="mt-4 border border-dashed p-5 text-sm text-muted-foreground">
+            {en
+              ? 'The wall is personal. Sign in to see which medals are already yours.'
+              : '这面墙是私人的。登录后才知道哪几枚已经是你的。'}
+          </div>
+        ) : profile.isLoading ? (
+          <p className="mt-4 border-y py-6 text-sm text-muted-foreground">{en ? 'Loading medals…' : '正在取勋章…'}</p>
+        ) : profile.data ? (
+          <div className="mt-5">
+            <BadgeWall badges={profile.data.badges} lang={lang} />
+          </div>
+        ) : (
+          <p className="mt-4 border-y py-6 text-sm text-muted-foreground">
+            {en ? 'The medal wall did not load. Refresh and try again.' : '勋章墙没取到，刷新一次再试。'}
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-4 border-y py-6 sm:grid-cols-2">
+        <div className="border-l-2 border-primary pl-4">
+          <p className="flex items-center gap-2 font-medium">
+            <Gauge className="h-4 w-4 text-primary" />
+            {en ? 'Identity decides what you can do' : '身份决定“能做什么”'}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            {en
+              ? 'Roles inherit downward: the site group carries the content group, which carries members. Rank is not a trophy.'
+              : '角色一层层往下继承：站点管理组有内容工作组的全部能力，内容工作组有成员组的能力。它不是奖杯。'}
+          </p>
+        </div>
+        <div className="border-l-2 border-border pl-4">
+          <p className="flex items-center gap-2 font-medium">
+            <LockKeyhole className="h-4 w-4 text-primary" />
+            {en ? 'XP does not buy permissions' : '经验不换权限'}
+          </p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            {en
+              ? 'Ten bands, same start. A high band does not unlock review or management; a low one does not block reading or speaking.'
+              : '档位 1 到 10 由经验推进，所有人同一条起跑线。经验高，不会自动拿到互评或管理权限；低，也不会被挡在阅读和说话之外。'}
+          </p>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="flex items-center gap-2 font-serif text-2xl tracking-tight">
           <Sparkles className="h-4 w-4 text-primary" />
-          经验从哪里来
+          {en ? 'Where XP comes from' : '经验从哪里来'}
         </h2>
         <div className="mt-3 grid gap-2 border-y py-4 sm:grid-cols-2">
           {XP_SOURCES.map((source) => (
@@ -165,8 +270,10 @@ function LevelsPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-xl font-semibold">身份与权限</h2>
-        <p className="mt-1 text-sm text-muted-foreground">上一层有下一层的全部权限；档位不在这张表里。</p>
+        <h2 className="font-serif text-2xl tracking-tight">{en ? 'Identity and permissions' : '身份与权限'}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {en ? 'Each layer carries the one below. Bands are not in this table.' : '上一层有下一层的全部权限；档位不在这张表里。'}
+        </p>
         <div className="mt-4 space-y-2">
           {IDENTITY_ROWS.map((row, index) => (
             <div
@@ -184,6 +291,27 @@ function LevelsPage() {
         </div>
       </section>
 
+      {(shop.data?.length ?? 0) > 0 ? (
+        <section className="border-t pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'COUNTER' : '兑换台'}</p>
+              <p className="mt-1 font-serif text-xl">{en ? 'Small things, bought with participation' : '用参与换一点小东西'}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {en
+                  ? 'Only in-site cosmetics and editorial favours. No cash, no transfer, no permissions.'
+                  : '只换站内装扮和编辑小忙，不涉及现金、转让和权限。'}
+              </p>
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/me" search={{ tab: 'points' }}>
+                {en ? 'Open the counter' : '去兑换'}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </Button>
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }

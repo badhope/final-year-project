@@ -2142,10 +2142,11 @@ export async function exportMonthlyOpsReport(month: string): Promise<{ blob: Blo
 }
 
 // --- Gamification / 等级体系 ---
-export function useGamificationProfile(options?: { enabled?: boolean }) {
+export function useGamificationProfile(options?: { enabled?: boolean; full?: boolean }) {
   return useQuery<GamificationProfile>({
-    queryKey: keys.gamification.profile(),
-    queryFn: async () => (await api.get<GamificationProfile>('/gamification/me')).data,
+    queryKey: [...keys.gamification.profile(), options?.full ? 'full' : 'compact'],
+    queryFn: async () =>
+      (await api.get<GamificationProfile>('/gamification/me', { params: options?.full ? { full: 1 } : undefined })).data,
     enabled: options?.enabled ?? true,
     staleTime: 60_000,
   })

@@ -1351,6 +1351,17 @@ export interface LevelCapability {
 
 export interface LevelSnapshot extends LevelCapability {
   xp: number
+  activity?: {
+    level: number
+    max_level: number
+    xp: number
+    current_floor: number
+    current_ceiling: number
+    next_threshold: number | null
+    to_next: number
+    progress: number
+    title_key?: string
+  }
   /** 已确认当版投稿规范 = 可投稿（合规状态，不是等级） */
   author_eligible?: boolean
   /** 下一个可争取的身份与获取方式；已在顶阶时为 null */
@@ -1376,6 +1387,11 @@ export interface GamificationProfile {
   username: string
   xp: number
   level: LevelSnapshot
+  title_key?: string | null
+  custom_title?: string | null
+  profile_frame?: string | null
+  owned_frames?: string[]
+  owned_titles?: string[]
   ladder: LevelCapability[]
   badges: BadgeItem[]
   unlocked_count: number

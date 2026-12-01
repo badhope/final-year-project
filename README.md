@@ -9,6 +9,7 @@
 **English · [简体中文](README.zh-CN.md)**
 
 [![CI](https://github.com/badhope/rubbish/actions/workflows/ci.yml/badge.svg)](https://github.com/badhope/rubbish/actions/workflows/ci.yml)
+[![GitHub stars](https://img.shields.io/github/stars/badhope/rubbish?style=social)](https://github.com/badhope/rubbish/stargazers)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-orange.svg)](LICENSE)
 
 </div>
@@ -16,6 +17,24 @@
 Rubbish does not ask for a particular format. A long piece can be a careful investigation, a short story, or an essay; a short thread can be a stuck point or an argument. Finished work goes into the library, unfinished thoughts stay in the forum, and readers can reply or just read.
 
 It is one FastAPI service, one React app, and PostgreSQL. You can run the whole thing on a single small server.
+
+> **If this is worth another issue, [give it a star](https://github.com/badhope/rubbish).** A star helps the next reader find the repo. On the site, a signed-in reader can register the GitHub account that starred it; the server checks the stargazers list and adds 25 XP once. No star, no pressure — reading is already participation.
+
+## Why this exists
+
+Most writing platforms optimize for reach. This one optimizes for a **readable public record**: a question, the material behind it, the version history, and the comments that made it sharper. Fiction is labelled. Drafts are labelled. Review rules are visible. The interface is quiet on purpose.
+
+The current issue is **Third Edition · Everyday Observations** (`2/03`). New work lands there by default; older themed collections stay as separate reading lines instead of being flattened into an infinite feed.
+
+![Third edition, growth record and Star entry](docs/screenshots/third-edition-1.20.48.png)
+
+## Ways to help
+
+- **Read and argue.** Open an issue with a real question, a source you checked, or a claim that did not survive your reading.
+- **Write one piece.** The submission flow accepts long-form work, field notes, fiction with a visible label, and public failures.
+- **Take a small engineering task.** Browse the [`good first issue`](https://github.com/badhope/rubbish/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) label; migrations, tests, and the MCP client are all in this repo.
+- **Translate the interface.** English is a hand-written editorial layer, not a machine pass. A better sentence is always welcome.
+- **Report a break.** A page that fails on mobile, a wrong count, or a dangling link is a real bug; include the URL and what you expected to see.
 
 ## Interface language
 
@@ -104,7 +123,14 @@ The queue screenshot uses a temporary demo topic; it was deleted right after cap
 
 ## Published work
 
-The current server texts and author names are in [`content/articles`](content/articles/README.md): 276 published entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
+The current server texts and author names are in [`content/articles`](content/articles/README.md): the public entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
+
+## What changed in 1.20.48
+
+- New work now lands in **2/03 (第三版 · 日常观察)** by default; the 14 pieces that had been parked in `1/07` were moved into the same edition.
+- A GitHub Star card sits in the site footer. A star is verified server-side against the repository's stargazers; one account, one reward, no front-end shortcut.
+- The growth page is no longer a row of empty slots: ten named bands, a full medal wall with progress, automatic titles, and a small counter for frames and titles bought with participation.
+- Repository metadata and this README now explain what the project is, who it is for, and how to take a first task.
 
 ## Docs
 

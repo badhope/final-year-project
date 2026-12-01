@@ -46,6 +46,8 @@ XP_RULES: dict[str, int] = {
     "review.completed": 25,
     # 编辑
     "editor.decision": 8,
+    # 开源支持：在 GitHub 给主仓库点 Star，服务端核验后一次性发放
+    "github.star": 25,
     # 系统奖励（管理员手动发放）
     "admin.grant": 0,
 }

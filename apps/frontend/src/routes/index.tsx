@@ -487,53 +487,6 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </div>
 
-      <footer className="border-t border-border/70 bg-background">
-        <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-5 py-9 text-sm sm:px-8 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <BrandMark decorative className="h-7 w-7" />
-              <span className="font-serif text-xl font-semibold">Rubbish</span>
-            </div>
-            <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
-              Rubbish 是一张公开的桌面：可读，可写，可聊。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。
-            </p>
-          </div>
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">走走</p>
-            <ul className="space-y-1.5">
-              <li><Link to="/catalog" className="hover:text-primary">作品</Link></li>
-              <li><Link to="/issues" className="hover:text-primary">合集</Link></li>
-              <li><Link to="/explore" className="hover:text-primary">动态</Link></li>
-              <li><Link to="/forum" className="hover:text-primary">主题论坛</Link></li>
-              <li><Link to="/search" className="hover:text-primary">站内搜索</Link></li>
-              <li><Link to="/tags" className="hover:text-primary">标签与归档</Link></li>
-              <li><Link to="/issues" search={{ tab: 'reader' }} className="hover:text-primary">读者书单</Link></li>
-              <li><Link to="/guide" search={{ tab: 'start' }} className="hover:text-primary">指南</Link></li>
-            </ul>
-          </div>
-          <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">规则与联系</p>
-            <ul className="space-y-1.5">
-              <li><Link to="/guide" search={{ tab: 'policies' }} className="hover:text-primary">边界与处理</Link></li>
-              <li><Link to="/privacy" className="hover:text-primary">隐私政策</Link></li>
-              <li><Link to="/status" className="hover:text-primary">站点状态</Link></li>
-              <li><Link to="/accessibility" className="hover:text-primary">可访问性说明</Link></li>
-              <li><Link to="/about" className="hover:text-primary">关于此处</Link></li>
-              <li>
-                <a href="mailto:info@rubbishasci.cn" className="break-all hover:text-primary">
-                  info@rubbishasci.cn
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-border/70">
-          <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs text-muted-foreground sm:px-8">
-            <span>© {new Date().getFullYear()} Rubbish · 公开写作与讨论</span>
-            <span>认真写。允许荒诞。把话留在公开处。</span>
-          </div>
-        </div>
-      </footer>
       <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   )

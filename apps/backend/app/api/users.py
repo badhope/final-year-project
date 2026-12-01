@@ -248,6 +248,9 @@ PUBLIC_PROFILE_TOPICS_LIMIT = 6
 
 def _public_user(user: User) -> dict[str, object]:
     """只输出可公开的资料；账号 email 永不进入公开响应。"""
+    from app.domain.gamification.activity import level_for_xp, title_key_for_level
+
+    activity_level = level_for_xp(int(user.xp or 0))
     return {
         "id": user.id,
         "username": user.username,
@@ -268,6 +271,11 @@ def _public_user(user: User) -> dict[str, object]:
         "google_scholar": user.google_scholar,
         "orcid": user.orcid,
         "contact_email": user.contact_email,
+        # 活跃等级与称号是公开的参与记录，不带任何权限含义。
+        "level": activity_level,
+        "title_key": title_key_for_level(activity_level),
+        "custom_title": (user.custom_title or "").strip() or None,
+        "profile_frame": (user.profile_frame or "").strip() or None,
         "created_at": user.created_at.isoformat() if user.created_at else None,
     }
 

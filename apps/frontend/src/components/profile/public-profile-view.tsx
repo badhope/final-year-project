@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
+import { titleText } from '@/lib/growth'
 
 function fmtDate(value: string | null): string {
   if (!value) return ''
@@ -83,6 +84,8 @@ export function PublicProfileView({
   const user = profile.user
   const accent = user.accent_color || '#2f5d46'
   const name = user.display_name || user.username
+  const title = user.custom_title?.trim() || titleText(user.title_key)
+  const frame = user.profile_frame
   const handleDiffers = name.toLocaleLowerCase() !== user.username.toLocaleLowerCase()
   const [bannerFailed, setBannerFailed] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
@@ -173,12 +176,18 @@ export function PublicProfileView({
                 alt=""
                 loading="lazy"
                 decoding="async"
-                className="-mt-8 h-16 w-16 shrink-0 rounded-full border-4 border-card object-cover shadow-sm sm:-mt-10 sm:h-20 sm:w-20"
+                className={cn(
+                  '-mt-8 h-16 w-16 shrink-0 rounded-full border-4 border-card object-cover shadow-sm sm:-mt-10 sm:h-20 sm:w-20',
+                  frame ? `avatar-frame-${frame}` : '',
+                )}
                 onError={() => setAvatarFailed(true)}
               />
             ) : (
               <span
-                className="-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-card text-xl font-semibold text-white shadow-sm sm:-mt-10 sm:h-20 sm:w-20 sm:text-2xl"
+                className={cn(
+                  '-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-card text-xl font-semibold text-white shadow-sm sm:-mt-10 sm:h-20 sm:w-20 sm:text-2xl',
+                  frame ? `avatar-frame-${frame}` : '',
+                )}
                 style={{ backgroundColor: accent }}
               >
                 {name.slice(0, 1)}
@@ -190,6 +199,21 @@ export function PublicProfileView({
                   {name}
                 </h1>
                 {profile.is_owner ? <Badge variant="outline">我的主页</Badge> : null}
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-1.5 py-0.5 text-primary">
+                  称号 · {title}
+                </span>
+                {user.level ? (
+                  <span className="inline-flex items-center gap-1 border bg-muted/20 px-1.5 py-0.5 text-muted-foreground">
+                    档位 {user.level}
+                  </span>
+                ) : null}
+                {frame ? (
+                  <span className="inline-flex items-center gap-1 border bg-muted/20 px-1.5 py-0.5 text-muted-foreground">
+                    头像框 · {frame === 'seal' ? '朱印' : frame === 'manuscript' ? '手稿边' : frame}
+                  </span>
+                ) : null}
               </div>
               {handleDiffers ? (
                 <p className="mt-0.5 text-xs text-muted-foreground">@{user.username}</p>

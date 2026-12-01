@@ -488,6 +488,9 @@ class VolumeSummary(BaseModel):
 
 class VolumeSummaryList(BaseModel):
     data: list[VolumeSummary]
+    # 当前收稿期（第三版）：前端用它把当期置顶，而不是按最大期号猜。
+    current_volume: str | None = None
+    current_issue: str | None = None
 
 
 class ResourceStats(BaseModel):

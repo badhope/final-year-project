@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.domain.gamification.activity import activity_snapshot, level_for_xp
+from app.domain.gamification.activity import activity_snapshot, level_for_xp, title_key_for_level
 
 
 def test_level_thresholds_are_stable_and_capped() -> None:
@@ -21,3 +21,18 @@ def test_activity_snapshot_progress_never_negative() -> None:
     assert snap["xp"] == 0
     assert snap["current_floor"] == 0
     assert 0 <= snap["progress"] <= 1
+
+
+def test_each_band_has_a_display_title_that_is_not_a_permission() -> None:
+    assert title_key_for_level(1) == "newcomer"
+    assert title_key_for_level(5) == "collator"
+    assert title_key_for_level(10) == "archivist"
+    # 越界输入被夹到两端，而不是抛错或返回空称号。
+    assert title_key_for_level(0) == "newcomer"
+    assert title_key_for_level(99) == "archivist"
+
+
+def test_snapshot_carries_title_key() -> None:
+    snap = activity_snapshot(500)
+    assert snap["level"] == 5
+    assert snap["title_key"] == "collator"

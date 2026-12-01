@@ -8,7 +8,7 @@ export interface ShopItem {
   price_coin: number
   stock: number | null
   is_active: boolean
-  effect: 'none' | 'accent_unlock'
+  effect: string
   cover_url: string | null
   sort_order: number
 }
@@ -42,8 +42,10 @@ export function usePurchaseItem() {
     mutationFn: async (itemId: number) =>
       (await api.post(`/gamification/shop/items/${itemId}/purchase`)).data as { note?: string; status: string },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['gamification', 'wallet'] })
-      void qc.invalidateQueries({ queryKey: ['gamification', 'shop'] })
+      // 兑换装扮会写 profile_frame/custom_title 与已拥有清单；只刷商店会让新款式
+      // 到下一次整页刷新才出现。这里连成长档案一起失效。
+      void qc.invalidateQueries({ queryKey: ['gamification'] })
+      void qc.invalidateQueries({ queryKey: ['me'] })
     },
   })
 }
@@ -56,7 +58,7 @@ export interface ShopItemInput {
   price_coin: number
   stock: number | null
   is_active: boolean
-  effect: 'none' | 'accent_unlock'
+  effect: string
   cover_url: string | null
   sort_order: number
 }

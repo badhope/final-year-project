@@ -130,6 +130,14 @@ async def purchase(db: AsyncSession, user: User, item_id: int) -> dict[str, Any]
         raise ShopError("货品已售罄")
     if item.effect == "accent_unlock" and user.accent_unlocked:
         raise ShopError("你已经解锁过自定义主题色")
+    if item.effect.startswith("frame:"):
+        frame = item.effect.split(":", 1)[1]
+        if frame in list(user.owned_frames or []):
+            raise ShopError("你已经拥有这个头像框，可直接在“身份装扮”里切换")
+    if item.effect.startswith("title:"):
+        title = item.effect.split(":", 1)[1]
+        if title in list(user.owned_titles or []):
+            raise ShopError("你已经拥有这个称号，可直接在“身份装扮”里切换")
     balance = int(user.coin_balance or 0)
     if balance < item.price_coin:
         raise ShopError(f"积分不足，还差 {item.price_coin - balance} 积分")
@@ -165,6 +173,24 @@ async def purchase(db: AsyncSession, user: User, item_id: int) -> dict[str, Any]
         user.accent_unlocked = True
         status = "fulfilled"
         note = "已自动解锁自定义主题色"
+    elif item.effect.startswith("frame:"):
+        frame = item.effect.split(":", 1)[1]
+        owned = list(user.owned_frames or [])
+        if frame not in owned:
+            owned.append(frame)
+        user.owned_frames = owned
+        user.profile_frame = frame
+        status = "fulfilled"
+        note = "已自动换上头像框，可随时换回默认或切换已拥有的款式"
+    elif item.effect.startswith("title:"):
+        title = item.effect.split(":", 1)[1]
+        owned = list(user.owned_titles or [])
+        if title not in owned:
+            owned.append(title)
+        user.owned_titles = owned
+        user.custom_title = title
+        status = "fulfilled"
+        note = "已自动戴上称号，可随时切回等级称号"
     purchase = CoinPurchase(
         tenant_id=user.tenant_id,
         user_id=user.id,

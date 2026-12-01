@@ -95,6 +95,10 @@ async def test_admin_sees_secret_badges(client: AsyncClient, admin_user: dict) -
     assert body["level"]["level"] == 1
     assert body["level"]["activity"]["level"] == 1
     assert any(b["secret"] for b in body["badges"])
+    from app.domain.gamification.badges import BADGES
+
+    assert body["total_badges"] == len(BADGES)
+    assert len(body["badges"]) == len(BADGES)
 
 
 async def test_reading_awards_xp_once(client: AsyncClient, admin_user: dict) -> None:
