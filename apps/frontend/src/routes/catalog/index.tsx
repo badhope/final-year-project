@@ -433,24 +433,22 @@ function CatalogHub() {
     'group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-6 transition-colors hover:text-primary'
 
   return (
-    <div className="mx-auto w-full max-w-[1320px]">
-      {/* 页标题、浏览层级和搜索收在同一个入口模块；最新文章另起一块，不再跟着标题流。 */}
-      <section className="public-module p-5 sm:p-7 lg:p-8">
-        <div>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <span className="page-title-rule" aria-hidden="true" />
-              <h1 className="section-title type-page font-semibold">作品</h1>
-            </div>
-            <Button asChild variant="outline" size="sm" className="mt-1 shrink-0">
+    <div className="public-flow mx-auto w-full max-w-[1320px] space-y-5 sm:space-y-7">
+      {/* 页标题自己站一屏；浏览层级和搜索放到下一块入口工具，不挤在标题下面。 */}
+      <section className="public-module public-intro p-5 sm:p-7 lg:p-8">
+        <PageHeader
+          title="作品"
+          description="长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
+          actions={
+            <Button asChild variant="outline" size="sm">
               <Link to="/issues">按合集浏览</Link>
             </Button>
-          </div>
-          <p className="mt-3 max-w-3xl text-[15px] leading-7 text-muted-foreground sm:text-base sm:leading-7">
-            长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。
-          </p>
-        </div>
-        <BrowseHubTabs />
+          }
+        />
+      </section>
+
+      <section className="public-module p-5 sm:p-7 lg:p-8">
+        <BrowseHubTabs className="mt-0" />
 
         <form
           className="mt-5 flex w-full max-w-2xl gap-2 sm:mt-7"
@@ -473,7 +471,7 @@ function CatalogHub() {
         </form>
       </section>
 
-      <div className="mt-5 space-y-5 sm:mt-7 sm:space-y-7">
+      <div className="space-y-5 sm:space-y-7">
 
       {latestLoading ? (
         <section className="public-module p-5 sm:p-7 lg:p-8" aria-hidden>

@@ -526,25 +526,27 @@ function ForumListPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <PageHeader
-        title="主题论坛"
-        description="短话、问题、复盘、组队。写在这里，等人接一句。"
-        actions={
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
-              <Link to="/forum" search={{ view: 'feedback' }}>
-                <MessageSquare className="h-4 w-4" />
-                <span>反馈墙</span>
-              </Link>
-            </Button>
-            <Button size="sm" className="flex-1 sm:flex-none" onClick={() => openComposer()}>
-              <Plus className="h-4 w-4" />
-              发主题帖
-            </Button>
-          </div>
-        }
-      />
+    <div className="public-flow mx-auto w-full max-w-6xl space-y-4">
+      <section className="public-module public-intro p-5 sm:p-7">
+        <PageHeader
+          title="主题论坛"
+          description="短话、问题、复盘、组队。写在这里，等人接一句。"
+          actions={
+            <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-start">
+              <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
+                <Link to="/forum" search={{ view: 'feedback' }}>
+                  <MessageSquare className="h-4 w-4" />
+                  <span>反馈墙</span>
+                </Link>
+              </Button>
+              <Button size="sm" className="flex-1 sm:flex-none" onClick={() => openComposer()}>
+                <Plus className="h-4 w-4" />
+                发主题帖
+              </Button>
+            </div>
+          }
+        />
+      </section>
 
       {isAuthenticated ? <ForumStarterCard /> : null}
 
@@ -916,8 +918,6 @@ function ForumListPage() {
               </div>
             ) : null}
 
-          </div>
-
           {listQ.isLoading ? (
             <Loading />
           ) : listQ.isError ? (
@@ -1128,6 +1128,7 @@ function ForumListPage() {
               onPageChange={(p) => updateSearch({ page: p })}
             />
           )}
+        </div>
         </div>
 
       </div>

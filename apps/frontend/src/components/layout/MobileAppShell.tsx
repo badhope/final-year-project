@@ -31,6 +31,9 @@ export function MobileAppShell() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
 
   const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
+  // 公开页是“一屏一块纸”的阅读节奏：滚动停在纸面之间，而不是停在缝隙里。
+  const publicFlowPaths = new Set(['/', '/catalog', '/issues', '/tags', '/explore', '/guide', '/forum'])
+  const isPublicFlow = publicFlowPaths.has(location.pathname)
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
     isAdmin,
@@ -149,6 +152,7 @@ export function MobileAppShell() {
       <main
         className={cn(
           'relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
+          isPublicFlow && 'public-scroll-snap',
           hasOwnBottomBar
             ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]',

@@ -291,7 +291,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="absolute -right-24 -bottom-10 h-72 w-72 rounded-full border border-dashed border-border/70" />
             <div className="absolute right-[18%] top-10 hidden h-32 w-32 rounded-full bg-primary/[0.035] lg:block" />
           </div>
-          <div className="relative mx-auto w-full max-w-[1280px] px-5 pt-7 pb-10 sm:px-8 sm:pt-11 sm:pb-14 lg:pt-14 lg:pb-16">
+          <div className="home-masthead-inner relative mx-auto w-full max-w-[1280px] px-5 pt-7 pb-10 sm:px-8 sm:pt-11 sm:pb-14 lg:pt-14 lg:pb-16">
             <div className="hidden items-center justify-between gap-4 border-b border-border/60 pb-3 text-[10px] uppercase tracking-[0.28em] text-primary sm:flex">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <BrandMark decorative className="h-4 w-4 shrink-0" />
@@ -335,7 +335,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
         {/* 模块从刊头之后才开始：标题、读、选、聊各有自己的边界。 */}
         <div className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10 lg:py-12">
-          <div className="space-y-5 sm:space-y-7">
+          <div className="public-flow space-y-5 sm:space-y-7">
             <section className="public-module p-5 sm:p-7 lg:p-8">
               {firstLinesQ.isLoading ? (
                 <div className="space-y-6" aria-busy="true" aria-label="首句索引加载中">

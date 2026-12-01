@@ -99,9 +99,9 @@ function CollectionsPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-7">
+    <div className="public-flow mx-auto w-full max-w-5xl space-y-5 sm:space-y-7">
       {/* 页标题与合集切换收在同一块入口纸面；下面两档列表各自成模块。 */}
-      <section className="public-module p-5 sm:p-7 lg:p-8">
+      <section className="public-module public-intro p-5 sm:p-7 lg:p-8">
         <PageHeader
           title={en ? 'Collections' : '合集'}
           description={

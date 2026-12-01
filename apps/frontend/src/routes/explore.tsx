@@ -287,12 +287,14 @@ function ExplorePage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] space-y-6">
-      <PageHeader
-        title="动态"
-        description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。"
-      />
-      <BrowseHubTabs />
+    <div className="public-flow mx-auto w-full max-w-[1180px] space-y-6">
+      <section className="public-module public-intro p-5 sm:p-7">
+        <PageHeader
+          title="动态"
+          description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。"
+        />
+        <BrowseHubTabs />
+      </section>
 
       {isAuthenticated ? (
         <section className="hidden rounded-xl border bg-card/70 px-4 py-3 lg:block">

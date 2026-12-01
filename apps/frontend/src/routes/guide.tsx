@@ -134,11 +134,13 @@ function GuidePage() {
 
   return (
     <div className="guide-page">
-      <div className="mx-auto w-full max-w-[1100px] space-y-5 sm:space-y-7">
-        <PageHeader
-          title="指南"
-          description="第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。"
-        />
+      <div className="public-flow mx-auto w-full max-w-[1100px] space-y-5 sm:space-y-7">
+        <section className="public-module public-intro p-5 sm:p-7">
+          <PageHeader
+            title="指南"
+            description="第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。"
+          />
+        </section>
 
         <section className="public-module p-5 sm:p-7" aria-label="三步上手">
           <SectionHeading

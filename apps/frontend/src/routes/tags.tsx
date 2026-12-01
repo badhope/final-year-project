@@ -83,9 +83,9 @@ function TagsPage() {
   const hiddenTagCount = sortedTags.length - visibleTags.length
 
   return (
-    <div className="mx-auto w-full max-w-[880px] space-y-5 sm:space-y-7">
+    <div className="public-flow mx-auto w-full max-w-[880px] space-y-5 sm:space-y-7">
       {/* 入口与浏览层级同处一张纸面；标签、分区、年份各自成块，不再一条流铺到底。 */}
-      <section className="public-module p-5 sm:p-7">
+      <section className="public-module public-intro p-5 sm:p-7">
         <PageHeader
           title="标签与归档"
           description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"

@@ -1497,6 +1497,85 @@ html {
     0 1px 0 color-mix(in oklab, var(--color-foreground) 4%, transparent),
     0 24px 56px -52px color-mix(in oklab, var(--color-foreground) 42%, transparent);
 }
+
+/* 手机公开页：一屏只放一块纸。
+   页标题不再和第一组列表共享首屏：标题纸面自己占满一屏，
+   往下滑才进入 01、02、03。每块纸至少一屏高，边界之间不再互相挤。 */
+@media (max-width: 767px) {
+  /* 让滚动容器在公开页按纸面吸附；滑到下一块时，纸面顶端落在
+     顶栏下面 1rem，而不是停在两张纸的缝隙里。 */
+  .public-scroll-snap {
+    scroll-snap-type: y proximity;
+  }
+
+  .public-flow .public-module {
+    min-height: calc(100svh - 5.5rem);
+    scroll-snap-align: start;
+    scroll-margin-top: 1rem;
+  }
+
+  .public-intro {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .public-intro::after {
+    content: "↓    往下滑";
+    position: absolute;
+    bottom: 2.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: color-mix(in oklab, var(--color-muted-foreground) 72%, transparent);
+    white-space: nowrap;
+  }
+
+  .public-intro > .mb-7 {
+    align-items: center;
+    margin-bottom: 0;
+  }
+
+  .public-intro .page-title-rule {
+    width: 2.75rem;
+    height: 5px;
+    margin-right: auto;
+    margin-bottom: 1.25rem;
+    margin-left: auto;
+  }
+
+  .public-intro .type-page {
+    font-size: clamp(3rem, 14vw, 3.8rem);
+    line-height: 1.04;
+    letter-spacing: -0.05em;
+  }
+
+  .public-intro p {
+    margin-top: 1rem;
+    font-size: 15.5px;
+    line-height: 1.85;
+    text-wrap: balance;
+  }
+
+  .public-intro nav {
+    justify-content: center;
+    margin-top: 2rem;
+  }
+
+  .public-intro nav a:last-child {
+    margin-left: 0;
+  }
+
+  .home-masthead-inner {
+    display: flex;
+    min-height: calc(100svh - 4.5rem);
+    flex-direction: column;
+    justify-content: center;
+  }
+}
 .type-hero {
   font-size: clamp(2.6rem, 2rem + 5vw, 7rem);
   line-height: 1.04;

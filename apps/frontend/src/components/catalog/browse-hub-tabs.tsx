@@ -9,10 +9,10 @@ const TABS = [
 ] as const
 
 /** 作品/发现/标签共用的浏览层级：它们是同一套内容的不同视图，不再各长一套入口。 */
-export function BrowseHubTabs() {
+export function BrowseHubTabs({ className }: { className?: string }) {
   const pathname = useLocation().pathname
   return (
-    <nav className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-b">
+    <nav className={cn('mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-b', className)}>
       {TABS.map((tab) => {
         const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`)
         return (
