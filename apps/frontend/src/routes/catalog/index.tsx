@@ -410,9 +410,7 @@ function CatalogListPage() {
 // 总目录落地页：不把研究/创作做成两张“门户卡”。
 // 用一个整理目录：先研究长文（实证 / 荒诞两行），再自由创作（文体一行）。
 function CatalogHub() {
-  const navigate = useNavigate()
   const lang = useLang()
-  const [query, setQuery] = useState('')
   const { data: stats, isLoading: statsLoading } = useCatalogStats()
   const { data: latest, isLoading: latestLoading } = useResources({
     page: 1,
@@ -434,41 +432,13 @@ function CatalogHub() {
 
   return (
     <div className="public-flow mx-auto w-full max-w-[1320px] space-y-5 sm:space-y-7">
-      {/* 页标题自己站一屏；浏览层级和搜索放到下一块入口工具，不挤在标题下面。 */}
+      {/* 页标题自己站一屏；浏览层级收在标题底部，不再单独占一块空白纸面。 */}
       <section className="public-module public-intro p-5 sm:p-7 lg:p-8">
         <PageHeader
           title="作品"
           description="长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
-          actions={
-            <Button asChild variant="outline" size="sm">
-              <Link to="/issues">按合集浏览</Link>
-            </Button>
-          }
         />
-      </section>
-
-      <section className="public-module p-5 sm:p-7 lg:p-8">
-        <BrowseHubTabs className="mt-0" />
-
-        <form
-          className="mt-5 flex w-full max-w-2xl gap-2 sm:mt-7"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const q = query.trim()
-            void navigate({ to: '/catalog', search: q ? { q } : {} })
-          }}
-        >
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜作品、作者、主题"
-            aria-label="搜索作品"
-            className="h-12 text-[15px]"
-          />
-          <Button type="submit" className="h-12 shrink-0 px-6">
-            搜索
-          </Button>
-        </form>
+        <BrowseHubTabs />
       </section>
 
       <div className="space-y-5 sm:space-y-7">

@@ -1179,8 +1179,10 @@ html {
 
 /* 手机公开页：背景几何退到纸纹级别，避免大圆/三角压住标题与目录行 */
 @media (max-width: 640px) {
-  .ambient-shape { opacity: 0.045; }
-  .ambient-dot { opacity: 0.45; }
+  .ambient-shape { opacity: 0.11; }
+  .ambient-dot { opacity: 0.62; }
+  .ambient-circle { width: 18rem; height: 18rem; left: -7rem; }
+  .ambient-triangle { right: -3rem; }
 }
 
 /* 状态面板：空态/错误态不再是裸图标，玻璃卡与柔和几何光斑保持同一视觉语言 */
@@ -1244,7 +1246,8 @@ html {
   .ambient-circle,
   .ambient-triangle,
   .ambient-square,
-  .ambient-ring {
+  .ambient-ring,
+  .public-module {
     animation: none;
   }
 }
@@ -1488,14 +1491,25 @@ html {
 }
 
 /* 公开页的独立模块：页面底色上给内容一块清楚的“纸面”，
-   标题区、文章区、工具区不再共用一条无边界的流。 */
+   标题区、文章区、工具区不再共用一条无边界的流。
+   纸面保留一点透光：环境里的几何、尘埃和缓慢移动的色温仍能透出来。 */
 .public-module {
   border: 1px solid color-mix(in oklab, var(--color-border) 82%, transparent);
   border-radius: 1.25rem;
-  background: color-mix(in oklab, var(--color-card) 96%, var(--color-background));
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--color-primary) 7%, transparent), transparent 46%),
+    radial-gradient(120% 100% at 100% 100%, color-mix(in oklab, var(--color-primary) 5%, transparent), transparent 48%),
+    color-mix(in oklab, var(--color-card) 88%, transparent);
+  background-size: 180% 180%;
   box-shadow:
     0 1px 0 color-mix(in oklab, var(--color-foreground) 4%, transparent),
     0 24px 56px -52px color-mix(in oklab, var(--color-foreground) 42%, transparent);
+  animation: public-paper-drift 26s ease-in-out infinite alternate;
+}
+
+@keyframes public-paper-drift {
+  from { background-position: 0% 0%, 100% 100%, 0 0; }
+  to { background-position: 100% 80%, 0% 20%, 0 0; }
 }
 
 /* 手机公开页：一屏只放一块纸。

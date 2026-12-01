@@ -1,15 +1,10 @@
 import { useEffect, useState } from 'react'
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
-import { ClipboardCheck, Kanban } from 'lucide-react'
+import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { getAuthState } from '@/lib/auth'
-import {
-  useMeProfile,
-  useUnreadCount,
-} from '@/hooks/api/use-modules'
+import { useMeProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
 import { ErrorState, Loading } from '@/components/common/state'
 import { MeIdentityHeader } from '@/components/me/me-identity-header'
-import { MeActionBar } from '@/components/me/me-action-bar'
 import { MeTabNav } from '@/components/me/me-tab-nav'
 import { MeOverview } from '@/components/me/me-overview'
 import { MeLibrary } from '@/components/me/me-library'
@@ -52,7 +47,6 @@ function MePage() {
   const search = Route.useSearch()
   const profile = useMeProfile()
   const account = useMe()
-  const unread = useUnreadCount()
   const [notificationsOpen, setNotificationsOpen] = useState(Boolean(search.notifications))
 
   useEffect(() => {
@@ -95,62 +89,26 @@ function MePage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[1120px]">
-      <MeIdentityHeader profile={data} account={account.data} compact={!isCreator} />
+    <div className="mx-auto w-full max-w-[1120px] space-y-5">
+      {/* 头像就是资料入口；通知去顶栏，工作台去抽屉。这里只留“我是谁”和四个页签。 */}
+      <section className="public-module p-5 sm:p-7">
+        <MeIdentityHeader profile={data} account={account.data} compact={!isCreator} />
+      </section>
 
-      {isCreator ? (
-        <MeActionBar
-          unreadCount={unread.data?.unread}
-          onOpenNotifications={() => setNotificationsOpen(true)}
-        />
-      ) : null}
-
-      {isCreator && data.permission_role !== 'user' ? (
-        <section className="hidden flex-wrap items-center gap-3 border-b py-3 sm:flex" aria-label="工作台入口">
-          <p className="hidden text-[11px] uppercase tracking-[0.24em] text-muted-foreground sm:block">工作台</p>
-          {['reviewer', 'editor', 'editor_in_chief'].includes(data.permission_role) ? (
-            <Link
-              to="/review"
-              search={{ tab: 'assignments' }}
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:border-primary hover:text-primary"
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              互评台
-            </Link>
+      <section className="public-module p-5 sm:p-7">
+        <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
+        <div className="pt-6 sm:pt-7">
+          {activeTab === 'creator' ? (
+            <MeOverview
+              highlightAppealId={search.appeal}
+              workStats={data.work_stats}
+            />
           ) : null}
-          {['editor', 'editor_in_chief'].includes(data.permission_role) ? (
-            <Link
-              to="/submissions/pending"
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:border-primary hover:text-primary"
-            >
-              <Kanban className="h-4 w-4" />
-              内容台
-            </Link>
-          ) : null}
-          {['editor', 'editor_in_chief'].includes(data.permission_role) ? (
-            <Link
-              to="/editor/calibration"
-              className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:border-primary hover:text-primary"
-            >
-              互评校准
-            </Link>
-          ) : null}
-        </section>
-      ) : null}
-
-      <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
-
-      <div className="pt-6 sm:pt-7">
-        {activeTab === 'creator' ? (
-          <MeOverview
-            highlightAppealId={search.appeal}
-            workStats={data.work_stats}
-          />
-        ) : null}
-        {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}
-        {activeTab === 'points' ? <MePoints /> : null}
-        {activeTab === 'settings' ? <MeSettings username={data.username} initialSection={search.section} /> : null}
-      </div>
+          {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}
+          {activeTab === 'points' ? <MePoints /> : null}
+          {activeTab === 'settings' ? <MeSettings username={data.username} initialSection={search.section} /> : null}
+        </div>
+      </section>
 
       {notificationsOpen ? (
         <NotificationsDialog open={notificationsOpen} onOpenChange={setNotificationsVisible} />

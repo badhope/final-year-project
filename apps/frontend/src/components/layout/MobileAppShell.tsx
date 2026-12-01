@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
+import { Bell, ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
@@ -28,7 +28,7 @@ export function MobileAppShell() {
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
   const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
   // 公开页是“一屏一块纸”的阅读节奏：滚动停在纸面之间，而不是停在缝隙里。
@@ -105,8 +105,16 @@ export function MobileAppShell() {
     )
   }
 
-  const isActive = (to: string) =>
-    to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(to + '/')
+  const isActive = (to: string) => {
+    if (to === '/') return location.pathname === '/'
+    // 合集、发现、标签和书单都在“作品”下面，抽屉里只高亮作品这一项。
+    if (to === '/catalog') {
+      return ['/catalog', '/issues', '/explore', '/tags', '/library'].some(
+        (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
+      )
+    }
+    return location.pathname === to || location.pathname.startsWith(`${to}/`)
+  }
 
   // 手机端只有一条壳：没有底部固定栏，主入口全部收进左侧抽屉。
   return (
@@ -133,6 +141,22 @@ export function MobileAppShell() {
           {!isAuthenticated && (
             <Button asChild size="sm" className="h-8 px-3 text-xs">
               <Link to="/login">登录</Link>
+            </Button>
+          )}
+          {isAuthenticated && (
+            <Button variant="ghost" size="icon" className="relative h-8 w-8" asChild>
+              <Link
+                to="/me"
+                search={{ notifications: true }}
+                aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : '通知'}
+              >
+                <Bell className="h-4 w-4" />
+                {unread?.unread ? (
+                  <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-semibold leading-none text-primary-foreground">
+                    {unread.unread > 99 ? '99+' : unread.unread}
+                  </span>
+                ) : null}
+              </Link>
             </Button>
           )}
           <Button

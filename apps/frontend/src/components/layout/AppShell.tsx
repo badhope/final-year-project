@@ -17,12 +17,9 @@ import {
   Menu,
   Search,
   ShieldCheck,
-  Sparkles,
   User,
   Award,
   FileText,
-  Globe2,
-  Layers3,
   MessagesSquare,
   X,
 } from 'lucide-react'
@@ -59,17 +56,15 @@ import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { primaryRoleLabel } from '@/lib/role-labels'
 
 const NAV: NavItem[] = [
-  // 一级入口只留五个：首页 / 作品 / 合集 / 主题论坛 / 我的。
+  // 一级入口只留四个：首页 / 作品 / 主题论坛 / 我的。
+  // 合集、发现、标签与书单都收进“作品”页内的浏览层级，不再各占一个入口。
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
-  { to: '/issues', label: '合集', icon: Layers3, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
-  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '社区' },
-  { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },
-  { to: '/library', label: '读者书单', icon: Globe2, group: '社区' },
+  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作台' },
   { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
   {
     to: '/submissions/pending',
@@ -79,11 +74,11 @@ const NAV: NavItem[] = [
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
     group: '工作台',
   },
-  { to: '/guide', label: '指南', icon: Compass, group: '关于' },
-  { to: '/about', label: '关于此处', icon: Building2, group: '关于' },
-  { to: '/status', label: '站点状态', icon: Activity, group: '关于' },
-  { to: '/accessibility', label: '可访问性', icon: Accessibility, group: '关于' },
-  { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于' },
+  { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
+  { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
+  { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },
+  { to: '/accessibility', label: '可访问性', icon: Accessibility, group: '关于本站' },
+  { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于本站' },
   { to: '/admin', label: '站务管理', icon: Gavel, auth: true, roles: [...CHIEF_EDITOR_ROLES], group: '站点管理' },
 ]
 
@@ -117,15 +112,20 @@ function matchesNavSearch(
 
 function resolvePublicNavPath(pathname: string): string | undefined {
   if (pathname === '/') return '/'
+  // 合集、发现、标签、书单与合集详情都归到“作品”这个一级入口下；
+  // 页内再用 BrowseHubTabs / 合集切换分层，不再让每个视图各占一个顶栏入口。
   if (
     pathname === '/issues' ||
     pathname.startsWith('/collections/') ||
+    pathname === '/explore' ||
+    pathname === '/tags' ||
     pathname === '/library' ||
-    pathname.startsWith('/library/')
+    pathname.startsWith('/library/') ||
+    pathname === '/catalog' ||
+    pathname.startsWith('/catalog/')
   ) {
-    return '/issues'
+    return '/catalog'
   }
-  if (pathname === '/catalog' || pathname.startsWith('/catalog/')) return '/catalog'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'

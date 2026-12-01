@@ -23,12 +23,13 @@ describe('chief editor navigation', () => {
     expect(labels).not.toContain('站务管理')
   })
 
-  it('普通成员能看到自己的工作台，但看不到编辑队列', () => {
+  it('普通成员能看到自己的工作台和公开说明，但看不到编辑队列', () => {
     const labels = labelsFor({ isAuthenticated: true, isAdmin: false, roles: ['user'] })
     expect(labels).toContain('工作台')
-    expect(labels).toContain('互评广场')
+    expect(labels).toContain('指南')
     expect(labels).not.toContain('内容台')
     expect(labels).not.toContain('互评校准')
+    expect(labels).not.toContain('站务管理')
   })
 
   it('平台管理员不受角色限制', () => {

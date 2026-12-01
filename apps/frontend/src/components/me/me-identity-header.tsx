@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, BookOpen, Coins, ExternalLink, Gauge, Globe2, GraduationCap, MapPin, Pencil } from 'lucide-react'
+import { BookOpen, Coins, ExternalLink, Gauge, Globe2, GraduationCap, MapPin, Pencil } from 'lucide-react'
 import type { MeProfile } from '@/hooks/api/use-modules'
 import type { UserResponse } from '@/lib/types'
 import { useWallet } from '@/hooks/api/use-currency'
@@ -46,7 +46,7 @@ export function MeIdentityHeader({
       className="group relative shrink-0 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-primary/50"
       aria-label="查看个人资料卡"
     >
-      <Avatar className={compact ? 'h-10 w-10 border bg-muted/30' : 'h-16 w-16 border bg-muted/30 sm:h-[72px] sm:w-[72px]'}>
+      <Avatar className={compact ? 'h-11 w-11 border-2 border-background bg-muted/30 ring-2 ring-primary/15' : 'h-20 w-20 border-4 border-background bg-muted/30 ring-2 ring-primary/15 sm:h-24 sm:w-24'}>
         <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
         <AvatarFallback className={compact ? 'font-serif text-sm' : 'font-serif text-xl'}>
           {initials}
@@ -71,7 +71,7 @@ export function MeIdentityHeader({
   if (compact) {
     return (
       <>
-        <section className="flex min-w-0 items-center gap-3 border-b py-4">
+        <section className="flex min-w-0 items-center gap-3">
           {avatarButton}
           <div className="min-w-0">
             <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
@@ -89,7 +89,7 @@ export function MeIdentityHeader({
   }
 
   return (
-    <section className="border-b pb-7 sm:pb-9">
+    <section className="pb-1">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-4">
           {avatarButton}
@@ -124,7 +124,7 @@ export function MeIdentityHeader({
               <Link
                 to="/me"
                 search={{ tab: 'points' }}
-                className="inline-flex items-center gap-1 text-xs text-primary sm:hidden"
+                className="inline-flex items-center gap-1 text-xs text-primary"
               >
                 <Coins className="h-3.5 w-3.5" />
                 经验 {wallet.data ? wallet.data.balance.toLocaleString('zh-CN') : '—'}
@@ -132,7 +132,7 @@ export function MeIdentityHeader({
               <Link
                 to="/u/$username"
                 params={{ username: profile.username }}
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground sm:hidden"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
                 公开主页
@@ -157,40 +157,6 @@ export function MeIdentityHeader({
           </div>
         </div>
 
-        <div className="hidden shrink-0 flex-wrap items-stretch gap-2 sm:flex">
-          <Link
-            to="/me"
-            search={{ tab: 'points' }}
-            className="desk-stat group flex min-w-[142px] items-center gap-3 border px-3 py-2.5 transition-colors hover:border-primary/40"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Coins className="h-4 w-4" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                可用经验
-              </span>
-              <span className="block font-mono text-lg font-semibold leading-tight text-primary">
-                {wallet.data ? wallet.data.balance.toLocaleString('zh-CN') : '—'}
-              </span>
-            </span>
-            <ArrowUpRight className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-colors group-hover:text-primary" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/me" search={{ tab: 'settings' }}>
-                <Pencil className="h-3.5 w-3.5" />
-                编辑资料
-              </Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/u/$username" params={{ username: profile.username }}>
-                <ExternalLink className="h-3.5 w-3.5" />
-                公开主页
-              </Link>
-            </Button>
-          </div>
-        </div>
       </div>
       {profileDialog}
     </section>
@@ -333,7 +299,7 @@ function ProfileDialog({
             </Link>
           </Button>
           <Button size="sm" asChild>
-            <Link to="/me" search={{ tab: 'settings' }}>
+            <Link to="/me" search={{ tab: 'settings', section: 'profile' }}>
               <Pencil className="h-3.5 w-3.5" />
               编辑资料
             </Link>

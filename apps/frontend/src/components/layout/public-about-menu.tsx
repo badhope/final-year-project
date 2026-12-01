@@ -5,10 +5,9 @@ import {
   Building2,
   ChevronDown,
   Compass,
+  MessageSquareText,
   MoreHorizontal,
   ShieldCheck,
-  Sparkles,
-  Tags,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,13 +19,12 @@ import {
 import { navLabel, text, useLang } from '@/lib/i18n'
 
 const ABOUT_ITEMS = [
-  { to: '/explore', label: '动态', icon: Sparkles },
   { to: '/guide', label: '指南', icon: Compass },
   { to: '/about', label: '关于此处', icon: Building2 },
-  { to: '/tags', label: '标签与归档', icon: Tags },
   { to: '/status', label: '站点状态', icon: Activity },
   { to: '/accessibility', label: '可访问性', icon: Accessibility },
   { to: '/privacy', label: '隐私政策', icon: ShieldCheck },
+  { to: '/forum', search: { view: 'feedback' }, label: '反馈与建议', icon: MessageSquareText },
 ] as const
 
 /** 公开页通用的“关于”小菜单：隐私政策不登录也能找到。 */
@@ -51,7 +49,7 @@ export function PublicAboutMenu() {
           const Icon = item.icon
           return (
             <DropdownMenuItem key={item.to} asChild>
-              <Link to={item.to} className="flex items-center gap-2">
+              <Link to={item.to} search={'search' in item ? item.search : undefined} className="flex items-center gap-2">
                 <Icon className="h-4 w-4 text-muted-foreground" />
                 <span>{navLabel(item.to, item.label, lang)}</span>
               </Link>

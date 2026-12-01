@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, BookMarked, Layers3, UserRound } from 'lucide-react'
+import { ArrowRight, BookMarked, ChevronDown, Layers3, UserRound } from 'lucide-react'
 import { api } from '@/lib/api'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
@@ -65,6 +66,7 @@ function CollectionsPage() {
   const search = useSearch({ strict: false }) as ReaderTabSearch
   const tab: 'system' | 'reader' = search.tab === 'reader' ? 'reader' : 'system'
   const page = Math.max(1, Number(search.page) || 1)
+  const [showAllThemed, setShowAllThemed] = useState(false)
 
   const collectionsQ = useQuery({
     queryKey: ['catalog', 'volumes'],
@@ -89,6 +91,9 @@ function CollectionsPage() {
     ),
   )
   const readerTotal = readerQ.data?.meta.total ?? 0
+  const latestCollection = collections[collections.length - 1]
+  const themedCollections = collections.slice(0, -1)
+  const visibleThemed = showAllThemed ? themedCollections : themedCollections.slice(0, 3)
 
   const setTab = (next: 'system' | 'reader') => {
     void navigate({
@@ -167,12 +172,12 @@ function CollectionsPage() {
           <section className="public-module p-5 sm:p-7 lg:p-8">
             <SectionHeading
               index="01"
-              eyebrow={en ? 'SITE COLLECTIONS' : '站方合集'}
-              title={en ? 'Read a line, top to bottom' : '一条线，往下读'}
+              eyebrow={en ? 'LATEST FIRST' : '最新收录'}
+              title={en ? 'New work lands here first' : '新稿先落这里'}
               description={
                 en
-                  ? 'Seven reading lines arranged by subject. Start anywhere; the order is the argument.'
-                  : '按主题编好的阅读线，从任意一条进入；顺序本身就是一种说法。'
+                  ? 'Read the newest desk first, then follow a subject line. Old lines stay folded until you ask for them.'
+                  : '先读最新一本，再按主题往下。旧线默认收着，想全看再展开。'
               }
               actionAside
               action={
@@ -186,14 +191,46 @@ function CollectionsPage() {
             />
 
             <div className="mt-2 divide-y">
-              {collections.map((item) => {
+              {/* 最新合集排在最上面；它是一张持续更新的桌面，不是第七本“旧刊”。 */}
+              <Link
+                to="/collections/$volume/$issue"
+                params={{ volume: latestCollection.volume, issue: latestCollection.issue }}
+                className="group grid gap-x-5 gap-y-2 py-5 transition-colors hover:text-primary sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:py-6"
+              >
+                <span className="flex flex-wrap items-center gap-1.5 whitespace-nowrap font-mono text-[12px] tabular-nums text-primary">
+                  {en ? 'Collection' : '合集'} {issueNo(latestCollection.issue)}
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-normal tracking-normal text-primary">
+                    {en ? 'latest' : '最新'}
+                  </span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-serif text-[1.45rem] font-semibold leading-snug tracking-tight sm:text-[1.6rem]">
+                    {issueTitle(latestCollection.issue, lang)}
+                  </span>
+                  <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
+                    {issueIntro(latestCollection.issue, lang)}
+                  </span>
+                  <span className="mt-2 block text-[12px] text-muted-foreground">
+                    {en ? `${latestCollection.article_count} pieces` : `${latestCollection.article_count} 篇`}
+                    {yearRange(latestCollection.first_year, latestCollection.last_year)
+                      ? ` · ${yearRange(latestCollection.first_year, latestCollection.last_year)}`
+                      : ''}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[14px] font-medium text-primary sm:pt-1">
+                  {en ? 'Start here' : '从最新读起'}
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+
+              {visibleThemed.map((item) => {
                 const years = yearRange(item.first_year, item.last_year)
                 return (
                   <Link
                     key={`${item.volume}-${item.issue}`}
                     to="/collections/$volume/$issue"
                     params={{ volume: item.volume, issue: item.issue }}
-                    className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
+                    className="group grid gap-x-5 gap-y-2 py-5 transition-colors hover:text-primary sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:py-6"
                   >
                     <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted-foreground">
                       {en ? 'Collection' : '合集'} {issueNo(item.issue)}
@@ -219,20 +256,27 @@ function CollectionsPage() {
               })}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-4">
-              <Layers3 className="h-5 w-5 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">
-                  {en
-                    ? 'Free writing skips the subject groups and lands in the latest collection'
-                    : '自由创作不按主题分组，也会落进最新合集'}
-                </p>
-                <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-                  {en
-                    ? 'For scattered reading, browse Works. For half a thought, use the Forum.'
-                    : '想读散的，去作品翻；想说一句，去主题论坛。'}
-                </p>
-              </div>
+            {themedCollections.length > 3 ? (
+              <button
+                type="button"
+                onClick={() => setShowAllThemed((value) => !value)}
+                aria-expanded={showAllThemed}
+                className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+              >
+                {showAllThemed
+                  ? en ? 'Show only the first three' : '只留前三条'
+                  : en ? `Show the other ${themedCollections.length - 3}` : `展开其余 ${themedCollections.length - 3} 条`}
+                <ChevronDown className={`h-4 w-4 transition-transform ${showAllThemed ? 'rotate-180' : ''}`} />
+              </button>
+            ) : null}
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4 text-[12px] leading-5 text-muted-foreground">
+              <Layers3 className="h-4 w-4 shrink-0 text-primary" />
+              <span>
+                {en
+                  ? 'Collections are a reading view inside Works; they no longer take a separate top-level entry.'
+                  : '合集是“作品”里的一个读法，不再单独占一个入口；目录、发现和标签都在那里切。'}
+              </span>
             </div>
           </section>
         )

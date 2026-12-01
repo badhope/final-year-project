@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.20.46（2026-12-01）
+> 版本：1.20.47（2026-12-01）
 > 更新：2026-12-01
 > 仓库：`/home/user/work/rubbish-src`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
@@ -17,7 +17,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 | 项目 | 状态 |
 |---|---|
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.46`；1.20.46 已部署 |
+| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.47`；1.20.47 已部署 |
 | 应用目录 | `/opt/rubbish-app` |
 | 静态目录 | `/opt/rubbish-app/static` |
 | 数据库 | Docker 容器 `rubbish-db-1`，库名 `rubbish`；迁移已到 `076_forum_moderation_tuning`（1.20.19 队列权重与灰度；前置 `075_user_subject_disciplines`、`074_public_reviews`、`073_infra_hardening`） |
@@ -59,7 +59,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 发布邮件：`publication_digest` job 每日 09:00 后汇总，一人一天一封，独立于站内通知开关。
 - 下载：文章 PDF / Word / 原件统一经 axios blob 鉴权下载，避免浏览器直链不带 Bearer 被区域访问或 AuthWall 拦截；PDF 版式预览的页数与页图同样走鉴权请求。投稿文件与审稿附件的手机端/微信端原生直链带 `ticket` 参数，中间件只放行该签名下载路径，票据权限仍由端点复核。
 - 论坛回归：`tests/test_forum.py` 20 项、`tests/test_forum_moderation.py` 8 项、50 条批量压力回归 1 项；1.19.56 新增 `tests/test_infra_11956.py` 5 项。
-- 后端全量 `1081 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 63 个文件 / 302 项全部通过（1.20.46；约 2 分 30 秒）。
+- 后端全量 `1081 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 63 个文件 / 302 项全部通过（1.20.47；约 2 分 30 秒）。
 - 1.20.43 收口：管理端作者 ORCID、资源作者编辑器、存量认领身份回填、`scripts` ruff 清零、入口命名统一、图片懒加载与预取缓存、测试门槛见 `docs/QUALITY_GATE_12043.zh-CN.md`。
 
 ## 二、已交付功能清单

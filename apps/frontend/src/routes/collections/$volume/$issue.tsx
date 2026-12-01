@@ -36,7 +36,8 @@ function CollectionDetailPage() {
   const first = data?.data?.[0]
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-4xl space-y-5">
+      <section className="public-module p-5 sm:p-7">
       <Link
         to="/issues"
         className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
@@ -45,7 +46,7 @@ function CollectionDetailPage() {
         {en ? 'All collections' : '全部合集'}
       </Link>
 
-      <div className="border-b pb-7">
+      <div className="pb-3">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
           {en ? 'Collection' : '合集'} {issueNo(issue)}
         </p>
@@ -73,7 +74,9 @@ function CollectionDetailPage() {
           ) : null}
         </p>
       </div>
+      </section>
 
+      <section className="public-module p-5 sm:p-7">
       {isLoading ? (
         <div className="divide-y" aria-hidden>
           {Array.from({ length: 6 }).map((_, i) => (
@@ -109,7 +112,7 @@ function CollectionDetailPage() {
         </div>
       ) : (
         <>
-          <div className="divide-y border-b" data-testid="collection-resource-list">
+          <div className="divide-y" data-testid="collection-resource-list">
             {data.data.map((resource, index) => (
               <div key={resource.id} className="py-1">
                 <CatalogIndexRow
@@ -152,6 +155,7 @@ function CollectionDetailPage() {
           </div>
         </>
       )}
+      </section>
     </div>
   )
 }

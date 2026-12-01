@@ -205,17 +205,17 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
               onChange={(e) => void pickImage(e.target.files?.[0], 'banner_url')}
             />
           </div>
-          <div className="flex items-end gap-4 px-4 pb-4 sm:px-6">
-            <div className="relative -mt-8 shrink-0">
+          <div className="flex items-center gap-4 px-4 py-4 sm:px-6">
+            <div className="relative shrink-0">
               {form.avatar_url ? (
                 <img
                   src={form.avatar_url}
                   alt="头像"
-                  className="h-20 w-20 rounded-full border-4 border-card object-cover shadow-sm"
+                  className="h-20 w-20 rounded-full border-2 border-background bg-muted object-cover shadow-sm"
                 />
               ) : (
                 <span
-                  className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-card text-2xl font-semibold text-white shadow-sm"
+                  className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-background text-2xl font-semibold text-white shadow-sm"
                   style={{ backgroundColor: form.accent_color }}
                 >
                   {(form.display_name || initial?.username || 'R').slice(0, 1)}
