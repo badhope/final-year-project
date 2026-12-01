@@ -1,11 +1,20 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Coins, ExternalLink, Gauge, Pencil } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Coins, ExternalLink, Gauge, Globe2, GraduationCap, MapPin, Pencil } from 'lucide-react'
 import type { MeProfile } from '@/hooks/api/use-modules'
 import type { UserResponse } from '@/lib/types'
 import { useWallet } from '@/hooks/api/use-currency'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { roleLabel } from '@/lib/role-labels'
 
@@ -28,24 +37,54 @@ export function MeIdentityHeader({
   const displayName = account?.display_name || account?.username || profile.username
   const initials = displayName.slice(0, 2).toUpperCase()
   const wallet = useWallet()
+  const [profileOpen, setProfileOpen] = useState(false)
+
+  const avatarButton = (
+    <button
+      type="button"
+      onClick={() => setProfileOpen(true)}
+      className="group relative shrink-0 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-primary/50"
+      aria-label="查看个人资料卡"
+    >
+      <Avatar className={compact ? 'h-10 w-10 border bg-muted/30' : 'h-16 w-16 border bg-muted/30 sm:h-[72px] sm:w-[72px]'}>
+        <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
+        <AvatarFallback className={compact ? 'font-serif text-sm' : 'font-serif text-xl'}>
+          {initials}
+        </AvatarFallback>
+      </Avatar>
+      <span className="absolute inset-x-1 bottom-1 hidden rounded-full bg-background/80 py-0.5 text-center text-[9px] font-medium text-foreground shadow-sm backdrop-blur group-hover:block">
+        资料
+      </span>
+    </button>
+  )
+
+  const profileDialog = (
+    <ProfileDialog
+      open={profileOpen}
+      onOpenChange={setProfileOpen}
+      profile={profile}
+      account={account}
+      displayName={displayName}
+    />
+  )
 
   if (compact) {
     return (
-      <section className="flex min-w-0 items-center gap-3 border-b py-4">
-        <Avatar className="h-10 w-10 shrink-0 border bg-muted/30">
-          <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
-          <AvatarFallback className="font-serif text-sm">{initials}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0">
-          <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
-            我的空间
-          </p>
-          <p className="truncate font-serif text-lg leading-tight">{displayName}</p>
-        </div>
-        <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
-          @{profile.username}
-        </span>
-      </section>
+      <>
+        <section className="flex min-w-0 items-center gap-3 border-b py-4">
+          {avatarButton}
+          <div className="min-w-0">
+            <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
+              我的空间
+            </p>
+            <p className="truncate font-serif text-lg leading-tight">{displayName}</p>
+          </div>
+          <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
+            @{profile.username}
+          </span>
+        </section>
+        {profileDialog}
+      </>
     )
   }
 
@@ -53,10 +92,7 @@ export function MeIdentityHeader({
     <section className="border-b pb-7 sm:pb-9">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-4">
-          <Avatar className="h-16 w-16 shrink-0 border bg-muted/30 sm:h-[72px] sm:w-[72px]">
-            <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
-            <AvatarFallback className="font-serif text-xl">{initials}</AvatarFallback>
-          </Avatar>
+          {avatarButton}
           <div className="min-w-0">
             <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
               我的空间
@@ -156,6 +192,174 @@ export function MeIdentityHeader({
           </div>
         </div>
       </div>
+      {profileDialog}
     </section>
+  )
+}
+
+function ProfileDialog({
+  open,
+  onOpenChange,
+  profile,
+  account,
+  displayName,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  profile: MeProfile
+  account?: UserResponse
+  displayName: string
+}) {
+  const initials = displayName.slice(0, 2).toUpperCase()
+  const joined = account?.created_at
+    ? new Date(account.created_at).toLocaleDateString('zh-CN', {
+        year: 'numeric',
+        month: 'long',
+      })
+    : null
+  const links = [
+    account?.website ? { href: account.website, label: '个人网站', icon: Globe2 } : null,
+    account?.google_scholar
+      ? { href: account.google_scholar, label: 'Google Scholar', icon: BookOpen }
+      : null,
+  ].filter(Boolean) as Array<{ href: string; label: string; icon: typeof Globe2 }>
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[86dvh] max-w-lg overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-xl">个人资料</DialogTitle>
+          <DialogDescription>
+            这里只展示你愿意公开的介绍；账号邮箱和设置项仍留在设置页。
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-5">
+          <div className="flex items-start gap-4 rounded-xl border bg-muted/20 p-4">
+            <Avatar className="h-16 w-16 shrink-0 border bg-background">
+              <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
+              <AvatarFallback className="font-serif text-xl">{initials}</AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="font-serif text-lg leading-tight">{displayName}</p>
+              <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
+                @{profile.username}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <Badge
+                  variant="outline"
+                  className={cn('rounded-none px-2 py-0.5 text-[11px]', ROLE_STYLE[profile.permission_role])}
+                >
+                  {profile.permission_label || roleLabel(profile.permission_role)}
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  档位 {profile.activity.level}
+                </span>
+                {joined ? (
+                  <span className="text-xs text-muted-foreground">加入于 {joined}</span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {account?.bio ? (
+            <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+              {account.bio}
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">还没有写个人介绍。</p>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {account?.affiliation || account?.department ? (
+              <ProfileField
+                icon={GraduationCap}
+                label="单位 / 院系"
+                value={[account.affiliation, account.department].filter(Boolean).join(' · ')}
+              />
+            ) : null}
+            {account?.academic_title ? (
+              <ProfileField icon={BookOpen} label="职称 / 身份" value={account.academic_title} />
+            ) : null}
+            {account?.location ? (
+              <ProfileField icon={MapPin} label="所在地" value={account.location} />
+            ) : null}
+            {account?.contact_email ? (
+              <ProfileField icon={BookOpen} label="联系邮箱" value={account.contact_email} />
+            ) : null}
+          </div>
+
+          {account?.research_interests ? (
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">关注方向</p>
+              <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6">{account.research_interests}</p>
+            </div>
+          ) : null}
+
+          {account?.subject_disciplines?.length ? (
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">学科标签</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {account.subject_disciplines.map((item) => (
+                  <span key={item} className="rounded-full border bg-background px-2.5 py-1 text-xs">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {links.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {links.map(({ href, label, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                </a>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <DialogFooter className="gap-2 sm:justify-between">
+          <Button variant="ghost" size="sm" asChild>
+            <Link to="/u/$username" params={{ username: profile.username }}>
+              <ExternalLink className="h-3.5 w-3.5" />
+              公开主页
+            </Link>
+          </Button>
+          <Button size="sm" asChild>
+            <Link to="/me" search={{ tab: 'settings' }}>
+              <Pencil className="h-3.5 w-3.5" />
+              编辑资料
+            </Link>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ProfileField({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof MapPin
+  label: string
+  value: string
+}) {
+  return (
+    <div className="rounded-lg border bg-background px-3 py-2.5">
+      <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <Icon className="h-3 w-3" />
+        {label}
+      </p>
+      <p className="mt-1 break-words text-sm">{value}</p>
+    </div>
   )
 }

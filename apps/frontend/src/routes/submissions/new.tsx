@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  History,
   ListChecks,
   Loader2,
   Save,
@@ -331,10 +332,108 @@ const RE_REFS_HEADING =
 
 // 上传文件识别后的轻量元数据：只做“能填就填”，解析不出来不阻塞。
 // 正文仍以 Markdown 为准；标题/开头/话题只是给作者省手工录入。
-function extractMarkdownMeta(markdown: string): {
+function cleanInlineMarkdown(line: string): string {
+  return line
+    .replace(/^#{1,6}\s*/, '')
+    .replace(/\*\*/g, '')
+    .replace(/^[-*•]\s+/, '')
+    .replace(/^\s*\*\s*|\s*\*\s*$/g, '')
+    .trim()
+}
+
+function normalizeCommaList(value: string): string {
+  return value
+    .split(/[，,、;；]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .join(', ')
+}
+
+function looksLikeNameList(line: string): boolean {
+  const cleaned = cleanInlineMarkdown(line)
+  if (!cleaned || cleaned.length > 160) return false
+  if (/[。！？!?]$/.test(cleaned)) return false
+  if (/@|http|www\.|doi\.org|摘要|关键词|关键字|Abstract|Keywords|单位|机构|大学|学院|研究所|公司/i.test(cleaned)) {
+    return false
+  }
+  const tokens = cleaned
+    .split(/[，,、;；]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+  if (tokens.length < 1 || tokens.length > 30) return false
+  return tokens.every((token) => token.length >= 1 && token.length <= 40 && !/：:|\d/.test(token))
+}
+
+function extractAuthors(lines: string[], titleLine: string | undefined): string | undefined {
+  const headingIndex = lines.findIndex((line) =>
+    /^#{1,6}\s*(作\s*者|署\s*名|Authors?|By)\s*$/i.test(line.trim()),
+  )
+  if (headingIndex >= 0) {
+    const next = lines
+      .slice(headingIndex + 1)
+      .map((line) => cleanInlineMarkdown(line))
+      .find(Boolean)
+    if (next && looksLikeNameList(next)) return normalizeCommaList(next)
+  }
+
+  const labeled = lines.find((line) =>
+    /^(作\s*者|署\s*名|Authors?|By)\s*[:：]?\s*/i.test(cleanInlineMarkdown(line)),
+  )
+  if (labeled) {
+    const cleaned = cleanInlineMarkdown(labeled).replace(
+      /^(作\s*者|署\s*名|Authors?|By)\s*[:：]?\s*/i,
+      '',
+    )
+    if (looksLikeNameList(cleaned)) return normalizeCommaList(cleaned)
+  }
+
+  let inspected = 0
+  for (const line of lines) {
+    const cleaned = cleanInlineMarkdown(line)
+    if (!cleaned || cleaned === titleLine) continue
+    inspected += 1
+    if (inspected > 14) break
+    if (/^#|摘要|关键词|关键字|Abstract|Keywords|参考|References|目录|DOI/i.test(cleaned)) continue
+    const tokens = cleaned.split(/[，,、;；]/).map((item) => item.trim()).filter(Boolean)
+    if (tokens.length >= 2 && looksLikeNameList(cleaned)) {
+      return normalizeCommaList(cleaned)
+    }
+  }
+  return undefined
+}
+
+function stripAffiliationLabel(value: string): string {
+  return value.replace(/^(单\s*位|机\s*构|作者单位|Affiliations?)\s*[:：]\s*/i, '').trim()
+}
+
+function extractAffiliations(markdown: string, lines: string[]): string | undefined {
+  const sectionMatch = markdown.match(
+    /(?:^|\n)#{1,6}\s*(?:单\s*位|机\s*构|作者单位|Affiliations?)\s*\n([\s\S]*?)(?=\n#{1,6}\s|$)/i,
+  )
+  if (sectionMatch?.[1]) {
+    const first = sectionMatch[1]
+      .split(/\r?\n/)
+      .map((line) => cleanInlineMarkdown(line))
+      .filter(Boolean)[0]
+    if (first) return normalizeCommaList(stripAffiliationLabel(first))
+  }
+  for (const line of lines.slice(0, 20)) {
+    const cleaned = cleanInlineMarkdown(line)
+    if (!cleaned) continue
+    if (/大学|学院|研究所|研究院|实验室|公司|医院|University|Institute|Laboratory|Department|School|College|Inc\.?|Ltd\.?/i.test(cleaned)) {
+      return normalizeCommaList(stripAffiliationLabel(cleaned))
+    }
+  }
+  return undefined
+}
+
+export function extractMarkdownMeta(markdown: string): {
   title?: string
   abstract?: string
   keywords?: string
+  authors?: string
+  affiliations?: string
+  doi?: string
 } {
   const lines = markdown.split(/\r?\n/)
   const titleLine = lines.find((line) => {
@@ -362,6 +461,9 @@ function extractMarkdownMeta(markdown: string): {
   const firstNonEmpty = lines.find((line) => line.trim())?.trim() ?? ''
   const boldLead = firstNonEmpty.match(/^\*\*([^*]{2,120})\*\*/)?.[1]?.trim()
   let abstract = section('摘\\s*要|Abstract')
+  if (abstract) {
+    abstract = abstract.split(/\n(?=(?:DOI|doi|中图分类号|CLC|参考文献|References?)\b)/)[0]?.trim() ?? ''
+  }
   if (!abstract) {
     const inline = markdown.match(
       /\*\*摘\s*要[：:]\*\*\s*([\s\S]*?)(?=\*\*关键词|\*\*关键字|\n#{1,6}\s|$)/i,
@@ -369,6 +471,9 @@ function extractMarkdownMeta(markdown: string): {
     abstract = inline?.[1]?.trim() ?? ''
   }
   let keywordsRaw = section('关键词|关键字|Keywords?')
+  if (keywordsRaw) {
+    keywordsRaw = keywordsRaw.split(/\n(?=(?:DOI|doi|中图分类号|CLC|参考文献|References?)\b)/)[0]?.trim() ?? ''
+  }
   if (!keywordsRaw) {
     keywordsRaw =
       markdown.match(/\*\*关键词[：:]\*\*\s*([^\n]+)/i)?.[1]?.trim() ?? ''
@@ -378,10 +483,15 @@ function extractMarkdownMeta(markdown: string): {
     .map((s) => s.trim())
     .filter(Boolean)
     .join(', ')
+  const effectiveTitle = title || boldLead || undefined
+  const doi = markdown.match(/\b10\.\d{4,9}\/[-._;()/:A-Z0-9]+\b/i)?.[0]?.replace(/[.,;]+$/, '')
   return {
-    title: title || boldLead || undefined,
+    title: effectiveTitle,
     abstract: abstract || undefined,
     keywords: keywords || undefined,
+    authors: extractAuthors(lines, titleLine ? cleanInlineMarkdown(titleLine) : boldLead),
+    affiliations: extractAffiliations(markdown, lines),
+    doi: doi || undefined,
   }
 }
 
@@ -394,18 +504,24 @@ interface GateResult {
 
 function computeGates(f: WizardForm): GateResult[] {
   return [
-    { key: 'title', label: '标题', step: 0, ok: f.title.trim().length > 0 },
+    {
+      key: 'content',
+      label: '正文或文件',
+      step: 0,
+      ok: Boolean(f.file) || f.body.trim().length > 0,
+    },
+    { key: 'title', label: '标题', step: 1, ok: f.title.trim().length > 0 },
     {
       key: 'discipline',
       label: '话题',
-      step: 0,
+      step: 1,
       // 后端 SubmissionCreate.discipline 必填（min_length=1），前端同口径拦截，避免发布时 422。
       ok: f.discipline.trim().length > 0,
     },
     {
       key: 'abstract',
       label: '开头',
-      step: 0,
+      step: 1,
       ok: f.abstract.trim().length > 0,
     },
     {
@@ -442,12 +558,46 @@ function computeGates(f: WizardForm): GateResult[] {
 }
 
 const STEPS = [
-  { id: 0, title: '基本信息', hint: '标题、开头、话题、方向' },
-  { id: 1, title: '正文与署名', hint: '在线写或上传文件，署名与确认' },
+  { id: 0, title: '给稿', hint: '上传 Word / PDF，或直接在线写' },
+  { id: 1, title: '校对信息', hint: '标题、开头、话题、署名与确认' },
   { id: 2, title: '预览并确认', hint: '通读一遍，确认后提交或保存' },
 ]
 
 const DRAFT_KEY = 'submission-wizard-draft-v1'
+const LAST_CONFIG_KEY = 'submission-wizard-last-config-v1'
+
+interface LastSubmissionConfig {
+  authors: string
+  affiliations: string
+  correspondingAuthorEmail: string
+  license: string
+}
+
+function loadLastSubmissionConfig(): LastSubmissionConfig | null {
+  try {
+    const raw = localStorage.getItem(LAST_CONFIG_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<LastSubmissionConfig>
+    if (!parsed.authors?.trim()) return null
+    return {
+      authors: parsed.authors ?? '',
+      affiliations: parsed.affiliations ?? '',
+      correspondingAuthorEmail: parsed.correspondingAuthorEmail ?? '',
+      license: parsed.license ?? '',
+    }
+  } catch {
+    return null
+  }
+}
+
+function saveLastSubmissionConfig(config: LastSubmissionConfig) {
+  try {
+    if (!config.authors.trim()) return
+    localStorage.setItem(LAST_CONFIG_KEY, JSON.stringify(config))
+  } catch {
+    // 本地存储不可用时不影响提交
+  }
+}
 
 function SubmissionWizardPage() {
   const navigate = useNavigate()
@@ -714,6 +864,9 @@ function SubmissionWizardPage() {
     if (!form.title.trim() && meta.title) set('title', meta.title)
     if (!form.abstract.trim() && meta.abstract) set('abstract', meta.abstract)
     if (!form.keywords.trim() && meta.keywords) set('keywords', meta.keywords)
+    if (!form.authors.trim() && meta.authors) set('authors', meta.authors)
+    if (!form.affiliations.trim() && meta.affiliations) set('affiliations', meta.affiliations)
+    if (!form.doi.trim() && meta.doi) set('doi', meta.doi)
     if (warnings.length > 0) toast.warning(warnings.join('；'))
     toast.success(`已识别 ${markdown.replace(/\s/g, '').length} 字，正文已填入编辑器`)
   }
@@ -855,6 +1008,12 @@ function SubmissionWizardPage() {
         void deleteDraftMut.mutate()
         toast.success('已提交，等待内容整理处理')
       }
+      saveLastSubmissionConfig({
+        authors: form.authors,
+        affiliations: form.affiliations,
+        correspondingAuthorEmail: form.correspondingAuthorEmail,
+        license: form.license,
+      })
       // 回到列表页；列表会自动 invalidate，新提交出现在第一行
       void navigate({ to: '/submissions' })
     } catch (err) {
@@ -930,7 +1089,7 @@ function SubmissionWizardPage() {
             {editId !== undefined ? '修改作品' : '写一篇'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            分三步：填基本信息、写正文与署名、预览确认。草稿会自动存在本机和登录账号里。
+            分三步：先给稿，再校对信息，最后预览确认。草稿会自动存在本机和登录账号里。
             <HelpTip
               className="ml-1"
               text="研究长文与荒诞写作可以申请互评；自由创作不套固定格式，只做发布前的基础校对。"
@@ -1032,27 +1191,27 @@ function SubmissionWizardPage() {
         <div className="min-w-0">
           <div className="rounded-lg border bg-card p-5 sm:p-6">
             {step === 0 && (
-              <StepBibliography
+              <StepUpload
                 form={form}
                 set={set}
-                fieldError={fieldError}
+                acceptAttr={acceptAttr}
+                uploadMaxMb={uploadMaxMb}
+                fileInputRef={fileInputRef}
+                onPickFile={onPickFile}
+                converting={converting}
+                snapshotKey={
+                  editId !== undefined
+                    ? `submission-${editId}`
+                    : 'submission-wizard-new'
+                }
               />
             )}
             {step === 1 && (
               <>
-                <StepUpload
+                <StepBibliography
                   form={form}
                   set={set}
-                  acceptAttr={acceptAttr}
-                  uploadMaxMb={uploadMaxMb}
-                  fileInputRef={fileInputRef}
-                  onPickFile={onPickFile}
-                  converting={converting}
-                  snapshotKey={
-                    editId !== undefined
-                      ? `submission-${editId}`
-                      : 'submission-wizard-new'
-                  }
+                  fieldError={fieldError}
                 />
                 <div className="mt-6 border-t pt-6">
                   <StepAuthors form={form} set={set} fieldError={fieldError} />
@@ -1230,9 +1389,9 @@ function StepBibliography({
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold">基本信息</h2>
+        <h2 className="text-lg font-semibold">校对信息</h2>
         <p className="text-sm text-muted-foreground">
-          这一步写清「这是什么」。标题、话题、开头先定下来；方向、合集分类可以之后再补。
+          标题、开头、主话题是必填；分类、年份、DOI、CLC 都收在下面的选填区，能自动识别的已经替你填好。
         </p>
       </div>
 
@@ -1314,29 +1473,35 @@ function StepBibliography({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="w-discipline">
-            话题 <span className="text-destructive">*</span>
+            主话题 <span className="text-destructive">*</span>
           </Label>
-          <Input
+          <select
             id="w-discipline"
-            list="w-discipline-options"
             value={form.discipline}
             onChange={(e) => set('discipline', e.target.value)}
-            placeholder="先选一个话题，或者写一句它属于什么"
-            className={fieldError('discipline') ? 'border-destructive' : ''}
-          />
-          {fieldError('discipline') && (
-            <FieldError>先选一个话题，或者写一句它属于什么</FieldError>
-          )}
-          <datalist id="w-discipline-options">
-            {DISCIPLINES.flatMap((c) => c.items).map((d) => (
-              <option key={d.code} value={d.name}>
-                {d.name}（{d.code}）
-              </option>
+            className={`h-10 w-full rounded-md border bg-background px-3 text-sm ${
+              fieldError('discipline') ? 'border-destructive' : 'border-input'
+            }`}
+          >
+            <option value="">先选一个主话题</option>
+            {DISCIPLINES.map((category) => (
+              <optgroup key={category.category} label={category.category}>
+                {category.items.map((d) => (
+                  <option key={d.code} value={d.name}>
+                    {d.name}（{d.code}）
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </datalist>
+            {form.discipline &&
+            !DISCIPLINES.some((c) => c.items.some((d) => d.name === form.discipline)) ? (
+              <option value={form.discipline}>{form.discipline}（当前填写）</option>
+            ) : null}
+          </select>
+          {fieldError('discipline') && <FieldError>先选一个主话题</FieldError>}
         </div>
         <div className="space-y-2">
-          <Label htmlFor="w-subdiscipline">细分话题（选填）</Label>
+          <Label htmlFor="w-subdiscipline">细分方向（选填）</Label>
           <Input
             id="w-subdiscipline"
             list="w-subdiscipline-options"
@@ -1409,7 +1574,7 @@ function StepBibliography({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="w-keywords">话题（选填，逗号分隔）</Label>
+        <Label htmlFor="w-keywords">关键词（选填，逗号分隔）</Label>
         <Input
           id="w-keywords"
           value={form.keywords}
@@ -1444,6 +1609,35 @@ function StepBibliography({
           />
         </div>
       </div>
+
+      <details className="rounded-lg border bg-muted/10 p-3">
+        <summary className="cursor-pointer text-sm font-medium">
+          出版与分类号（选填）
+          <span className="ml-2 text-xs font-normal text-muted-foreground">
+            有 DOI / CLC 就填，没有不影响提交
+          </span>
+        </summary>
+        <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="w-doi">DOI</Label>
+            <Input
+              id="w-doi"
+              value={form.doi}
+              onChange={(e) => set('doi', e.target.value)}
+              placeholder="10.xxxx/xxxxx"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="w-clc">中图分类号（CLC）</Label>
+            <Input
+              id="w-clc"
+              value={form.clc}
+              onChange={(e) => set('clc', e.target.value)}
+              placeholder="如 I247.5"
+            />
+          </div>
+        </div>
+      </details>
     </div>
   )
 }
@@ -1497,7 +1691,7 @@ function StepUpload({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">正文与文件</h2>
+        <h2 className="text-lg font-semibold">先给稿</h2>
         <p className="text-sm text-muted-foreground">
           先上传 Word /
           PDF，系统识别后自动填到下面的正文；也可以直接在线写。两条都保留时，以你在编辑器里最终改定的正文为准。
@@ -1768,13 +1962,34 @@ function StepAuthors({
   set: <K extends keyof WizardForm>(key: K, value: WizardForm[K]) => void
   fieldError: (key: string) => boolean
 }) {
+  const [lastConfig] = useState<LastSubmissionConfig | null>(() =>
+    loadLastSubmissionConfig(),
+  )
+
+  const useLastConfig = () => {
+    if (!lastConfig) return
+    set('authors', lastConfig.authors)
+    set('affiliations', lastConfig.affiliations)
+    set('correspondingAuthorEmail', lastConfig.correspondingAuthorEmail)
+    if (lastConfig.license) set('license', lastConfig.license)
+    toast.success('已套用上次署名配置，仍可逐项修改')
+  }
+
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-lg font-semibold">署名与确认</h2>
-        <p className="text-sm text-muted-foreground">
-          按实际署名顺序填写；确认联系人和下面的四项承诺。
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold">署名与确认</h2>
+          <p className="text-sm text-muted-foreground">
+            按实际署名顺序填写；确认联系人和下面的四项承诺。
+          </p>
+        </div>
+        {lastConfig && (
+          <Button type="button" variant="outline" size="sm" onClick={useLastConfig}>
+            <History className="h-3.5 w-3.5" />
+            使用上次署名
+          </Button>
+        )}
       </div>
 
       <div className="space-y-2">
@@ -2071,7 +2286,7 @@ function StepReview({
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">话题 / 分组</div>
+            <div className="text-xs text-muted-foreground">主话题</div>
             <div>{form.discipline || '—'}</div>
           </div>
         </div>
@@ -2089,10 +2304,8 @@ function StepReview({
               </Badge>
             ))
           ) : (
-            <span className="text-xs text-muted-foreground">话题未填</span>
+            <span className="text-xs text-muted-foreground">关键词未填</span>
           )}
-        </div>
-        <div>
         </div>
         <div>
           <div className="text-xs text-muted-foreground">署名</div>
@@ -2126,18 +2339,28 @@ function StepReview({
       </div>
 
       {form.body.trim() ? (
-        <PaperProof
-          title={form.title}
-          authors={authors}
-          affiliations={form.affiliations}
-          abstract={form.abstract}
-          keywords={keywords}
-          body={form.body}
-          doi={form.doi}
-          funding={form.funding}
-          license={form.license}
-          track={form.type === 'paper' ? 'paper' : 'essay'}
-        />
+        <details className="rounded-lg border bg-card">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            展开成稿预览
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              （{form.body.length} 字，按发布版式排版）
+            </span>
+          </summary>
+          <div className="border-t p-4">
+            <PaperProof
+              title={form.title}
+              authors={authors}
+              affiliations={form.affiliations}
+              abstract={form.abstract}
+              keywords={keywords}
+              body={form.body}
+              doi={form.doi}
+              funding={form.funding}
+              license={form.license}
+              track={form.type === 'paper' ? 'paper' : 'essay'}
+            />
+          </div>
+        </details>
       ) : (
         <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
           还没有正文，无法生成发布效果预览。请先上传 Word/PDF 或填写在线正文。

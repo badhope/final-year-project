@@ -36,15 +36,45 @@ export function PageTransition({ children }: { children: ReactNode }) {
     )
   }
 
+  const pathname = location.pathname
+  // 不同场景用不同入场：读作品是“落下来”，工作台是“快速就位”，
+  // 列表页保留轻微上浮。避免全站都像同一张左右滑模板。
+  const scene = pathname.startsWith('/review') ||
+    pathname.startsWith('/submissions/pending') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/editor')
+    ? 'workbench'
+    : pathname.startsWith('/catalog/') ||
+        pathname.startsWith('/forum/') ||
+        pathname.startsWith('/u/') ||
+        pathname.startsWith('/issues/') ||
+        pathname.startsWith('/library/')
+      ? 'reading'
+      : 'default'
+
+  const motionProps =
+    scene === 'reading'
+      ? {
+          initial: { opacity: 0.6, y: 10, scale: 0.997 },
+          animate: { opacity: 1, y: 0, scale: 1 },
+          transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] as const },
+        }
+      : scene === 'workbench'
+        ? {
+            initial: { opacity: 0.7, y: 3 },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] as const },
+          }
+        : {
+            initial: { opacity: 0.55, y: 6 },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const },
+          }
+
   return (
     <>
     {loadingBar}
-    <motion.div
-      key={location.pathname}
-      initial={{ opacity: 0.55, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <motion.div key={pathname} {...motionProps}>
       {children}
     </motion.div>
     </>
