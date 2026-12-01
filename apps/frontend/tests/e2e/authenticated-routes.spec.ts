@@ -24,7 +24,7 @@ const ROUTES: { path: string; label: string }[] = [
   { path: '/me?tab=library', label: '我的收藏' },
   { path: '/me?tab=notifications', label: '通知' },
   { path: '/me?tab=settings&section=ai', label: 'AI 接入设置' },
-  { path: '/submissions', label: '我的作品' },
+  { path: '/submissions', label: '我的稿件' },
   { path: '/submissions/pending', label: '内容台' },
   { path: '/review', label: '互评工作台' },
   { path: '/editor/calibration', label: '互评校准' },

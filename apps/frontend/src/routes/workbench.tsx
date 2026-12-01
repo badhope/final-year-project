@@ -217,7 +217,7 @@ function WorkbenchPage() {
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <QuickLink to="/submissions/new" icon={PenLine} label="写一篇" />
-            <QuickLink to="/submissions" icon={FileText} label="作品台" />
+            <QuickLink to="/submissions" icon={FileText} label="稿件台" />
             <QuickLink to="/library" icon={BookOpen} label="读者书单" />
             <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
           </div>

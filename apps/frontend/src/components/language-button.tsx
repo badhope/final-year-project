@@ -21,7 +21,9 @@ export function LanguageButton() {
       title={lang === 'zh' ? 'Switch to English' : 'Switch to Chinese'}
     >
       <Languages className="h-4 w-4" aria-hidden />
-      <span>{lang === 'zh' ? 'EN' : '中文'}</span>
+      {/* 360px 头部同时放品牌、登录、搜索、语言和主题会挤掉品牌名；
+          图标仍可点、aria-label 仍说明去向，窄屏只收起文字。 */}
+      <span className="hidden sm:inline">{lang === 'zh' ? 'EN' : '中文'}</span>
     </Button>
   )
 }

@@ -98,7 +98,7 @@ export function MeCreator() {
             <p className="mt-1 text-xs text-muted-foreground">只统计已公开作品；访客身份不记录，只有聚合数字。</p>
           </div>
           <Button size="sm" variant="outline" asChild>
-            <Link to="/submissions">作品台 <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/submissions">稿件台 <ArrowRight className="h-3.5 w-3.5" /></Link>
           </Button>
         </div>
 

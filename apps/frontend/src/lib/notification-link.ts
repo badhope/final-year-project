@@ -126,27 +126,27 @@ export function notificationDestination(
     }
     return id
       ? { to: '/submissions', search: { submission: id }, label: '看结果' }
-      : { to: '/submissions', label: '我的作品' }
+      : { to: '/submissions', label: '我的稿件' }
   }
   if (type === 'submission.rework_requested') {
     return id
       ? { to: '/submissions', search: { submission: id }, label: '去修改' }
-      : { to: '/submissions', label: '我的作品' }
+      : { to: '/submissions', label: '我的稿件' }
   }
   if (type === 'submission.triage_rework') {
     return id
       ? { to: '/submissions', search: { submission: id }, label: '去修改' }
-      : { to: '/submissions', label: '我的作品' }
+      : { to: '/submissions', label: '我的稿件' }
   }
   if (type === 'submission.triage_materials') {
     return id
       ? { to: '/submissions', search: { submission: id }, label: '去补材料' }
-      : { to: '/submissions', label: '我的作品' }
+      : { to: '/submissions', label: '我的稿件' }
   }
   if (type === 'submission.triage_rejected') {
     return id
       ? { to: '/submissions', search: { submission: id }, label: '看结果' }
-      : { to: '/submissions', label: '我的作品' }
+      : { to: '/submissions', label: '我的稿件' }
   }
   if (type === 'review.assignment_cancelled') {
     return id
@@ -174,7 +174,7 @@ export function notificationDestination(
     case 'submission':
       return id
         ? { to: '/submissions', search: { submission: id }, label: '打开作品' }
-        : { to: '/submissions', label: '我的作品' }
+        : { to: '/submissions', label: '我的稿件' }
     case 'forum_topic':
       return id
         ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看回复' }

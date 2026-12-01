@@ -104,7 +104,7 @@ The queue screenshot uses a temporary demo topic; it was deleted right after cap
 
 ## Published work
 
-The current server texts and author names are in [`content/articles`](content/articles/README.md): 263 published entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
+The current server texts and author names are in [`content/articles`](content/articles/README.md): 276 published entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
 
 ## Docs
 

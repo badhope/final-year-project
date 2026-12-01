@@ -265,17 +265,24 @@
 | published | 302 | 322 | accepted | 蜜雪冰城与星巴克的“本手、妙手、俗手”——桂林市 POI 空间覆盖的比较 | Zabwerk | `published/302.md` |
 | published | 303 | 300 | accepted | PADA-V2 补遗：光周期、腺苷、受体脱敏与衰老的机制补完 | Billy Ma | `published/303.md` |
 | published | 304 | 311 | accepted | 光周期、腺苷脱敏与衰老——PADA 假说的逻辑主线 | Billy Ma | `published/304.md` |
+| published | 316 | 363 | accepted | 便意感知与粪便排出量失衡的肠道神经‑肌肉生物传导机制研究 | Leeo Ceo | `published/316.md` |
+| published | 317 | 393 | accepted | “她不一样”：从严世蕃到高育良的情感例外论建构 | 图灵，Bo | `published/317.md` |
+| published | 318 | 355 | accepted | 论主等于六：基于阿奎那五路证明与 Lean 4 形式验证的第一算术本原考辨 | Chan Isidore | `published/318.md` |
+| published | 319 | 353 | accepted | 家园消失，民俗延续 ——基于《你的名字》中彗星灾害后系守镇民俗保存状况的文本调查与现实比较研究 | 一只吃瓜群众 | `published/319.md` |
+| published | 320 | 329 | accepted | 《影之刃零》陆家村“蒙花圣母”信仰的救济替代与神迹生产 | 王山东 | `published/320.md` |
+| published | 321 | 397 | accepted | 人工智能时代，临床医学研究生如何在“古墓派”导师门下生存 | 桌拒了, 桌拒别人的人 | `published/321.md` |
+| published | 322 | 399 | accepted | 当“吃不死”成为最高标准：高校食堂外包制度的讨论 | 暗裔剑魔，图灵 | `published/322.md` |
+| published | 323 | 403 | accepted | 并列双队中等待感知的选择偏差机制：同质 M/G/2 离散事件模拟 | bigbad | `published/323.md` |
+| published | 324 | 356 | accepted | 低成本多巴胺的驯化：微短剧的认知行为效应与数字极简主义路径反思 | Leeo Ceo, Kael Veyra, Raven Thorne, Zyran Voss, Killian Rook, Azrael Cipher, Jaxen Hale, Orion Veyth, Dante Kryze, Vexis Marrow, Silas Wraith | `published/324.md` |
+| published | 325 | 351 | accepted | Parent–Child Entanglement Under a Fragile Personality Structure: A Family Psychological Analysis of the Mother–Daughter Case of Xiao Yingjie and Her Daughter in the Variety Show My Little One 2026 | Zoe Xiong ， Leeo.H, Nyx Shadowmere | `published/325.md` |
+| published | 326 | 392 | accepted | 宏大的世界不能稀释痛苦，但宏大的世界观可以 | 乐事薯片, 图灵 | `published/326.md` |
+| published | 327 | 404 | accepted | 峰哥问诊实录：万物皆可“性压抑”背后的青年困局 | 佳禾1, 图灵1* | `published/327.md` |
+| published | 328 | 401 | accepted | 从纳征到行情：中国彩礼功能变异的历史演变（西周—2026） | bigbad | `published/328.md` |
 | draft | - | 328 | minor_revision | 网络创作者公共形象与公益参与的形成机制——以兔娘相关公开叙事为例 | Mcx | `drafts/328.md` |
-| draft | - | 329 | minor_revision | 《影之刃零》陆家村“蒙花圣母”信仰的救济替代与神迹生产 | 王山东 | `drafts/329.md` |
 | draft | - | 347 | minor_revision | 越穷越嗨？——基于BillboardHot100歌词的“经济情绪声呐”探测 | alltoowell | `drafts/347.md` |
 | draft | - | 348 | minor_revision | 我很想你，但是我不想见你 | 月如钩，秋山半 | `drafts/348.md` |
-| draft | - | 351 | under_review | Parent–Child Entanglement Under a Fragile Personality Structure: A Family Psychological Analysis of the Mother–Daughter Case of Xiao Yingjie and Her Daughter in the Variety Show My Little One 2026 | Zoe Xiong ， Leeo.H, Nyx Shadowmere | `drafts/351.md` |
-| draft | - | 353 | under_review | 家园消失，民俗延续 ——基于《你的名字》中彗星灾害后系守镇民俗保存状况的文本调查与现实比较研究 | 一只吃瓜群众，ChatGPT | `drafts/353.md` |
 | draft | - | 354 | under_review | 前后端一体 Web 托管微服务架构 | Qing Song | `drafts/354.md` |
-| draft | - | 355 | under_review | 论主等于六：基于阿奎那五路证明与 Lean 4 形式验证的第一算术本原考辨 | Chan Isidore | `drafts/355.md` |
-| draft | - | 356 | minor_revision | 低成本多巴胺的驯化：微短剧的认知行为效应与数字极简主义路径反思 | Leeo Ceo, Kael Veyra, Raven Thorne, Zyran Voss, Killian Rook, Azrael Cipher, Jaxen Hale, Orion Veyth, Dante Kryze, Vexis Marrow, Silas Wraith | `drafts/356.md` |
 | draft | - | 362 | under_review | 抽象分子的全合成综述 | YH Strong | `drafts/362.md` |
-| draft | - | 363 | under_review | 便意感知与粪便排出量失衡的肠道神经‑肌肉生物传导机制研究 | Leeo Ceo | `drafts/363.md` |
 | draft | - | 366 | major_revision | 友谊关系浓度的随时间变化过程：人际选择、边界与生命周期 | Super handsome | `drafts/366.md` |
 | draft | - | 369 | under_review | 人格叙事与信念重构：基于ISTJ与土象特质的决策心理学分析 | Super handsome | `drafts/369.md` |
 | draft | - | 370 | under_review | 傲慢认知的时间局限：固化判断的形成机制与适配性评价 | Super handsome | `drafts/370.md` |
@@ -284,8 +291,6 @@
 | draft | - | 389 | under_review | Unifying Mass Defects via Instantaneous Mass in Curved Spacetime: An Analytic Relation Among Outputs of Numerical Relativity | Chaojie Shi | `drafts/389.md` |
 | draft | - | 390 | under_review | 半监督去中心化研究评估模型 | WYH | `drafts/390.md` |
 | draft | - | 391 | under_review | 从“学术糟粕平台”到去中心化研究评估 | WYH | `drafts/391.md` |
-| draft | - | 392 | pending | 宏大的世界不能稀释痛苦，但宏大的世界观可以 | 乐事薯片，图灵 | `drafts/392.md` |
-| draft | - | 393 | pending | “她不一样”：从严世蕃到高育良的情感例外论建构 | 图灵，Bo | `drafts/393.md` |
 | duplicate-record | 25 | 379 | accepted | 从时间到空间：〈文明VI〉与〈原神〉游戏音乐的文明书写与世界建构 | 吃瓜群众老刘 | `duplicate-records/379.md` |
 | duplicate-record | 34 | 377 | accepted | 大厂Offer速成——硕博送外卖指南 | Jerry | `duplicate-records/377.md` |
 | duplicate-record | 41 | 376 | accepted | 一个考察王者荣耀玩家是否处于高端局的数学模型与算法 | 橙子.dyjb, SLZ, Marry a Sunset, Experiment in Prison, Big Full Stick | `duplicate-records/376.md` |

@@ -74,12 +74,12 @@ def _physical_lines(page: pymupdf.Page) -> list[dict]:
 def _layout(lines: list[dict], rect) -> dict:
     """判断单栏还是双栏，并给出栏间距位置。"""
     mid = rect.x0 + rect.width / 2
-    left = [l for l in lines if (l["bbox"][0] + l["bbox"][2]) / 2 < mid]
-    right = [l for l in lines if (l["bbox"][0] + l["bbox"][2]) / 2 >= mid]
+    left = [line for line in lines if (line["bbox"][0] + line["bbox"][2]) / 2 < mid]
+    right = [line for line in lines if (line["bbox"][0] + line["bbox"][2]) / 2 >= mid]
     if len(left) < 4 or len(right) < 4:
         return {"two_col": False, "gutter": mid}
-    left_x1 = max(l["bbox"][2] for l in left)
-    right_x0 = min(l["bbox"][0] for l in right)
+    left_x1 = max(line["bbox"][2] for line in left)
+    right_x0 = min(line["bbox"][0] for line in right)
     gutter = (left_x1 + right_x0) / 2 if right_x0 > left_x1 else mid
     return {"two_col": True, "gutter": gutter}
 
@@ -88,18 +88,18 @@ def _regions(lines: list[dict], rect, layout: dict) -> list[dict]:
     """按阅读顺序给出矩形块：整宽行单独成带，带内先左栏后右栏。"""
     mid = rect.x0 + rect.width / 2
     gutter = layout["gutter"]
-    x0 = min((l["bbox"][0] for l in lines), default=rect.x0 + 40)
-    x1 = max((l["bbox"][2] for l in lines), default=rect.x1 - 40)
+    x0 = min((line["bbox"][0] for line in lines), default=rect.x0 + 40)
+    x1 = max((line["bbox"][2] for line in lines), default=rect.x1 - 40)
 
     full = sorted(
-        [l for l in lines if l["bbox"][0] < mid - 14 and l["bbox"][2] > mid + 14],
-        key=lambda l: l["bbox"][1],
+        [line for line in lines if line["bbox"][0] < mid - 14 and line["bbox"][2] > mid + 14],
+        key=lambda line: line["bbox"][1],
     )
 
     out: list[dict] = []
     if not lines:
         return out
-    prev = min(l["bbox"][1] for l in lines)
+    prev = min(line["bbox"][1] for line in lines)
     for f in full:
         top = f["bbox"][1]
         if top - prev > 8 and layout["two_col"]:
@@ -108,7 +108,7 @@ def _regions(lines: list[dict], rect, layout: dict) -> list[dict]:
         out.append({"y0": top, "y1": f["bbox"][3], "rect": (x0, top - 2, x1, f["bbox"][3] + 1)})
         prev = max(prev, f["bbox"][3])
 
-    bottom = max(l["bbox"][3] for l in lines)
+    bottom = max(line["bbox"][3] for line in lines)
     if bottom - prev > 8 and layout["two_col"]:
         out.append({"y0": prev, "y1": bottom, "rect": (x0, prev, gutter - 1, bottom)})
         out.append({"y0": prev, "y1": bottom, "rect": (gutter + 1, prev, x1, bottom)})
@@ -222,9 +222,10 @@ def _post_merge(blocks: list[dict]) -> list[dict]:
 def _split_title(blocks: list[dict], first_page_lines: list[dict], rect) -> list[dict]:
     """首页上半页字号最大的一行是篇名——它常常和作者行粘在一段里。"""
     cand = [
-        l
-        for l in first_page_lines
-        if rect.height * 0.08 <= l["bbox"][1] <= rect.height * 0.55 and len(l["text"]) >= 6
+        line
+        for line in first_page_lines
+        if rect.height * 0.08 <= line["bbox"][1] <= rect.height * 0.55
+        and len(line["text"]) >= 6
     ]
     # 刊名「RUBBISH」是首页字号最大的那一行，但它不是篇名
     cand = [c for c in cand if not re.fullmatch(r"[ru]?bbish", c["text"].strip(), re.IGNORECASE)]

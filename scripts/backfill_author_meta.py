@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E402
 """补齐存量文章的 authors_meta，并识别主归属人的实际署名位。
 
 用法（在 apps/backend 下）::

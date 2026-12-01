@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E402
 """补齐“目录资源已有 owner、但没有 accepted 关联投稿”的历史文章。
 
 为什么需要：`/api/submissions/mine`、个人主页的发表统计、创作者中心的

@@ -9,23 +9,27 @@
 - 公开 `AuthorDetail` 补 `orcid`，只对已认领位透出；未认领位仍隐藏 `user_id / username / email`，单位保留。文档与实现统一。
 - `scripts/backfill_author_meta.py` 新增 `--backfill-claimed-identity`：默认 dry-run，`--apply` 才写库；按 `user_id` 从账号资料回填 `username/email`，每篇写 `AuditLog`，JSONB 显式标脏。
 - 生产 30 篇存量作品、47 个认领位已回填；回填后 `claimed=true` 缺 `username` 或 `email` 的作者位为 0。
+- 公开正文归档按 2026-12-01 生产状态同步：276 篇已发布、13 篇在审稿、15 条重复录用记录；8 篇原在审稿转为公开，`manifest.json`、`INDEX.md` 与逐篇 SHA256 一并更新。
 
 ### 入口与操作
 
 - `/submissions` 的导航名从“作品台”改为“稿件台”，页面标题改为“我的稿件”；`/me?tab=creator` 页签改叫“创作数据”，不再和作品管理混在一起。
 - 作者操作统一到资源详情页的编辑弹窗；列表索引行只负责导航，不在行内再塞一套收藏/下载按钮，避免同一条内容出现两套操作语义。
+- 稿件相关称呼在全站收口：通知落点、指南、工作台快捷入口、个人中心与后台退回文案统一为“稿件台 / 我的稿件”，不再残留“作品台 / 我的作品”。
+- 360px 宽度下头部品牌曾被挤成 `Rub...`；窄屏收起语言按钮文字（保留图标与可选中的 aria 说明），品牌完整显示，桌面导航不受影响。
 
 ### 加载与测试
 
 - 路由预取缓存从 0 改为 30 秒，hover 不再每次重复打接口。
 - 相关阅读、搜索、动态、创作者数据、评论、作者主页、论坛回复等图片统一 `loading=lazy` + `decoding=async`。
-- 前端测试固定 4 worker，`vmThreads` 每 worker 复用 DOM 环境但保留文件隔离；全量 63 个文件、302 项用例约 2 分钟跑完，不再因默认 360 秒超时半途而废。
+- 前端测试固定 4 worker，`vmThreads` 每 worker 复用 DOM 环境但保留文件隔离；全量 63 个文件、302 项用例约 2 分 30 秒跑完，不再因默认 360 秒超时半途而废。
+- `docs/PROJECT_BASELINE.zh-CN.md` 的内容计数按生产库重核：276 部作品均已公开、317 条投稿记录，不再沿用旧的 268 / 263 / 274 / 312。
 - 工作台摘要卡的“全部”链接阻止冒泡，点链接只导航，不再顺手展开/折叠卡片。
-- `scripts` 与 `apps/backend` 的 ruff 告警清零（原 117 条）；`scripts` 中确需兜底的异常捕获补了原因说明。
+- `scripts` 与 `apps/backend` 的 ruff 告警清零（原 117 条，收口时又补掉 bootstrap 脚本 E402 与变量命名 33 条）；`scripts` 中确需兜底的异常捕获补了原因说明。
 
 ### 质量门槛
 
-- 新增 `docs/QUALITY_GATE_12043.zh-CN.md` 和 `scripts/quality_gate_12043.sh`：后端 pytest 0 失败、ruff 0、前端 tsc/eslint/build 0、全量 vitest 0 失败、生产关键路由 200、360px 无横向溢出、认领位身份缺口 0；任一不达标即回退。
+- 新增 `docs/QUALITY_GATE_12043.zh-CN.md` 和 `scripts/quality_gate_12043.sh`：后端 pytest 0 失败、ruff 0、前端 tsc/eslint/build 0、全量 vitest 0 失败、生产关键路由 200、360px 无横向溢出、正文归档 304 条哈希自校验、认领位身份缺口 0；任一不达标即回退。
 
 ## [1.20.42] — 2026-12-01
 

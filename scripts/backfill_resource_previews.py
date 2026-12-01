@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: E402
 """回填每篇刊出文章的持久 DOCX/PDF 预览资产。
 
 用法（在 apps/backend 下）::

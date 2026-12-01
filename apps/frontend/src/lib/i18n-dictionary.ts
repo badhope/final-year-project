@@ -17,7 +17,7 @@ export const NAV_EN: Record<string, string> = {
   "/forum": 'Forum',
   "/guide": 'Guide',
   "/me": 'Me',
-  "/submissions": 'My work',
+  "/submissions": 'My submissions',
   "/workbench": 'Workbench',
   "/levels": 'Activity',
   "/review": 'Peer review',
@@ -178,7 +178,7 @@ export const TEXT_EN: Record<string, string> = {
   "账号设置": 'Settings',
   "通知": 'Notifications',
   "我的": 'Me',
-  "我的作品": 'My work',
+  "我的作品": 'My submissions',
   "我的稿件": 'My submissions',
   "稿件台": 'Submission desk',
   "创作数据": 'Creator analytics',
@@ -1034,7 +1034,7 @@ export const TEXT_EN: Record<string, string> = {
   "确认退回作者修改": 'Confirm return to author',
   "已退回作者修改：作者已收到逐条要求，修改后可重新提交":
     'Returned to the author. They received every requirement and can resubmit after revising.',
-  "作品会进入「待修改」，作者会收到逐条修改要求，并可在「我的作品」里修改、上传修订稿、显式重新提交。重交后才重新进入互评；请至少填 3 条具体问题。":
+  "作品会进入「待修改」，作者会收到逐条修改要求，并可在「我的稿件」里修改、上传修订稿、显式重新提交。重交后才重新进入互评；请至少填 3 条具体问题。":
     'The work moves to “Needs revision”. The author receives every requirement, can edit, upload a revision and explicitly resubmit. Peer review restarts only after resubmission. List at least three concrete issues.',
   "操作没有完成": 'That did not go through',
   "需要注意": 'Worth checking',
@@ -1614,7 +1614,7 @@ export const EXTRA_EN: Record<string, string> = {
   "登录后，你有一块自己的地方": "After signing in, you have a place of your own",
   "我的": "Me",
   "概览、收藏、经验、设置和通知。": "Overview, saves, XP, settings and notifications.",
-  "我的作品": "My work",
+  "我的作品": "My submissions",
   "我的稿件": "My submissions",
   "稿件台": "Submission desk",
   "创作数据": "Creator analytics",

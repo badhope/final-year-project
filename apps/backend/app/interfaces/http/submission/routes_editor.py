@@ -197,7 +197,7 @@ async def triage_submission(
             title = f"作品需要补充材料：{entry.title}"
             body_text = (
                 f"作品 #{entry.id} 还缺一些材料。\n"
-                "按站务说明补齐后，在「我的作品」重新提交；补齐后会重新进入基础检查。\n"
+                "按站务说明补齐后，在「我的稿件」重新提交；补齐后会重新进入基础检查。\n"
                 f"站务说明：{note}"
             )
         else:
@@ -1728,7 +1728,7 @@ async def request_rework(
             f"作品 #{entry.id} 已退回修改，当前状态是「待修改」。\n"
             f"修改要求：\n{requirements_text}\n\n"
             f"修回截止：{due_at.date().isoformat()}（{body.due_days} 天）。逾期后会进入编辑队列告警。\n"
-            "处理方式：在「我的作品」打开这件作品 → 点「修改作品」按意见修改并保存 "
+            "处理方式：在「我的稿件」打开这件作品 → 点「修改作品」按意见修改并保存 "
             "→ 回到详情点「重新提交修改稿」。重交后才会重新进入互评，不会自动通过。"
         ),
         related_type="submission",
