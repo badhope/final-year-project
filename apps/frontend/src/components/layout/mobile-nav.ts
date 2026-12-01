@@ -79,7 +79,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
     group: '工作台',
   },
-  { to: '/submissions', label: '作品台', icon: FileText, auth: true, group: '我的空间' },
+  { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
   { to: '/me', search: { notifications: '1' }, label: '通知', icon: Bell, auth: true, group: '我的空间' },
   { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '社区' },
   { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },

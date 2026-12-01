@@ -26,6 +26,8 @@ export function RelatedReading({ resourceId }: { resourceId: number }) {
               <img
                 src={row.cover_image}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="h-[64px] w-12 shrink-0 rounded-md object-cover"
               />
             ) : (

@@ -32,7 +32,7 @@ _BOILERPLATE = re.compile(
     r"^(open access|research article|review article|received\b.*|accepted\b.*|"
     r"published\b.*|doi\b.*|https?://\S+|www\.\S+|issn\b.*|©.*|"
     r"第\s*\d+\s*卷.*|vol\.?\s*\d+.*|\d{1,4})$",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -66,8 +66,6 @@ def _join_lines(lines: list[str]) -> str:
 
 def _page_blocks(page: pymupdf.Page, page_no: int) -> list[dict]:
     raw = page.get_text("dict")
-    width = page.rect.width
-    mid = page.rect.x0 + width / 2
     blocks: list[dict] = []
 
     for b in raw.get("blocks", []):
@@ -176,7 +174,7 @@ def extract(path: Path, image_dir: Path | None = None) -> dict:
                     page = doc[b["page"] - 1]
                     page.get_pixmap(clip=pymupdf.Rect(b["bbox"]), dpi=200).save(target)
                 out_blocks.append({"kind": "image", "path": str(target), "page": b["page"]})
-            except Exception:
+            except Exception:  # noqa: BLE001, S112 - 单张图导出失败跳过
                 continue
             continue
 
@@ -190,8 +188,7 @@ def extract(path: Path, image_dir: Path | None = None) -> dict:
                 {"kind": "caption", "text": text, "page": b["page"], "bbox": b["bbox"], "size": b["size"]}
             )
         elif b["size"] >= body_size * 1.15 and len(text) < 80:
-            hm = _HEAD_NUM.match(text)
-            level = 1 if b["size"] >= body_size * 1.5 else (2 if hm else 2)
+            level = 1 if b["size"] >= body_size * 1.5 else 2
             out_blocks.append(
                 {
                     "kind": "heading",

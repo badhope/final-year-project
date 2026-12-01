@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ruff: noqa: E402
 """补齐“目录资源已有 owner、但没有 accepted 关联投稿”的历史文章。
 
 为什么需要：`/api/submissions/mine`、个人主页的发表统计、创作者中心的
@@ -35,8 +34,6 @@ for _candidate in (_ROOT / "apps" / "backend", _ROOT):
         sys.path.insert(0, str(_candidate))
         break
 
-from sqlalchemy import select, text
-
 import app.main  # noqa: F401
 from app.core.db import async_session_factory
 from app.core.tenant import TENANT_CONTEXT_VAR
@@ -44,6 +41,7 @@ from app.core.tracks import normalize_track
 from app.domain.catalog.models import Resource
 from app.domain.submission.models import Submission
 from app.models import AuditLog, User
+from sqlalchemy import select, text
 
 
 async def _active_tenant(db) -> UUID:

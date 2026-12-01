@@ -47,7 +47,13 @@ function MemberCard({ row }: { row: SearchPersonCard }) {
       className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
-        <img src={row.avatar_url} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+        <img
+          src={row.avatar_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-10 w-10 shrink-0 rounded-full object-cover"
+        />
       ) : (
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-base text-primary">
           {(row.display_name || row.username).slice(0, 1)}

@@ -36,13 +36,13 @@ _KNOWN_HEAD = re.compile(
     r"methods|materials?\s+and\s+methods|材料与方法|结\s*果|results?|讨论|discussion|"
     r"结\s*论|conclusions?|致\s*谢|acknowledg(e)?ments?|参考文献|references?|附录|appendix)"
     r"\s*[:：]?\s*$",
-    re.I,
+    re.IGNORECASE,
 )
 _BOILER = re.compile(
     r"^(rubbish|ubbish|bish|open access|research article|review article|"
     r"received\b.*|accepted\b.*|published\b.*|doi\b.*|mid\b.*|https?://\S+|www\.\S+|"
     r"issn\b.*|©.*|\d{1,4}|第\s*\d+\s*卷.*|vol\.?\s*\d+.*|[|:.\-·]+)$",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -196,9 +196,7 @@ def _is_continuation(prev: str, nxt: str) -> bool:
     # 篇名/作者行：短、没有任何停顿标点，接上就变成「标题作者名」
     if len(prev) <= 45 and not re.search(r"[，。；！？、]", prev):
         return False
-    if re.search(r"[*†@]", nxt) and len(nxt) < 160:
-        return False
-    return True
+    return not (re.search(r"[*†@]", nxt) and len(nxt) < 160)
 
 
 def _post_merge(blocks: list[dict]) -> list[dict]:
@@ -229,7 +227,7 @@ def _split_title(blocks: list[dict], first_page_lines: list[dict], rect) -> list
         if rect.height * 0.08 <= l["bbox"][1] <= rect.height * 0.55 and len(l["text"]) >= 6
     ]
     # 刊名「RUBBISH」是首页字号最大的那一行，但它不是篇名
-    cand = [c for c in cand if not re.fullmatch(r"[ru]?bbish", c["text"].strip(), re.I)]
+    cand = [c for c in cand if not re.fullmatch(r"[ru]?bbish", c["text"].strip(), re.IGNORECASE)]
     if not cand:
         return blocks
     top = max(c["size"] for c in cand)
@@ -272,7 +270,7 @@ def _figures(page: pymupdf.Page, pno: int) -> list[dict]:
         xref = img[0]
         try:
             rects = page.get_image_rects(xref)
-        except Exception:
+        except Exception:  # noqa: BLE001, S112 - 坏 xref 跳过
             continue
         for r in rects:
             if r.height < 80 or r.width < 120:
@@ -355,7 +353,7 @@ def rebuild(pdf: Path, image_dir: Path | None = None) -> dict:
             if pix.n - pix.alpha >= 4:
                 pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
             pix.save(target)
-        except Exception as exc:  # pragma: no cover
+        except Exception as exc:  # noqa: BLE001 - pragma: no cover
             print(f"  图片 {xref} 导出失败：{exc}", file=sys.stderr)
             continue
         saved[xref] = target

@@ -66,7 +66,7 @@ const NAV: NavItem[] = [
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
-  { to: '/submissions', label: '作品台', icon: FileText, auth: true, group: '我的空间' },
+  { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
   { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '社区' },
   { to: '/explore', label: '动态', icon: Sparkles, group: '社区' },
   { to: '/library', label: '读者书单', icon: Globe2, group: '社区' },

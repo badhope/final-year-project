@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ruff: noqa: E402
 """回填每篇刊出文章的持久 DOCX/PDF 预览资产。
 
 用法（在 apps/backend 下）::
@@ -28,8 +27,6 @@ for _candidate in (_ROOT / "apps" / "backend", _ROOT):
         sys.path.insert(0, str(_candidate))
         break
 
-from sqlalchemy import select, text
-
 import app.main  # noqa: F401  # 初始化模块与路由
 from app.core.db import async_session_factory
 from app.core.tenant import TENANT_CONTEXT_VAR
@@ -38,6 +35,7 @@ from app.domain.catalog.preview_assets import (
     audit_preview_assets,
     ensure_resource_preview,
 )
+from sqlalchemy import select, text
 
 
 async def _active_tenant(db) -> UUID:
@@ -90,7 +88,7 @@ async def main() -> int:
                     done += 1
                 if result.pdf_error:
                     failures.append({"id": resource.id, "title": resource.title, "error": result.pdf_error})
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - 单篇失败不影响整批
                 await db.rollback()
                 failed += 1
                 failures.append({"id": resource.id, "title": resource.title, "error": f"{type(exc).__name__}: {exc}"[:300]})

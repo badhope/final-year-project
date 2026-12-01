@@ -29,6 +29,7 @@ import {
   useClaimStatus,
   useDeleteResource,
   useMyLibraryItemIds,
+  usePutAuthors,
   useRecordView,
   useResource,
   useUpdateResource,
@@ -37,11 +38,13 @@ import { api } from '@/lib/api'
 import { downloadCatalogArtifactWithFeedback } from '@/lib/catalog-download'
 import type {
   AuthorDetail,
+  AuthorEditInput,
   ResourceHistory,
   ResourceResponse,
   ResourceUpdate,
 } from '@/lib/types'
 import { normalizeAbstract } from '@/lib/abstract'
+import { AuthorEditor } from '@/components/common/author-editor'
 import { cn, extractError, parseListField, sanitizeAuthors } from '@/lib/utils'
 import { formatSiteCitation } from '@/lib/citation'
 import { safeHref } from '@/lib/url-safety'
@@ -134,6 +137,7 @@ function CatalogDetailPage() {
 
   const recordView = useRecordView()
   const updateMut = useUpdateResource()
+  const putAuthorsMut = usePutAuthors()
   const deleteMut = useDeleteResource()
   const isMobile = useIsMobile()
 
@@ -147,6 +151,18 @@ function CatalogDetailPage() {
 
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+
+  // 管理端作者保存：元数据与正文分开提交；先改正文，再改署名，失败整体提示。
+  const saveResourceEdit = async (body: ResourceUpdate, authors: AuthorEditInput[]) => {
+    await updateMut.mutateAsync({ id, body })
+    try {
+      await putAuthorsMut.mutateAsync({ path: 'resource', id, authors })
+    } catch (err) {
+      throw new Error(`正文已保存，但作者信息未保存：${extractError(err, '作者编辑失败')}`, {
+        cause: err,
+      })
+    }
+  }
   const [eventOpen, setEventOpen] = useState(false)
   const [listOpen, setListOpen] = useState(false)
 
@@ -255,9 +271,9 @@ function CatalogDetailPage() {
             open={editOpen}
             onOpenChange={setEditOpen}
             initial={data}
-            onSubmit={async (body) => {
+            onSubmit={async (body, authors) => {
               try {
-                await updateMut.mutateAsync({ id, body })
+                await saveResourceEdit(body, authors)
                 toast.success('已更新')
                 setEditOpen(false)
               } catch (err) {
@@ -1142,6 +1158,7 @@ function EditDialog({
   initial: {
     title: string
     authors: string[]
+    authors_detail?: AuthorDetail[] | null
     year: number
     discipline: string
     abstract: string
@@ -1154,7 +1171,7 @@ function EditDialog({
     coi_statement?: string | null
     data_availability?: string | null
   }
-  onSubmit: (body: ResourceUpdate) => Promise<void>
+  onSubmit: (body: ResourceUpdate, authors: AuthorEditInput[]) => Promise<void>
 }) {
   const [form, setForm] = useState<EditFormState>({
     title: initial.title,
@@ -1172,11 +1189,35 @@ function EditDialog({
     data_availability: initial.data_availability ?? '',
   })
 
+  const [authorRows, setAuthorRows] = useState<AuthorEditInput[]>(() => {
+    const detail = initial.authors_detail
+    if (detail && detail.length > 0) {
+      return [...detail]
+        .sort((a, b) => a.order - b.order)
+        .map((a, i) => ({
+          name: a.name,
+          orcid: a.orcid ?? '',
+          affiliation: a.affiliation ?? '',
+          email: a.email ?? '',
+          roles: [...a.roles],
+          order: i + 1,
+        }))
+    }
+    return initial.authors.map((name, i) => ({
+      name,
+      orcid: '',
+      affiliation: '',
+      email: '',
+      roles: i === 0 ? (['first'] as AuthorEditInput['roles']) : [],
+      order: i + 1,
+    }))
+  })
+
   const onSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault()
     const body: ResourceUpdate = {
       title: form.title,
-      authors: parseListField(form.authors),
+      authors: authorRows.map((a) => a.name.trim()).filter(Boolean),
       year: Number(form.year),
       discipline: form.discipline,
       abstract: form.abstract,
@@ -1189,7 +1230,7 @@ function EditDialog({
       coi_statement: form.coi_statement.trim() || null,
       data_availability: form.data_availability.trim() || null,
     }
-    await onSubmit(body)
+    await onSubmit(body, authorRows)
   }
 
   return (
@@ -1209,12 +1250,13 @@ function EditDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="edit-authors">作者（逗号分隔）</Label>
-            <Input
-              id="edit-authors"
-              value={form.authors}
-              onChange={(e) => setForm({ ...form, authors: e.target.value })}
-            />
+            <div>
+              <Label>作者与署名</Label>
+              <p className="text-xs text-muted-foreground">
+                可补录 ORCID、单位与通讯作者；保存后详情页署名同步更新。
+              </p>
+            </div>
+            <AuthorEditor value={authorRows} onChange={setAuthorRows} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
@@ -1569,6 +1611,17 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
             {a.roles.includes('corresponding') && <sup title="通讯作者">✉</sup>}
             {a.claimed && (
               <Badge variant="secondary" className="ml-0.5 text-[10px]">已认领</Badge>
+            )}
+            {a.claimed && a.orcid && (
+              <a
+                href={`https://orcid.org/${a.orcid}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={`ORCID iD ${a.orcid}`}
+                className="rounded-sm border border-[#A6CE39] px-1 text-[9px] font-semibold leading-4 text-[#5b7d18] hover:bg-[#A6CE39]/15"
+              >
+                iD
+              </a>
             )}
             {i < sorted.length - 1 && <span className="ml-2 text-border">·</span>}
           </span>

@@ -12,18 +12,18 @@ import re
 import sys
 
 TMP_PATTERNS = [
-    re.compile(r"\.tmp$", re.I),
-    re.compile(r"\.temp$", re.I),
-    re.compile(r"\.bak$", re.I),
-    re.compile(r"\.bak-\d", re.I),
-    re.compile(r"\.orig$", re.I),
-    re.compile(r"\.rej$", re.I),
+    re.compile(r"\.tmp$", re.IGNORECASE),
+    re.compile(r"\.temp$", re.IGNORECASE),
+    re.compile(r"\.bak$", re.IGNORECASE),
+    re.compile(r"\.bak-\d", re.IGNORECASE),
+    re.compile(r"\.orig$", re.IGNORECASE),
+    re.compile(r"\.rej$", re.IGNORECASE),
     re.compile(r"~$"),
-    re.compile(r"\.swp$", re.I),
-    re.compile(r"\.log$", re.I),
-    re.compile(r"\.old$", re.I),
-    re.compile(r"\.copy$", re.I),
-    re.compile(r"^(tmp|temp|test|debug|scratch|try)[-_].*\.(js|mjs|py|ts|json|txt|md|sh)$", re.I),
+    re.compile(r"\.swp$", re.IGNORECASE),
+    re.compile(r"\.log$", re.IGNORECASE),
+    re.compile(r"\.old$", re.IGNORECASE),
+    re.compile(r"\.copy$", re.IGNORECASE),
+    re.compile(r"^(tmp|temp|test|debug|scratch|try)[-_].*\.(js|mjs|py|ts|json|txt|md|sh)$", re.IGNORECASE),
 ]
 
 

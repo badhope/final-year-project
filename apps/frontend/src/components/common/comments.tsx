@@ -196,7 +196,13 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       {c.author_avatar_url ? (
-                        <img src={c.author_avatar_url} alt="" className="h-5 w-5 rounded-full object-cover" />
+                        <img
+                          src={c.author_avatar_url}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-5 w-5 rounded-full object-cover"
+                        />
                       ) : null}
                       <p className="text-sm font-medium">{c.author_name}</p>
                     </div>

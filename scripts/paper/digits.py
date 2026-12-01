@@ -40,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             doc = pymupdf.open(pdf)
             pdf_text = "".join(p.get_text() for p in doc)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - 单篇坏文件跳过
             print(f"跳过 {rid}: {exc}", file=sys.stderr)
             continue
         md_text = md.read_text(encoding="utf-8", errors="replace")

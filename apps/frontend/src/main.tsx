@@ -59,7 +59,8 @@ function RoutePending() {
 const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
-  defaultPreloadStaleTime: 0,
+  // 30 秒内 hover 预取不重复打接口；0 会让每次 hover 都重新预取。
+  defaultPreloadStaleTime: 30_000,
   scrollRestoration: true,
   context: { queryClient },
   defaultPendingComponent: RoutePending,

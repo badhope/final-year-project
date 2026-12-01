@@ -247,7 +247,13 @@ function ReplyCard({
             )}
             <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {reply.author?.avatar_url ? (
-                <img src={reply.author.avatar_url} alt="" className="h-5 w-5 rounded-full object-cover" />
+                <img
+                  src={reply.author.avatar_url}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-5 w-5 rounded-full object-cover"
+                />
               ) : null}
               <span className="font-medium text-foreground">
                 {reply.author?.display_name || reply.author?.username || '已注销用户'}
@@ -622,7 +628,13 @@ function ForumTopicPage() {
                 className="inline-flex items-center gap-1.5 font-medium text-foreground/80 hover:text-primary"
               >
                 {topic.author.avatar_url ? (
-                  <img src={topic.author.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" />
+                  <img
+                    src={topic.author.avatar_url}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-6 w-6 rounded-full object-cover"
+                  />
                 ) : (
                   <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
                     {(topic.author.display_name || topic.author.username).slice(0, 1)}

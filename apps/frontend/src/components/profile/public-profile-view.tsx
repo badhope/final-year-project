@@ -138,6 +138,8 @@ export function PublicProfileView({
             <img
               src={user.banner_url}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="h-full w-full object-cover"
               onError={() => setBannerFailed(true)}
             />
@@ -169,6 +171,8 @@ export function PublicProfileView({
               <img
                 src={user.avatar_url}
                 alt=""
+                loading="lazy"
+                decoding="async"
                 className="-mt-8 h-16 w-16 shrink-0 rounded-full border-4 border-card object-cover shadow-sm sm:-mt-10 sm:h-20 sm:w-20"
                 onError={() => setAvatarFailed(true)}
               />
@@ -347,10 +351,10 @@ export function PublicProfileView({
                           <img
                             src={work.cover_image}
                             alt=""
-                            width={56}
-                            height={72}
                             loading="lazy"
                             decoding="async"
+                            width={56}
+                            height={72}
                             className="h-[72px] w-14 shrink-0 rounded-md object-cover"
                           />
                         ) : (

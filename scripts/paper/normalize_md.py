@@ -30,25 +30,25 @@ from pathlib import Path
 # --- 1. 节标题英译中 -------------------------------------------------------
 
 _HEAD_MAP: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"^(abstract|summary)$", re.I), "摘要"),
-    (re.compile(r"^(keywords?|key\s*words?)$", re.I), "关键词"),
-    (re.compile(r"^(introduction|background)$", re.I), "引言"),
-    (re.compile(r"^(materials? and methods?|methods?|methodology|approach)$", re.I), "方法"),
-    (re.compile(r"^(results?|results? and discussion|findings?)$", re.I), "结果"),
-    (re.compile(r"^(discussion)$", re.I), "讨论"),
-    (re.compile(r"^(results? and discussion)$", re.I), "结果与讨论"),
-    (re.compile(r"^(conclusions?|concluding remarks?)$", re.I), "结论"),
-    (re.compile(r"^(related works?|literature review)$", re.I), "相关工作"),
-    (re.compile(r"^(limitations?)$", re.I), "局限"),
-    (re.compile(r"^(future works?)$", re.I), "展望"),
-    (re.compile(r"^(acknowledge?ments?|acknowledgements?)$", re.I), "致谢"),
-    (re.compile(r"^(references?|bibliography|citations?)$", re.I), "参考文献"),
-    (re.compile(r"^(appendix|appendices)$", re.I), "附录"),
-    (re.compile(r"^(data availability( statement)?)$", re.I), "数据可用性声明"),
-    (re.compile(r"^(author contributions?|credit)$", re.I), "作者贡献声明"),
-    (re.compile(r"^(conflicts? of interests?|competing interests?|declaration of interest)$", re.I), "利益冲突声明"),
-    (re.compile(r"^(funding)$", re.I), "基金项目"),
-    (re.compile(r"^(ethics( statement| approval)?)$", re.I), "伦理声明"),
+    (re.compile(r"^(abstract|summary)$", re.IGNORECASE), "摘要"),
+    (re.compile(r"^(keywords?|key\s*words?)$", re.IGNORECASE), "关键词"),
+    (re.compile(r"^(introduction|background)$", re.IGNORECASE), "引言"),
+    (re.compile(r"^(materials? and methods?|methods?|methodology|approach)$", re.IGNORECASE), "方法"),
+    (re.compile(r"^(results?|results? and discussion|findings?)$", re.IGNORECASE), "结果"),
+    (re.compile(r"^(discussion)$", re.IGNORECASE), "讨论"),
+    (re.compile(r"^(results? and discussion)$", re.IGNORECASE), "结果与讨论"),
+    (re.compile(r"^(conclusions?|concluding remarks?)$", re.IGNORECASE), "结论"),
+    (re.compile(r"^(related works?|literature review)$", re.IGNORECASE), "相关工作"),
+    (re.compile(r"^(limitations?)$", re.IGNORECASE), "局限"),
+    (re.compile(r"^(future works?)$", re.IGNORECASE), "展望"),
+    (re.compile(r"^(acknowledge?ments?|acknowledgements?)$", re.IGNORECASE), "致谢"),
+    (re.compile(r"^(references?|bibliography|citations?)$", re.IGNORECASE), "参考文献"),
+    (re.compile(r"^(appendix|appendices)$", re.IGNORECASE), "附录"),
+    (re.compile(r"^(data availability( statement)?)$", re.IGNORECASE), "数据可用性声明"),
+    (re.compile(r"^(author contributions?|credit)$", re.IGNORECASE), "作者贡献声明"),
+    (re.compile(r"^(conflicts? of interests?|competing interests?|declaration of interest)$", re.IGNORECASE), "利益冲突声明"),
+    (re.compile(r"^(funding)$", re.IGNORECASE), "基金项目"),
+    (re.compile(r"^(ethics( statement| approval)?)$", re.IGNORECASE), "伦理声明"),
 )
 
 _HEAD = re.compile(r"^(#{1,6})\s+(.*)$")
@@ -86,7 +86,7 @@ _FURNITURE = re.compile(
     r"|\d{1,3}"
     r"|—\s*\d{1,3}\s*—"
     r")\s*$",
-    re.I,
+    re.IGNORECASE,
 )
 
 

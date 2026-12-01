@@ -38,8 +38,8 @@ def main() -> int:
     elif cmd == "inline":
         from .inline_images import main as m
     elif cmd == "docx":
-        from .docx_template import build_file  # noqa: F401
         from .docx_cli import main as m
+        from .docx_template import build_file  # noqa: F401
     else:
         print(USAGE)
         return 2

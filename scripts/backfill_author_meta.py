@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ruff: noqa: E402
 """补齐存量文章的 authors_meta，并识别主归属人的实际署名位。
 
 用法（在 apps/backend 下）::
@@ -20,6 +19,7 @@ import argparse
 import asyncio
 import json
 import sys
+from copy import deepcopy
 from pathlib import Path
 from uuid import UUID
 
@@ -29,8 +29,6 @@ for _candidate in (_ROOT / "apps" / "backend", _ROOT):
     if (_candidate / "app").is_dir():
         sys.path.insert(0, str(_candidate))
         break
-
-from sqlalchemy import select, text
 
 import app.main  # noqa: F401  # 初始化模块与路由
 from app.core.db import async_session_factory
@@ -42,6 +40,8 @@ from app.domain.catalog.author_meta import (
 )
 from app.domain.catalog.models import Resource
 from app.models import AuditLog, User
+from sqlalchemy import select, text
+from sqlalchemy.orm.attributes import flag_modified
 
 
 async def _active_tenant(db) -> UUID:
@@ -62,14 +62,138 @@ async def main() -> int:
         "--repair", action="store_true", help="修复缺失、长度或姓名不一致的署名结构"
     )
     parser.add_argument("--bind-owner", default="", help="资源id:署名位，人工确认后绑定主归属人")
+    parser.add_argument(
+        "--backfill-claimed-identity",
+        action="store_true",
+        help="把已认领作者位缺失的 username/email 从账号资料回填（默认 dry-run）",
+    )
+    parser.add_argument("--apply", action="store_true", help="与 --backfill-claimed-identity 搭配，真正写库")
     parser.add_argument("--ids", default="", help="逗号分隔的资源 id")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
-    if not (args.all or args.audit or args.ids or args.repair or args.bind_owner):
-        parser.error("需要 --all、--audit、--repair、--bind-owner 或 --ids")
+    if not (
+        args.all
+        or args.audit
+        or args.ids
+        or args.repair
+        or args.bind_owner
+        or args.backfill_claimed_identity
+    ):
+        parser.error("需要 --all、--audit、--repair、--bind-owner、--ids 或 --backfill-claimed-identity")
 
     async with async_session_factory() as db:
         tenant_id = await _active_tenant(db)
+
+        if args.backfill_claimed_identity:
+            stmt = (
+                select(Resource)
+                .where(Resource.tenant_id == tenant_id)
+                .order_by(Resource.id.asc())
+            )
+            if args.ids:
+                stmt = stmt.where(Resource.id.in_([int(x) for x in args.ids.split(",") if x.strip()]))
+            if args.limit:
+                stmt = stmt.limit(args.limit)
+            resources = (await db.execute(stmt)).scalars().all()
+
+            user_ids = {
+                int(entry.get("user_id"))
+                for resource in resources
+                for entry in (resource.authors_meta or [])
+                if isinstance(entry, dict)
+                and entry.get("claimed")
+                and entry.get("user_id") is not None
+                and (not entry.get("username") or not entry.get("email"))
+            }
+            users = {}
+            if user_ids:
+                rows = (
+                    await db.execute(select(User).where(User.id.in_(user_ids)))
+                ).scalars()
+                users = {int(user.id): user for user in rows}
+
+            report: list[dict[str, object]] = []
+            changed_resources = 0
+            filled_fields = 0
+            unresolved = 0
+            for resource in resources:
+                meta = deepcopy(list(resource.authors_meta or []))
+                changed = False
+                entries: list[dict[str, object]] = []
+                for index, entry in enumerate(meta):
+                    if not isinstance(entry, dict) or not entry.get("claimed"):
+                        continue
+                    user_id = entry.get("user_id")
+                    user = users.get(int(user_id)) if user_id is not None else None
+                    missing_username = not entry.get("username")
+                    missing_email = not entry.get("email")
+                    if not (missing_username or missing_email):
+                        continue
+                    patch: dict[str, object] = {}
+                    if user is not None:
+                        if missing_username and user.username:
+                            patch["username"] = user.username
+                        if missing_email and user.email:
+                            patch["email"] = user.email
+                    if patch:
+                        entry.update(patch)
+                        changed = True
+                        filled_fields += len(patch)
+                    else:
+                        unresolved += 1
+                    entries.append(
+                        {
+                            "position": index + 1,
+                            "name": entry.get("name"),
+                            "user_id": user_id,
+                            "missing_username": missing_username,
+                            "missing_email": missing_email,
+                            "resolved_username": bool(entry.get("username")),
+                            "resolved_email": bool(entry.get("email")),
+                        }
+                    )
+                if changed:
+                    resource.authors_meta = meta
+                    # JSONB 的嵌套 dict 原地改不会被 SQLAlchemy 判脏；显式标脏。
+                    flag_modified(resource, "authors_meta")
+                    changed_resources += 1
+                    db.add(
+                        AuditLog(
+                            tenant_id=tenant_id,
+                            actor_user_id=None,
+                            action="catalog.resource.author_identity_backfill",
+                            target_type="resource",
+                            target_id=str(resource.id),
+                            payload={"source": "script", "fields": "username,email"},
+                        )
+                    )
+                    if args.apply:
+                        await db.commit()
+                report.append(
+                    {
+                        "id": resource.id,
+                        "title": resource.title,
+                        "changed": changed,
+                        "entries": entries,
+                    }
+                )
+            if not args.apply:
+                await db.rollback()
+            print(
+                json.dumps(
+                    {
+                        "tenant": str(tenant_id),
+                        "mode": "apply" if args.apply else "dry-run",
+                        "resources_scanned": len(resources),
+                        "resources_changed": changed_resources,
+                        "fields_filled": filled_fields,
+                        "unresolved_entries": unresolved,
+                        "rows": report,
+                    },
+                    ensure_ascii=False,
+                )
+            )
+            return 0
 
         if args.bind_owner:
             try:

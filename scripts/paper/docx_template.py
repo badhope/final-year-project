@@ -41,4 +41,4 @@ BODY_FONT = _mod.BODY_FONT
 HEAD_FONT = _mod.HEAD_FONT
 BODY_PT = _mod.BODY_PT
 
-__all__ = ["Meta", "build", "build_file", "parse_meta", "BODY_FONT", "HEAD_FONT", "BODY_PT"]
+__all__ = ["BODY_FONT", "BODY_PT", "HEAD_FONT", "Meta", "build", "build_file", "parse_meta"]

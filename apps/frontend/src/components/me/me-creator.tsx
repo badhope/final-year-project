@@ -138,7 +138,13 @@ export function MeCreator() {
               className="group flex items-center gap-3 py-3.5"
             >
               {work.cover_image ? (
-                <img src={work.cover_image} alt="" className="h-12 w-16 shrink-0 rounded-md object-cover" />
+                <img
+                  src={work.cover_image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-12 w-16 shrink-0 rounded-md object-cover"
+                />
               ) : (
                 <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><BookOpen className="h-4 w-4" /></span>
               )}

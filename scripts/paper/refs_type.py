@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 
 _MARKED = re.compile(r"\[(?:J|M|C|D|R|N|P|S|A|CD|EB/OL|J/OL|M/OL)\](/OL)?\s*$")
-_REF_LINE = re.compile(r"^\s*(?:[-*]\s*)?\[\d+\]", re.M)
+_REF_LINE = re.compile(r"^\s*(?:[-*]\s*)?\[\d+\]", re.MULTILINE)
 
 
 def _infer(line: str) -> str:

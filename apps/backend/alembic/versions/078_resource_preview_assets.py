@@ -8,6 +8,7 @@ Create Date: 2026-11-30
 from __future__ import annotations
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "078_resource_preview_assets"

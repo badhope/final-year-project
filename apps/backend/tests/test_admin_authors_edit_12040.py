@@ -190,3 +190,76 @@ async def test_assign_owner_refuses_to_overwrite_another_claim(
         json={"user_id": chief["user_id"], "author_position": 1},
     )
     assert assigned.status_code == 409, assigned.text
+
+
+@pytest.mark.asyncio
+async def test_admin_author_edit_can_add_and_correct_orcid(
+    client: AsyncClient, admin_user: dict, db_session: AsyncSession
+) -> None:
+    """1.20.43：后台作者编辑可以补录/修正 ORCID，而不是只保留旧值。"""
+    chief = await register_user(
+        client, email="chief12043orcid@example.com", username="chief12043orcid"
+    )
+    chief_headers = await _grant(client, admin_user, chief, "chief_editor")
+
+    created = await client.post(
+        "/api/catalog",
+        headers=auth_headers(admin_user),
+        json={
+            "type": "paper",
+            "title": "Admin author ORCID edit",
+            "authors": ["Alice Author", "Bob Researcher"],
+            "year": 2026,
+            "discipline": "Computer Science",
+            "tags": [],
+            "abstract": "Admin author ORCID edit.",
+        },
+    )
+    assert created.status_code == 201, created.text
+    resource_id = created.json()["id"]
+
+    updated = await client.put(
+        f"/api/admin/resources/{resource_id}/authors",
+        headers=chief_headers,
+        json={
+            "authors": [
+                {
+                    "name": "Alice Author",
+                    "orcid": "0000-0002-1825-0097",
+                    "affiliation": "A Lab",
+                    "roles": ["first"],
+                    "order": 1,
+                },
+                {
+                    "name": "Bob Researcher",
+                    "orcid": "",
+                    "affiliation": "B Lab",
+                    "roles": [],
+                    "order": 2,
+                },
+            ]
+        },
+    )
+    assert updated.status_code == 200, updated.text
+
+    row = (
+        await db_session.execute(select(Resource).where(Resource.id == resource_id))
+    ).scalar_one()
+    assert row.authors_meta[0]["orcid"] == "0000-0002-1825-0097"
+    assert row.authors_meta[1].get("orcid") is None
+
+    invalid = await client.put(
+        f"/api/admin/resources/{resource_id}/authors",
+        headers=chief_headers,
+        json={
+            "authors": [
+                {
+                    "name": "Alice Author",
+                    "orcid": "not-an-orcid",
+                    "roles": ["first"],
+                    "order": 1,
+                }
+            ]
+        },
+    )
+    assert invalid.status_code == 422

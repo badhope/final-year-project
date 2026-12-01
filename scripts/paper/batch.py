@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -74,7 +73,7 @@ def process_one(pdf: Path, out_dir: Path, keep_all: bool = False) -> dict:
         data = rebuild(pdf, img_dir)
         raw = _render_blocks(data)
         norm, stats = normalize(raw)
-        md, n_img, n_bytes = inline(norm, img_dir)
+        md, n_img, _n_bytes = inline(norm, img_dir)
 
         rep = lint(md, name=key)
         codes = [f.code for f in rep.findings]
@@ -119,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     for i, pdf in enumerate(pdfs, 1):
         try:
             info = process_one(pdf, out_dir, keep_all=args.keep_all)
-        except Exception as exc:  # 单篇失败不能带倒整批
+        except Exception as exc:  # noqa: BLE001 - 单篇失败不能带倒整批
             info = {"id": pdf.stem, "error": repr(exc)[:200]}
         rows.append(info)
         flag = "OK " if info.get("blocking") == 0 else f"BLK{info.get('blocking', '?')}"

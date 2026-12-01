@@ -379,8 +379,9 @@ export interface ResourceResponse extends ResourceBase {
   clc_label?: string | null
   /** 站内热度：单篇 R 指数（详情接口返回） */
   r_factor?: number | null
-  /** 结构化作者列表（v5）：未认领者 email/affiliation/user_id 为 null，
-   *  前端绝不能从 PDF/Word 抓私人邮箱展示。 */
+  /** 结构化作者列表（v5）：未认领者 email/user_id/username 为 null；
+   *  affiliation 是公开署名信息，未认领位也保留；前端绝不能从
+   *  PDF/Word 抓私人邮箱展示。 */
   authors_detail?: AuthorDetail[] | null
 }
 
@@ -397,10 +398,14 @@ export interface AuthorDetail {
   username?: string | null
   affiliation: string | null
   email: string | null
+  /** 仅已认领位透出；未认领位可能是 PDF 抓取值，不对外。 */
+  orcid?: string | null
 }
 
 export interface AuthorEditInput {
   name: string
+  /** ISO 7064 校验后的 ORCID iD；空串表示未登记。 */
+  orcid?: string | null
   affiliation: string
   email?: string | null
   roles: AuthorRole[]

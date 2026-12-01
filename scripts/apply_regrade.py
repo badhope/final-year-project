@@ -12,14 +12,13 @@ from pathlib import Path
 
 sys.path.insert(0, "/app")
 
-from sqlalchemy import select  # noqa: E402
-
-from app.core.db import async_session_factory  # noqa: E402
-from app.core.logging import configure_logging, get_logger  # noqa: E402
-from app.core.time import utcnow  # noqa: E402
-from app.models import AuditLog  # noqa: E402
-from app.modules.catalog.models import Resource  # noqa: E402
-from app.modules.quality.rubric import DimensionScore, evaluate  # noqa: E402
+from app.core.db import async_session_factory
+from app.core.logging import configure_logging, get_logger
+from app.core.time import utcnow
+from app.models import AuditLog
+from app.modules.catalog.models import Resource
+from app.modules.quality.rubric import DimensionScore, evaluate
+from sqlalchemy import select
 
 logger = get_logger("rubbish.review.regrade")
 

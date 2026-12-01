@@ -27,16 +27,15 @@ from uuid import uuid4
 
 sys.path.insert(0, "/app")
 
-from sqlalchemy import select  # noqa: E402
-
-from app.core.db import async_session_factory  # noqa: E402
-from app.core.logging import configure_logging, get_logger  # noqa: E402
-from app.core.time import utcnow  # noqa: E402
-from app.models import AuditLog  # noqa: E402
-from app.modules.catalog.cover_defaults import default_cover_for  # noqa: E402
-from app.modules.catalog.models import Resource  # noqa: E402
-from app.modules.quality.rubric import DimensionScore, evaluate  # noqa: E402
-from app.modules.submission.models import Submission  # noqa: E402
+from app.core.db import async_session_factory
+from app.core.logging import configure_logging, get_logger
+from app.core.time import utcnow
+from app.models import AuditLog
+from app.modules.catalog.cover_defaults import default_cover_for
+from app.modules.catalog.models import Resource
+from app.modules.quality.rubric import DimensionScore, evaluate
+from app.modules.submission.models import Submission
+from sqlalchemy import select
 
 logger = get_logger("rubbish.publish.bulk")
 
@@ -165,7 +164,7 @@ async def main(path: str) -> None:
                         note=it.get("note"),
                     )
                     congrat += 1
-            except Exception:  # noqa: BLE001 — 邮件是 best-effort
+            except Exception:
                 logger.warning("publish_congrat_email_failed", submission_id=sid, exc_info=True)
         await db.commit()
         print(f"[publish] accepted={accepted} reworked={reworked} congrat_emails={congrat}")

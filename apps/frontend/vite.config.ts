@@ -41,10 +41,18 @@ export default defineConfig({
     },
   },
   test: {
+    // jsdom 单文件冷启动约 18–24s，4 核全量会顶到 6 分钟；happy-dom 冷启动更轻。
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./tests/setup.ts'],
     css: true,
+    // 单文件 jsdom 冷启动约 18s；4 核机器上固定 4 worker，全量约 5–6 分钟。
+    // 不给单测设 5s 默认超时，避免慢渲染被误判为失败。
+    maxWorkers: 4,
+    // vmThreads 每个 worker 复用一次 DOM 环境，仍保留文件间隔离。
+    pool: 'vmThreads',
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     // 排除 E2E 测试目录：playwright spec 不应被 vitest 执行。
     // （node_modules / dist / cypress 为 vitest 默认排除，此处显式声明以避免
     // 数组覆盖行为导致默认值丢失）

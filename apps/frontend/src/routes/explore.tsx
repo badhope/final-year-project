@@ -180,7 +180,13 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
         {String(index + 1).padStart(2, '0')}
       </span>
       {author.avatar_url ? (
-        <img src={author.avatar_url} alt="" className="h-9 w-9 shrink-0 rounded-full border object-cover" />
+        <img
+          src={author.avatar_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-9 w-9 shrink-0 rounded-full border object-cover"
+        />
       ) : (
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-sm text-primary">
           {(author.display_name || author.username).slice(0, 1)}

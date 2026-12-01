@@ -22,7 +22,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1720,10 +1720,22 @@ async def assign_owner(
 
 class AuthorInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
+    orcid: str | None = Field(default=None, max_length=20)
     affiliation: str | None = Field(default=None, max_length=300)
     email: str | None = Field(default=None, max_length=255)
     roles: list[str] = Field(default_factory=list)
     order: int = Field(ge=1)
+
+    @field_validator("orcid")
+    @classmethod
+    def _canonicalise_orcid(cls, value: str | None) -> str | None:
+        if value is None or value.strip() == "":
+            return None
+        from app.core.orcid import is_valid_orcid, normalize_orcid
+
+        if not is_valid_orcid(value):
+            raise ValueError(f"Invalid ORCID iD: {value!r}")
+        return normalize_orcid(value)
 
 
 class AuthorsEditBody(BaseModel):
@@ -1792,10 +1804,12 @@ async def edit_resource_authors(
         # 是认领时从账号资料拷入的，后台改作者顺序不该把它清空。
         affiliation = a.affiliation if a.affiliation is not None else prior.get("affiliation")
         email = a.email if a.email is not None else prior.get("email")
+        orcid = a.orcid if a.orcid is not None else prior.get("orcid")
         prior.update(
             {
                 "name": a.name,
                 "order": a.order,
+                "orcid": orcid,
                 "affiliation": affiliation,
                 "email": email,
                 "roles": [r for r in a.roles if r in ("first", "corresponding")]

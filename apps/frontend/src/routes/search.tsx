@@ -111,6 +111,8 @@ function ResourceResult({ row, query }: { row: ExploreResourceCard; query: strin
         <img
           src={row.cover_image}
           alt=""
+          loading="lazy"
+          decoding="async"
           className="h-[72px] w-[54px] shrink-0 rounded-md border object-cover"
         />
       ) : (
@@ -213,7 +215,13 @@ function PersonResult({
       className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
-        <img src={row.avatar_url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
+        <img
+          src={row.avatar_url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="h-11 w-11 shrink-0 rounded-full object-cover"
+        />
       ) : (
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-lg text-primary">
           {(row.display_name || row.username).slice(0, 1)}

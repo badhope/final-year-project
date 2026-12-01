@@ -43,7 +43,7 @@ def _hit(base_url: str, host: str | None, path: str, token: str | None) -> tuple
             return time.perf_counter() - started, response.status, path
     except urllib.error.HTTPError as exc:
         return time.perf_counter() - started, exc.code, path
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - 压测单请求失败要记录后继续
         return time.perf_counter() - started, 0, f"{path}: {type(exc).__name__}"
 
 

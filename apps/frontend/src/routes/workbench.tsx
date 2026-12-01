@@ -42,12 +42,18 @@ const REVIEWER_ROLES = [
 ]
 const EDITOR_ROLES = ['editor', 'section_editor', 'board_editor', ...CHIEF_EDITOR_ROLES]
 
+/** 工作台只暴露账号真实拥有的队列；普通作者只看自己的稿件与作品。 */
+export function workbenchCapabilities(roles: string[], isAdmin: boolean) {
+  return {
+    canReview: isAdmin || roles.some((role) => REVIEWER_ROLES.includes(role)),
+    canEdit: isAdmin || roles.some((role) => EDITOR_ROLES.includes(role)),
+  }
+}
+
 function WorkbenchPage() {
   const { isAdmin, user } = useAuth()
   const roles = user?.roles ?? []
-  const canReview =
-    isAdmin || roles.some((role) => REVIEWER_ROLES.includes(role))
-  const canEdit = isAdmin || roles.some((role) => EDITOR_ROLES.includes(role))
+  const { canReview, canEdit } = workbenchCapabilities(roles, isAdmin)
 
   const reviewerQ = useReviewerWorkbench({ enabled: canReview })
   const editorQ = useEditorWorkbench({ enabled: canEdit })
@@ -302,6 +308,7 @@ function WorkbenchPanel({
         <Link
           to={to}
           search={search}
+          onClick={(event) => event.stopPropagation()}
           className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
         >
           全部

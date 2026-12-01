@@ -35,9 +35,9 @@ def _build_authors_detail(
 ) -> list[AuthorDetail]:
     """由 authors（字符串列表）+ authors_meta（结构化位）构建对外作者位。
 
-    隐私铁律：未认领（claimed=False）的作者位，email 一律为 None——
-    不下发 PDF/Word 解析出的私人邮箱。已认领位的 email 已在批准时
-    从账号资料拷入 authors_meta，此处直接透出。
+    隐私铁律：未认领（claimed=False）的作者位，email / ORCID 一律为 None——
+    不下发 PDF/Word 解析出的私人邮箱或可能抓错的身份标识。已认领位的
+    email 与 ORCID 以 authors_meta 为准，此处直接透出。
     """
     names = authors or []
     meta = authors_meta or []
@@ -61,6 +61,7 @@ def _build_authors_detail(
                 username=entry.get("username") if claimed else None,
                 affiliation=entry.get("affiliation"),
                 email=entry.get("email") if claimed else None,
+                orcid=entry.get("orcid") if claimed else None,
             )
         )
     return out
@@ -325,8 +326,9 @@ class ResourceUpdate(BaseModel):
 class AuthorDetail(BaseModel):
     """P1 对外作者位：含认领状态与归属。
 
-    未认领（claimed=false）的作者位，user_id / affiliation / email 一律为 null，
-    不下发 PDF/Word 解析出的私人邮箱。已认领位的 email 取自账号资料。
+    未认领（claimed=false）的作者位，user_id / username / email 一律为 null，
+    不下发 PDF/Word 解析出的私人邮箱。单位（affiliation）属于公开署名信息，
+    未认领位也保留。已认领位的 email 取自账号资料。
     """
 
     name: str
@@ -337,6 +339,7 @@ class AuthorDetail(BaseModel):
     username: str | None = None
     affiliation: str | None = None
     email: str | None = None
+    orcid: str | None = None
 
 
 class ResourceResponse(ResourceBase):

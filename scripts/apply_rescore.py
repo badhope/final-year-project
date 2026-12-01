@@ -36,13 +36,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "apps" / "backend"))
 sys.path.insert(0, "/app")
 
-from sqlalchemy import select, update  # noqa: E402
-
-from app.core.db import async_session_factory  # noqa: E402
-from app.core.logging import configure_logging, get_logger  # noqa: E402
-from app.models import AuditLog, User  # noqa: E402
-from app.modules.catalog.models import Resource  # noqa: E402
-from app.modules.quality.rubric import DimensionScore, evaluate  # noqa: E402
+from app.core.db import async_session_factory
+from app.core.logging import configure_logging, get_logger
+from app.models import AuditLog, User
+from app.modules.catalog.models import Resource
+from app.modules.quality.rubric import DimensionScore, evaluate
+from sqlalchemy import select
 
 logger = get_logger("rubbish.rescore.apply")
 

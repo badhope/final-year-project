@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label'
 import type { AuthorEditInput, AuthorRole } from '@/lib/types'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const ORCID_RE = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/
 
 /**
  * 作者编辑面板（v5，发布前管理端）。
@@ -39,7 +40,10 @@ export function AuthorEditor({
   }
 
   const add = () => {
-    const next = [...sorted, { name: '', affiliation: '', email: '', roles: [], order: sorted.length + 1 }]
+    const next = [
+      ...sorted,
+      { name: '', orcid: '', affiliation: '', email: '', roles: [], order: sorted.length + 1 },
+    ]
     onChange(next)
   }
 
@@ -85,6 +89,8 @@ export function AuthorEditor({
     if (!a.name.trim()) errors.push('作者姓名不能为空')
     if (a.email && a.email.trim() && !EMAIL_RE.test(a.email.trim()))
       errors.push(`「${a.name}」的邮箱格式不正确`)
+    if (a.orcid && a.orcid.trim() && !ORCID_RE.test(a.orcid.trim()))
+      errors.push(`「${a.name}」的 ORCID 格式不正确（形如 0000-0002-1825-0097）`)
   })
 
   return (
@@ -152,6 +158,14 @@ export function AuthorEditor({
               />
             </div>
             <div className="space-y-1">
+              <Label className="text-xs">ORCID iD（可选）</Label>
+              <Input
+                value={author.orcid ?? ''}
+                onChange={(e) => update(idx, { orcid: e.target.value })}
+                placeholder="0000-0002-1825-0097"
+              />
+            </div>
+            <div className="space-y-1 sm:col-span-2">
               <Label className="text-xs">单位</Label>
               <Input
                 value={author.affiliation ?? ''}

@@ -20,6 +20,7 @@ import json
 import re
 import sys
 from dataclasses import asdict, dataclass, field
+from itertools import pairwise
 from pathlib import Path
 
 # --- 规范常量（与 docs/editorial-standards.md 对齐，改这里等于改口径） ---------
@@ -187,10 +188,10 @@ def lint(md: str, name: str = "") -> Report:
     # （背景 / 方法结果 / 结论）。只取第一段会把 300 字的摘要判成 50 字。
     abstract = ""
     for i, (kind, text) in enumerate(blocks):
-        if kind == "heading" and re.search(r"摘\s*要|abstract", text, re.I):
+        if kind == "heading" and re.search(r"摘\s*要|abstract", text, re.IGNORECASE):
             got: list[str] = []
             for k2, t2 in blocks[i + 1 :]:
-                if k2 == "heading" or re.match(r"^\s*\**\s*(关键词|关键字|keywords?|key\s*words?)", t2, re.I):
+                if k2 == "heading" or re.match(r"^\s*\**\s*(关键词|关键字|keywords?|key\s*words?)", t2, re.IGNORECASE):
                     break
                 if k2 == "para" and t2:
                     got.append(t2)
@@ -206,11 +207,11 @@ def lint(md: str, name: str = "") -> Report:
             rep.add("E002", "error", f"摘要过长：{n} 字（规范 {ABSTRACT_MIN}–{ABSTRACT_MAX}）")
 
     # --- 关键词 -----------------------------------------------------------
-    kw_line = next((p for p in paras if re.match(r"^\s*\**\s*(关键词|关键字|keywords?|key\s*words?)", p, re.I)), "")
+    kw_line = next((p for p in paras if re.match(r"^\s*\**\s*(关键词|关键字|keywords?|key\s*words?)", p, re.IGNORECASE)), "")
     if not kw_line:
         rep.add("E003", "error", "缺关键词段")
     else:
-        kw_body = re.sub(r"^\**\s*(关键词|关键字|keywords?|key\s*words?)\s*[：:]*\**", "", kw_line, flags=re.I)
+        kw_body = re.sub(r"^\**\s*(关键词|关键字|keywords?|key\s*words?)\s*[：:]*\**", "", kw_line, flags=re.IGNORECASE)
         kw_body = re.split(r"[；;]", kw_body)
         kws = [k.strip(" 　*~") for k in kw_body if k.strip(" 　*~")]
         if not (KEYWORD_MIN <= len(kws) <= KEYWORD_MAX):
@@ -239,7 +240,7 @@ def lint(md: str, name: str = "") -> Report:
     top = [(int(n), t) for lv, n, t in heads if lv <= 2 and n and n.isdigit()]
     nums = [n for n, _ in top]
     if nums:
-        for a, b in zip(nums, nums[1:]):
+        for a, b in pairwise(nums):
             if b < a:
                 rep.add(
                     "E005",
@@ -315,7 +316,7 @@ def lint(md: str, name: str = "") -> Report:
     # --- 参考文献 ---------------------------------------------------------
     ref_head = next(
         (i for i, (k, t) in enumerate(blocks)
-         if k == "heading" and re.search(r"参考文献|references", t, re.I)),
+         if k == "heading" and re.search(r"参考文献|references", t, re.IGNORECASE)),
         None,
     )
     if ref_head is not None:
@@ -367,8 +368,10 @@ def lint(md: str, name: str = "") -> Report:
 def report_text(rep: Report) -> str:
     icon = {"error": "✗", "warn": "!", "info": "·"}
     lines = [
-        f"{rep.file}  正文 {rep.chars} 汉字  得分 {rep.score}  "
-        f"(error {len([f for f in rep.findings if f.severity=='error'])})"
+        (
+            f"{rep.file}  正文 {rep.chars} 汉字  得分 {rep.score}  "
+            f"(error {len([f for f in rep.findings if f.severity=='error'])})"
+        )
     ]
     for f in rep.findings:
         lines.append(f"  {icon[f.severity]} [{f.code}] {f.message}" + (f"  — {f.detail}" if f.detail else ""))
