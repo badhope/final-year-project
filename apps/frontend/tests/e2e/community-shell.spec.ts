@@ -100,11 +100,15 @@ test.describe('登录后的社区壳', () => {
     }
   })
 
-  test('移动端底部导航保留五个入口', async ({ page }) => {
+  test('移动端不再渲染底部固定导航，主入口收进左侧抽屉', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/forum')
+    await expect(page.locator('.mobile-tab')).toHaveCount(0)
+
+    await page.getByRole('button', { name: '打开导航' }).click()
     const nav = page.getByRole('navigation', { name: '主导航' })
-    for (const label of ['首页', '作品', '写', '论坛', '我的']) {
+    await expect(nav).toBeVisible()
+    for (const label of ['首页', '作品', '合集', '论坛', '我的']) {
       await expect(nav.getByText(label, { exact: true })).toBeVisible()
     }
   })

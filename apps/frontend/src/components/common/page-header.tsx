@@ -28,9 +28,9 @@ export function PageHeader({
 }: Props) {
   const titleClass =
     size === 'cover'
-      ? 'section-title text-[2rem] font-semibold leading-tight tracking-tight sm:text-[3rem]'
+      ? 'section-title text-[2.3rem] font-semibold leading-[1.08] tracking-[-0.04em] sm:text-[3.4rem]'
       : headingLevel === 2
-        ? 'section-title text-xl font-semibold tracking-tight sm:text-2xl'
+        ? 'section-title text-[1.4rem] font-semibold tracking-tight sm:text-[1.7rem]'
         : 'section-title type-page font-semibold'
   const titleNode =
     headingLevel === 2 ? (
@@ -49,8 +49,8 @@ export function PageHeader({
         size === 'cover'
           ? 'mb-8 flex flex-col items-center gap-3 text-center'
           : actionsInline
-            ? 'mb-6 flex flex-row items-start justify-between gap-3'
-            : 'mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4'
+            ? 'mb-7 flex flex-row items-start justify-between gap-3'
+            : 'mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-5'
       }
     >
       <div className={size === 'cover' ? 'mx-auto min-w-0' : 'min-w-0'}>
@@ -62,8 +62,8 @@ export function PageHeader({
           <p
             className={`${
               size === 'cover'
-                ? 'mx-auto mt-2 max-w-3xl text-[15px] leading-7 text-muted-foreground sm:text-base sm:leading-8'
-                : 'mt-1 text-sm text-muted-foreground'
+                ? 'mx-auto mt-3 max-w-3xl text-[16px] leading-7 text-muted-foreground sm:text-[17px] sm:leading-8'
+                : 'mt-2 max-w-3xl text-[15px] leading-7 text-muted-foreground sm:text-base sm:leading-7'
             }${descriptionClassName ? ` ${descriptionClassName}` : ''}`}
           >
             {description}

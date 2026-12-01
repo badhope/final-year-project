@@ -12,7 +12,7 @@ const TABS = [
 export function BrowseHubTabs() {
   const pathname = useLocation().pathname
   return (
-    <nav className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-b">
+    <nav className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-b">
       {TABS.map((tab) => {
         const active = pathname === tab.to || pathname.startsWith(`${tab.to}/`)
         return (
@@ -21,9 +21,9 @@ export function BrowseHubTabs() {
             to={tab.to}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              '-mb-px border-b-2 pb-2 text-sm transition-colors',
+              '-mb-px border-b-2 pb-2.5 text-[15px] transition-colors',
               active
-                ? 'border-primary font-medium text-foreground'
+                ? 'border-primary font-semibold text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
@@ -33,9 +33,9 @@ export function BrowseHubTabs() {
       })}
       <Link
         to="/search"
-        className="ml-auto inline-flex items-center gap-1 pb-2 text-xs text-muted-foreground hover:text-primary"
+        className="ml-auto inline-flex items-center gap-1.5 pb-2.5 text-[13px] text-muted-foreground hover:text-primary"
       >
-        <Search className="h-3.5 w-3.5" />
+        <Search className="h-4 w-4" />
         全站搜索
       </Link>
     </nav>

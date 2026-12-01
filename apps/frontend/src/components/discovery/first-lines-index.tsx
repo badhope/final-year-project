@@ -176,20 +176,26 @@ export function FirstLinesIndex({
       )}
     >
       <header className={cn(variant === 'cover' && 'text-left', split && 'lg:sticky lg:top-24 lg:self-start')}>
-        <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary">
-          {big ? <TypewriterText text="01 / 首句索引" speed={55} /> : '首句索引'}
+        <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary sm:text-[11px]">
+          {big ? (
+            <TypewriterText text="01 / 首句索引" speed={55} />
+          ) : variant === 'cover' ? (
+            '01 / 首句索引'
+          ) : (
+            '首句索引'
+          )}
         </p>
         <h2
           id={`${ids}-title`}
           className={cn(
-            'mt-2 font-serif tracking-tight',
-            big ? 'text-[1.6rem] leading-tight sm:text-[2rem]' : 'text-xl leading-snug',
+            'mt-2 font-serif leading-[1.12] tracking-[-0.03em]',
+            big ? 'text-[1.85rem] sm:text-[2.35rem]' : 'text-[1.55rem] leading-snug sm:text-[2rem]',
           )}
         >
           {heading}
         </h2>
         {items.length ? (
-          <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+          <p className="mt-3 max-w-xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
             <span>{`桌上最新的 ${items.length} 篇，加起来约 ${total || items.length} 分钟。`}</span>{' '}
             {total ? (
               <span>
@@ -219,7 +225,7 @@ export function FirstLinesIndex({
                 direction={index % 2 === 0 ? 'left' : 'right'}
                 delay={index * 80}
               >
-                <li className="fl-entry group/entry relative border-b py-5 sm:py-6">
+                <li className="fl-entry group/entry relative border-b py-6 sm:py-7">
                 <div
                   className={cn(
                     'grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3',
@@ -229,7 +235,7 @@ export function FirstLinesIndex({
                 >
                   <span
                     aria-hidden
-                    className="pt-1 font-serif text-sm tabular-nums text-muted-foreground [font-variant-numeric:oldstyle-nums]"
+                    className="pt-1 font-serif text-[15px] tabular-nums text-muted-foreground [font-variant-numeric:oldstyle-nums]"
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
@@ -254,18 +260,22 @@ export function FirstLinesIndex({
                         'hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         isOpening
                           ? big
-                            ? 'text-[1.28rem] leading-[1.55] sm:text-[1.6rem] sm:leading-[1.5]'
-                            : 'text-[1.08rem] leading-[1.6] sm:text-[1.2rem]'
-                          : 'text-[1rem] leading-[1.7] text-foreground/85',
+                            ? 'text-[1.25rem] leading-[1.55] sm:text-[1.65rem] sm:leading-[1.5]'
+                            : 'text-[1.15rem] leading-[1.6] sm:text-[1.3rem]'
+                          : 'text-[1.12rem] leading-[1.7] text-foreground/85',
                       )}
                     >
-                      <span data-i18n-skip lang={item.lang ?? undefined}>
+                      <span
+                        data-i18n-skip
+                        lang={item.lang ?? undefined}
+                        className={cn(isOpening && 'line-clamp-3')}
+                      >
                         {line}
                       </span>
                     </Link>
                     <p
                       id={metaId}
-                      className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] leading-5 text-muted-foreground"
+                      className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] leading-6 text-muted-foreground sm:text-[13px]"
                     >
                       {read ? (
                         <span className="fl-just-read mr-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium">
@@ -300,7 +310,7 @@ export function FirstLinesIndex({
                       ) : null}
                     </p>
                     {item.margin_latest && big ? (
-                      <p className="mt-1.5 line-clamp-1 text-[12px] leading-5 text-muted-foreground">
+                      <p className="mt-2 line-clamp-1 text-[13px] leading-5 text-muted-foreground">
                         <span>最新一条：</span>
                         <span data-i18n-skip className="text-foreground/75">
                           {item.margin_latest.title}
@@ -322,7 +332,7 @@ export function FirstLinesIndex({
         </ol>
       ) : (
         <p className={cn(
-          'mt-6 border-y border-dashed py-6 text-[14px] leading-6 text-muted-foreground',
+          'mt-6 border-y border-dashed py-6 text-[15px] leading-7 text-muted-foreground',
           split && 'lg:col-start-2 lg:mt-0',
         )}>
           桌上还空着。第一篇可以是你的。

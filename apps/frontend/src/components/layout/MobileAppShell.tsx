@@ -17,50 +17,7 @@ import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
-import {
-  MOBILE_MORE,
-  MOBILE_MORE_GROUP_ORDER,
-  MOBILE_TABS,
-  type MobileTab,
-} from './mobile-nav'
-
-function MobileTabButton({
-  tab,
-  active,
-  badge,
-  onClick,
-}: {
-  tab: MobileTab
-  active: boolean
-  badge?: number
-  onClick: () => void
-}) {
-  const Icon = tab.icon
-  const lang = useLang()
-  const label = navLabel(tab.to, tab.label, lang)
-  // 底部 5 个 Tab 里没有 /notifications；未读提醒应落在「我的」上。
-  const showBadge = tab.to === '/me' && (badge ?? 0) > 0
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      data-active={active ? 'true' : 'false'}
-      className={cn(
-        'mobile-tab flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-xs',
-        active ? 'text-primary' : 'text-muted-foreground',
-      )}
-    >
-      <span className="relative">
-        <Icon className="h-5 w-5" />
-        {showBadge && (
-          <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-destructive" />
-        )}
-      </span>
-      <span className="max-w-full truncate">{label}</span>
-    </button>
-  )
-}
+import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER, MOBILE_PRIMARY } from './mobile-nav'
 
 export function MobileAppShell() {
   const lang = useLang()
@@ -69,17 +26,18 @@ export function MobileAppShell() {
   const location = useLocation()
   const logoutMut = useLogout()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
-  const [moreOpen, setMoreOpen] = useState(false)
-  const [writeOpen, setWriteOpen] = useState(false)
+  const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
+
+  const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
     isAdmin,
     roles: user?.roles ?? [],
-  })
+  }).filter((item) => item.search || !primaryPaths.has(item.to))
 
-  // 认证页（登录/注册/找回密码/验证邮箱）不展示底部 Tab 栏与 FAB
+  // 认证页（登录/注册/找回密码/验证邮箱）不展示抽屉与搜索入口。
   const isAuthPage = [
     '/login',
     '/register',
@@ -89,50 +47,15 @@ export function MobileAppShell() {
     '/restore-account',
     '/auth/oidc/callback',
   ].some((p) => location.pathname.startsWith(p))
-  const showChrome = !isAuthPage && canRead
 
-  // 首页自带报头/导航/页脚：不套 MobileAppShell 的 h-14 头部，
-  // 但必须渲染底部 Tab（首页也能切 Tab）。
-  const isHome = location.pathname === '/'
-
-  // 资源详情页自带底部固定操作栏（z-40），会盖住 Tab 栏
+  // 资源详情页自带底部固定操作栏（z-40），要给正文留出避让空间。
   const hasOwnBottomBar = /^\/catalog\/\d+/.test(location.pathname)
-  // 阅读页：Tab 栏随滚动方向隐藏
-  const immersive = /^\/catalog\/\d+/.test(location.pathname)
-  const [barHidden, setBarHidden] = useState(false)
 
+  // 抽屉打开时锁住背景滚动；换页、Esc 都把它关掉。
   useEffect(() => {
-    if (!immersive) {
-      setBarHidden(false)
-      return
-    }
-    let lastY = 0
-    const onScroll = (e: Event) => {
-      const el = e.target as HTMLElement | Document
-      const y =
-        el instanceof HTMLElement && el !== document.documentElement
-          ? el.scrollTop
-          : window.scrollY
-      const dy = y - lastY
-      if (y < 48) setBarHidden(false)
-      else if (dy > 14) setBarHidden(true)
-      else if (dy < -14) setBarHidden(false)
-      lastY = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll, { capture: true })
-    }
-  }, [immersive])
-
-  // 抽屉打开时锁住背景滚动；换页、Esc 都把它关掉，避免“点完还挂在半空”。
-  useEffect(() => {
-    if (!moreOpen && !writeOpen) return
+    if (!drawerOpen) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMoreOpen(false)
-        setWriteOpen(false)
-      }
+      if (event.key === 'Escape') setDrawerOpen(false)
     }
     document.addEventListener('keydown', onKey)
     const previous = document.body.style.overflow
@@ -141,20 +64,17 @@ export function MobileAppShell() {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previous
     }
-  }, [moreOpen, writeOpen])
+  }, [drawerOpen])
 
   useEffect(() => {
-    setMoreOpen(false)
-    setWriteOpen(false)
+    setDrawerOpen(false)
   }, [location.pathname])
 
   const currentGroup = moreItems.find((item) => item.to === location.pathname)?.group
   useEffect(() => {
-    if (!moreOpen || !currentGroup) return
+    if (!drawerOpen || !currentGroup) return
     setOpenGroups((groups) => (groups[currentGroup] ? groups : { ...groups, [currentGroup]: true }))
-  }, [moreOpen, currentGroup])
-
-  // 创建动作从页面内主按钮进入，不再做右下角悬浮“＋”。
+  }, [drawerOpen, currentGroup])
 
   // 认证页：不套业务外壳，只保留返回首页的品牌入口
   if (isAuthPage) {
@@ -183,115 +103,21 @@ export function MobileAppShell() {
   }
 
   const isActive = (to: string) =>
-    location.pathname === to || location.pathname.startsWith(to + '/')
+    to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(to + '/')
 
-  const go = (to: string) => {
-    void navigate({ to })
-  }
-
-  // 底部 5 Tab 栏：首页与所有非认证页都渲染
-  // z-50 确保压在首页自己的 sticky header(z-40) 与 back-to-top 按钮之上
-  const bottomTab = showChrome && !hasOwnBottomBar && (
-    <>
-      <nav
-        className={cn(
-          'z-50 grid h-16 shrink-0 grid-cols-5 items-stretch border-t bg-background backdrop-blur pb-[env(safe-area-inset-bottom)]',
-          immersive ? 'fixed inset-x-0 bottom-0' : 'relative',
-          'transition-transform duration-300 ease-out',
-          immersive && barHidden ? 'translate-y-full' : 'translate-y-0',
-        )}
-        aria-label="主导航"
-      >
-        {MOBILE_TABS.map((tab) => (
-          <MobileTabButton
-            key={tab.to}
-            tab={tab}
-            active={isActive(tab.to)}
-            badge={unread?.unread}
-            onClick={() => (tab.action === 'write' ? setWriteOpen(true) : go(tab.to))}
-          />
-        ))}
-      </nav>
-      {writeOpen && (
-        <div
-          className="fixed inset-0 z-[60] flex items-end bg-black/40"
-          onClick={() => setWriteOpen(false)}
-        >
-          <div
-            className="w-full rounded-t-2xl border bg-background p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <p className="font-serif text-lg tracking-tight">写点什么</p>
-              <Button variant="ghost" size="icon" onClick={() => setWriteOpen(false)} aria-label="关闭">
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <Link
-              to="/submissions/new"
-              onClick={() => setWriteOpen(false)}
-              className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-primary/40"
-            >
-              <PenLine className="h-5 w-5 shrink-0 text-primary" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">写作品</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">长文、随笔、小说。写完进入互评。</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </Link>
-            <Link
-              to="/forum"
-              search={{ compose: 1 }}
-              onClick={() => setWriteOpen(false)}
-              className="mt-2 flex items-center gap-3 rounded-xl border p-4 transition-colors hover:border-primary/40"
-            >
-              <MessagesSquare className="h-5 w-5 shrink-0 text-primary" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">发主题帖</span>
-                <span className="mt-0.5 block text-xs text-muted-foreground">一个问题、半句话，或找人组队。</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-            </Link>
-          </div>
-        </div>
-      )}
-    </>
-  )
-
-  // 首页：不套 MobileAppShell 头部，只渲染内容 + 底部 Tab
-  if (isHome) {
-    return (
-      <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-        <AmbientBackdrop />
-        <main className="relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-6">
-          {canRead && <CookieBanner />}
-          <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6">
-            <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-              <PageTransition>
-                <Outlet />
-              </PageTransition>
-            </ModuleErrorBoundary>
-          </div>
-        </main>
-        {bottomTab}
-      </div>
-    )
-  }
-
-  // 普通内页：header + 内容 + 底部 Tab
+  // 手机端只有一条壳：没有底部固定栏，主入口全部收进左侧抽屉。
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <AmbientBackdrop />
-      {/* 紧凑头部：logo + 主题切换 + 显式「功能」入口 */}
       <header className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
         <div className="flex min-w-0 items-center gap-1">
           <Button
             variant="ghost"
             size="icon"
             className="-ml-2 h-9 w-9 shrink-0"
-            onClick={() => setMoreOpen(true)}
+            onClick={() => setDrawerOpen(true)}
             aria-label="打开导航"
-            aria-expanded={moreOpen}
+            aria-expanded={drawerOpen}
           >
             <Menu className="h-5 w-5" />
           </Button>
@@ -320,19 +146,16 @@ export function MobileAppShell() {
         </div>
       </header>
 
-      {/* 内容区：底部留白避开固定 Tab 栏 */}
       <main
         className={cn(
           'relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
           hasOwnBottomBar
-            ? 'pb-[calc(8.5rem+env(safe-area-inset-bottom))]'
-            : immersive
-              ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
-              : 'pb-6',
+            ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
+            : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
         )}
       >
-        <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6 py-4">
-          <CookieBanner />
+        <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6 pt-4 pb-6">
+          {canRead && <CookieBanner />}
           <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
             <PageTransition>
               <Outlet />
@@ -341,111 +164,174 @@ export function MobileAppShell() {
         </div>
       </main>
 
-      {bottomTab}
-
-      {/* 移动端功能抽屉：从左侧展开，保留当前页面与底部 Tab，不再跳整页。 */}
+      {/* 移动端主导航：从左侧展开。主入口、写作动作与次级功能都在这里，页面底部不再放栏。 */}
       <div
         className={cn(
           'fixed inset-0 z-[60] md:hidden',
-          moreOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none',
+          drawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none',
         )}
-        aria-hidden={!moreOpen}
+        aria-hidden={!drawerOpen}
       >
         <button
           type="button"
           aria-label="关闭导航"
           className={cn(
             'absolute inset-0 bg-black/45 transition-opacity duration-200',
-            moreOpen ? 'opacity-100' : 'opacity-0',
+            drawerOpen ? 'opacity-100' : 'opacity-0',
           )}
-          onClick={() => setMoreOpen(false)}
+          onClick={() => setDrawerOpen(false)}
         />
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="全部导航"
           className={cn(
-            'absolute inset-y-0 left-0 flex w-[86vw] max-w-[340px] flex-col border-r bg-background shadow-2xl transition-transform duration-250 ease-out',
-            moreOpen ? 'translate-x-0' : '-translate-x-full',
+            'absolute inset-y-0 left-0 flex w-[88vw] max-w-[360px] flex-col border-r bg-background shadow-2xl transition-transform duration-250 ease-out',
+            drawerOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
-          <div className="flex h-14 items-center justify-between border-b px-4">
+          <div className="flex h-16 items-center justify-between border-b px-5">
             <div>
-              <p className="text-sm font-medium">全部功能</p>
-              <p className="text-[10px] text-muted-foreground">当前页面不动，选完直接过去</p>
+              <p className="text-base font-semibold tracking-tight">导航</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">页面不动，选完直接过去</p>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setMoreOpen(false)} aria-label="关闭导航">
+            <Button variant="ghost" size="icon" onClick={() => setDrawerOpen(false)} aria-label="关闭导航">
               <X className="h-4 w-4" />
             </Button>
           </div>
 
-          <nav className="flex-1 overflow-y-auto px-4 py-3">
-            {MOBILE_MORE_GROUP_ORDER.map((group) => {
-              const items = moreItems.filter((item) => item.group === group)
-              if (items.length === 0) return null
-              const open = Boolean(openGroups[group])
-              return (
-                <section key={group} className="border-b last:border-b-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenGroups((current) => ({ ...current, [group]: !current[group] }))
-                    }
-                    aria-expanded={open}
-                    className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left"
+          <div className="flex-1 overflow-y-auto px-4 py-4">
+            <nav aria-label="主导航" className="space-y-1">
+              {MOBILE_PRIMARY.map((item) => {
+                const Icon = item.icon
+                const active = isActive(item.to)
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setDrawerOpen(false)}
+                    data-active={active ? 'true' : 'false'}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors',
+                      active
+                        ? 'bg-accent text-accent-foreground'
+                        : 'text-foreground hover:bg-accent/60',
+                    )}
                   >
-                    <span className="flex items-center gap-2 text-sm font-medium">
-                      {groupLabel(group, lang)}
-                      <span className="rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground">
-                        {items.length}
+                    <Icon className="h-[18px] w-[18px] shrink-0 text-primary" />
+                    <span className="truncate">{navLabel(item.to, item.label, lang)}</span>
+                    {item.to === '/me' && (unread?.unread ?? 0) > 0 ? (
+                      <span className="ml-auto rounded-full bg-destructive/10 px-2 py-0.5 font-mono text-[11px] text-destructive">
+                        {unread?.unread}
                       </span>
-                    </span>
-                    <ChevronDown
-                      className={cn(
-                        'h-4 w-4 text-muted-foreground transition-transform',
-                        open && 'rotate-180',
-                      )}
-                    />
-                  </button>
-                  {open ? (
-                    <div className="pb-3">
-                      {items.map((item) => {
-                        const Icon = item.icon
-                        const active = location.pathname === item.to
-                        return (
-                          <Link
-                            key={`${item.to}-${item.label}`}
-                            to={item.to}
-                            search={item.search}
-                            onClick={() => setMoreOpen(false)}
-                            data-active={active ? 'true' : 'false'}
-                            className={cn(
-                              'flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                              active
-                                ? 'bg-accent text-accent-foreground'
-                                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-                            )}
-                          >
-                            <Icon className="h-4 w-4 shrink-0" />
-                            <span className="truncate">{navLabel(item.to, item.label, lang)}</span>
-                          </Link>
-                        )
-                      })}
-                    </div>
-                  ) : null}
-                </section>
-              )
-            })}
-          </nav>
+                    ) : null}
+                  </Link>
+                )
+              })}
+            </nav>
 
-          <div className="border-t p-4">
+            <section className="mt-5 rounded-2xl border border-border/80 bg-muted/25 p-3">
+              <p className="px-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+                写点什么
+              </p>
+              <div className="mt-2 grid gap-1">
+                <Link
+                  to="/submissions/new"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 transition-colors hover:bg-background"
+                >
+                  <PenLine className="h-[18px] w-[18px] shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-medium">写作品</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">长文、随笔、小说</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+                <Link
+                  to="/forum"
+                  search={{ compose: 1 }}
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 transition-colors hover:bg-background"
+                >
+                  <MessagesSquare className="h-[18px] w-[18px] shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[14px] font-medium">发主题帖</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">问题、半句话、找人组队</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              </div>
+            </section>
+
+            <div className="mt-4">
+              {MOBILE_MORE_GROUP_ORDER.map((group) => {
+                const items = moreItems.filter((item) => item.group === group)
+                if (items.length === 0) return null
+                const open = Boolean(openGroups[group])
+                return (
+                  <section key={group} className="border-b last:border-b-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenGroups((current) => ({ ...current, [group]: !current[group] }))
+                      }
+                      aria-expanded={open}
+                      className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left"
+                    >
+                      <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+                        {groupLabel(group, lang)}
+                        <span className="rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground/80">
+                          {items.length}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 text-muted-foreground transition-transform',
+                          open && 'rotate-180',
+                        )}
+                      />
+                    </button>
+                    {open ? (
+                      <div className="pb-3">
+                        {items.map((item) => {
+                          const Icon = item.icon
+                          const active = location.pathname === item.to
+                          return (
+                            <Link
+                              key={`${item.to}-${item.label}`}
+                              to={item.to}
+                              search={item.search}
+                              onClick={() => setDrawerOpen(false)}
+                              data-active={active ? 'true' : 'false'}
+                              className={cn(
+                                'flex min-h-[46px] items-center gap-3 rounded-lg px-3 py-2 text-[14px] transition-colors',
+                                active
+                                  ? 'bg-accent text-accent-foreground'
+                                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                              )}
+                            >
+                              <Icon className="h-4 w-4 shrink-0" />
+                              <span className="truncate">{navLabel(item.to, item.label, lang)}</span>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    ) : null}
+                  </section>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="border-t px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
             {isAuthenticated ? (
               <Button
                 variant="outline"
                 className="w-full text-muted-foreground"
                 disabled={logoutMut.isPending}
                 onClick={() => {
-                  setMoreOpen(false)
+                  setDrawerOpen(false)
                   void logoutMut.mutateAsync().then(
                     () => {
                       toast.success('已退出登录')
@@ -460,7 +346,7 @@ export function MobileAppShell() {
               </Button>
             ) : (
               <Button className="w-full" asChild>
-                <Link to="/login" onClick={() => setMoreOpen(false)}>
+                <Link to="/login" onClick={() => setDrawerOpen(false)}>
                   登录 / 注册
                 </Link>
               </Button>

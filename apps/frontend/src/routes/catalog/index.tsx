@@ -9,9 +9,10 @@ import { contentCategoryLabel, displayTypeLabel, isScholarlyContent, issueShortL
 import { ESSAY_GENRES } from '@/lib/essay-genres'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
 import { PageHeader } from '@/components/common/page-header'
+import { SectionHeading } from '@/components/common/section-heading'
+import { ArticleCover } from '@/components/common/article-cover'
 import { ScrollCue } from '@/components/common/scroll-cue'
 import { EmptyState, ErrorState } from '@/components/common/state'
-import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
@@ -429,122 +430,212 @@ function CatalogHub() {
   const genres = ESSAY_GENRES.filter((g) => (genreCounts[g.value] ?? 0) > 0)
 
   const rowClass =
-    'group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-5 transition-colors hover:text-primary'
+    'group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-6 transition-colors hover:text-primary'
 
   return (
     <div className="mx-auto w-full max-w-[1320px]">
-      <PageHeader
-        title="作品"
-        description="长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
-        actions={
-          <Button asChild variant="outline">
-            <Link to="/issues">按合集浏览</Link>
-          </Button>
-        }
-      />
-      <BrowseHubTabs />
+      {/* 页标题、浏览层级和搜索收在同一个入口模块；最新文章另起一块，不再跟着标题流。 */}
+      <section className="public-module p-5 sm:p-7 lg:p-8">
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <span className="page-title-rule" aria-hidden="true" />
+              <h1 className="section-title type-page font-semibold">作品</h1>
+            </div>
+            <Button asChild variant="outline" size="sm" className="mt-1 shrink-0">
+              <Link to="/issues">按合集浏览</Link>
+            </Button>
+          </div>
+          <p className="mt-3 max-w-3xl text-[15px] leading-7 text-muted-foreground sm:text-base sm:leading-7">
+            长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。
+          </p>
+        </div>
+        <BrowseHubTabs />
 
-      <form
-        className="mt-8 flex w-full max-w-2xl gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const q = query.trim()
-          void navigate({ to: '/catalog', search: q ? { q } : {} })
-        }}
-      >
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜作品、作者、主题"
-          aria-label="搜索作品"
-          className="h-11"
-        />
-        <Button type="submit" className="h-11 shrink-0 px-5">
-          搜索
-        </Button>
-      </form>
+        <form
+          className="mt-5 flex w-full max-w-2xl gap-2 sm:mt-7"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const q = query.trim()
+            void navigate({ to: '/catalog', search: q ? { q } : {} })
+          }}
+        >
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜作品、作者、主题"
+            aria-label="搜索作品"
+            className="h-12 text-[15px]"
+          />
+          <Button type="submit" className="h-12 shrink-0 px-6">
+            搜索
+          </Button>
+        </form>
+      </section>
+
+      <div className="mt-5 space-y-5 sm:mt-7 sm:space-y-7">
 
       {latestLoading ? (
-        <section className="mt-8 border-y py-6" aria-hidden>
-          <div className="divide-y">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex gap-4 py-5">
-                <Skeleton className="h-4 w-8 shrink-0" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-3 w-1/3" />
+        <section className="public-module p-5 sm:p-7 lg:p-8" aria-hidden>
+          <Skeleton className="h-7 w-40" />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
+            <div className="space-y-4">
+              <Skeleton className="aspect-[16/9] w-full rounded-xl" />
+              <Skeleton className="h-7 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+            <div className="divide-y">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex gap-4 py-5">
+                  <Skeleton className="h-4 w-7 shrink-0" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/3" />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
       ) : latest?.data?.length ? (
-        <section className="mt-8 border-y py-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <div>
-              <h2 className="font-serif text-2xl font-semibold tracking-tight">刚刚放上桌</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {lang === 'en'
-                  ? `The ${latest.data.length} most recently published works. Read one or two, then decide where to go.`
-                  : `最近公开的 ${latest.data.length} 篇作品。先读一两篇，再决定往哪走。`}
-              </p>
-            </div>
-            <Link to="/catalog" search={{ sort: 'latest' }} className="text-sm text-primary hover:underline">
-              {lang === 'en' ? 'All works →' : '全部作品 →'}
-            </Link>
-          </div>
-          <div className="mt-2 grid border-t sm:grid-cols-2 sm:gap-x-12">
-            {latest.data.map((item, index) => (
-              <Reveal key={item.id} index={index} step={55} className="border-b">
-                <CatalogIndexRow resource={item} index={index + 1} />
-              </Reveal>
-            ))}
-          </div>
+        <section className="public-module p-5 sm:p-7 lg:p-8">
+          <SectionHeading
+            index="01"
+            eyebrow="最新公开"
+            title="刚刚放上桌"
+            actionAside
+            description={
+              lang === 'en'
+                ? `The ${latest.data.length} most recently published works. Read one or two, then decide where to go.`
+                : `最近公开的 ${latest.data.length} 篇作品。先读头条，再从旁边挑一篇。`
+            }
+            action={
+              <Link
+                to="/catalog"
+                search={{ sort: 'latest' }}
+                className="inline-flex min-h-9 items-center gap-1 text-[13px] text-primary hover:underline"
+              >
+                {lang === 'en' ? 'All works' : '全部作品'} <ArrowRight className="h-4 w-4" />
+              </Link>
+            }
+          />
+
+          {(() => {
+            const lead = latest.data[0]
+            const rest = latest.data.slice(1, 6)
+            const leadSummary = (lead.editor_note || lead.abstract || '')
+              .replace(/[#>*_`~]/g, '')
+              .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+              .replace(/\[[^\]]*\]\([^)]*\)/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
+            const leadMeta = [
+              issueShortLabel(lead.issue),
+              displayTypeLabel(lead.type, lead.content_category, lead.content_track, lead.track),
+              lead.discipline,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+
+            return (
+              <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10">
+                <Reveal asChild direction="left">
+                  <Link
+                    to="/catalog/$resourceId"
+                    params={{ resourceId: String(lead.id) }}
+                    className="group min-w-0"
+                  >
+                    <ArticleCover
+                      resource={lead}
+                      aspect="aspect-[16/9]"
+                      showDiscipline={false}
+                      className="rounded-xl"
+                    />
+                    <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <span className="font-mono text-primary/80">01</span>
+                      <span>{leadMeta}</span>
+                    </div>
+                    <h3 className="mt-2.5 font-serif text-[1.55rem] leading-[1.25] tracking-[-0.025em] transition-colors group-hover:text-primary sm:text-[1.85rem]">
+                      {lead.short_title?.trim() || lead.title}
+                    </h3>
+                    {leadSummary ? (
+                      <p className="mt-3 line-clamp-3 text-[15px] leading-7 text-muted-foreground">
+                        {leadSummary}
+                      </p>
+                    ) : null}
+                    <p className="mt-4 text-[13px] text-foreground/70">
+                      {formatAuthors(lead.authors) || '佚名'}
+                    </p>
+                  </Link>
+                </Reveal>
+
+                {rest.length > 0 ? (
+                  <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-8">
+                    {rest.map((item, index) => (
+                      <Reveal key={item.id} index={index} step={50}>
+                        <CatalogIndexRow resource={item} index={index + 2} />
+                      </Reveal>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            )
+          })()}
         </section>
       ) : null}
 
-      {statsLoading ? <ContentSpectrumSkeleton /> : <ContentSpectrum stats={stats} />}
+      {statsLoading ? (
+        <ContentSpectrumSkeleton />
+      ) : stats ? (
+        <section className="public-module p-5 sm:p-7 lg:p-8">
+          <ContentSpectrum stats={stats} />
+        </section>
+      ) : null}
 
-      <section className="mt-10 border-t pt-7">
-        <div className="flex items-baseline justify-between gap-4">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.32em] text-muted-foreground">01 · 先把事说清</p>
-            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight">研究长文</h2>
-          </div>
-          <p className="font-mono text-sm tabular-nums text-muted-foreground">
-            {paperTotal != null ? <CountUp value={paperTotal} /> : '…'} 篇
-          </p>
-        </div>
+      <section className="public-module p-5 sm:p-7 lg:p-8">
+        <SectionHeading
+          index="03"
+          eyebrow="先把事说清"
+          title="研究长文"
+          description="材料、方法和结论都摊开写，读者可以自己核对。"
+          action={
+            <p className="font-mono text-[2rem] leading-none tabular-nums text-foreground sm:text-[2.6rem]">
+              {paperTotal ?? '…'}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">篇</span>
+            </p>
+          }
+        />
 
-        <div className="mt-6 divide-y border-y">
+        <div className="mt-3 divide-y">
           <Link to="/catalog" search={{ kind: 'serious' }} className={rowClass}>
-            <span className="font-mono text-xs text-muted-foreground">01</span>
+            <span className="pt-1 font-mono text-sm text-muted-foreground">01</span>
             <span className="min-w-0">
-              <span className="block font-serif text-xl font-semibold">实证研究</span>
-              <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+              <span className="block font-serif text-2xl font-semibold tracking-[-0.02em]">实证研究</span>
+              <span className="mt-2 block text-[14px] leading-7 text-muted-foreground">
                 真实问题、能核对的材料、完整的过程。先把事情说清，再谈写得漂不漂亮。
               </span>
             </span>
-            <span className="font-mono text-sm tabular-nums text-muted-foreground">
-              {seriousTotal != null ? <CountUp value={seriousTotal} /> : '…'} 篇 →
+            <span className="pt-1 font-mono text-[15px] tabular-nums text-muted-foreground">
+              {seriousTotal ?? '…'} 篇 →
             </span>
           </Link>
 
           <Link to="/catalog" search={{ kind: 'absurd' }} className={rowClass}>
-            <span className="font-mono text-xs text-absurd">02</span>
+            <span className="pt-1 font-mono text-sm text-absurd">02</span>
             <span className="min-w-0">
-              <span className="block font-serif text-xl font-semibold">荒诞写作</span>
-              <span className="mt-1 block text-sm leading-6 text-muted-foreground">
+              <span className="block font-serif text-2xl font-semibold tracking-[-0.02em]">荒诞写作</span>
+              <span className="mt-2 block text-[14px] leading-7 text-muted-foreground">
                 一本正经地写不可能的事。设定要立住，推理要能跟上。
               </span>
             </span>
-            <span className="font-mono text-sm tabular-nums text-muted-foreground">
-              {absurdTotal != null ? <CountUp value={absurdTotal} /> : '…'} 篇 →
+            <span className="pt-1 font-mono text-[15px] tabular-nums text-muted-foreground">
+              {absurdTotal ?? '…'} 篇 →
             </span>
           </Link>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-[13px]">
           <Link to="/catalog" search={{ track: 'paper', sort: 'latest' }} className="text-primary hover:underline">
             最新公开 →
           </Link>
@@ -554,56 +645,61 @@ function CatalogHub() {
         </div>
       </section>
 
-      <section className="mt-12 border-t pt-7">
-        <div className="flex items-baseline justify-between gap-4">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.32em] text-muted-foreground">02 · 想怎么写就怎么写</p>
-            <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight">自由创作</h2>
-          </div>
-          <Link to="/catalog" search={{ track: 'essay', sort: 'latest' }} className="text-sm text-primary hover:underline">
-            最新创作 →
-          </Link>
-        </div>
-
-        <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-          {essayTotal != null ? <CountUp value={essayTotal} /> : '…'} 篇 · 小说、随笔、评论、指南、吐槽；不套研究格式，也不计分。
-        </p>
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <Link to="/catalog" search={{ track: 'essay' }} className="text-muted-foreground hover:text-primary">
-            全部创作
-          </Link>
-        </div>
-
-        {genres.length > 0 && (
-          <div className="mt-5">
-            <div className="flex items-baseline justify-between gap-4">
-              <p className="text-xs font-medium text-muted-foreground">按文体进入</p>
-              <Link to="/catalog" search={{ track: 'essay' }} className="text-[11px] text-primary hover:underline">
-                全部文体
+      <section className="public-module p-5 sm:p-7 lg:p-8">
+        <SectionHeading
+          index="04"
+          eyebrow="不套研究格式"
+          title="自由创作"
+          description="小说、随笔、评论、指南、吐槽；文字自己走路，不计分，也不进热度。"
+          action={
+            <div className="text-left sm:text-right">
+              <p className="font-mono text-[2rem] leading-none tabular-nums text-foreground sm:text-[2.6rem]">
+                {essayTotal ?? '…'}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">篇</span>
+              </p>
+              <Link
+                to="/catalog"
+                search={{ track: 'essay', sort: 'latest' }}
+                className="mt-2 inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
+              >
+                最新创作 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          }
+        />
+
+        {genres.length > 0 ? (
+          <div className="mt-6">
+            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              按文体进入
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
               {genres.map((g) => (
                 <Link
                   key={g.value}
                   to="/catalog"
                   search={{ track: 'essay', genre: g.value }}
-                  className="inline-flex items-baseline gap-1.5 text-sm transition-colors hover:text-primary"
+                  className="inline-flex items-center gap-2 rounded-full border border-border/80 px-3.5 py-2 text-[14px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   <span>{g.label}</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground/80">
                     {genreCounts[g.value] ?? 0}
                   </span>
                 </Link>
               ))}
+              <Link
+                to="/catalog"
+                search={{ track: 'essay' }}
+                className="inline-flex items-center gap-2 rounded-full bg-foreground px-3.5 py-2 text-[14px] font-medium text-background transition-opacity hover:opacity-90"
+              >
+                全部创作 <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
           </div>
-        )}
+        ) : null}
 
-        <p className="mt-8 border-t pt-4 text-[11px] leading-6 text-muted-foreground">
-          自由创作不计分，也不进热度；推荐按文体来。
-        </p>
       </section>
+      </div>
     </div>
   )
 }
@@ -612,22 +708,26 @@ function CatalogHub() {
 // 避免数据到达后整段插入、把下面的研究长文/自由创作两节往下推（CLS）。
 function ContentSpectrumSkeleton() {
   return (
-    <section className="mt-10 border-y py-8" aria-hidden>
-      <div className="space-y-3">
+    <section className="public-module p-5 sm:p-7 lg:p-8" aria-hidden>
+      <div className="space-y-3 border-b pb-4">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-6 w-72 max-w-full" />
       </div>
-      <Skeleton className="mt-6 h-3 w-full rounded-full" />
-      <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Skeleton key={i} className="h-5 w-20" />
-        ))}
-      </div>
-      <div className="mt-7 grid gap-x-10 gap-y-3 sm:grid-cols-2">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <Skeleton key={i} className="h-5 w-full" />
-        ))}
+      <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div>
+          <Skeleton className="h-3 w-full rounded-full" />
+          <div className="mt-4 space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-6 w-40" />
+            ))}
+          </div>
+        </div>
+        <div className="grid gap-x-10 gap-y-2 sm:grid-cols-2">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-6 w-full" />
+          ))}
+        </div>
       </div>
     </section>
   )

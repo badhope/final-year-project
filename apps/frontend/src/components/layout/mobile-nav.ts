@@ -14,7 +14,6 @@ import {
   LayoutDashboard,
   MessagesSquare,
   MessageSquareText,
-  PenLine,
   ShieldCheck,
   Scale,
   type LucideIcon,
@@ -24,12 +23,10 @@ import {
 } from 'lucide-react'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
 
-export interface MobileTab {
+export interface MobileNavItem {
   to: string
   label: string
   icon: LucideIcon
-  /** 底部中央的“写”不是一个路由：点开后在作品/主题帖之间二选一。 */
-  action?: 'write'
 }
 
 export interface MobileMoreItem {
@@ -49,12 +46,12 @@ export interface MobileMoreItem {
 // 折叠菜单分组顺序
 export const MOBILE_MORE_GROUP_ORDER = ['我的空间', '工作台', '社区', '管理'] as const
 
-// 底部固定 5 Tab：首页 / 作品 / 写 / 论坛 / 我的。
-// “写”是一级动作；合集与指南收进“更多”，避免入口比动作还多。
-export const MOBILE_TABS: MobileTab[] = [
+// 手机端不再渲染底部固定栏：五个主入口进入左侧抽屉，
+// 页面本身不再被底部多切掉一层。写作动作在抽屉顶部单独列出。
+export const MOBILE_PRIMARY: MobileNavItem[] = [
   { to: '/', label: '首页', icon: Home },
   { to: '/catalog', label: '作品', icon: BookOpen },
-  { to: '/submissions/new', label: '写', icon: PenLine, action: 'write' },
+  { to: '/issues', label: '合集', icon: Layers3 },
   { to: '/forum', label: '论坛', icon: MessagesSquare },
   { to: '/me', label: '我的', icon: User },
 ]

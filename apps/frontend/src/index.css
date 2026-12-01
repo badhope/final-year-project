@@ -1315,9 +1315,9 @@ html {
 
 .page-title-rule {
   display: block;
-  width: 2.25rem;
-  height: 3px;
-  margin-bottom: 0.55rem;
+  width: 3rem;
+  height: 4px;
+  margin-bottom: 0.7rem;
   border-radius: 9999px;
   background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 40%, var(--color-accent)));
 }
@@ -1482,8 +1482,20 @@ html {
  * 而不是按「屏幕有多宽」猜。
  * ------------------------------------------------------------------------- */
 .type-page {
-  font-size: clamp(1.32rem, 1.16rem + 0.72vw, 1.85rem);
-  line-height: 1.28;
+  font-size: clamp(1.9rem, 1.5rem + 1.05vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+/* 公开页的独立模块：页面底色上给内容一块清楚的“纸面”，
+   标题区、文章区、工具区不再共用一条无边界的流。 */
+.public-module {
+  border: 1px solid color-mix(in oklab, var(--color-border) 82%, transparent);
+  border-radius: 1.25rem;
+  background: color-mix(in oklab, var(--color-card) 96%, var(--color-background));
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--color-foreground) 4%, transparent),
+    0 24px 56px -52px color-mix(in oklab, var(--color-foreground) 42%, transparent);
 }
 .type-hero {
   font-size: clamp(2.6rem, 2rem + 5vw, 7rem);

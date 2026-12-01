@@ -24,6 +24,7 @@ import { SearchOverlay } from '@/components/layout/search-overlay'
 import { LanguageButton } from '@/components/language-button'
 import { WriteMenu } from '@/components/layout/write-menu'
 import { ArticleCover } from '@/components/common/article-cover'
+import { SectionHeading } from '@/components/common/section-heading'
 import { BrandMark } from '@/components/common/brand-mark'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -215,7 +216,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
       )}
 
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-40 hidden border-b border-border/70 bg-background/90 backdrop-blur md:block">
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link to="/" aria-label="Rubbish 首页" className="flex min-w-0 items-center gap-2">
             <BrandMark decorative className="h-6 w-6" />
@@ -282,7 +283,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </header>
 
-      <main className="overflow-x-clip">
+      <div className="overflow-x-clip">
         {/* 刊头：先让标题和核心口号站住，再往下展开“读—选—聊”。 */}
         <section className="relative overflow-hidden border-b border-border/70">
           <div className="pointer-events-none absolute inset-0 opacity-60" aria-hidden>
@@ -291,7 +292,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <div className="absolute right-[18%] top-10 hidden h-32 w-32 rounded-full bg-primary/[0.035] lg:block" />
           </div>
           <div className="relative mx-auto w-full max-w-[1280px] px-5 pt-7 pb-10 sm:px-8 sm:pt-11 sm:pb-14 lg:pt-14 lg:pb-16">
-            <div className="flex items-center justify-between gap-4 border-b border-border/60 pb-3 text-[10px] uppercase tracking-[0.28em] text-primary">
+            <div className="hidden items-center justify-between gap-4 border-b border-border/60 pb-3 text-[10px] uppercase tracking-[0.28em] text-primary sm:flex">
               <span className="inline-flex min-w-0 items-center gap-2">
                 <BrandMark decorative className="h-4 w-4 shrink-0" />
                 <span className="truncate"><TypewriterText text="公开写作与讨论社区" speed={46} /></span>
@@ -332,146 +333,159 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           </div>
         </section>
 
-        {/* 首句索引单独成段：没有标题时，从第一句话进入。 */}
-        <section className="border-b border-border/70 bg-muted/20">
-          <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            {firstLinesQ.isLoading ? (
-              <div className="space-y-6" aria-busy="true" aria-label="首句索引加载中">
-                <Skeleton className="h-8 w-2/3" />
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-20 w-full" />
-                ))}
-              </div>
-            ) : (
-              <FirstLinesIndex
-                items={firstLinesQ.data?.data ?? []}
-                from={publicViewer ? null : 'home'}
-                variant={publicViewer ? 'cover' : 'home'}
-                totalWorks={firstLinesQ.data?.total_works ?? 0}
-                showsOpenings={firstLinesQ.data?.shows_openings ?? false}
-                threadCount={forumQ.data?.meta?.total ?? topics.length}
-              />
-            )}
-          </div>
-        </section>
-
-        {featured ? (
-          <section className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-3 border-b pb-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="02 / 精选" speed={60} /></p>
-                <h2 className="mt-1 font-serif text-2xl tracking-tight">编辑挑的</h2>
-              </div>
-            </Reveal>
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-              <Reveal asChild direction="left">
-                <Link
-                  to="/catalog/$resourceId"
-                  params={{ resourceId: String(featured.id) }}
-                  className="group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
-                >
-                <ArticleCover resource={featured} aspect="aspect-[4/3]" showDiscipline={false} />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                    <span>{featured.discipline || '跨领域'}</span>
-                    <span aria-hidden>·</span>
-                    <span>{displayDate(featured.created_at)}</span>
-                  </div>
-                  <h3 className="mt-3 font-serif text-2xl leading-snug tracking-tight group-hover:text-primary">
-                    {displayTitle(featured)}
-                  </h3>
-                  {featured.editor_note ? (
-                    <p className="mt-3 border-l-2 border-primary/40 pl-3 text-sm leading-6 text-muted-foreground">
-                      {featured.editor_note}
-                    </p>
-                  ) : null}
-                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-muted-foreground">{featured.abstract}</p>
-                  <p className="mt-4 text-xs text-foreground/70">{formatAuthors(featured.authors, 3)}</p>
+        {/* 模块从刊头之后才开始：标题、读、选、聊各有自己的边界。 */}
+        <div className="mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8 sm:py-10 lg:py-12">
+          <div className="space-y-5 sm:space-y-7">
+            <section className="public-module p-5 sm:p-7 lg:p-8">
+              {firstLinesQ.isLoading ? (
+                <div className="space-y-6" aria-busy="true" aria-label="首句索引加载中">
+                  <Skeleton className="h-8 w-2/3" />
+                  {[0, 1, 2].map((i) => (
+                    <Skeleton key={i} className="h-20 w-full" />
+                  ))}
                 </div>
-                </Link>
-              </Reveal>
-              {sidePicks.length > 0 ? (
-                <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-6">
-                  {sidePicks.map((item, index) => (
-                    <Reveal asChild key={item.id} direction="right" delay={80 + index * 80}>
+              ) : (
+                <FirstLinesIndex
+                  items={firstLinesQ.data?.data ?? []}
+                  from={publicViewer ? null : 'home'}
+                  variant={publicViewer ? 'cover' : 'home'}
+                  totalWorks={firstLinesQ.data?.total_works ?? 0}
+                  showsOpenings={firstLinesQ.data?.shows_openings ?? false}
+                  threadCount={forumQ.data?.meta?.total ?? topics.length}
+                />
+              )}
+            </section>
+
+            {featured ? (
+              <section className="public-module p-5 sm:p-7 lg:p-8">
+                <SectionHeading
+                  index="02"
+                  eyebrow="编辑精选"
+                  title="编辑挑的"
+                  action={
+                    <Link
+                      to="/catalog"
+                      className="inline-flex min-h-9 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+                    >
+                      全部作品 <ChevronRight className="h-4 w-4" />
+                    </Link>
+                  }
+                />
+                <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] lg:gap-10">
+                  <Reveal asChild direction="left">
+                    <Link
+                      to="/catalog/$resourceId"
+                      params={{ resourceId: String(featured.id) }}
+                      className="group grid gap-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:items-center"
+                    >
+                      <ArticleCover resource={featured} aspect="aspect-[4/3]" showDiscipline={false} />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                          <span>{featured.discipline || '跨领域'}</span>
+                          <span aria-hidden>·</span>
+                          <span>{displayDate(featured.created_at)}</span>
+                        </div>
+                        <h3 className="mt-3 font-serif text-[1.75rem] leading-[1.25] tracking-[-0.02em] group-hover:text-primary sm:text-[2rem]">
+                          {displayTitle(featured)}
+                        </h3>
+                        {featured.editor_note ? (
+                          <p className="mt-3 border-l-2 border-primary/40 pl-3 text-[14px] leading-7 text-muted-foreground">
+                            {featured.editor_note}
+                          </p>
+                        ) : null}
+                        <p className="mt-3 line-clamp-3 text-[15px] leading-7 text-muted-foreground">
+                          {featured.abstract}
+                        </p>
+                        <p className="mt-4 text-[13px] text-foreground/70">{formatAuthors(featured.authors, 3)}</p>
+                      </div>
+                    </Link>
+                  </Reveal>
+                  {sidePicks.length > 0 ? (
+                    <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-8">
+                      {sidePicks.map((item, index) => (
+                        <Reveal asChild key={item.id} direction="right" delay={80 + index * 80}>
+                          <Link
+                            to="/catalog/$resourceId"
+                            params={{ resourceId: String(item.id) }}
+                            className="group flex gap-3 py-5 first:pt-0 last:pb-0 lg:first:pt-0"
+                          >
+                            <ArticleCover resource={item} aspect="aspect-square" showDiscipline={false} className="w-16 shrink-0" />
+                            <span className="min-w-0">
+                              <span className="block text-[16px] font-semibold leading-6 group-hover:text-primary">
+                                {displayTitle(item)}
+                              </span>
+                              <span className="mt-1.5 line-clamp-1 text-[12.5px] leading-5 text-muted-foreground">
+                                {item.discipline || '跨领域'} · {item.editor_note || '站内精选'}
+                              </span>
+                            </span>
+                          </Link>
+                        </Reveal>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+
+            <section className="public-module p-5 sm:p-7 lg:p-8">
+              <SectionHeading
+                index="03"
+                eyebrow="主题论坛"
+                title="正在发生的讨论"
+                action={
+                  <Link
+                    to="/forum"
+                    className="inline-flex min-h-9 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    去主题论坛 <ChevronRight className="h-4 w-4" />
+                  </Link>
+                }
+              />
+              {forumQ.isLoading ? (
+                <div className="mt-5 space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
+              ) : topics.length > 0 ? (
+                <div className="mt-2 divide-y">
+                  {topics.map((topic, index) => (
+                    <Reveal asChild key={topic.id} direction={index % 2 === 0 ? 'left' : 'right'} delay={index * 75}>
                       <Link
-                        to="/catalog/$resourceId"
-                        params={{ resourceId: String(item.id) }}
-                        className="group flex gap-3 py-4 first:pt-0 last:pb-0"
+                        to="/forum/$topicId"
+                        params={{ topicId: String(topic.id) }}
+                        className="group flex items-start justify-between gap-4 rounded-lg px-2 py-4 transition-colors hover:bg-muted/40"
                       >
-                      <ArticleCover resource={item} aspect="aspect-square" showDiscipline={false} className="w-16 shrink-0" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium leading-5 group-hover:text-primary">
-                          {displayTitle(item)}
+                        <span className="min-w-0">
+                          <span className="block text-[15px] font-semibold leading-6 group-hover:text-primary">{topic.title}</span>
+                          <span className="mt-1.5 block text-[12px] leading-5 text-muted-foreground">
+                            {topic.board_name || '讨论'} · {topic.author?.display_name || topic.author?.username || '匿名'} · {displayDate(topic.last_reply_at || topic.created_at)}
+                          </span>
                         </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {item.discipline || '跨领域'} · {item.editor_note || '站内精选'}
-                        </span>
-                      </span>
+                        <span className="shrink-0 pt-0.5 font-mono text-[12px] text-muted-foreground"><CountUp value={topic.reply_count} /> 回复</span>
                       </Link>
                     </Reveal>
                   ))}
                 </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
+              ) : (
+                <p className="mt-5 border-y border-dashed py-8 text-[14px] leading-6 text-muted-foreground">
+                  主题论坛还空着。下面的问题，正好可以拿去开场。
+                </p>
+              )}
 
-        <section className="border-t border-border/70 bg-muted/20">
-          <div className="mx-auto w-full max-w-[1280px] px-5 py-10 sm:px-8 sm:py-14">
-            <Reveal className="mb-4 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="03 / 主题论坛" speed={55} /></p>
-                <h2 className="mt-1 font-serif text-xl tracking-tight sm:text-2xl">正在发生的讨论</h2>
-              </div>
-              <Link to="/forum" className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary">
-                去主题论坛 <ChevronRight className="h-4 w-4" />
-              </Link>
-            </Reveal>
-            {forumQ.isLoading ? (
-              <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
-            ) : topics.length > 0 ? (
-              <div className="divide-y border-y bg-background/60">
-                {topics.map((topic, index) => (
-                  <Reveal asChild key={topic.id} direction={index % 2 === 0 ? 'left' : 'right'} delay={index * 75}>
-                    <Link
-                      to="/forum/$topicId"
-                      params={{ topicId: String(topic.id) }}
-                      className="group flex items-start justify-between gap-4 px-3 py-3.5 hover:bg-background"
-                    >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium leading-5 group-hover:text-primary">{topic.title}</span>
-                      <span className="mt-1 block text-[11px] text-muted-foreground">
-                        {topic.board_name || '讨论'} · {topic.author?.display_name || topic.author?.username || '匿名'} · {displayDate(topic.last_reply_at || topic.created_at)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={topic.reply_count} /> 回复</span>
-                    </Link>
-                  </Reveal>
-                ))}
-              </div>
-            ) : (
-              <p className="border-y py-8 text-sm text-muted-foreground">
-                主题论坛还空着。下面的问题，正好可以拿去开场。
-              </p>
-            )}
-
-            <Reveal className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="本周写什么" speed={65} /></p>
-                <p className="mt-1.5 font-serif text-lg leading-snug">你最近一次推翻重写，是因为什么？</p>
-              </div>
-              <Link
-                to="/forum"
-                search={{ compose: 1 }}
-                className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-primary"
-              >
-                去回应 <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Reveal>
+              <Reveal className="mt-5 flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-[0.28em] text-primary"><TypewriterText text="本周写什么" speed={65} /></p>
+                  <p className="mt-1.5 font-serif text-lg leading-snug sm:text-xl">你最近一次推翻重写，是因为什么？</p>
+                </div>
+                <Link
+                  to="/forum"
+                  search={{ compose: 1 }}
+                  className="inline-flex shrink-0 items-center gap-1 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+                >
+                  去回应 <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Reveal>
+            </section>
           </div>
-        </section>
-      </main>
+        </div>
+      </div>
 
       <footer className="border-t border-border/70 bg-background">
         <div className="mx-auto grid w-full max-w-[1280px] gap-8 px-5 py-9 text-sm sm:px-8 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
