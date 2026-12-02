@@ -29,10 +29,7 @@ export const ESSAY_GENRES: EssayGenreMeta[] = [
 
 const GENRE_BY_VALUE = new Map(ESSAY_GENRES.map((g) => [g.value, g]))
 
-export function essayGenreMeta(value?: string | null): EssayGenreMeta {
-  return GENRE_BY_VALUE.get((value ?? '') as EssayGenre) ?? ESSAY_GENRES[0]
-}
-
+/** The genre on the record. Writing without one is plain free writing, never a guess. */
 export function essayGenreLabel(value?: string | null): string {
-  return essayGenreMeta(value).label
+  return GENRE_BY_VALUE.get((value ?? '') as EssayGenre)?.label ?? '自由创作'
 }

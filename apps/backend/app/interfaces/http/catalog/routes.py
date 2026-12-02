@@ -493,6 +493,7 @@ async def list_resources(
 async def get_stats(
     db: AsyncSession = Depends(get_db),
     track: str | None = None,
+    paper_kind: str | None = Query(default=None, pattern=r"^(serious|absurd)$"),
 ) -> ResourceStats:
     """Aggregate public catalog stats.
 
@@ -500,11 +501,19 @@ async def get_stats(
     report the same publicly visible set; drafts and scheduled records are
     exposed separately through ``draft_total`` instead of being mixed into
     ``total``.
+
+    ``paper_kind`` narrows the same way as on the list endpoint, so a count
+    matches the list opened with the same parameters.
     """
     tenant_id = require_tenant_id()
-    base_filter = Resource.tenant_id == tenant_id
+    scope_filter = Resource.tenant_id == tenant_id
     if track in ("paper", "essay"):
-        base_filter = base_filter & (Resource.content_track == track)
+        scope_filter = scope_filter & (Resource.content_track == track)
+    if paper_kind:
+        scope_filter = (
+            scope_filter & (Resource.content_track == "paper") & (Resource.track == paper_kind)
+        )
+    base_filter = scope_filter
     for condition in public_conditions():
         base_filter = base_filter & condition
     total = (await db.execute(select(func.count(Resource.id)).where(base_filter))).scalar_one()
@@ -545,13 +554,10 @@ async def get_stats(
             )
         )
     ).scalar_one()
-    draft_filter = Resource.tenant_id == tenant_id
-    if track in ("paper", "essay"):
-        draft_filter = draft_filter & (Resource.content_track == track)
     draft_total = (
         await db.execute(
             select(func.count(Resource.id)).where(
-                draft_filter & (Resource.publication_status == "draft")
+                scope_filter & (Resource.publication_status == "draft")
             )
         )
     ).scalar_one()

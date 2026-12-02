@@ -49,7 +49,7 @@ function StarCounter() {
             <Star className="h-3.5 w-3.5" />
             {en ? 'OPEN SOURCE' : '开源支持'}
           </p>
-          <p className="mt-1.5 font-serif text-lg leading-snug">
+          <p className="mt-1.5 text-lg font-semibold leading-snug">
             {en ? 'If this place still deserves another issue, give it a star.' : '如果这里还值得再办一版，去给仓库点个 Star。'}
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
@@ -111,7 +111,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
           <div>
             <div className="flex items-center gap-2.5">
               <BrandMark decorative className="h-7 w-7" />
-              <span className="font-serif text-xl font-semibold">Rubbish</span>
+              <span className="wordmark">Rubbish</span>
             </div>
             <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
               {en

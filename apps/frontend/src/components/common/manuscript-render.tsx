@@ -190,7 +190,7 @@ const markdownComponents: Components = {
     <p className={paragraphClass(children)}>{decorateInline(children)}</p>
   ),
   table: ({ children }) => (
-    <div className="md-table-wrap">
+    <div className="md-table-wrap" tabIndex={0}>
       <table>{children}</table>
     </div>
   ),

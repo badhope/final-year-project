@@ -140,7 +140,7 @@ export function MobileAppShell() {
           </Button>
           <span id="mobile-reader-slot" /><Link to="/" id="mobile-brand-link" className="flex min-w-0 items-center gap-2 font-semibold tracking-tight">
             <BrandMark className="h-5 w-5 shrink-0" />
-            <span className="truncate">Rubbish</span>
+            <span className="wordmark truncate">Rubbish</span>
           </Link>
         </div>
         <div className="flex items-center gap-1.5">

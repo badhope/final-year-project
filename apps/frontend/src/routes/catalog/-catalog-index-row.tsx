@@ -3,8 +3,9 @@ import { useLayoutEffect, useRef } from 'react'
 import { lastOpened, rememberOpened, takeReturnFocus } from '@/lib/first-lines'
 import { Highlight } from '@/components/common/highlight'
 import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
-import { useLang, translateText } from '@/lib/i18n'
-import { displayTypeLabel } from '@/lib/resource-labels'
+import { translateText, useLang } from '@/lib/i18n'
+import { workTypeLabel } from '@/lib/work-type'
+import { WorkFigure } from '@/components/figures/work-figure'
 
 interface RowRecord {
   id: number
@@ -75,22 +76,24 @@ export function CatalogIndexRow({ resource, query, origin, total = 0 }: {
   const title = short && (containsTerm(short, terms) || !containsTerm(resource.title, terms)) ? short : resource.title
   const sentence = authorSentence(resource.abstract, query)
   const byline = rowByline(displayAuthors(resource.authors ?? []), terms, lang)
-  const type = resource.content_track === 'essay' ? '自由创作' : displayTypeLabel(resource.type, resource.content_category, resource.content_track, resource.track)
-  const typeLabel = (lang === 'en' && ({ '自由创作': 'Free writing', '实证研究': 'Empirical research', '荒诞写作': 'Absurd writing' } as Record<string, string>)[type]) || translateText(type, lang)
+  const typeLabel = workTypeLabel(resource, lang)
   const matchingFields = [resource.venue, ...(resource.tags ?? [])].filter((field): field is string => Boolean(field && containsTerm(field, terms) && field !== resource.discipline))
-  const meta = [typeLabel, resource.discipline, resource.year, byline, ...matchingFields].filter(Boolean).join(' · ')
+  // The reader's own word stays as they typed it, so the mark can find it.
+  const topic = resource.discipline && !containsTerm(resource.discipline, terms) ? translateText(resource.discipline, lang) : resource.discipline
+  const meta = [typeLabel, topic, resource.year, byline, ...matchingFields].filter(Boolean).join(' · ')
   return (
     <Link ref={link} to="/catalog/$resourceId" params={{ resourceId: String(resource.id) }} search={origin ? { from: origin } : {}}
       onClick={(event) => {
         if (!origin || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         rememberOpened(resource.id, origin, null, { href, query: query ?? '', total, windowY: window.scrollY, innerY: link.current?.closest('main')?.scrollTop ?? 0 })
-      }} className="locator-row" data-record={resource.id}>
+      }} className="locator-row locator-row-work" data-record={resource.id}>
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>
         <MatchWindow className="locator-row-title" text={title} query={query} revealMatch={containsTerm(title, terms)} />
         {sentence ? <span className="locator-quote"><MatchWindow className="locator-quote-window" text={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /></span> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
         <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
+      <WorkFigure work={resource} />
     </Link>
   )
 }

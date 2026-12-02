@@ -1,30 +1,24 @@
 import { CatalogQuery, RowPlaceholders, scopeSearch, scopes, useScopeCounts, type Scope } from '@/components/catalog/catalog-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal } from 'lucide-react'
 import { useCatalogStats, useResources } from '@/hooks/api/use-modules'
-import type { ResourceType } from '@/lib/types'
+import type { ResourceResponse, ResourceStats, ResourceType } from '@/lib/types'
 import { formatAuthors, cn } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
 import { contentCategoryLabel, displayTypeLabel, isScholarlyContent, issueShortLabel } from '@/lib/resource-labels'
 import { ESSAY_GENRES } from '@/lib/essay-genres'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
-import { PageHeader } from '@/components/common/page-header'
-import { SectionHeading } from '@/components/common/section-heading'
-import { ArticleCover } from '@/components/common/article-cover'
-import { ScrollCue } from '@/components/common/scroll-cue'
+import { figureFamily } from '@/lib/figures'
+import { FigureShelf } from '@/components/figures/figure-shelf'
 import { EmptyState, ErrorState } from '@/components/common/state'
-import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
-import { ContentSpectrum } from '@/components/catalog/content-spectrum'
-import { FunCatalog } from '@/components/catalog/fun-feed'
 import {
   Select,
   SelectContent,
@@ -154,12 +148,11 @@ function CatalogListPage() {
   }
 
   const { data, isLoading, isError, refetch } = useResources(params)
-  const { data: stats } = useCatalogStats(statsTrack)
+  const { data: stats } = useCatalogStats(statsTrack, statsTrack === 'paper' ? paperKind : undefined)
+  const { data: siteStats } = useCatalogStats()
 
   const lang = useLang()
   const counts = useScopeCounts(params, Boolean(data))
-  const seriousCount = stats?.by_paper_kind?.serious
-  const absurdCount = stats?.by_paper_kind?.absurd
 
   // 默认索引行，不默认九宫格：卡片只作为用户主动切换的展示方式。
   const viewMode: 'list' | 'index' = search.view === 'list' ? 'list' : 'index'
@@ -209,152 +202,67 @@ function CatalogListPage() {
     </div>
   }
 
-  if (effectiveTrack === 'essay') {
-    return (
-      <FunCatalog
-        data={data}
-        isLoading={isLoading}
-        isError={isError}
-        onRetry={() => refetch()}
-        stats={stats}
-        search={search}
-        updateSearch={updateSearch}
-        onShuffle={shuffleFeed}
-      />
-    )
-  }
-
-  // 总目录不把内容混成一列：先选「研究长文 / 自由创作」，
-  // 档案里再选「实证 / 荒诞」。
+  // 没选范围、也没有筛选时是总目录；其余都是同一张列表。
   const hasCatalogFilter = Boolean(
-    search.q || search.type || search.category || search.discipline || search.year || search.kind || search.volume || search.issue || search.owner,
+    search.type || search.category || search.discipline || search.year || search.year_from || search.year_to || search.author || search.section ||
+    search.kind || search.volume || search.issue || search.owner || search.sort || (search.page ?? 1) > 1,
   )
-  if (!effectiveTrack && !hasCatalogFilter) {
-    return <CatalogHub />
-  }
+  if (!effectiveTrack && !hasCatalogFilter) return <CatalogHub onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
 
-  const isCover =
-    effectiveTrack === 'paper' &&
-    !search.q &&
-    !search.discipline &&
-    !search.year &&
-    !search.volume &&
-    !search.issue &&
-    !search.owner &&
-    !search.type &&
-    !search.category
+  const en = lang === 'en'
+  const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
+  const collection = String(search.issue || search.volume || '').padStart(2, '0')
+  const narrowed = Boolean(search.owner || search.volume)
+  const title = search.owner ? (en ? `Works by @${search.owner}` : `@${search.owner} 的作品`)
+    : search.volume ? (en ? `Collection ${collection}` : `合集 ${collection}`)
+    : scope === 'all' && search.discipline ? search.discipline
+    : scopes.find((item) => item.key === scope)![lang]
+  const note = search.owner ? (en ? `${data?.meta.total ?? '…'} public works under this account. Pen names change, accounts don't.` : `共 ${data?.meta.total ?? '…'} 篇已公开的作品。笔名会变，账号不会。`)
+    : search.volume ? (en ? `${data?.meta.total ?? '…'} works, in order of publication.` : `共 ${data?.meta.total ?? '…'} 篇，按发布顺序排列。`)
+    : narrowed ? null : KIND_NOTES[scope]?.[lang]
+  const notices = effectiveTrack === 'essay' ? data?.data.filter(isSiteNotice) ?? [] : []
+  const rows = data?.data.filter((item) => !notices.includes(item)) ?? []
+  const genreCounts = stats?.by_genre ?? {}
+  const genres = effectiveTrack === 'essay' ? ESSAY_GENRES.filter((genre) => (genreCounts[genre.value] ?? 0) > 0) : []
 
   return (
-    <div>
-      <section className={cn('flex flex-col', isCover && 'sm:min-h-[calc(100svh-5rem)]')}>
-      <div className={cn(isCover && 'sm:flex sm:flex-1 sm:flex-col sm:justify-center')}>
-      {!search.q && effectiveTrack === 'paper' && (
-        <p className="mb-2 text-center text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
-          {search.issue ? `合集 ${String(search.issue).padStart(2, '0')}` : 'ARCHIVE'}
-        </p>
-      )}
-      <PageHeader
-        title={
-          search.q
-            ? '搜索结果'
-            : search.owner
-              ? `@${search.owner} 的作品`
-              : search.volume
-                ? search.issue
-                  ? `合集 ${String(search.issue).padStart(2, '0')}`
-                  : `合集 ${String(search.volume).padStart(2, '0')}`
-                : effectiveTrack === 'paper'
-                  ? '长文'
-                  : effectiveTrack === 'essay'
-                    ? '随笔与小说'
-                    : '全部作品'
-        }
-        size={!search.q && !search.owner && !search.volume && effectiveTrack === 'paper' ? 'cover' : 'default'}
-        description={
-          search.q
-            ? `“${search.q}”的检索结果`
-            : search.owner
-              ? `只看 @${search.owner} 名下已公开的作品，共 ${data?.meta.total ?? '…'} 篇。笔名会变，账号不会。`
-              : search.volume
-                ? `${search.issue ? `合集 ${String(search.issue).padStart(2, '0')}` : `合集 ${String(search.volume).padStart(2, '0')}`}共 ${data?.meta.total ?? '…'} 篇作品，按发布顺序排列。`
-                : effectiveTrack === 'paper'
-                  ? '把真问题做清楚，也允许把荒唐的设定做完整。材料、过程与结论都留在纸面上；各读各的，不必互相假装。'
-                  : effectiveTrack === 'essay'
-                    ? '小说、随笔、评论、指南与吐槽。无须借研究的骨架，文字自己走路。'
-                    : '按条件筛出的全部作品；研究长文与自由创作都在这里，先看标题和开头。'
-        }
-      />
-
-      {/* 档案目录：一级是“实证 / 荒诞”，二级是研究方向。先看目录，再看记录。 */}
-      {effectiveTrack === 'paper' && !search.q ? (
-        <ArchiveDirectory
-          paperKind={paperKind}
-          seriousCount={seriousCount}
-          absurdCount={absurdCount}
-          updateSearch={updateSearch}
-        />
-      ) : null}
-
-      </div>
-      {isCover ? <ScrollCue label="往下翻" className="hidden pb-10 sm:flex" /> : null}
-      </section>
-
-      {/* 筛选只露一层：搜索 + 话题；类型、分区、年份、作者收进“更多筛选”。 */}
-      <Filters
-        search={search}
-        updateSearch={updateSearch}
-        track={statsTrack}
-        resultTotal={data?.meta.total}
-        onShuffle={shuffleFeed}
-        viewMode={viewMode}
-        onViewChange={(view) => updateSearch({ view })}
-      />
-
-      {isLoading ? (
-        <div className="space-y-3" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-4 rounded-lg border bg-card px-4 py-3">
-              <Skeleton className="h-4 w-4" />
-              <Skeleton className="h-4 flex-1" />
-              <Skeleton className="hidden h-4 w-32 sm:block" />
-              <Skeleton className="h-4 w-12" />
-              <Skeleton className="hidden h-4 w-24 md:block" />
-              <Skeleton className="h-5 w-14 rounded-full" />
-            </div>
-          ))}
-        </div>
-      ) : isError ? (
-        <ErrorState message="加载资源失败" onRetry={() => refetch()} />
-      ) : !data || data.data.length === 0 ? (
-        <EmptyState
-          title={search.q ? '没有找到匹配的内容' : '这里还空着'}
-          description={
-            search.q
-              ? '换个更短的关键词，或清除搜索回到全部作品；也可以按合集顺着读。'
-              : effectiveTrack === 'paper'
-                ? '换个话题或分区看看，也可以按合集顺着读。'
-                : '还没有匹配的自由创作，换个文体或关键词试试。'
-          }
-          action={
-            <Button asChild variant="outline" size="sm">
-              <Link to="/issues">
-                按合集浏览
-                <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          }
-        />
-      ) : viewMode === 'index' ? (
-        // 默认索引：手机一栏，桌面两栏；没有封面、没有卡片，标题和开头先读。
-        <div className="grid border-t sm:grid-cols-2 sm:gap-x-12" data-testid="catalog-resource-list">
-          {data.data.map((r, index) => (
-            <Reveal key={r.id} index={index} step={55} className="border-b">
-              <CatalogIndexRow resource={r} />
-            </Reveal>
-          ))}
-        </div>
-      ) : (
-        // 桌面端：表格
+    <div className="locator-page">
+      <header className="browse-head"><h1>{title}</h1>{note && <p>{note}</p>}</header>
+      {!narrowed && <CatalogQuery scope={scope}
+        counts={search.discipline || search.genre ? undefined : siteCounts(siteStats)}
+        onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })}
+        onScope={(next, q) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: undefined, sort: undefined, page: undefined })} />}
+      <div className="locator-columns">
+        <section>
+          <Filters
+            search={search}
+            updateSearch={updateSearch}
+            track={statsTrack}
+            resultTotal={data?.meta.total}
+            onShuffle={shuffleFeed}
+            viewMode={viewMode}
+            onViewChange={(view) => updateSearch({ view })}
+          />
+          {notices.length > 0 && <details className="browse-notices"><summary>公告与说明 · {notices.length} 条</summary>
+            {notices.map((item) => <Link key={item.id} to="/catalog/$resourceId" params={{ resourceId: String(item.id) }} data-i18n-skip>{item.short_title?.trim() || item.title}</Link>)}</details>}
+          {isLoading ? <RowPlaceholders /> : isError ? (
+            <ErrorState message="加载资源失败" onRetry={() => refetch()} />
+          ) : !data || data.data.length === 0 ? (
+            <EmptyState
+              title="这里还空着"
+              description={effectiveTrack === 'essay' ? '还没有匹配的自由创作，换个文体或关键词试试。' : '换个话题或分区看看，也可以按合集顺着读。'}
+              action={
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/issues">
+                    按合集浏览
+                    <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              }
+            />
+          ) : viewMode === 'index' ? (
+            <div data-testid="catalog-resource-list">{rows.map((item) => <CatalogIndexRow key={item.id} resource={item} />)}</div>
+          ) : (
         <Card>
           <CardContent className="p-0">
             {/* 平板宽度下必须 table-fixed：auto 布局会用 min-content 撑宽，
@@ -425,311 +333,91 @@ function CatalogListPage() {
             </Table>
           </CardContent>
         </Card>
-      )}
-
-      {data && (
-        <Pagination
-          page={data.meta.page}
-          totalPages={data.meta.total_pages}
-          onPageChange={(p) => updateSearch({ page: p })}
-        />
-      )}
-
+          )}
+          {data && <Pagination page={data.meta.page} totalPages={data.meta.total_pages} onPageChange={(p) => updateSearch({ page: p })} />}
+        </section>
+        {!narrowed && <aside className="browse-aside">
+          {genres.length > 0 && <nav className="topic-list" aria-label={en ? 'Genres' : '文体'}><h2>{en ? 'Genres' : '文体'}</h2>
+            {genres.map((genre) => <Link key={genre.value} to="/catalog" search={{ track: 'essay', genre: genre.value }} aria-current={search.genre === genre.value || undefined}>
+              <span>{genre.label}</span><span className="fig-n">{genreCounts[genre.value]}</span></Link>)}</nav>}
+          <TopicList counts={stats?.by_discipline} active={search.discipline}
+            to={(discipline) => ({ ...scopeSearch(scope), view: search.view, sort: search.sort, discipline })} />
+          {effectiveTrack === 'essay' && <p className="topic-note"><Link to="/guide" search={{ tab: 'policies' }}>格式与版式</Link></p>}
+        </aside>}
+      </div>
     </div>
   )
 }
 
-// 总目录落地页：不把研究/创作做成两张“门户卡”。
-// 用一个整理目录：先研究长文（实证 / 荒诞两行），再自由创作（文体一行）。
-function CatalogHub() {
+const KIND_NOTES: Partial<Record<Scope, { zh: string; en: string }>> = {
+  serious: { zh: '真实问题、能核对的材料、完整的过程。', en: 'Real questions, sources you can check, the whole process.' },
+  absurd: { zh: '一本正经地写不可能的事。设定要立住，推理要能跟上。', en: 'Impossible things, written with a straight face. The premise holds and the reasoning follows.' },
+  essay: { zh: '小说、随笔、评论、指南。不计分，不走互评。', en: 'Fiction, essays, criticism, guides. Not scored, not peer reviewed.' },
+}
+
+const siteCounts = (stats?: ResourceStats) => stats && ({
+  all: stats.total, serious: stats.by_paper_kind?.serious, absurd: stats.by_paper_kind?.absurd, essay: stats.by_track?.essay, topics: undefined,
+})
+
+// 站务公告不和作品抢同一屏。
+function isSiteNotice(item: ResourceResponse) {
+  const tags = (item.tags ?? []).map(String)
+  return ['Rubbish 站务组', 'Rubbish 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
+}
+
+/** Topics with their colour, so the page itself says what the colours mean. A link opens exactly the list its number counts. */
+function TopicList({ counts, active, to }: { counts?: Record<string, number>; active?: string; to: (discipline?: string) => CatalogSearch }) {
+  const en = useLang() === 'en'
+  const topics = Object.entries(counts ?? {}).filter(([name]) => name && name !== '未分类').sort((a, b) => b[1] - a[1])
+  if (!topics.length) return null
+  return (
+    <nav className="topic-list" aria-label={en ? 'Topics' : '按话题'}>
+      <h2>{en ? 'Topics' : '话题'}</h2>
+      {active && <Link to="/catalog" search={to()} activeOptions={{ exact: true }} className="topic-clear">{en ? 'Clear topic' : '不限话题'} <span aria-hidden>×</span></Link>}
+      {topics.map(([name, count]) => <Link key={name} to="/catalog" search={to(name)} data-family={figureFamily(name)} aria-current={active === name || undefined}>
+        <i aria-hidden /><span>{name}</span><span className="fig-n">{count}</span></Link>)}
+      <p className="topic-note">{en ? 'A figure takes the colour of its topic. It says nothing about the type of work.' : '图的颜色跟着话题走，与作品类型无关。'}</p>
+    </nav>
+  )
+}
+
+// 总目录：新作品站成两排，三种写法，再按话题找。
+function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
-  const { data: stats, isLoading: statsLoading } = useCatalogStats()
-  const { data: latest, isLoading: latestLoading } = useResources({
-    page: 1,
-    page_size: 6,
-    sort: 'created_at',
-    order: 'desc',
-  })
-  const seriousTotal = stats ? stats.by_paper_kind?.serious ?? 0 : undefined
-  const absurdTotal = stats ? stats.by_paper_kind?.absurd ?? 0 : undefined
-  const paperTotal = seriousTotal == null || absurdTotal == null ? undefined : seriousTotal + absurdTotal
+  const en = lang === 'en'
+  const { data: stats } = useCatalogStats()
+  const latest = useResources({ page: 1, page_size: 8, sort: 'created_at', order: 'desc' })
+  const counts = siteCounts(stats)
   const genreCounts = stats?.by_genre ?? {}
-  const essayTotal = stats
-    ? stats.by_track?.essay ?? Object.values(genreCounts).reduce((a, b) => a + b, 0)
-    : undefined
   const genres = ESSAY_GENRES.filter((g) => (genreCounts[g.value] ?? 0) > 0)
 
-  const rowClass =
-    'group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-6 transition-colors hover:text-primary'
-
   return (
-    <div className="public-flow mx-auto w-full max-w-[1320px] space-y-5 sm:space-y-7">
-      {/* 页标题自己站一屏；浏览层级收在标题底部，不再单独占一块空白纸面。 */}
-      <section className="public-module public-intro p-5 sm:p-7 lg:p-8">
-        <PageHeader
-          title="作品"
-          description="长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。"
-        />
-        <BrowseHubTabs />
+    <div className="locator-page">
+      <header className="browse-head"><h1>{en ? 'Works' : '作品'}</h1><BrowseHubTabs className="browse-tabs" /></header>
+      <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
+      <section className="figure-section">
+        <div className="browse-section-head"><h2>{en ? 'Just published' : '刚刚放上桌'}</h2>
+          <Link to="/catalog" search={{ sort: 'latest' }}>{en ? 'All works, newest first' : '全部作品，从新到旧'} →</Link></div>
+        {latest.data?.data.length ? <FigureShelf works={latest.data.data} />
+          : latest.isLoading ? <div className="figure-shelf-placeholder" aria-busy />
+          : latest.isError ? <ErrorState message={en ? 'The newest works did not load.' : '新作品没加载出来'} onRetry={() => void latest.refetch()} />
+          : <p className="locator-missing">{en ? 'No public works yet.' : '暂时还没有公开的作品。'}</p>}
       </section>
-
-      <div className="space-y-5 sm:space-y-7">
-
-      {latestLoading ? (
-        <section className="public-module p-5 sm:p-7 lg:p-8" aria-hidden>
-          <Skeleton className="h-7 w-40" />
-          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-            <div className="space-y-4">
-              <Skeleton className="aspect-[16/9] w-full rounded-xl" />
-              <Skeleton className="h-7 w-3/4" />
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
-            <div className="divide-y">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="flex gap-4 py-5">
-                  <Skeleton className="h-4 w-7 shrink-0" />
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-3 w-1/3" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : latest?.data?.length ? (
-        <section className="public-module p-5 sm:p-7 lg:p-8">
-          <SectionHeading
-            index="01"
-            eyebrow="最新公开"
-            title="刚刚放上桌"
-            actionAside
-            description={
-              lang === 'en'
-                ? `The ${latest.data.length} most recently published works. Read one or two, then decide where to go.`
-                : `最近公开的 ${latest.data.length} 篇作品。先读头条，再从旁边挑一篇。`
-            }
-            action={
-              <Link
-                to="/catalog"
-                search={{ sort: 'latest' }}
-                className="inline-flex min-h-9 items-center gap-1 text-[13px] text-primary hover:underline"
-              >
-                {lang === 'en' ? 'All works' : '全部作品'} <ArrowRight className="h-4 w-4" />
-              </Link>
-            }
-          />
-
-          {(() => {
-            const lead = latest.data[0]
-            const rest = latest.data.slice(1, 6)
-            const leadSummary = (lead.editor_note || lead.abstract || '')
-              .replace(/[#>*_`~]/g, '')
-              .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-              .replace(/\[[^\]]*\]\([^)]*\)/g, '')
-              .replace(/\s+/g, ' ')
-              .trim()
-            const leadMeta = [
-              issueShortLabel(lead.issue),
-              displayTypeLabel(lead.type, lead.content_category, lead.content_track, lead.track),
-              lead.discipline,
-            ]
-              .filter(Boolean)
-              .join(' · ')
-
-            return (
-              <div className="mt-7 grid gap-7 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10">
-                <Reveal asChild direction="left">
-                  <Link
-                    to="/catalog/$resourceId"
-                    params={{ resourceId: String(lead.id) }}
-                    className="group min-w-0"
-                  >
-                    <ArticleCover
-                      resource={lead}
-                      aspect="aspect-[16/9]"
-                      showDiscipline={false}
-                      className="rounded-xl"
-                    />
-                    <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-                      <span className="font-mono text-primary/80">01</span>
-                      <span>{leadMeta}</span>
-                    </div>
-                    <h3 className="mt-2.5 font-serif text-[1.55rem] leading-[1.25] tracking-[-0.025em] transition-colors group-hover:text-primary sm:text-[1.85rem]">
-                      {lead.short_title?.trim() || lead.title}
-                    </h3>
-                    {leadSummary ? (
-                      <p className="mt-3 line-clamp-3 text-[15px] leading-7 text-muted-foreground">
-                        {leadSummary}
-                      </p>
-                    ) : null}
-                    <p className="mt-4 text-[13px] text-foreground/70">
-                      {formatAuthors(lead.authors) || '佚名'}
-                    </p>
-                  </Link>
-                </Reveal>
-
-                {rest.length > 0 ? (
-                  <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-8">
-                    {rest.map((item, index) => (
-                      <Reveal key={item.id} index={index} step={50}>
-                        <CatalogIndexRow resource={item} />
-                      </Reveal>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            )
-          })()}
-        </section>
-      ) : null}
-
-      {statsLoading ? (
-        <ContentSpectrumSkeleton />
-      ) : stats ? (
-        <section className="public-module p-5 sm:p-7 lg:p-8">
-          <ContentSpectrum stats={stats} />
-        </section>
-      ) : null}
-
-      <section className="public-module p-5 sm:p-7 lg:p-8">
-        <SectionHeading
-          index="03"
-          eyebrow="先把事说清"
-          title="研究长文"
-          description="材料、方法和结论都摊开写，读者可以自己核对。"
-          action={
-            <p className="font-mono text-[2rem] leading-none tabular-nums text-foreground sm:text-[2.6rem]">
-              {paperTotal ?? '…'}
-              <span className="ml-2 text-sm font-normal text-muted-foreground">篇</span>
-            </p>
-          }
-        />
-
-        <div className="mt-3 divide-y">
-          <Link to="/catalog" search={{ kind: 'serious' }} className={rowClass}>
-            <span className="pt-1 font-mono text-sm text-muted-foreground">01</span>
-            <span className="min-w-0">
-              <span className="block font-serif text-2xl font-semibold tracking-[-0.02em]">实证研究</span>
-              <span className="mt-2 block text-[14px] leading-7 text-muted-foreground">
-                真实问题、能核对的材料、完整的过程。先把事情说清，再谈写得漂不漂亮。
-              </span>
-            </span>
-            <span className="pt-1 font-mono text-[15px] tabular-nums text-muted-foreground">
-              {seriousTotal ?? '…'} 篇 →
-            </span>
-          </Link>
-
-          <Link to="/catalog" search={{ kind: 'absurd' }} className={rowClass}>
-            <span className="pt-1 font-mono text-sm text-absurd">02</span>
-            <span className="min-w-0">
-              <span className="block font-serif text-2xl font-semibold tracking-[-0.02em]">荒诞写作</span>
-              <span className="mt-2 block text-[14px] leading-7 text-muted-foreground">
-                一本正经地写不可能的事。设定要立住，推理要能跟上。
-              </span>
-            </span>
-            <span className="pt-1 font-mono text-[15px] tabular-nums text-muted-foreground">
-              {absurdTotal ?? '…'} 篇 →
-            </span>
-          </Link>
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 border-t pt-4 text-[13px]">
-          <Link to="/catalog" search={{ track: 'paper', sort: 'latest' }} className="text-primary hover:underline">
-            最新公开 →
-          </Link>
-          <Link to="/catalog" search={{ track: 'paper' }} className="text-muted-foreground hover:text-primary">
-            全部研究
-          </Link>
-        </div>
+      <section className="figure-section">
+        <h2>{en ? 'Three ways to write' : '三种写法'}</h2>
+        <ul className="kind-shelf">
+          {(['serious', 'absurd', 'essay'] as const).map((key) => <li key={key}>
+            <Link to="/catalog" search={scopeSearch(key)}>
+              <span className="kind-count fig-n">{counts?.[key] ?? '…'}</span>
+              <span className="kind-name">{scopes.find((item) => item.key === key)![lang]}</span>
+              <span className="kind-note">{KIND_NOTES[key]![lang]}</span>
+            </Link>
+            {key === 'essay' && genres.length > 0 && <p className="kind-genres">{genres.map((g) => <Link key={g.value} to="/catalog" search={{ track: 'essay', genre: g.value }}>{g.label}</Link>)}</p>}
+          </li>)}
+        </ul>
       </section>
-
-      <section className="public-module p-5 sm:p-7 lg:p-8">
-        <SectionHeading
-          index="04"
-          eyebrow="不套研究格式"
-          title="自由创作"
-          description="小说、随笔、评论、指南、吐槽；文字自己走路，不计分，也不进热度。"
-          action={
-            <div className="text-left sm:text-right">
-              <p className="font-mono text-[2rem] leading-none tabular-nums text-foreground sm:text-[2.6rem]">
-                {essayTotal ?? '…'}
-                <span className="ml-2 text-sm font-normal text-muted-foreground">篇</span>
-              </p>
-              <Link
-                to="/catalog"
-                search={{ track: 'essay', sort: 'latest' }}
-                className="mt-2 inline-flex items-center gap-1 text-[13px] text-primary hover:underline"
-              >
-                最新创作 <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          }
-        />
-
-        {genres.length > 0 ? (
-          <div className="mt-6">
-            <p className="text-[12px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              按文体进入
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {genres.map((g) => (
-                <Link
-                  key={g.value}
-                  to="/catalog"
-                  search={{ track: 'essay', genre: g.value }}
-                  className="inline-flex items-center gap-2 rounded-full border border-border/80 px-3.5 py-2 text-[14px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
-                >
-                  <span>{g.label}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground/80">
-                    {genreCounts[g.value] ?? 0}
-                  </span>
-                </Link>
-              ))}
-              <Link
-                to="/catalog"
-                search={{ track: 'essay' }}
-                className="inline-flex items-center gap-2 rounded-full bg-foreground px-3.5 py-2 text-[14px] font-medium text-background transition-opacity hover:opacity-90"
-              >
-                全部创作 <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-        ) : null}
-
-      </section>
-      </div>
+      <section className="figure-section topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} /></section>
     </div>
-  )
-}
-
-// 内容地图骨架：统计接口返回前先占住与最终区块接近的高度，
-// 避免数据到达后整段插入、把下面的研究长文/自由创作两节往下推（CLS）。
-function ContentSpectrumSkeleton() {
-  return (
-    <section className="public-module p-5 sm:p-7 lg:p-8" aria-hidden>
-      <div className="space-y-3 border-b pb-4">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-6 w-72 max-w-full" />
-      </div>
-      <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
-        <div>
-          <Skeleton className="h-3 w-full rounded-full" />
-          <div className="mt-4 space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-6 w-40" />
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-x-10 gap-y-2 sm:grid-cols-2">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-6 w-full" />
-          ))}
-        </div>
-      </div>
-    </section>
   )
 }
 
@@ -769,33 +457,6 @@ function ViewSwitcher({
 // 目录搜索：350ms 防抖的「输入即搜」，回车立即提交。
 // 为什么防抖而不是每次击键都发请求：目录查询是聚合接口，逐键请求
 // 会放大后端压力；比回车触发多的价值是无需学习成本的即时反馈。
-function DebouncedSearchInput({
-  initial,
-  onCommit,
-}: {
-  initial: string
-  onCommit: (q: string) => void
-}) {
-  const [value, setValue] = useState(initial)
-  useEffect(() => {
-    setValue(initial)
-  }, [initial])
-  useEffect(() => {
-    if (value === initial) return
-    const timer = setTimeout(() => onCommit(value), 350)
-    return () => clearTimeout(timer)
-  }, [value, initial, onCommit])
-  return (
-    <Input
-      placeholder="标题/作者/开头"
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') onCommit(value)
-      }}
-    />
-  )
-}
 // 筛选只露一层：搜索 + 话题快捷筛选；类型、分区、年份、作者收进“更多筛选”。
 function Filters({
   search,
@@ -828,12 +489,7 @@ function Filters({
   const mobileActive = advancedActive + (search.discipline ? 1 : 0)
 
   return (
-    <div className="mb-4 space-y-3">
-      <DebouncedSearchInput
-        initial={search.q ?? ''}
-        onCommit={(q) => updateSearch({ q: q || undefined, page: 1 })}
-      />
-
+    <div className="browse-tools">
       {search.owner ? (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
           <span>
@@ -936,12 +592,8 @@ function Filters({
         </Button>
       </div>
 
-      <div className="hidden sm:block">
-        <DisciplineChips search={search} updateSearch={updateSearch} track={track} resultTotal={resultTotal} />
-      </div>
-
       {advancedOpen && (
-        <div className="hidden rounded-lg border bg-muted/30 p-3 sm:block">
+        <div className="browse-advanced hidden sm:block">
           <AdvancedFilters search={search} updateSearch={updateSearch} />
         </div>
       )}
@@ -1112,67 +764,6 @@ function AdvancedFilters({
 // 已选中的话题即使排在收起区也会补显出来，不让筛选条件"隐身"。
 const CHIP_COLLAPSE_AT = 8
 
-function ArchiveDirectory({
-  paperKind,
-  seriousCount,
-  absurdCount,
-  updateSearch,
-}: {
-  paperKind: 'serious' | 'absurd'
-  seriousCount?: number
-  absurdCount?: number
-  updateSearch: (patch: Partial<CatalogSearch>) => void
-}) {
-  const kinds = [
-    {
-      id: 'serious' as const,
-      label: '实证研究',
-      note: '真实问题 · 可核查材料 · 完整过程',
-      count: seriousCount,
-      activeClass: 'border-primary text-primary',
-    },
-    {
-      id: 'absurd' as const,
-      label: '荒诞写作',
-      note: '设定清楚 · 推理完整 · 结论可以离谱',
-      count: absurdCount,
-      activeClass: 'border-absurd text-absurd',
-    },
-  ]
-  const activeKind = kinds.find((kind) => kind.id === paperKind) ?? kinds[0]
-
-  return (
-    <section className="mb-8 border-y" aria-label="内容库">
-      <div className="flex flex-wrap items-baseline gap-x-10 gap-y-2 py-5" role="tablist" aria-label="作品分区">
-        {kinds.map((kind) => {
-          const active = paperKind === kind.id
-          return (
-            <button
-              key={kind.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => updateSearch({ kind: kind.id, discipline: undefined, page: 1 })}
-              className={cn(
-                'inline-flex items-baseline gap-2 border-b-2 pb-1 text-left transition-colors',
-                active
-                  ? kind.activeClass
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span className="font-serif text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
-                {kind.label}
-              </span>
-              <span className="font-mono text-sm tabular-nums">{kind.count ?? '…'} 篇</span>
-            </button>
-          )
-        })}
-      </div>
-      <p className="pb-4 text-sm leading-6 text-muted-foreground">{activeKind.note}</p>
-    </section>
-  )
-}
-
 function DisciplineChips({
   search,
   updateSearch,
@@ -1184,7 +775,10 @@ function DisciplineChips({
   track?: 'paper' | 'essay'
   resultTotal?: number
 }) {
-  const { data: stats } = useCatalogStats(track)
+  const { data: stats } = useCatalogStats(track, track === 'paper' ? search.kind ?? 'serious' : undefined)
+  // 叠加了年份、作者等条件时，存量数字对不上点开后的列表，只留话题名。
+  const exact = !(search.type || search.category || search.genre || search.section || search.year || search.year_from || search.year_to
+    || search.author || search.doi || search.clc || search.volume || search.issue_id)
   const [expanded, setExpanded] = useState(false)
   const disciplines = useMemo(
     () => Object.entries(stats?.by_discipline ?? {}).sort((a, b) => b[1] - a[1]),
@@ -1240,7 +834,7 @@ function DisciplineChips({
         onClick={() => updateSearch({ discipline: undefined, page: 1 })}
       >
         全部
-        <span className="tabular-nums opacity-60">{stats?.total ?? '…'}</span>
+        {exact && <span className="tabular-nums opacity-60">{stats?.total ?? '…'}</span>}
       </button>
       {visible.map(([name, count]) => (
         <button
@@ -1250,7 +844,7 @@ function DisciplineChips({
           onClick={() => updateSearch({ discipline: name, page: 1 })}
         >
           {name}
-          <span className="tabular-nums opacity-60">{count}</span>
+          {exact && <span className="tabular-nums opacity-60">{count}</span>}
         </button>
       ))}
       {collapsed && (

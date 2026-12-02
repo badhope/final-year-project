@@ -220,10 +220,10 @@ export function useAdminAnalytics(days = 7) {
   })
 }
 
-export function useCatalogStats(track?: 'paper' | 'essay') {
+export function useCatalogStats(track?: 'paper' | 'essay', paperKind?: 'serious' | 'absurd') {
   return useQuery<ResourceStats>({
-    queryKey: [...keys.catalog.stats(), track ?? 'all'],
-    queryFn: async () => (await api.get<ResourceStats>('/catalog/stats', { params: track ? { track } : undefined })).data,
+    queryKey: [...keys.catalog.stats(), track ?? 'all', paperKind ?? 'all'],
+    queryFn: async () => (await api.get<ResourceStats>('/catalog/stats', { params: { track, paper_kind: paperKind } })).data,
     staleTime: 30_000,
     // 首页、/papers、/fun 的计数都从这个接口来；30 秒轮询保证不写死、
     // 也不会因为缓存把「刚刊出」的文章数压住。

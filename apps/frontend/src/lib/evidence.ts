@@ -1,3 +1,5 @@
+import { abstractParts } from '@/lib/abstract'
+
 /** Words from the author. Presentation only: the stored item is never modified. */
 export function queryTerms(query = ''): string[] {
   return [...new Set(query.trim().toLowerCase().split(/\s+/).filter(Boolean))]
@@ -9,18 +11,26 @@ export function containsTerm(text: string | null | undefined, terms: string[]): 
 }
 
 export function authorSentence(summary?: string | null, query = ''): string | null {
-  const body = summary?.trim().replace(/^(?:摘要|概要|abstract)\s*[:：]\s*/iu, '').trim()
-  if (!body || /^(?:无|暂无|暂无概要|暂无摘要|n\/a)[。.!]?$/iu.test(body)) return null
-  // Keep the author's punctuation, including closing quotation marks.
-  // Split Latin periods only at word boundaries so decimals and domains stay intact.
   const sentences: string[] = []
-  let start = 0
-  for (const stop of body.matchAll(/(?:[。！？!?]+|\.(?=[\s”’"')）]|$))[”’」』"')）]*/gu)) {
-    const end = stop.index + stop[0].length
-    sentences.push(body.slice(start, end).trim())
-    start = end
+  let current = ''
+  for (const { text, literal } of abstractParts(summary ?? '')) {
+    let start = 0
+    // A stop inside an expression is part of the author's code or math.
+    if (!literal) {
+      for (const stop of text.matchAll(/(?:[。！？!?]+|\.(?=[\s”’"')）]|$))[”’」』"')）]*/gu)) {
+        const end = stop.index + stop[0].length
+        sentences.push((current + text.slice(start, end)).trim())
+        current = ''
+        start = end
+      }
+    }
+    current += text.slice(start)
   }
-  if (start < body.length) sentences.push(body.slice(start).trim())
+  if (current.trim()) sentences.push(current.trim())
+  if (!sentences.length) return null
+  sentences[0] = sentences[0].replace(/^(?:摘要|概要|abstract)\s*[:：]\s*/iu, '').trim()
+  if (!sentences[0]) sentences.shift()
+  if (sentences.length === 1 && /^(?:无|暂无|暂无概要|暂无摘要|n\/a)[。.!]?$/iu.test(sentences[0])) return null
   const terms = queryTerms(query)
   return sentences.find((sentence) => containsTerm(sentence, terms)) ?? sentences[0] ?? null
 }

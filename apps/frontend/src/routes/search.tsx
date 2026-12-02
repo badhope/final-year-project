@@ -4,7 +4,6 @@ import {
   ArrowRight,
   FileText,
   MessagesSquare,
-  Search,
   Tag,
 } from 'lucide-react'
 import type { ExploreTopicCard } from '@/hooks/api/use-explore'
@@ -14,13 +13,11 @@ import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { recordRecentSearch } from '@/components/layout/search-overlay'
 import { shortDate } from '@/components/me/format'
 import { Highlight } from '@/components/common/highlight'
-import { PageHeader } from '@/components/common/page-header'
 import { translateText, useLang } from '@/lib/i18n'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 
 export const Route = createFileRoute('/search')({
   validateSearch: (
@@ -195,8 +192,8 @@ function SectionHead({
   onMore?: () => void
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b pb-2">
-      <h2 className="text-sm font-medium">
+    <div className="browse-section-head">
+      <h2>
         {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">{count}</span>
       </h2>
       {onMore && count > 0 ? (
@@ -282,27 +279,22 @@ function SearchPage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[960px] space-y-6">
-      <PageHeader
-        title="检索"
-        description={lang === 'en' ? "Search work titles, summaries, author names, editorial notes, tags and DOI, as well as discussions and member profiles." : "作品查标题、概要、作者、编辑按语、标签和 DOI，也可找讨论、成员和话题。"}
-      />
-
-      <form onSubmit={submit} className="relative" role="search">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
+    <div className="locator-page space-y-6">
+      <header className={q ? 'sr-only' : 'browse-head'}><h1>检索</h1></header>
+      <div className="locator-query">
+      <form onSubmit={submit} role="search">
+        <input
           type="search" enterKeyHint="search"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={lang === 'en' ? 'Work, editorial note, DOI, discussion or member' : '作品、编辑按语、DOI、讨论或成员'}
           ref={inputRef}
           aria-label="站内检索词"
-          className="h-11 pl-9 pr-20"
         />
-        <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 -translate-y-1/2">
-          检索
-        </Button>
+        <button type="submit">检索</button>
       </form>
+      <p className="locator-coverage">{lang === 'en' ? "Search work titles, summaries, author names, editorial notes, tags and DOI, as well as discussions and member profiles." : "作品查标题、概要、作者、编辑按语、标签和 DOI，也可找讨论、成员和话题。"}</p>
+      </div>
 
       {discipline ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -338,7 +330,7 @@ function SearchPage() {
         <ErrorState message="检索结果没加载出来" onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <div className="flex gap-1 overflow-x-auto border-b pb-2" role="tablist">
+          <div className="locator-scopes" role="tablist">
             {tabs.map((tab) => {
               const active = kind === tab.key
               return (
@@ -348,16 +340,8 @@ function SearchPage() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => go(tab.key)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs transition-colors ${
-                    active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
-                  }`}
                 >
-                  {tab.label}
-                  {typeof tab.count === 'number' ? (
-                    <span className={`font-mono text-[10px] ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
-                      {tab.count}
-                    </span>
-                  ) : null}
+                  {tab.label}{typeof tab.count === 'number' ? <span>&nbsp;{tab.count}</span> : null}
                 </button>
               )
             })}
@@ -368,7 +352,7 @@ function SearchPage() {
               {totals.resources > 0 ? (
                 <section className="space-y-1">
                   <SectionHead title="作品" count={totals.resources} onMore={() => go('resources')} />
-                  <div className="divide-y">
+                  <div>
                     {data.resources.map((row) => (
                       <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
                     ))}
@@ -437,7 +421,7 @@ function SearchPage() {
             <div className="space-y-4">
               {kind === 'resources' ? (
                 data.resources.length ? (
-                  <div className="divide-y">
+                  <div>
                     {data.resources.map((row) => (
                       <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
                     ))}
