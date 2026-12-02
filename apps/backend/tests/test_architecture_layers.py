@@ -46,7 +46,7 @@ def test_foundation_does_not_import_business_or_inbound() -> None:
     # one place where foundation must reach the module registry.
     offenders = []
     for path in _files(APP / "core"):
-        rel = str(path.relative_to(APP))
+        rel = path.relative_to(APP).as_posix()
         for name in _imports(path):
             if rel == "core/modules.py" and name.startswith("app.modules"):
                 continue

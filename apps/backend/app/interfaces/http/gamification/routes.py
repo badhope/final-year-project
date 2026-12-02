@@ -339,7 +339,9 @@ async def set_profile_look(
     title = (body.custom_title or "").strip()
     if frame:
         if frame not in list(current_user.owned_frames or []):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="这个头像框还没拥有")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="这个头像框还没拥有"
+            )
     if title:
         if title not in list(current_user.owned_titles or []):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="这个称号还没拥有")
@@ -351,9 +353,11 @@ async def set_profile_look(
     return {
         "profile_frame": frame or None,
         "custom_title": title or None,
-        "title_key": (await service.level_snapshot(
-            db, current_user, await service._user_role_names(db, current_user)
-        ))["activity"]["title_key"],
+        "title_key": (
+            await service.level_snapshot(
+                db, current_user, await service._user_role_names(db, current_user)
+            )
+        )["activity"]["title_key"],
     }
 
 

@@ -16,7 +16,7 @@ test.describe('作者投稿主链路', () => {
     await openSubmissionForm(page)
     await fillSubmissionWizard(page, {
       title,
-      discipline: '计算机科学',
+      discipline: '计算机科学与技术',
       abstract: '这是一条端到端验收投稿，用于验证提交、落库与列表刷新。',
       authors: 'E2E 验收员',
     })

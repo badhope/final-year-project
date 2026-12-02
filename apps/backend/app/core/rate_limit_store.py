@@ -29,6 +29,7 @@ import math
 import time
 from collections import defaultdict
 from typing import Any
+from uuid import uuid4
 
 from app.core.logging import get_logger
 
@@ -126,7 +127,7 @@ class MemoryRateLimiterStore(RateLimiterStore):
                 leases.pop(token, None)
         if len(leases) >= limit:
             return None
-        token = f"{now}:{time.monotonic_ns()}"
+        token = uuid4().hex
         leases[token] = now + ttl_seconds
         return token
 
@@ -282,7 +283,7 @@ class RedisRateLimiterStore(RateLimiterStore):
             window_ms = max(1, math.ceil(window_seconds * 1000))
             # Unique member so two hits in the same millisecond don't
             # collide and get deduplicated by ZADD.
-            member = f"{now_ms}:{id(self)}:{time.monotonic_ns()}"
+            member = uuid4().hex
             sha = await self._ensure_script_loaded(client)
             try:
                 result = await client.evalsha(sha, 1, bucket_key, now_ms, window_ms, limit, member)
@@ -333,7 +334,7 @@ class RedisRateLimiterStore(RateLimiterStore):
             client = await self._get_client()
             now_ms = int(time.time() * 1000)
             ttl_ms = max(1, math.ceil(ttl_seconds * 1000))
-            token = f"{now_ms}:{id(self)}:{time.monotonic_ns()}"
+            token = uuid4().hex
             allowed = await client.eval(
                 self._LEASE_LUA_SCRIPT,
                 1,

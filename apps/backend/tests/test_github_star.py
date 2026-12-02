@@ -51,7 +51,9 @@ def test_normalize_login_accepts_github_handles() -> None:
 
 
 @pytest.mark.asyncio
-async def test_check_star_reports_unavailable_without_token(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_check_star_reports_unavailable_without_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(
         github_star,
         "get_settings",
@@ -89,11 +91,15 @@ async def test_star_claim_awards_xp_only_once(
     # Route imports the module object; patching the module function is enough.
     from app.interfaces.http.gamification import routes as gamification_routes
 
-    monkeypatch.setattr(gamification_routes, "get_settings", lambda: SimpleNamespace(
-        github_star_repo="badhope/rubbish",
-        github_star_token="test-token",
-        github_star_url="https://github.com/badhope/rubbish",
-    ))
+    monkeypatch.setattr(
+        gamification_routes,
+        "get_settings",
+        lambda: SimpleNamespace(
+            github_star_repo="badhope/rubbish",
+            github_star_token="test-token",
+            github_star_url="https://github.com/badhope/rubbish",
+        ),
+    )
 
     first = await client.post(
         "/api/gamification/github/star", json={"username": "@night-reader"}, headers=headers
@@ -125,18 +131,26 @@ async def test_star_claim_refuses_a_github_account_already_bound(
     monkeypatch.setattr(github_star, "check_star", fake_check)
     from app.interfaces.http.gamification import routes as gamification_routes
 
-    monkeypatch.setattr(gamification_routes, "get_settings", lambda: SimpleNamespace(
-        github_star_repo="badhope/rubbish",
-        github_star_token="test-token",
-        github_star_url="https://github.com/badhope/rubbish",
-    ))
+    monkeypatch.setattr(
+        gamification_routes,
+        "get_settings",
+        lambda: SimpleNamespace(
+            github_star_repo="badhope/rubbish",
+            github_star_token="test-token",
+            github_star_url="https://github.com/badhope/rubbish",
+        ),
+    )
     first_claim = await client.post(
-        "/api/gamification/github/star", json={"username": "Night-Reader"}, headers=auth_headers(first)
+        "/api/gamification/github/star",
+        json={"username": "Night-Reader"},
+        headers=auth_headers(first),
     )
     assert first_claim.status_code == 200, first_claim.text
     assert first_claim.json()["github_username"] == "night-reader"
 
     second_claim = await client.post(
-        "/api/gamification/github/star", json={"username": "night-reader"}, headers=auth_headers(second)
+        "/api/gamification/github/star",
+        json={"username": "night-reader"},
+        headers=auth_headers(second),
     )
     assert second_claim.status_code == 409, second_claim.text

@@ -53,11 +53,11 @@ def upgrade() -> None:
             "created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
         sa.UniqueConstraint("tenant_id", "user_id", name="uq_github_star_claim_user"),
-        sa.UniqueConstraint(
-            "tenant_id", "github_username", name="uq_github_star_claim_github"
-        ),
+        sa.UniqueConstraint("tenant_id", "github_username", name="uq_github_star_claim_github"),
     )
-    op.create_index("ix_github_star_claims_tenant_status", "github_star_claims", ["tenant_id", "status"])
+    op.create_index(
+        "ix_github_star_claims_tenant_status", "github_star_claims", ["tenant_id", "status"]
+    )
 
     op.execute("ALTER TABLE github_star_claims ENABLE ROW LEVEL SECURITY")
     op.execute(
@@ -138,7 +138,7 @@ def upgrade() -> None:
             f"""
             INSERT INTO coin_shop_items
               (tenant_id, name, description, price_coin, stock, is_active, sort_order, effect)
-            SELECT t.id, '{name}', '{description}', {price}, {str(stock) if stock is not None else 'NULL'}, true, {order}, '{effect}'
+            SELECT t.id, '{name}', '{description}', {price}, {str(stock) if stock is not None else "NULL"}, true, {order}, '{effect}'
             FROM tenants t
             WHERE NOT EXISTS (
               SELECT 1 FROM coin_shop_items s

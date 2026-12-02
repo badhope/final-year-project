@@ -1011,9 +1011,7 @@ async def auto_assign(
             skipped.append({"submission_id": submission_id, "reason": "not_found"})
             continue
         if sub.status not in ("pending", "under_review", "resubmitted"):
-            skipped.append(
-                {"submission_id": submission_id, "reason": f"status_{sub.status}"}
-            )
+            skipped.append({"submission_id": submission_id, "reason": f"status_{sub.status}"})
             continue
 
         existing = (
@@ -1034,9 +1032,7 @@ async def auto_assign(
             for a in existing
             if (a.round or 1) == current_round and a.status in ("pending", "accepted", "completed")
         ]
-        already_assigned = {
-            a.reviewer_id for a in existing if (a.round or 1) == current_round
-        }
+        already_assigned = {a.reviewer_id for a in existing if (a.round or 1) == current_round}
         need = body.reviewers_per_paper - len(filled)
         if need <= 0:
             skipped.append(
@@ -1136,7 +1132,9 @@ async def auto_assign(
                     "score": int(getattr(candidate, "score", 0) or 0),
                 }
             )
-        items.append(BatchAssignItem(submission_id=submission_id, reviewer_ids=[c.id for c in chosen]))
+        items.append(
+            BatchAssignItem(submission_id=submission_id, reviewer_ids=[c.id for c in chosen])
+        )
 
     if not items:
         return {

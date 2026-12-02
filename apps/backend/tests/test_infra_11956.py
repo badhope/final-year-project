@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from datetime import UTC, datetime
+from unittest.mock import Mock
 from uuid import uuid4
 
 import pytest
@@ -34,11 +35,17 @@ async def test_leader_elector_single_process_and_release() -> None:
 
 
 @pytest.mark.asyncio
-async def test_memory_lease_limit_and_release() -> None:
+async def test_memory_lease_limit_and_release(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Two callers can acquire slots within the same clock tick.
+    clock = Mock()
+    clock.monotonic.return_value = 10.0
+    clock.monotonic_ns.return_value = 10_000_000_000
+    monkeypatch.setattr("app.core.rate_limit_store.time", clock)
     store = MemoryRateLimiterStore()
     first = await store.acquire_lease(bucket_key="convert", limit=2, ttl_seconds=30)
     second = await store.acquire_lease(bucket_key="convert", limit=2, ttl_seconds=30)
     assert first and second
+    assert first != second
     assert await store.acquire_lease(bucket_key="convert", limit=2, ttl_seconds=30) is None
     await store.release_lease(bucket_key="convert", token=first)
     third = await store.acquire_lease(bucket_key="convert", limit=2, ttl_seconds=30)
