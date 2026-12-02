@@ -181,16 +181,18 @@ function CatalogListPage() {
   if (search.q) {
     const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
     const setScope = (next: Scope, q: string) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: next === 'essay' ? search.genre : undefined, page: 1 })
+    const scopeLabel = scopes.find((item) => item.key === scope)![lang]
+    const noWorks = counts.all === 0 && data?.meta.total === 0
     const alternate = scopes.filter((item) => item.key !== scope && (counts[item.key] ?? 0) > 0)
     return <div className="locator-page">
       <h1 className="sr-only">{lang === 'en' ? 'Search results' : '搜索结果'}</h1>
-      <CatalogQuery key={search.q} query={search.q} scope={scope} counts={counts}
+      <CatalogQuery key={search.q} query={search.q} scope={scope} counts={counts} focusEmpty={noWorks}
         onSearch={(q, next) => setScope(next, q)} onScope={setScope} />
       <div className="locator-columns">
         <section className="locator-results" data-testid="catalog-resource-list">
           {isLoading ? <RowPlaceholders /> : isError ? <ErrorState message="检索结果没加载出来" onRetry={() => void refetch()} />
             : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} />)
-            : <div className="locator-empty" role="status"><h2>{lang === 'en' ? `No matches for “${search.q}” in this scope` : `当前范围没有“${search.q}”`}</h2>
+            : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
                   : <p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>}</div>}

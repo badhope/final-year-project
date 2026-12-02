@@ -20,6 +20,7 @@
 .locator-row:last-child { border-bottom: 1px solid var(--border); }
 .locator-id { font: 400 12px/1.4 ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; font-variant-numeric: tabular-nums; padding-top: 4px; }
 .locator-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.locator-row-title:has(mark) { display: block; max-height: 4.35em; }
 .locator-quote { position: relative; display: block; margin: 7px 0; }
 .locator-quote::before { content: ''; position: absolute; inset: 2px auto 2px -13px; width: 6px; border: solid var(--margin-ink); border-width: 1.5px 0 1.5px 1.5px; }
 .locator-row:is(:hover,:focus-visible) .locator-quote::before { border-left-width: 2.5px; }

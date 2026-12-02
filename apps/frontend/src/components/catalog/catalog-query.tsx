@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FocusEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useResources } from '@/hooks/api/use-modules'
@@ -33,13 +33,15 @@ export function useScopeCounts(params: ResourceListParams, loaded: boolean) {
     topics: topics.isPlaceholderData ? undefined : topics.data?.meta.totals.topics }
 }
 
-export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange }: {
+export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange, focusEmpty = false }: {
   query?: string; scope: Scope; counts?: ReturnType<typeof useScopeCounts>
   onSearch: (word: string, scope: Scope) => void
   onScope: (scope: Scope, word: string) => void
-  onRecentChange?: (open: boolean) => void
+  onRecentChange?: (open: boolean) => void; focusEmpty?: boolean
 }) {
   const lang = useLang()
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (focusEmpty) input.current?.focus({ preventScroll: true }) }, [focusEmpty])
   const [word, setWord] = useState(query)
   const [focused, setFocused] = useState(false)
   const recent = focused && !word.trim() ? readRecentSearches() : []
@@ -56,7 +58,7 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
   }
   return <div className="locator-query" onBlur={blur}>
     <form role="search" onSubmit={(event) => { event.preventDefault(); submit(word) }}>
-      <input type="search" enterKeyHint="search" aria-label={lang === 'en' ? 'Search works' : '检索作品'}
+      <input ref={input} type="search" enterKeyHint="search" aria-label={lang === 'en' ? 'Search works' : '检索作品'}
         value={word} placeholder={lang === 'en' ? 'A topic or an author' : '例如 青年、彩礼'}
         onFocus={() => { setFocused(true); onRecentChange?.(!word.trim() && readRecentSearches().length > 0) }}
         onChange={(event) => { setWord(event.target.value); onRecentChange?.(!event.target.value.trim() && readRecentSearches().length > 0) }} />

@@ -21,15 +21,17 @@ interface RowRecord {
   track?: string | null
 }
 
-function EvidenceLine({ sentence, query, revealMatch }: { sentence: string; query?: string; revealMatch: boolean }) {
+function MatchWindow({ text, className, query, revealMatch }: { text: string; className: string; query?: string; revealMatch: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const box = ref.current
     if (!box) return
+    box.scrollTop = 0
+    if (!revealMatch || !query) return
     const frame = () => {
       box.scrollTop = 0
       const hit = box.querySelector('mark')
-      if (!hit || !revealMatch) return
+      if (!hit) return
       const offset = hit.getBoundingClientRect().top - box.getBoundingClientRect().top
       if (offset + hit.getBoundingClientRect().height > box.clientHeight + 1) {
         const line = parseFloat(getComputedStyle(box).lineHeight)
@@ -41,8 +43,8 @@ function EvidenceLine({ sentence, query, revealMatch }: { sentence: string; quer
     const observer = new ResizeObserver(frame)
     observer.observe(box)
     return () => observer.disconnect()
-  }, [sentence, query, revealMatch])
-  return <span className="locator-quote"><span ref={ref} className="locator-quote-window"><Highlight text={sentence} query={query} /></span></span>
+  }, [text, query, revealMatch])
+  return <span ref={ref} className={className}><Highlight text={text} query={query} /></span>
 }
 
 export function CatalogIndexRow({ resource, query }: { resource: RowRecord; query?: string }) {
@@ -60,8 +62,8 @@ export function CatalogIndexRow({ resource, query }: { resource: RowRecord; quer
     <Link to="/catalog/$resourceId" params={{ resourceId: String(resource.id) }} className="locator-row" data-record={resource.id}>
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>
-        <span className="locator-row-title"><Highlight text={title} query={query} /></span>
-        {sentence ? <EvidenceLine sentence={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
+        <MatchWindow className="locator-row-title" text={title} query={query} revealMatch={containsTerm(title, terms)} />
+        {sentence ? <span className="locator-quote"><MatchWindow className="locator-quote-window" text={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /></span> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
         <span className="locator-row-meta"><Highlight text={meta} query={query} /></span>
       </span>
     </Link>
