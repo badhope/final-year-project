@@ -8,10 +8,10 @@
  * of what was opened lives in sessionStorage and expires on its own.
  */
 
-export type ReadingOrigin = 'home' | 'explore'
+export type ReadingOrigin = 'home' | 'explore' | 'catalog' | 'search'
 
 export function readingOrigin(value: unknown): ReadingOrigin | null {
-  return value === 'home' || value === 'explore' ? value : null
+  return value === 'home' || value === 'explore' || value === 'catalog' || value === 'search' ? value : null
 }
 
 /** Same estimate as the server (app/domain/catalog/openings.py). */
@@ -29,6 +29,7 @@ export interface LastOpened {
   from: ReadingOrigin
   /** the opening line the reader chose, so the piece can show where they came in */
   opening: string | null
+  results?: { href: string; query: string; total: number; windowY: number; innerY: number }
   at: number
   /** return keyboard focus to this entry once, on the way back */
   focus: boolean
@@ -58,8 +59,8 @@ function write(value: LastOpened | null) {
   }
 }
 
-export function rememberOpened(id: number, from: ReadingOrigin, opening: string | null) {
-  write({ id, from, opening, at: Date.now(), focus: true })
+export function rememberOpened(id: number, from: ReadingOrigin, opening: string | null, results?: LastOpened['results']) {
+  write({ id, from, opening, results, at: Date.now(), focus: true })
 }
 
 export function lastOpened(): LastOpened | null {

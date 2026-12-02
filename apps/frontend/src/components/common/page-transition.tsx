@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation, useRouterState } from '@tanstack/react-router'
+import { isQuietRoute } from '@/lib/quiet-route'
 import { motion, useReducedMotion } from 'motion/react'
 
 /**
@@ -16,6 +17,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const [flash, setFlash] = useState(false)
 
   useEffect(() => {
+    if (isQuietRoute(location.pathname)) return
     setFlash(true)
     const timer = window.setTimeout(() => setFlash(false), 450)
     return () => window.clearTimeout(timer)
@@ -27,6 +29,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     </div>
   ) : null
 
+  if (isQuietRoute(location.pathname)) return <>{children}</>
   if (reduce) {
     return (
       <>

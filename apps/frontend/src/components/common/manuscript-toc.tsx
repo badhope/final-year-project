@@ -1,3 +1,4 @@
+import { ReadingSheet } from '@/components/catalog/reading-sheet';
 import { ListTree } from "lucide-react";
 import { headingHash } from "@/components/common/manuscript-text";
 
@@ -40,31 +41,8 @@ export function TocDrawer({
   onClose: () => void;
   onJump: (id: string) => void;
 }) {
-  if (!open) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 lg:hidden"
-      role="dialog"
-      aria-label="文章目录"
-    >
-      <button
-        aria-label="关闭目录"
-        onClick={onClose}
-        className="absolute inset-0 bg-black/40"
-      />
-      <div className="absolute inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto rounded-t-2xl bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="flex items-center gap-1.5 text-sm font-medium">
-            <ListTree className="h-4 w-4" />
-            文章目录
-          </p>
-          <button
-            onClick={onClose}
-            className="text-xs text-muted-foreground hover:text-foreground"
-          >
-            关闭
-          </button>
-        </div>
+    <ReadingSheet open={open} onClose={onClose} title="文章目录">
         <ul className="space-y-0.5">
           {toc.map((item) => (
             <li key={item.id}>
@@ -85,8 +63,7 @@ export function TocDrawer({
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+    </ReadingSheet>
   );
 }
 

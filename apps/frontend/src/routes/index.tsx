@@ -126,6 +126,10 @@ function GuestCover() {
           </Button>
         </div>
 
+        <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
+          <Link to="/forgot-password" reloadDocument>{lang === 'en' ? 'Forgot password' : '忘记密码'}</Link>
+          <Link to="/restore-account" reloadDocument>{lang === 'en' ? 'Restore account' : '恢复账号'}</Link>
+        </div>
         <div className="mt-10 w-full border-t border-border/70 pt-6">
           <p className="text-xs leading-6 text-muted-foreground">
             没有账号，或访问不了？加入读者群完成认证。

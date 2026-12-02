@@ -1,26 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { useLang, translateText } from '@/lib/i18n'
+import { displayAuthors, recordNumber, authorSentence } from '@/lib/evidence'
+import { ReadingBack } from '@/components/catalog/reading-back'
+import { ReadingSheet } from '@/components/catalog/reading-sheet'
+import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
-import {
-  Bookmark,
-  ArrowUp,
-  ArrowRight,
-  ChevronDown,
-  ChevronLeft,
-  Download,
-  ExternalLink,
-  FileDown,
-  FileText,
-  Gavel,
-  ListTree,
-  MessagesSquare,
-  MoreVertical,
-  Pencil,
-  Quote,
-  Send,
-  Share2,
-  Trash2,
-} from 'lucide-react'
-import { useQuery } from '@tanstack/react-query'
+import { ArrowUp, ChevronDown, Gavel } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
@@ -32,6 +19,7 @@ import {
   usePutAuthors,
   useRecordView,
   useResource,
+  usePublicReviews,
   useUpdateResource,
 } from '@/hooks/api/use-modules'
 import { api } from '@/lib/api'
@@ -45,20 +33,18 @@ import type {
 } from '@/lib/types'
 import { normalizeAbstract } from '@/lib/abstract'
 import { AuthorEditor } from '@/components/common/author-editor'
-import { cn, extractError, parseListField, sanitizeAuthors } from '@/lib/utils'
+import { extractError, parseListField, sanitizeAuthors } from '@/lib/utils'
 import { formatSiteCitation } from '@/lib/citation'
 import { safeHref } from '@/lib/url-safety'
 import {
-  contentCategoryLabel,
   contentTrackKind,
   displayTypeLabel,
-  isScholarlyContent,
   issueLabel,
   languageLabel,
   statusLabel,
   type ContentKind,
 } from '@/lib/resource-labels'
-import { ManuscriptView, type TocEntry } from '@/components/common/manuscript-view'
+import { ManuscriptView, TOC_OPEN_EVENT, type TocEntry } from '@/components/common/manuscript-view'
 import PdfImagePreview from '@/components/pdf-image-preview'
 import { ArticleEngagement } from '@/components/catalog/article-engagement'
 import { PublicReviewCard } from '@/components/catalog/public-review'
@@ -77,14 +63,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import { AddToListDialog } from '@/components/common/add-to-list-dialog'
-import { BottomSheet } from '@/components/common/bottom-sheet'
 import { AppealDialog } from '@/components/catalog/appeal-dialog'
 import { ClaimDialog } from '@/components/catalog/claim-dialog'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -101,18 +80,30 @@ export const Route = createFileRoute('/catalog/$resourceId')({
     const passage = Number(search.passage)
     return { ...search, passage: Number.isInteger(passage) && passage > 0 ? passage : undefined }
   },
+  remountDeps: ({ params }) => params.resourceId,
   component: CatalogDetailPage,
 })
 
 function CatalogDetailPage() {
   const { resourceId } = Route.useParams()
   const id = Number(resourceId)
+  const en = useLang() === 'en'
+  const routeSearch = Route.useSearch()
+  const queryClient = useQueryClient()
+  const [sheet, setSheet] = useState<string | null>(null)
+  const [article, setArticle] = useState<HTMLElement | null>(null)
   // 先确认正文本身能不能打开，再决定要不要发可选请求。
   // 文章被删除或旧链接失效时，history / claim-status 的 404 不该再触发
   // 全局诊断弹窗：页面只报一次「这篇内容不在了」就够了。
   const resourceQ = useResource(id)
   const { data, isLoading, isError, refetch } = resourceQ
   const resourceReady = !isLoading && !isError && Boolean(data)
+  const locatorToken = typeof routeSearch.p === 'string' ? routeSearch.p : new URLSearchParams(window.location.search).get('p')
+  useLayoutEffect(() => {
+    if (!resourceReady || data?.content_track === 'essay' || locatorToken) return
+    document.getElementById('article')?.closest('main')?.scrollTo({ top: 0, behavior: 'instant' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [resourceReady, id, locatorToken, data?.content_track])
   const forumQ = useQuery({
     queryKey: ['forum', 'paper-count', id],
     queryFn: async () => (await api.get('/forum/topics', { params: { paper_id: id, page_size: 1 } })).data,
@@ -125,6 +116,8 @@ function CatalogDetailPage() {
     queryFn: async () => (await api.get(`/catalog/${id}/history`)).data,
     enabled: resourceReady,
   })
+  const canShowReviews = data?.content_track !== 'essay' && data?.publication_status === 'published' && !historyQ.data?.retracted
+  const reviewsQ = usePublicReviews(id, canShowReviews)
   const claimStatus = useClaimStatus(
     Number.isFinite(id) && id > 0 ? id : null,
     isAuthenticated && resourceReady,
@@ -181,8 +174,6 @@ function CatalogDetailPage() {
 
   // ManuscriptView 把 TOC 上提到这里，供右侧 sticky 侧栏渲染。
   const [toc, setToc] = useState<TocEntry[]>([])
-  // 目录解析完成前，侧栏先留同高占位，避免目录卡晚挂载把下方下载/引用卡挤下去（CLS）。
-  const [tocReady, setTocReady] = useState(false)
   const [progress, setProgress] = useState(0)
   const [showTop, setShowTop] = useState(false)
   // 正文加载失败（409 needs_docx / 404 无正文）时由 ManuscriptView 回调上来。
@@ -238,21 +229,11 @@ function CatalogDetailPage() {
     }
   }
 
-  const isScholarly = isScholarlyContent(data.content_category, data.content_track)
   const kind: ContentKind = contentTrackKind(data.content_category, data.content_track)
   // 以 content_track 为唯一判据：essay=自由创作，paper=研究档案。
   const isEssayTrack = data.content_track === 'essay'
   const isPaperTrack = data.content_track === 'paper'
-  const cleanAuthors = sanitizeAuthors(data.authors)
-  // 与 PDF 同一套规则：长标题里的“——副标题”单独成行，避免连接号被挤到行尾。
-  // 编辑推荐短标题只改阅读端首行；正式 title 仍作为副标题、引用和导出字段。
-  const titleParts = (data.title || '').split(/\s*——\s*/)
-  const shortTitle = (data.short_title || '').trim()
-  const titleMain = shortTitle || titleParts[0]
-  const titleSub = shortTitle
-    ? (shortTitle === data.title ? '' : data.title)
-    : titleParts.slice(1).join('——')
-
+  const cleanAuthors = displayAuthors(sanitizeAuthors(data.authors))
   // 自由创作走独立版式，不渲染研究档案的概要、目录与侧栏。
   if (isEssayTrack) {
     return (
@@ -298,8 +279,20 @@ function CatalogDetailPage() {
     )
   }
 
+  const records = [
+    { key: 'declarations', label: en ? 'Author declarations' : '作者声明', show: [data.license, data.author_contributions, data.funding, data.coi_statement, data.data_availability].some((value) => value?.trim()), content: <DeclarationsCard data={data} /> },
+    { key: 'history', label: en ? 'Versions and public record' : '版本与公开记录', show: Boolean(historyQ.data?.events.length || historyQ.data?.versions.length), content: historyQ.data && <PublicHistoryCard history={historyQ.data} /> },
+    { key: 'reviews', label: en ? 'Review record' : '评审记录', show: canShowReviews && Boolean(reviewsQ.data?.reports.length || reviewsQ.data?.author_response), content: <PublicReviewCard resourceId={id} enabled={canShowReviews} /> },
+  ].filter((item) => item.show)
+  const recordLinks = records.map((item) => <button key={item.key} onClick={() => setSheet(item.key)}>{item.label}</button>)
+  const sheetTitle = records.find((item) => item.key === sheet)?.label ?? (sheet === 'reference' ? (en ? 'Site reference' : '站内标注') : (en ? 'More' : '更多'))
+  const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
+  const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
+  const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
+  const discussionLink = <Link to="/forum" search={{ category: 'paper', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>{en ? 'Discuss' : '讨论'}{discussCount > 0 && ' ' + discussCount}</Link>
+  const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
-    <div className={isMobile ? 'pb-20' : ''}>
+    <div className="locator-paper">
       {/* 顶栏阅读进度：读者随时知道还剩多少，不占正文空间 */}
       <div className="fixed left-0 top-0 z-50 h-[2px] w-full bg-transparent">
         <div
@@ -307,146 +300,30 @@ function CatalogDetailPage() {
           style={{ width: `${progress}%` }}
         />
       </div>
-      <Link
-        to="/catalog"
-        search={{ track: 'paper' }}
-        className="mb-3 inline-flex min-h-[36px] items-center text-sm text-muted-foreground hover:text-primary"
-      >
-        <ChevronLeft className="mr-1 h-4 w-4" />
-        返回内容库
-      </Link>
-
-      <div className="mx-auto flex w-full max-w-[1280px] items-start gap-10">
-        {/* 主体 */}
-        <div className="min-w-0 max-w-[44rem] flex-1" id="article">
-          {/* 类型 chip + 标题 + 作者 */}
-          <div className="mb-5">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">
-                {displayTypeLabel(data.type, data.content_category, data.content_track, data.track)}
-              </Badge>
-              {issueLabel(data.volume, data.issue) ? (
-                <Badge variant="outline" className="border-border/80">
-                  {issueLabel(data.volume, data.issue)}
-                </Badge>
-              ) : null}
-              {isEssayTrack && (
-                <Badge className="border-amber-400/60 bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                  自由创作
-                </Badge>
-              )}
-              {!isEssayTrack && data.content_category ? (
-                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/25">
-                  {contentCategoryLabel(data.content_category)}
-                </Badge>
-              ) : null}
-              {!isEssayTrack &&
-              isScholarly &&
-              data.r_index != null &&
-              (data.reads ?? 0) + (data.downloads ?? 0) + (data.saves ?? 0) >= 3 ? (
-                <Badge
-                  variant="outline"
-                  className="tabular-nums"
-                  title="社区热度：阅读、下载、收藏的站内加权，只反映社区关注度。"
-                >
-                  热度 {data.r_index.toFixed(1)}
-                </Badge>
-              ) : null}
-              {data.publication_status !== 'published' && (
-                <Badge variant="outline">{statusLabel(data.publication_status)}</Badge>
-              )}
-              {historyQ.data?.retracted && (
-                <Badge variant="destructive" title="这份记录已撤回，内容保留用于站内记录，撤回说明见下方公开日志。">
-                  已撤回
-                </Badge>
-              )}
-            </div>
-            <h1 data-i18n-skip className="min-w-0 break-words text-xl font-semibold leading-snug tracking-tight sm:text-2xl">
-              {titleMain}
-              {titleSub ? (
-                <span className="mt-1 block text-base font-normal text-muted-foreground sm:text-lg">
-                  {titleSub}
-                </span>
-              ) : null}
-            </h1>
-            {historyQ.data?.retracted && (
-              <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs leading-relaxed text-destructive">
-                这份记录已撤回。内容保留用于站内记录，撤回原因与时间见“版本与公开记录”。
-              </div>
-            )}
-            {/* 作者行：优先用 authors_detail（v5）；未认领者邮箱/单位为 null，绝不展示 PDF 抓出来的私人邮箱。 */}
+      <div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>
+      {mobileSlot && createPortal(<ReadingBack id={id} origin={routeSearch.from} />, mobileSlot)}
+      <div className="paper-layout">
+        <div className="paper-column" id="article">
+          <header className="paper-heading">
+            <span className="paper-record-number locator-id">{recordNumber(id)}</span>
+            <h1 data-i18n-skip>{data.title.split(/(（\d{4}[—–-]\d{4}）)/u).map((part, i) => i % 2 ? <span className="whitespace-nowrap" key={i}>{part}</span> : part)}</h1>
             <AuthorRow detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
-            {data.editor_note ? (
-              <div data-i18n-skip className="mt-4 border-l-2 border-primary/60 bg-primary/[0.04] py-2 pl-4">
-                <p className="text-[10px] uppercase tracking-[0.24em] text-primary">站内精选</p>
-                <p className="mt-1 text-sm leading-6 text-foreground/85">{data.editor_note}</p>
-              </div>
-            ) : null}
-            {/* 移动端：桌面右栏在 xl 以下整块隐藏，这里补回“规范 PDF / 作者原件”入口，
-               否则手机上根本进不去两个预览（只剩底栏直接下载 Word）。 */}
-            <div className="mt-3 flex flex-wrap gap-2">
-              {data.has_file && (
-                <div className="flex flex-wrap gap-2 xl:hidden">
-                  <Button variant="outline" size="sm" className="min-w-0" onClick={() => setPdfPreviewOpen(true)}>
-                    <FileText className="h-4 w-4 shrink-0" />
-                    <span className="truncate">PDF 版式预览</span>
-                  </Button>
-                  {isAuthenticated && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="min-w-0"
-                      onClick={() => {
-                        void downloadCatalogArtifactWithFeedback({
-                          resourceId: id,
-                          format: 'pdf',
-                          title: data.title,
-                        })
-                      }}
-                    >
-                      <FileDown className="h-4 w-4 shrink-0" />
-                      <span className="truncate">下载 PDF</span>
-                    </Button>
-                  )}
-                </div>
-              )}
-              <Button asChild variant="outline" size="sm" className="min-w-0">
-                <Link
-                  to="/forum"
-                  search={{
-                    category: 'paper',
-                    paperId: id,
-                    paperTitle: data.title,
-                    prompt: data.discussion_prompt || undefined,
-                  }}
-                >
-                  <MessagesSquare className="h-4 w-4 shrink-0" />
-                  <span data-i18n-allow className="truncate">
-                    讨论{discussCount ? ` · ${discussCount}` : ''}
-                  </span>
-                </Link>
-              </Button>
-              {isAuthenticated && claimStatus.data?.claimable ? (
-                <Button variant="outline" size="sm" className="min-w-0" onClick={() => setClaimOpen(true)}>
-                  <span className="truncate">
-                    {claimStatus.data.state === 'coauthor_open' ? '共同作者申领' : '认领这篇记录'}
-                  </span>
-                </Button>
-              ) : null}
-              {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
-                <Button variant="outline" size="sm" className="min-w-0" onClick={() => setAppealOpen(true)}>
-                  <Gavel className="h-4 w-4 shrink-0" />
-                  <span className="truncate">作者申诉</span>
-                </Button>
-              ) : null}
-              {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? (
-                <Badge variant="outline" className="self-center">认领核对中</Badge>
-              ) : null}
+            <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), data.discipline, data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
+            <div className="paper-desktop-actions">
+              <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+              {discussionLink}
+              {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
+              <button onClick={handleSave}>{saveLabel}</button>
+              <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
             </div>
-          </div>
+            <div className="paper-tablet-links">
+              {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}{recordLinks}
+            </div>
+            {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
+          </header>
 
           {/* 概要卡：研究档案=概要，科普=导语，自由创作不渲染 */}
-          {!isEssayTrack && (kind === 'paper' || kind === 'sci_pop') && data.abstract ? (
+          {!isEssayTrack && (kind === 'paper' || kind === 'sci_pop') && authorSentence(data.abstract) ? (
             <AbstractCard
               text={data.abstract}
               collapsible={isMobile}
@@ -454,45 +331,24 @@ function CatalogDetailPage() {
             />
           ) : null}
 
-          {/* 读前问题：把“去社区聊”变成一句具体、可回答的话。 */}
-          {data.discussion_prompt ? (
-            <div className="mb-6 rounded-xl border border-primary/20 bg-primary/[0.04] p-4 sm:p-5">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-primary">带着这个问题读</p>
-              <p className="mt-2 text-[15px] font-medium leading-7">{data.discussion_prompt}</p>
-              <Link
-                to="/forum"
-                search={{
-                  category: 'paper',
-                  paperId: id,
-                  paperTitle: data.title,
-                  prompt: data.discussion_prompt,
-                }}
-                data-i18n-allow
-                className="mt-3 inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
-              >
-                去主题论坛回应 <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          ) : null}
-
           {/* 正文：ManuscriptView 内联渲染，window 原生滚动 */}
           {manuscriptError ? (
-            <ScannedPdfFallback resourceId={id} hasFile={Boolean(data.has_file)} title={data.title} />
+            <section className="paper-unavailable" role="status"><p>{en ? "The manuscript can't be loaded right now. The summary, site reference and discussion still work." : '正文暂时读不到。概要、站内标注和讨论仍然可用。'}</p>
+              <button onClick={() => {
+                queryClient.removeQueries({ queryKey: ['catalog', 'manuscript', id], exact: true })
+                setManuscriptError(null)
+              }}>{en ? 'Try again' : '重新加载'}</button>
+              {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}</section>
           ) : (
             <ManuscriptView
               resourceId={id}
               initialPercent={0}
               onProgress={setProgress}
+              onArticleElement={setArticle}
               useWindowScroll
               hideTocNav
-              onTocReady={(entries) => {
-                setToc(entries)
-                setTocReady(true)
-              }}
-              onFatalError={(err) => {
-                setManuscriptError(err)
-                setTocReady(true)
-              }}
+              onTocReady={setToc}
+              onFatalError={setManuscriptError}
               contentCategory={data.content_category}
               contentTrack={data.content_track}
               title={data.title}
@@ -500,6 +356,9 @@ function CatalogDetailPage() {
             />
           )}
 
+          {article && isPaperTrack && <ParagraphLocators key={locatorToken ?? ''} article={article} id={id} token={locatorToken} />}
+          {data.editor_note && <p className="mt-5" data-i18n-skip>{data.editor_note}</p>}
+          {data.discussion_prompt && <div className="my-4"><p data-i18n-skip>{data.discussion_prompt}</p>{discussionLink}</div>}
           {/* 社区内容声明：正文由作者发布，站点不做学术背书。 */}
           <p className="mt-8 border-t pt-4 text-xs leading-6 text-muted-foreground">
             本文由社区成员发布，观点、数据与出处由作者负责。
@@ -552,6 +411,8 @@ function CatalogDetailPage() {
 
             <FoldCard title="阅读与互动" defaultOpen={false}>
               <CardContent>
+                {data.r_index != null && <MetaItem label="热度" value={data.r_index.toFixed(1)} />}
+                {isAuthenticated && <ArticleEngagement resourceId={id} authors={cleanAuthors.length ? cleanAuthors : data.authors} discipline={data.discipline} />}
                 <MetaItem label="阅读次数" value={String(data.reads ?? 0)} />
                 <MetaItem label="下载次数" value={String(data.downloads ?? 0)} />
                 <MetaItem label="收藏次数" value={String(data.saves ?? 0)} />
@@ -562,256 +423,10 @@ function CatalogDetailPage() {
           </div>
         </div>
 
-        {/* 右侧 sticky 侧栏：≥1280px（xl）才渲染 */}
-        <aside className="article-aside sticky top-24 hidden w-72 shrink-0 self-start space-y-4 xl:block">
-          {(!tocReady || toc.length > 2) && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5 text-sm">
-                  <ListTree className="h-4 w-4" />
-                  目录
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {!tocReady ? (
-                  // 目录解析前留同高占位：只铺底色扫光，不改几何尺寸；卡片外壳常驻，
-                  // 解析后只换内部列表，避免整卡晚挂载把下方下载/引用卡挤下去。
-                  <div className="space-y-2" aria-hidden>
-                    {Array.from({ length: 6 }).map((_, i) => (
-                      <div
-                        key={i}
-                        className="skeleton-shimmer h-3 rounded"
-                        style={{ width: `${82 - (i % 3) * 16}%` }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <ul className="max-h-[55dvh] space-y-0.5 overflow-y-auto border-l border-border">
-                    {toc.map((t) => (
-                      <li key={t.id}>
-                        <button
-                          onClick={() => {
-                            const el = document.getElementById(t.id)
-                            if (el) {
-                              const top = el.getBoundingClientRect().top + window.scrollY - 88
-                              window.scrollTo({ top, behavior: 'smooth' })
-                            }
-                          }}
-                          className={
-                            'block w-full truncate rounded px-2 py-1 text-left text-xs transition-colors hover:bg-muted hover:text-primary ' +
-                            (t.level === 3 ? 'pl-5 text-muted-foreground' : 'font-medium')
-                          }
-                          title={t.text}
-                        >
-                          {t.text}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {data.has_file && isAuthenticated && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">下载</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => {
-                    void downloadCatalogArtifactWithFeedback({
-                      resourceId: id,
-                      format: 'docx',
-                      title: data.title,
-                    })
-                  }}
-                >
-                  <FileDown className="h-4 w-4" />
-                  Word 文档（.docx）
-                </Button>
-                {data.has_file && (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      onClick={() => {
-                        void downloadCatalogArtifactWithFeedback({
-                          resourceId: id,
-                          format: 'pdf',
-                          title: data.title,
-                        })
-                      }}
-                    >
-                      <FileDown className="h-4 w-4" />
-                      排版 PDF
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      onClick={() => setPdfPreviewOpen(true)}
-                    >
-                      <FileText className="h-4 w-4" />
-                      PDF 版式预览
-                    </Button>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          <Dialog open={pdfPreviewOpen} onOpenChange={setPdfPreviewOpen}>
-            <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-[86dvh] sm:max-h-[86dvh] sm:w-full sm:max-w-5xl sm:rounded-lg">
-              <DialogHeader className="border-b px-4 py-3">
-                <DialogTitle className="text-sm">PDF 版式预览 · 与下载件同源</DialogTitle>
-              </DialogHeader>
-              <div className="min-h-0 flex-1 p-2">
-                {pdfPreviewOpen && (
-                  <PdfImagePreview resourceId={id} />
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
-
-          {isAuthenticated && (
-            <ArticleEngagement
-              resourceId={id}
-              authors={cleanAuthors.length > 0 ? cleanAuthors : data.authors}
-              discipline={data.discipline}
-            />
-          )}
-
-          {!isEssayTrack && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">怎么提到这篇</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="rounded-md bg-muted/50 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                  {formatSiteCitation({
-                    ...data,
-                    authors: cleanAuthors.length > 0 ? cleanAuthors : data.authors,
-                  })}
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => {
-                    const cite = formatSiteCitation({
-                      ...data,
-                      authors: cleanAuthors.length > 0 ? cleanAuthors : data.authors,
-                    })
-                    if (!navigator.clipboard?.writeText) {
-                      toast.error('当前浏览器不支持自动复制，请手动选择')
-                      return
-                    }
-                    void navigator.clipboard.writeText(cite).then(
-                      () => toast.success('说法已复制'),
-                      () => toast.error('复制失败，请手动选择'),
-                    )
-                  }}
-                >
-                  <Quote className="h-3.5 w-3.5" />
-                  复制这段说法
-                </Button>
-                <p className="text-[11px] leading-5 text-muted-foreground">
-                  只是在站内提一句时用。别把它当成正式引用。
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          <DeclarationsCard data={data} />
-          <PublicReviewCard
-            resourceId={id}
-            enabled={data.publication_status === 'published' && !historyQ.data?.retracted}
-          />
-          {historyQ.isLoading ? (
-            <Card aria-hidden>
-              <CardHeader>
-                <CardTitle className="text-sm">版本与公开记录</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="skeleton-shimmer h-3 rounded w-3/4" />
-                <div className="skeleton-shimmer h-3 rounded w-1/2" />
-              </CardContent>
-            </Card>
-          ) : (
-            historyQ.data && <PublicHistoryCard history={historyQ.data} />
-          )}
-
-          {isAuthenticated ? (
-            <Button
-              variant={saved ? 'secondary' : 'outline'}
-              size="sm"
-              className="w-full"
-              onClick={handleSave}
-              aria-label={saved ? '已收藏，管理收藏' : '加入阅读列表'}
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-              {saved ? '已在阅读列表' : '加入阅读列表'}
-            </Button>
-          ) : (
-            <p className="rounded-lg border border-dashed bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              本站仅对登录用户开放；登录后可阅读、下载并收藏内容。
-              <Link to="/login" search={{ redirect: `/catalog/${id}` }} className="text-primary hover:underline">
-                登录
-              </Link>
-              后可收藏，并去社区讨论。
-            </p>
-          )}
-
-          {isAdmin && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="w-full text-muted-foreground">
-                  <MoreVertical className="h-4 w-4" />
-                  管理此条
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={() => setEditOpen(true)}>
-                  <Pencil className="h-4 w-4" />
-                  更新记录
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setEventOpen(true)}>
-                  <FileText className="h-4 w-4" />
-                  更正 / 撤回
-                </DropdownMenuItem>
-                {data.publication_status === 'draft' && (
-                  <DropdownMenuItem
-                    disabled={updateMut.isPending}
-                    onClick={() => {
-                      updateMut.mutate(
-                        { id, body: { publication_status: 'published' } },
-                        {
-                          onSuccess: () => toast.success('已公开'),
-                          onError: () => toast.error('公开失败'),
-                        },
-                      )
-                    }}
-                  >
-                    <Send className="h-4 w-4" />
-                    公开
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => setDeleteOpen(true)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  删除资源
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+        <aside className="paper-rail">
+          {toc.length > 2 && <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
+            {toc.map((item) => <button key={item.id} onClick={() => document.getElementById(item.id)?.scrollIntoView({ block: 'start' })}>{item.text}</button>)}</nav>}
+          {records.length > 0 && <nav><h2>{en ? 'This record' : '这条记录'}</h2>{recordLinks}</nav>}
         </aside>
       </div>
 
@@ -826,22 +441,62 @@ function CatalogDetailPage() {
         </button>
       )}
 
-      {/* 移动端底部浮动条：下载 / 收藏 / 更多，高 ≤56px */}
-      {isMobile && (
-        <MobileDetailActions
-          resourceId={id}
-          title={data.title}
-          isAdmin={isAdmin}
-          isAuthenticated={isAuthenticated}
-          hasFile={Boolean(data.has_file)}
-          externalUrl={data.external_url}
-          saved={saved}
-          onEdit={() => setEditOpen(true)}
-          onDelete={() => setDeleteOpen(true)}
-          onSave={handleSave}
-          onShare={() => setShareOpen(true)}
-        />
-      )}
+      {isMobile && <nav className="paper-phone-bar" aria-label={en ? 'Reading actions' : '阅读操作'}>
+        {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}
+        <button className="font-semibold" onClick={() => setSheet('reference')}>{en ? 'Reference' : '标注'}</button>{discussionLink}
+        <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
+      </nav>}
+      <ReadingSheet open={sheet !== null} onClose={() => setSheet(null)} title={sheetTitle}>
+        {sheet === 'reference' && <>
+          <p className="site-reference" data-i18n-skip>{reference}</p>
+          <p className="locator-coverage">{en ? 'For mentioning this work on the site or in a chat. Not a formal citation.' : '用来在站内或聊天里提到这篇，不是正式引用。'}</p>
+          <button className="paper-copy" onClick={async () => {
+            try { await navigator.clipboard.writeText(reference); toast.success(en ? 'Reference copied' : '站内标注已复制') }
+            catch { toast.error(en ? 'Select the text to copy.' : '请选择文字手动复制') }
+          }}>{en ? 'Copy' : '复制'}</button></>}
+        {sheet === 'more' && <div className="paper-more">
+          {data.has_file && <button onClick={() => { setSheet(null); setPdfPreviewOpen(true) }}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}
+          {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
+          <button onClick={() => { setSheet(null); handleSave() }}>{saveLabel}</button>
+          <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
+          {data.external_url && safeHref(data.external_url) && <a href={safeHref(data.external_url)!} target="_blank" rel="noopener noreferrer">{en ? 'External link' : '外部链接'}</a>}
+          {recordLinks}
+          {isAuthenticated && claimStatus.data?.claimable ? (
+                <Button variant="outline" size="sm" className="min-w-0" onClick={() => { setSheet(null); setClaimOpen(true) }}>
+                  <span className="truncate">
+                    {claimStatus.data.state === 'coauthor_open' ? '共同作者申领' : '认领这篇记录'}
+                  </span>
+                </Button>
+              ) : null}
+              {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
+                <Button variant="outline" size="sm" className="min-w-0" onClick={() => { setSheet(null); setAppealOpen(true) }}>
+                  <Gavel className="h-4 w-4 shrink-0" />
+                  <span className="truncate">作者申诉</span>
+                </Button>
+              ) : null}
+              {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? (
+                <Badge variant="outline" className="self-center">认领核对中</Badge>
+              ) : null}
+          {isAdmin && <>
+            <button onClick={() => { setSheet(null); setEditOpen(true) }}>更新记录</button>
+            <button onClick={() => { setSheet(null); setEventOpen(true) }}>更正 / 撤回</button>
+            {data.publication_status === 'draft' && <button disabled={updateMut.isPending} onClick={() => updateMut.mutate({ id, body: { publication_status: 'published' } })}>公开</button>}
+            <button className="text-destructive" onClick={() => { setSheet(null); setDeleteOpen(true) }}>删除资源</button></>}
+        </div>}
+        {records.find((item) => item.key === sheet)?.content}
+      </ReadingSheet>
+      <Dialog open={pdfPreviewOpen} onOpenChange={setPdfPreviewOpen}>
+            <DialogContent className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-[86dvh] sm:max-h-[86dvh] sm:w-full sm:max-w-5xl sm:rounded-lg">
+              <DialogHeader className="border-b px-4 py-3">
+                <DialogTitle className="text-sm">PDF 版式预览 · 与下载件同源</DialogTitle>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 p-2">
+                {pdfPreviewOpen && (
+                  <PdfImagePreview resourceId={id} />
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
 
       <ShareDialog
         open={shareOpen}
@@ -1011,44 +666,6 @@ function PublicEventDialog({
 }
 
 // 扫描版 PDF 兜底卡：manuscript 409/needs_docx 时显示，禁止 pdf.js 回退。
-function ScannedPdfFallback({
-  resourceId,
-  hasFile,
-  title,
-}: {
-  resourceId: number
-  hasFile: boolean
-  title?: string
-}) {
-  return (
-    <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
-      <CardContent className="py-6 text-center">
-        <p className="text-sm font-medium">这份记录的原件为扫描版 PDF</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          暂不支持在线阅读，可下载原件，或联系作者补 Word 版。
-        </p>
-        {hasFile && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-3"
-            onClick={() => {
-              void downloadCatalogArtifactWithFeedback({
-                resourceId,
-                format: 'original',
-                title,
-              })
-            }}
-          >
-            <Download className="h-4 w-4" />
-            下载原件
-          </Button>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
 // 公开的版本与变更记录：更正、撤回、署名变更、作者更新版本。
 // 只展示真实存在的事件；没有记录就不渲染“已核验”之类的空壳。
 const PUBLIC_EVENT_LABELS: Record<string, string> = {
@@ -1405,26 +1022,26 @@ function AbstractCard({ text, collapsible, label = '概要' }: { text: string; c
   }, [text])
 
   return (
-    <section className="mb-6 border-l-2 border-primary/30 pl-4 sm:pl-5">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted-foreground">
+    <section className="paper-summary">
+      <p className="paper-summary-label">
         {label}
       </p>
       <p
         ref={ref}
         className={
-          'text-sm leading-7 whitespace-pre-wrap' +
-          (collapsible && !open ? ' line-clamp-5' : '')
+          'locator-quote whitespace-pre-wrap' +
+          (collapsible && !open ? ' line-clamp-4' : '')
         }
       >
         {body}
       </p>
-      {collapsible && (overflowing || !open) && (
+      {collapsible && (overflowing || open) && (
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="mt-2 inline-flex min-h-[36px] items-center text-xs font-medium text-primary hover:underline"
         >
-          {open ? '收起' : '展开全文'}
+          {open ? '收起' : '展开'}
         </button>
       )}
     </section>
@@ -1452,149 +1069,20 @@ function FoldCard({
   )
 }
 
-// 移动端底部固定操作栏：下载 / 收藏 / 更多，高 ≤56px。
-function MobileDetailActions({
-  resourceId,
-  title,
-  isAdmin,
-  isAuthenticated,
-  hasFile,
-  externalUrl,
-  saved,
-  onEdit,
-  onDelete,
-  onSave,
-  onShare,
-}: {
-  resourceId: number
-  title?: string
-  isAdmin: boolean
-  isAuthenticated: boolean
-  hasFile: boolean
-  externalUrl?: string | null
-  saved: boolean
-  onEdit: () => void
-  onDelete: () => void
-  onSave: () => void
-  onShare: () => void
-}) {
-  const [moreOpen, setMoreOpen] = useState(false)
-  return (
-    <>
-      <div className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-center gap-2 border-t bg-background/95 px-3 backdrop-blur">
-        {hasFile && isAuthenticated && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="flex-1 gap-1"
-            aria-label="下载 Word"
-            onClick={() => {
-              void downloadCatalogArtifactWithFeedback({
-                resourceId,
-                format: 'docx',
-                title,
-              })
-            }}
-          >
-            <FileDown className="h-4 w-4" />
-            下载
-          </Button>
-        )}
-        {hasFile && !isAuthenticated && (
-          <Button variant="ghost" size="sm" className="flex-1 gap-1" asChild>
-            <Link to="/login" search={{ redirect: `/catalog/${resourceId}` }}>
-              <FileDown className="h-4 w-4" />
-              登录下载
-            </Link>
-          </Button>
-        )}
-        <Button
-          variant={saved ? 'secondary' : 'ghost'}
-          size="sm"
-          className="flex-1 gap-1"
-          onClick={onSave}
-          aria-label={saved ? '已收藏，管理收藏' : '收藏'}
-        >
-          <Bookmark className={cn('h-4 w-4', saved && 'fill-current')} />
-          {saved ? '已收藏' : '收藏'}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="flex-1 gap-1"
-          aria-label="更多操作"
-          onClick={() => setMoreOpen(true)}
-        >
-          <MoreVertical className="h-4 w-4" />
-          更多
-        </Button>
-      </div>
-
-      <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="更多操作">
-        <div className="flex flex-col">
-          <button
-            type="button"
-            onClick={() => {
-              setMoreOpen(false)
-              onShare()
-            }}
-            className="flex min-h-[48px] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent"
-          >
-            <Share2 className="h-5 w-5 shrink-0 text-muted-foreground" />
-            分享链接
-          </button>
-          {externalUrl && (
-            <a
-              href={safeHref(externalUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setMoreOpen(false)}
-              className="flex min-h-[48px] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent"
-            >
-              <ExternalLink className="h-5 w-5 shrink-0 text-muted-foreground" />
-              外部链接
-            </a>
-          )}
-          {isAdmin && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setMoreOpen(false)
-                  onEdit()
-                }}
-                className="flex min-h-[48px] items-center gap-3 rounded-md px-2 text-left text-sm hover:bg-accent"
-              >
-                <Pencil className="h-5 w-5 shrink-0 text-muted-foreground" />
-                编辑
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMoreOpen(false)
-                  onDelete()
-                }}
-                className="flex min-h-[48px] items-center gap-3 rounded-md px-2 text-left text-sm text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 className="h-5 w-5 shrink-0" />
-                删除
-              </button>
-            </>
-          )}
-        </div>
-      </BottomSheet>
-    </>
-  )
-}
-
 // 作者行：v5 用 authors_detail 渲染。第一作者 †、通讯 ✉、已认领徽标；
 // 未认领者邮箱/单位一律不展示（防 PDF 抓私人邮箱）。
 function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; fallbackNames: string[] }) {
+  const [expanded, setExpanded] = useState(false)
+  const en = useLang() === 'en'
+  const count = detail?.length || fallbackNames.length
+  const toggle = count > 5 && <button type="button" className="locator-authors-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+    {expanded ? (en ? 'Show less' : '收起') : en ? `and ${count - 5} more, show all` : `等 ${count} 人，展开`}
+  </button>
   if (detail && detail.length > 0) {
     const sorted = [...detail].sort((a, b) => a.order - b.order)
     return (
       <div data-i18n-skip className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {sorted.map((a, i) => (
+        {sorted.slice(0, expanded ? undefined : 5).map((a, i) => (
           <span key={i} className="inline-flex items-center gap-1">
             {a.claimed && a.username ? (
               <Link
@@ -1602,10 +1090,10 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
                 params={{ username: a.username }}
                 className="min-w-0 break-words text-foreground underline-offset-2 hover:underline"
               >
-                {a.name}
+                {displayAuthors([a.name]).join('、')}
               </Link>
             ) : (
-              <span className="min-w-0 break-words text-foreground">{a.name}</span>
+              <span className="min-w-0 break-words text-foreground">{displayAuthors([a.name]).join('、')}</span>
             )}
             {a.roles.includes('first') && <sup title="第一作者">†</sup>}
             {a.roles.includes('corresponding') && <sup title="通讯作者">✉</sup>}
@@ -1625,7 +1113,7 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
             )}
             {i < sorted.length - 1 && <span className="ml-2 text-border">·</span>}
           </span>
-        ))}
+        ))}{toggle}
       </div>
     )
   }
@@ -1634,13 +1122,13 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
   // 名字、分不清谁是一作；后续作者用「·」分隔，与 detail 分支保持一致。
   return fallbackNames.length > 0 ? (
     <div data-i18n-skip className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-      {fallbackNames.map((name, i) => (
+      {fallbackNames.slice(0, expanded ? undefined : 5).map((name, i) => (
         <span key={`${name}-${i}`} className="inline-flex items-center gap-1">
           <span className="min-w-0 break-words text-foreground">{name}</span>
           {i === 0 && <sup title="第一作者">†</sup>}
           {i < fallbackNames.length - 1 && <span className="ml-1 text-border">·</span>}
         </span>
-      ))}
+      ))}{toggle}
     </div>
   ) : null
 }

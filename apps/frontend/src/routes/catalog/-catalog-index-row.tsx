@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useLayoutEffect, useRef } from 'react'
+import { lastOpened, rememberOpened, takeReturnFocus } from '@/lib/first-lines'
 import { Highlight } from '@/components/common/highlight'
 import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
 import { useLang, translateText } from '@/lib/i18n'
@@ -47,7 +48,27 @@ function MatchWindow({ text, className, query, revealMatch }: { text: string; cl
   return <span ref={ref} className={className}><Highlight text={text} query={query} /></span>
 }
 
-export function CatalogIndexRow({ resource, query }: { resource: RowRecord; query?: string }) {
+export function CatalogIndexRow({ resource, query, origin, total = 0 }: {
+  resource: RowRecord; query?: string; origin?: 'catalog' | 'search'; total?: number
+}) {
+  const link = useRef<HTMLAnchorElement>(null)
+  const opened = origin ? lastOpened() : null
+  const href = window.location.pathname + window.location.search
+  const justRead = opened?.from === origin && opened?.id === resource.id && opened?.results?.href === href
+  useLayoutEffect(() => {
+    if (!justRead || !link.current) return
+    const previous = lastOpened()
+    if (!previous?.focus || !previous.results) return
+    const position = previous.results
+    const frame = requestAnimationFrame(() => {
+      if (!link.current || takeReturnFocus() !== resource.id) return
+      window.scrollTo({ top: position.windowY, behavior: 'instant' })
+      link.current.closest('main')?.scrollTo({ top: position.innerY, behavior: 'instant' })
+      link.current.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [justRead, resource.id])
+
   const lang = useLang()
   const terms = queryTerms(query)
   const short = resource.short_title?.trim()
@@ -59,12 +80,16 @@ export function CatalogIndexRow({ resource, query }: { resource: RowRecord; quer
   const matchingFields = [resource.venue, ...(resource.tags ?? [])].filter((field): field is string => Boolean(field && containsTerm(field, terms) && field !== resource.discipline))
   const meta = [typeLabel, resource.discipline, resource.year, byline, ...matchingFields].filter(Boolean).join(' · ')
   return (
-    <Link to="/catalog/$resourceId" params={{ resourceId: String(resource.id) }} className="locator-row" data-record={resource.id}>
+    <Link ref={link} to="/catalog/$resourceId" params={{ resourceId: String(resource.id) }} search={origin ? { from: origin } : {}}
+      onClick={(event) => {
+        if (!origin || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        rememberOpened(resource.id, origin, null, { href, query: query ?? '', total, windowY: window.scrollY, innerY: link.current?.closest('main')?.scrollTop ?? 0 })
+      }} className="locator-row" data-record={resource.id}>
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>
         <MatchWindow className="locator-row-title" text={title} query={query} revealMatch={containsTerm(title, terms)} />
         {sentence ? <span className="locator-quote"><MatchWindow className="locator-quote-window" text={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /></span> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
-        <span className="locator-row-meta"><Highlight text={meta} query={query} /></span>
+        <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
     </Link>
   )

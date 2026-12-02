@@ -57,6 +57,8 @@ import { FORUM_COPY } from '@/lib/forum-copy'
 import { ModerationBadge } from '@/components/forum/moderation-status'
 import { ForumStarterCard } from '@/components/forum/forum-starter-card'
 import { MarginQuote } from '@/components/margins/margin-quote'
+import { parseLocator, locatorPath } from '@/lib/locator'
+import { recordNumber } from '@/lib/evidence'
 import { detectLang, type Passage } from '@/lib/margins'
 
 const ForumEditor = lazy(() =>
@@ -281,6 +283,7 @@ function ForumListPage() {
     paperId?: number | string
     paperTitle?: string
     prompt?: string
+    locator?: string
     sort?: string
     q?: string
     view?: string
@@ -307,8 +310,10 @@ function ForumListPage() {
   const paperId = search.paperId ? Number(search.paperId) : null
   const paperTitle = search.paperTitle ?? ''
   const discussionPrompt = search.prompt?.trim() ?? ''
-  const paperDraftBody = (pid: number) =>
-    `作品链接：/catalog/${pid}\n\n${
+  const locator = parseLocator(search.locator) ?? parseLocator(new URLSearchParams(window.location.search).get('locator'))
+  const paperDraftBody = (pid: number) => locator
+    ? `[${recordNumber(pid)} ¶${locator.number}](${locatorPath(pid, locator)})\n\n`
+    : `作品链接：/catalog/${pid}\n\n${
       discussionPrompt ? `先回应这个问题：${discussionPrompt}\n\n` : ''
     }`
 
@@ -490,7 +495,7 @@ function ForumListPage() {
   useEffect(() => {
     if (search.compose !== 1) return
     if (!isAuthenticated) {
-      void navigate({ to: '/login', search: { redirect: '/forum?compose=1' } })
+      void navigate({ to: '/login', search: { redirect: window.location.pathname + window.location.search } })
       return
     }
     openComposer()

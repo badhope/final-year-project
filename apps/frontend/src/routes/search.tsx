@@ -18,8 +18,6 @@ import { PageHeader } from '@/components/common/page-header'
 import { translateText, useLang } from '@/lib/i18n'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
-import { CountUp } from '@/components/motion/count-up'
-import { Reveal } from '@/components/motion/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -86,7 +84,6 @@ function MetaLine({ children }: { children: ReactNode }) {
 function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
   const reason = topicReason(row, query)
   return (
-    <Reveal asChild>
       <Link
       to="/forum/$topicId"
       params={{ topicId: String(row.id) }}
@@ -110,13 +107,11 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
         {row.last_reply_at ? <span>· {shortDate(row.last_reply_at)}</span> : null}
       </MetaLine>
       </Link>
-    </Reveal>
   )
 }
 
 function TagResult({ row, query }: { row: { name: string; count: number }; query?: string }) {
   return (
-    <Reveal asChild>
       <Link
       to="/search"
       search={{ q: row.name, type: 'resources' }}
@@ -127,7 +122,6 @@ function TagResult({ row, query }: { row: { name: string; count: number }; query
       {query ? <ReasonChip reason="标签命中" /> : null}
       <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{row.count}</span>
       </Link>
-    </Reveal>
   )
 }
 
@@ -143,7 +137,6 @@ function PersonResult({
   const reason = query ? personReason(row, query, disciplineNames) : null
   const areas = (row.subject_disciplines ?? []).slice(0, 4)
   return (
-    <Reveal asChild>
       <Link
       to="/u/$username"
       params={{ username: row.username }}
@@ -189,7 +182,6 @@ function PersonResult({
         </span>
       </span>
       </Link>
-    </Reveal>
   )
 }
 
@@ -205,7 +197,7 @@ function SectionHead({
   return (
     <div className="flex items-baseline justify-between gap-3 border-b pb-2">
       <h2 className="text-sm font-medium">
-        {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground"><CountUp value={count} /></span>
+        {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">{count}</span>
       </h2>
       {onMore && count > 0 ? (
         <button
@@ -363,7 +355,7 @@ function SearchPage() {
                   {tab.label}
                   {typeof tab.count === 'number' ? (
                     <span className={`font-mono text-[10px] ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/70'}`}>
-                      <CountUp value={tab.count} />
+                      {tab.count}
                     </span>
                   ) : null}
                 </button>
@@ -378,7 +370,7 @@ function SearchPage() {
                   <SectionHead title="作品" count={totals.resources} onMore={() => go('resources')} />
                   <div className="divide-y">
                     {data.resources.map((row) => (
-                      <CatalogIndexRow key={row.id} resource={row} query={queryText} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
                     ))}
                   </div>
                 </section>
@@ -447,7 +439,7 @@ function SearchPage() {
                 data.resources.length ? (
                   <div className="divide-y">
                     {data.resources.map((row) => (
-                      <CatalogIndexRow key={row.id} resource={row} query={queryText} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
                     ))}
                   </div>
                 ) : (

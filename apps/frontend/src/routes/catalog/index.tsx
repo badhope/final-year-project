@@ -191,7 +191,7 @@ function CatalogListPage() {
       <div className="locator-columns">
         <section className="locator-results" data-testid="catalog-resource-list">
           {isLoading ? <RowPlaceholders /> : isError ? <ErrorState message="检索结果没加载出来" onRetry={() => void refetch()} />
-            : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} />)
+            : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} origin="catalog" total={data.meta.total} />)
             : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>

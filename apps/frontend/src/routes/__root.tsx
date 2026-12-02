@@ -108,7 +108,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
           // 账号/写作/后台页在未登录时直接去登录，不在首页和深链之间来回弹。
           throw redirect({
             to: '/login',
-            search: { redirect: location.pathname },
+            search: { redirect: location.pathname + location.searchStr + (location.hash ? '#' + location.hash : '') },
           })
         }
       }
