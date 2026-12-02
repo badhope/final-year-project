@@ -51,7 +51,11 @@ export async function loginViaUi(
   await page.getByRole('button', { name: '登录' }).click()
   // 1.17 起登录后统一落到 /me，不再有 /dashboard
   await page.waitForURL(/\/me(?:[?#]|$)/, { timeout: 15_000 })
+  // /me 的地址先更新，页面模块随后才挂载。此时提前刷新会中断 WebKit 的首次导航。
+  const workspaceNav = page.getByRole('navigation', { name: '我的功能' })
+  await expect(workspaceNav).toBeVisible({ timeout: 15_000 })
   await ensureAuthorReady(page)
+  await expect(workspaceNav).toBeVisible({ timeout: 15_000 })
   await dismissOnboarding(page)
   // Vite dev server 在登录后会继续拉若干个懒加载模块；Firefox 在请求未结清时
   // 立刻跳转会把文档请求判成 NS_ERROR_FAILURE（Chromium 不受影响）。等网络
