@@ -113,6 +113,7 @@ export async function logoutViaUi(page: Page): Promise<void> {
   await item.waitFor({ state: 'visible', timeout: 10_000 })
   await item.click()
   await page.waitForURL(/\/login/, { timeout: 10_000 })
+  await expect(page.getByLabel('用户名或邮箱')).toBeEditable()
 }
 
 interface OutboxEmail {
