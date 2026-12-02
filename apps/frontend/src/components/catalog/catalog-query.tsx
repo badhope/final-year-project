@@ -78,7 +78,9 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
 }
 
 export function RowPlaceholders() {
-  return <div aria-busy="true" aria-label={useLang() === 'en' ? 'Loading works' : '正在加载作品'}>
+  const lang = useLang()
+  return <div role="status">
+    <span className="sr-only">{lang === 'en' ? 'Loading works' : '正在加载作品'}</span>
     {[0, 1, 2].map((n) => <div key={n} className="locator-row locator-placeholder" aria-hidden><i /><span><i /><i /></span></div>)}
   </div>
 }
