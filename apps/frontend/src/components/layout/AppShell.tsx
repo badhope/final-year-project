@@ -32,6 +32,7 @@ import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/common/brand-mark'
+import { isQuietRoute } from '@/lib/quiet-route'
 import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
@@ -372,7 +373,7 @@ export function AppShell() {
     const publicActive = resolvePublicNavPath(location.pathname)
     return (
       <div className="min-h-screen bg-background">
-        <AmbientBackdrop />
+        {!isQuietRoute(location.pathname) && <AmbientBackdrop />}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -414,32 +415,21 @@ export function AppShell() {
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               {canRead && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setCmdOpen(true)}
-                    className="hidden h-9 w-40 items-center gap-2 rounded-full border bg-transparent px-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:flex"
-                    aria-label={text('搜索', lang)}
-                  >
-                    <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">检索…</span>
-                    <kbd className="ml-auto rounded border bg-muted px-1 font-mono text-[10px]">⌘K</kbd>
-                  </button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8 lg:hidden"
-                    onClick={() => setCmdOpen(true)}
-                    aria-label={text('搜索', lang)}
-                  >
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setCmdOpen(true)}
+                  aria-label={text('搜索', lang)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-transparent text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:h-9 lg:w-40 lg:justify-start lg:gap-2 lg:rounded-full lg:px-3"
+                >
+                  <Search className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                  <span className="hidden truncate lg:inline">检索…</span>
+                  <kbd className="ml-auto hidden rounded border bg-muted px-1 font-mono text-[10px] lg:inline">⌘K</kbd>
+                </button>
               )}
               <LanguageButton />
               <AppearanceMenu />
               <PublicAboutMenu />
-              {isAuthenticated && <WriteMenu className="hidden sm:inline-flex" />}
+              {canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
               {notificationBell}
               {userMenu}
             </div>

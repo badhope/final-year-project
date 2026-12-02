@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import time
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -144,16 +145,31 @@ async def test_store_factory_returns_redis_when_url_set(monkeypatch):
 
 
 async def _advance_clock() -> None:
-    """Yield once so each call gets a distinct ``now_ms`` wall clock.
-
-    Real Redis doesn't ZADD-dedupe by score, but fakeredis's Lua ZADD
-    sometimes collapses two ``ZADD`` calls with the same integer score
-    because of how it stores scores in a Python dict. The production
-    store already adds a monotonic_ns suffix to the sorted-set member
-    so the bucket key is unique; in tests we just need to bump the wall
-    clock by a millisecond between hits to keep fakeredis honest.
-    """
+    """Space requests across millisecond ticks for the window tests."""
     await asyncio.sleep(0.002)
+
+
+async def test_redis_tracks_distinct_hits_and_leases_in_one_tick(monkeypatch):
+    import fakeredis.aioredis as faio
+
+    store = RedisRateLimiterStore(redis_url="redis://test:6379/0")
+    clock = Mock()
+    clock.time.return_value = clock.monotonic.return_value = 10.0
+    clock.monotonic_ns.return_value = 10_000_000_000
+    monkeypatch.setattr("app.core.rate_limit_store.time", clock)
+    async with faio.FakeRedis(decode_responses=True) as client:
+        monkeypatch.setattr(store, "_get_client", AsyncMock(return_value=client))
+        for depth in (1, 2):
+            assert await store.hit_and_check(bucket_key="hits", limit=2, window_seconds=30) == (
+                True,
+                depth,
+            )
+        first = await store.acquire_lease(bucket_key="leases", limit=2, ttl_seconds=30)
+        second = await store.acquire_lease(bucket_key="leases", limit=2, ttl_seconds=30)
+        assert first and second and first != second
+        assert await client.zcard("hits") == await client.zcard("leases") == 2
+        await store.release_lease(bucket_key="leases", token=first)
+        assert await client.zrange("leases", 0, -1) == [second]
 
 
 async def test_redis_store_allows_under_limit(monkeypatch):

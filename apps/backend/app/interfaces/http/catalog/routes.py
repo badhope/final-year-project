@@ -240,7 +240,10 @@ async def list_resources(
     # Meilisearch documents carry no publication_status, so the relevance
     # ids are re-fetched through the same publication filter as the DB path
     # below — an indexed draft can never leak just because it ranked high.
-    advanced_filters = any(value is not None for value in (year_from, year_to, author, owner, doi))
+    advanced_filters = any(
+        value is not None
+        for value in (year_from, year_to, author, owner, doi, track, paper_kind, category, genre)
+    )
     if q is not None and fulltext.search_enabled() and not advanced_filters:
         hit = await fulltext.search_resource_ids(
             tenant_id=str(tenant_id),
@@ -2694,7 +2697,9 @@ def _validate_author_meta_alignment(authors: list[str], metas: list[Any] | None)
         if name != expected:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=(f"authors_meta 第 {index + 1} 位姓名「{name}」与 authors 的「{expected}」不一致"),
+                detail=(
+                    f"authors_meta 第 {index + 1} 位姓名「{name}」与 authors 的「{expected}」不一致"
+                ),
             )
 
 
@@ -2882,9 +2887,7 @@ async def update_resource(
                 if index < len(incoming_metas):
                     merged_metas.append(incoming_metas[index])
                 else:
-                    merged_metas.append(
-                        dict(old_by_name.get(str(author).strip(), {}))
-                    )
+                    merged_metas.append(dict(old_by_name.get(str(author).strip(), {})))
             update_data["authors_meta"] = merged_metas
     previous_meta = normalized_author_meta(resource) if "authors" in update_data else None
     # AnyHttpUrl → str（同 create_resource 的处理）

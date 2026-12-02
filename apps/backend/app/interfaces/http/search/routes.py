@@ -74,8 +74,15 @@ class SearchMeta(BaseModel):
     totals: SearchTotals
 
 
+class SearchResourceCard(ExploreResourceCard):
+    abstract: str
+    authors: list[str]
+    venue: str | None
+    tags: list[str]
+
+
 class SearchResponse(BaseModel):
-    resources: list[ExploreResourceCard]
+    resources: list[SearchResourceCard]
     topics: list[ExploreTopicCard]
     people: list[SearchPersonCard]
     tags: list[SearchTagCard]
@@ -278,7 +285,7 @@ async def search(
     per_kind = min(page_size, 6) if preview else page_size
     offset = 0 if preview else (page - 1) * page_size
 
-    resources: list[ExploreResourceCard] = []
+    resources: list[SearchResourceCard] = []
     if text and kind in ("all", "resources") and total_resources:
         like = f"%{text}%"
         resource_rows = (
@@ -302,7 +309,19 @@ async def search(
             .scalars()
             .all()
         )
-        resources = await _resource_cards(db, resource_rows, limit=per_kind)
+        cards = await _resource_cards(db, resource_rows, limit=per_kind)
+        rows_by_id = {row.id: row for row in resource_rows}
+        for card in cards:
+            row = rows_by_id[card.id]
+            resources.append(
+                SearchResourceCard(
+                    **card.model_dump(),
+                    abstract=row.abstract or "",
+                    authors=row.authors or [],
+                    venue=row.venue,
+                    tags=row.tags or [],
+                )
+            )
 
     topics: list[ExploreTopicCard] = []
     if text and kind in ("all", "topics") and total_topics:

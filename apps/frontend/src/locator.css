@@ -1,0 +1,62 @@
+/* A common gutter links the catalog to the manuscript. */
+.locator-page { width: 100%; max-width: 1040px; margin-inline: auto; font-family: var(--font-sans); }
+.locator-home > header { backdrop-filter: none; background: var(--background); }
+.locator-home .locator-entry { padding: 48px 0; }
+.locator-entry h1 { font: 650 clamp(26px, 3.3vw, 44px)/1.16 var(--font-sans); letter-spacing: -.035em; margin: 0 0 18px; }
+.locator-entry h2, .locator-recent h2 { font: 600 17px/1.45 var(--font-sans); margin: 0 0 14px; }
+.locator-columns { display: grid; grid-template-columns: minmax(0, 752px) minmax(160px, 240px); gap: 48px; }
+.locator-columns > *, .locator-row-body { min-width: 0; }
+.locator-query { max-width: 752px; margin-bottom: 24px; }
+.locator-query form { border: 1px solid var(--foreground); border-radius: 7px; display: flex; align-items: center; padding: 0 5px 0 15px; min-height: 47px; }
+.locator-query form:focus-within { outline: 2px solid var(--margin-ink); outline-offset: 2px; }
+.locator-query input { min-width: 0; flex: 1; padding-block: 9px; font: 400 17px/1.45 var(--font-sans); background: transparent; outline: none; }
+.locator-query form button { min-height: 44px; padding-inline: 12px; font-weight: 650; }
+.locator-scopes { display: flex; gap: 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+.locator-scopes > * { display: inline-flex; align-items: center; flex: none; min-height: 44px; border-bottom: 2px solid transparent; font-size: 14px; color: var(--muted-foreground); }
+.locator-scopes [aria-pressed="true"] { color: var(--foreground); border-color: currentColor; font-weight: 650; }
+.locator-coverage,.locator-row-meta,.locator-id,.locator-missing { color: var(--muted-foreground); }
+.locator-coverage { max-width: 70ch; margin-top: 5px; font-size: 13px; line-height: 1.6; }
+.locator-row { position: relative; display: grid; grid-template-columns: 72px minmax(0,1fr); border-top: 1px solid var(--border); padding: 20px 0; color: var(--foreground); text-align: start; }
+.locator-row:last-child { border-bottom: 1px solid var(--border); }
+.locator-id { font: 400 12px/1.4 ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace; font-variant-numeric: tabular-nums; padding-top: 4px; }
+.locator-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.locator-row-title:has(mark) { display: block; max-height: 4.35em; }
+.locator-quote { position: relative; display: block; margin: 7px 0; }
+.locator-quote::before { content: ''; position: absolute; inset: 2px auto 2px -13px; width: 6px; border: solid var(--margin-ink); border-width: 1.5px 0 1.5px 1.5px; }
+.locator-row:is(:hover,:focus-visible) .locator-quote::before { border-left-width: 2.5px; }
+.locator-quote-window { display: block; max-height: 3.1em; overflow: hidden; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.locator-row-meta,.locator-missing { display: block; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.locator-missing { margin-block: 7px; }
+.search-match { background: none; padding: 0; color: inherit; text-decoration: underline 2px var(--margin-ink); text-underline-offset: .15em; }
+.locator-submit { font-weight: 550; font-size: 14px; padding: 8px; white-space: nowrap; }
+.locator-topics a { display: grid; grid-template-columns: 40px 1fr; gap: 4px; border-top: 1px solid var(--border); padding: 12px 0; font-size: 14px; }
+.locator-below { margin-top: 38px; max-width: 752px; }
+.locator-recent button,.locator-empty button { color: var(--margin-ink); padding: 8px 12px 8px 0; }
+.locator-empty { padding: 24px 0; border-top: 1px solid var(--border); }
+.locator-placeholder i { display: block; width: 70%; height: 12px; background: var(--muted); margin: 6px 0; }
+.locator-placeholder > i { width: 28px; }
+.locator-placeholder span i + i { width: 90%; }
+.locator-placeholder { min-height: 115px; }
+.locator-filters { font-size: 14px; }
+.locator-filters summary { cursor: pointer; min-height: 36px; }
+.locator-filters details > label { display: grid; gap: 4px; margin-bottom: 12px; }
+.locator-filters input { border: 1px solid var(--input); border-radius: 5px; padding: 6px; }
+.locator-filters .grid { grid-template-columns: 1fr; }
+.locator-page :is(a,button,summary):focus-visible,.locator-row:focus-visible { outline: 2px solid var(--margin-ink); outline-offset: 2px; }
+@media (max-width: 1090px) and (min-width: 768px) { .locator-home .locator-entry { padding-inline: 32px; } }
+@media (max-width: 767px) {
+  .locator-home .locator-entry { padding: 7px 0 24px; }
+  .locator-columns { display: flex; flex-direction: column; gap: 20px; }
+  .locator-query { margin-bottom: 15px; }
+  .locator-entry h1 { font-size: 25px; margin-bottom: 12px; }
+  .locator-entry h2 { font-size: 16px; margin-bottom: 8px; }
+  .locator-scopes { gap: 16px; scrollbar-width: none; }
+  .locator-row { grid-template-columns: 40px minmax(0,1fr); padding: 16px 0; }
+  .locator-id { font-size: 11px; }
+  .locator-row-title { font-size: 17px; }
+  .locator-row-meta { font-size: 12.5px; }
+  .locator-query form { min-height: 46px; }
+  .locator-filters { order: -1; }
+  .locator-columns:has(.locator-filters) { gap: 0; }
+  .locator-filters summary { min-height: 30px; }
+}

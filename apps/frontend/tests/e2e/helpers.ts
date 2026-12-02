@@ -113,6 +113,7 @@ export async function logoutViaUi(page: Page): Promise<void> {
   await item.waitFor({ state: 'visible', timeout: 10_000 })
   await item.click()
   await page.waitForURL(/\/login/, { timeout: 10_000 })
+  await expect(page.getByLabel('用户名或邮箱')).toBeEditable()
 }
 
 interface OutboxEmail {
@@ -280,8 +281,7 @@ export async function setUserRole(
 }
 
 /**
- * 打开「新建投稿」四步表单。1.9.0 起它是独立页面 /submissions/new，
- * 不再是列表页上的 dialog；旧套件的 dialog 断言全部失效。
+ * 从作者的投稿列表进入写作页面。
  */
 export async function openSubmissionForm(page: Page): Promise<void> {
   // 每个 context 都可能是复用过的：清掉上一轮留下的投稿草稿，
@@ -293,8 +293,7 @@ export async function openSubmissionForm(page: Page): Promise<void> {
 }
 
 /**
- * 按四步向导填完一条最小可提交稿件：题录 → 正文（含参考文献）→ 作者与三项承诺。
- * 直接提交后回到调用方断言结果。
+ * 按作者的实际步骤给稿、校对信息与声明，停在可提交的预览页。
  */
 export async function fillSubmissionWizard(
   page: Page,
@@ -307,35 +306,25 @@ export async function fillSubmissionWizard(
   },
 ): Promise<void> {
   await expect(page.getByRole('heading', { name: '写一篇' })).toBeVisible()
-  await page.getByLabel(/^标题/).fill(input.title)
-  await page.getByLabel(/^话题 \*/).fill(input.discipline)
-  await page.getByLabel(/^开头/).fill(input.abstract)
-  await page.getByLabel('话题（选填，逗号分隔）').fill('E2E, 测试')
-    await page.getByRole('main').getByRole('button', { name: '下一步' }).click()
-
+  const main = page.getByRole('main')
+  const next = main.getByRole('button', { name: '下一步', exact: true })
+  await main.getByTestId('wizard-body-editor').locator('textarea')
+    .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
   if (input.downloadUrl) {
-    await page.evaluate(() => {
-      const details = Array.from(document.querySelectorAll('details')).find((node) =>
-        node.textContent?.includes('补充材料（代码 / 数据 / 外部链接，可选）'),
-      )
-      if (!details) throw new Error('未找到补充材料区域')
-      details.open = true
-    })
-    await expect(page.getByLabel('稿件直链')).toBeVisible({ timeout: 5_000 })
-    await page.getByLabel('稿件直链').fill(input.downloadUrl)
+    await main.getByText('补充材料（代码 / 数据 / 外部链接，可选）', { exact: true }).click()
+    await main.getByLabel('作品直链').fill(input.downloadUrl)
   }
-
-  await page
-    .getByTestId('wizard-body-editor')
-    .locator('textarea')
-    .fill(`# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.`)
-  await page.getByRole('main').getByRole('button', { name: '下一步' }).click()
-
-  await page.getByLabel(/署名（逗号分隔/).fill(input.authors)
+  await next.click()
+  await main.getByLabel(/^标题/).fill(input.title)
+  await main.getByLabel(/^主话题/).selectOption(input.discipline)
+  await main.getByLabel(/^开头/).fill(input.abstract)
+  await main.getByLabel('关键词（选填，逗号分隔）').fill('E2E, 测试')
+  await main.getByLabel(/署名（逗号分隔/).fill(input.authors)
   for (const label of ['原创性声明', '隐私与合规确认', '发布授权', '发布规范确认']) {
-    await page.getByLabel(label).check()
+    await main.getByLabel(label).check()
   }
-  await page.getByRole('main').getByRole('button', { name: '下一步' }).click()
+  await next.click()
+  await expect(main.getByRole('button', { name: '投稿', exact: true })).toBeEnabled()
 }
 
 export async function registerAndVerifyViaUi(

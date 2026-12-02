@@ -38,16 +38,16 @@ MAX_LEVEL = ACTIVITY_BANDS[-1].level
 # 每个活跃等级对应一个可展示的称号。称号只描述参与方式，不带权限：
 # 「掌灯人」能做的事和「初来」完全一样，区别只在经验账本。
 ACTIVITY_TITLES: tuple[str, ...] = (
-    "newcomer",       # 1 初来
-    "regular",        # 2 常客
-    "night_reader",   # 3 夜读者
-    "warden",         # 4 巡场人
-    "collator",       # 5 校勘者
-    "lead_writer",    # 6 主笔
-    "chronicler",     # 7 编年者
-    "night_watch",    # 8 守夜人
-    "lamp_keeper",    # 9 掌灯人
-    "archivist",      # 10 档案管理员
+    "newcomer",  # 1 初来
+    "regular",  # 2 常客
+    "night_reader",  # 3 夜读者
+    "warden",  # 4 巡场人
+    "collator",  # 5 校勘者
+    "lead_writer",  # 6 主笔
+    "chronicler",  # 7 编年者
+    "night_watch",  # 8 守夜人
+    "lamp_keeper",  # 9 掌灯人
+    "archivist",  # 10 档案管理员
 )
 
 
