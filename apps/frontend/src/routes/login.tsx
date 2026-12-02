@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-r
 import { AxiosError } from 'axios'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import { useLang } from '@/lib/i18n'
 import { extractError, safeInternalPath } from '@/lib/utils'
 import { isTwoFactorRequired } from '@/lib/types'
 import { useLogin, useRequestEmailCode, useVerifyEmailCode, useTwoFactorLogin } from '@/hooks/api/use-auth'
@@ -23,6 +24,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function LoginPage() {
   const navigate = useNavigate()
+  const en = useLang() === 'en'
   const search = useSearch({ strict: false }) as { redirect?: string }
   const loginMut = useLogin()
   const twoFactorMut = useTwoFactorLogin()
@@ -46,7 +48,8 @@ function LoginPage() {
 
   const afterLogin = () => {
     toast.success('登录成功')
-    void navigate({ to: safeInternalPath(search.redirect) })
+    const destination = new URL(safeInternalPath(search.redirect), window.location.origin)
+    void navigate({ href: destination.pathname + destination.search + destination.hash, replace: true })
   }
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -247,6 +250,7 @@ function LoginPage() {
 
           {mode === 'password' ? (
             <form onSubmit={onSubmit} className="space-y-4">
+              {search.redirect && <p className="text-sm text-muted-foreground">{en ? "After signing in you return to the address you opened." : "登录后会回到你刚才打开的地址。"}</p>}
               <div className="space-y-2">
                 <Label htmlFor="username">用户名或邮箱</Label>
                 <Input

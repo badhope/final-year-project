@@ -327,8 +327,7 @@ export function ManuscriptView({
     const el = document.getElementById(id);
     if (!el) return;
     if (useWindowScroll) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 88;
-      window.scrollTo({ top });
+      el.scrollIntoView({ block: "start", behavior: "instant" });
     } else if (scrollRef.current) {
       scrollRef.current.scrollTop = el.offsetTop - 24;
     }

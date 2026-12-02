@@ -45,7 +45,7 @@ export const CONTEXT_CHARS = 48
 /** Blocks a passage may live in. Headings are excluded: the essay reader rewrites some of them. */
 export const PASSAGE_BLOCKS = 'p, li, blockquote, dd, figcaption, td, th'
 
-const SKIP_INSIDE = 'pre, code, .katex, h1, h2, h3, h4, h5, h6, script, style'
+const SKIP_INSIDE = 'pre, code, .katex, h1, h2, h3, h4, h5, h6, script, style, [data-locator-ui]'
 
 export function collapse(text: string): string {
   return text.replace(/\s+/g, ' ').trim()

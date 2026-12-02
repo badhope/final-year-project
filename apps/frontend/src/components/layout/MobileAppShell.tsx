@@ -126,7 +126,7 @@ export function MobileAppShell() {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       {!quiet && <AmbientBackdrop />}
-      <header className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
+      <header data-quiet={quiet || undefined} className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
         <div className="flex min-w-0 items-center gap-1">
           <Button
             variant="ghost"
@@ -138,7 +138,7 @@ export function MobileAppShell() {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold tracking-tight">
+          <span id="mobile-reader-slot" /><Link to="/" id="mobile-brand-link" className="flex min-w-0 items-center gap-2 font-semibold tracking-tight">
             <BrandMark className="h-5 w-5 shrink-0" />
             <span className="truncate">Rubbish</span>
           </Link>
@@ -150,7 +150,7 @@ export function MobileAppShell() {
               <Link to="/login" reloadDocument>登录</Link>
             </Button>
           )}
-          {isAuthenticated && (
+          {!quiet && isAuthenticated && (
             <Button variant="ghost" size="icon" className="relative h-8 w-8" asChild>
               <Link
                 to="/me"
@@ -166,7 +166,7 @@ export function MobileAppShell() {
               </Link>
             </Button>
           )}
-          <Button
+          {!quiet && <><Button
             variant="ghost"
             size="icon"
             className="h-8 w-8"
@@ -176,11 +176,11 @@ export function MobileAppShell() {
             <Search className="h-4 w-4" />
           </Button>
           <LanguageButton />
-          <AppearanceMenu />
+          <AppearanceMenu /></>}
         </div>
       </header>
 
-      <main
+      <main data-scroll-restoration-id="mobile-content"
         className={cn(
           'relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
           isPublicFlow && 'public-scroll-snap',
@@ -241,6 +241,11 @@ export function MobileAppShell() {
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-4">
+            {quiet && <div className="mb-3 flex items-center gap-3 border-b pb-3">
+              <LanguageButton /><AppearanceMenu />
+              <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
+              {isAuthenticated && <Link to="/me" search={{ notifications: true }} aria-label={text('通知', lang)}><Bell className="size-5" /></Link>}
+            </div>}
             <nav aria-label="主导航" className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {
                 const Icon = item.icon

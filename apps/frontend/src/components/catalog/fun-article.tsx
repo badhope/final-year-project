@@ -34,6 +34,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
 import { ManuscriptView } from '@/components/common/manuscript-view'
 import { Comments } from '@/components/common/comments'
+import { ReadingBack } from '@/components/catalog/reading-back'
 import { MarginLayer } from '@/components/margins/margin-layer'
 import { MarginComposer } from '@/components/margins/margin-composer'
 import { MarginsSection, MarginThreadsSheet } from '@/components/margins/margins-section'
@@ -273,7 +274,7 @@ export function FunArticle({
         <div className="flex items-center justify-between gap-2">
           {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
               恢复）；直接打开的链接仍回内容库的自由创作。 */}
-          {origin && canGoBack ? (
+          {origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
             <button
               type="button"
               data-reading-back

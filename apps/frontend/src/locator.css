@@ -1,3 +1,94 @@
+@media (max-width: 767px) {
+  header[data-quiet] { min-height: 52px; height: 52px; padding: 0 60px 0 16px; background: var(--background); backdrop-filter: none; }
+  header[data-quiet] button[aria-expanded][aria-label] { position: absolute; right: 10px; width: 44px; height: 44px; }
+  header[data-quiet] #mobile-brand-link { font-size: 18px; }
+  header[data-quiet] #mobile-brand-link svg,header[data-quiet] #mobile-brand-link img { display: none; }
+  header[data-quiet] button[aria-haspopup=menu] svg { display: none; }
+}
+body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
+.locator-quote-window { scrollbar-width: none; }
+/* The manuscript uses the same number column as the result list. */
+.locator-paper { max-width: 1040px; margin-inline: auto; }
+.paper-layout { display: grid; grid-template-columns: minmax(0, 752px) minmax(160px, 240px); gap: 48px; align-items: start; }
+.paper-column { min-width: 0; padding-left: 72px; }
+.paper-heading { position: relative; margin-bottom: 20px; }
+.paper-heading h1 { font: 650 28px/1.36 var(--font-sans); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.paper-record-number { position: absolute; left: -72px; top: .5em; }
+.paper-meta { color: var(--muted-foreground); font: 400 13px/1.6 var(--font-mono); margin: 9px 0; overflow-wrap: anywhere; }
+.locator-back { color: var(--muted-foreground); font-size: 14px; display: inline-flex; align-items: center; min-height: 38px; }
+.paper-back-desktop { margin: 0 0 12px 72px; }
+.paper-desktop-actions,.paper-tablet-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.paper-desktop-actions > *, .paper-copy,.paper-unavailable button,.paper-tablet-links > * { border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 13px; }
+.paper-tablet-links { display: none; }
+.paper-withdrawn { padding: 12px; margin-block: 12px; color: var(--destructive); border: 1px solid currentColor; }
+.paper-summary { margin-block: 20px 22px; }
+.paper-summary-label { font-weight: 650; font-size: 14px; }
+.paper-summary .locator-quote,.site-reference { font: 400 16px/1.8 var(--font-serif); overflow-wrap: anywhere; }
+.paper-summary .line-clamp-4 { display: -webkit-box; }
+.paper-summary .locator-quote::before { inset-inline-start: -14px; }
+.locator-authors-toggle { color: var(--margin-ink); min-height: 28px; }
+.paper-rail { position: sticky; top: 84px; font-size: 14px; }
+.paper-rail nav { display: grid; gap: 4px; margin-bottom: 30px; }
+.paper-rail h2 { font-weight: 600; margin-bottom: 8px; }
+.paper-rail button { text-align: start; line-height: 1.6; padding: 3px 0; color: var(--muted-foreground); }
+.locator-paper .paper-column .max-w-6xl { padding: 0; max-width: none; }
+.locator-paper .markdown-body { max-width: 646px; width: 100%; min-width: 0; font-family: var(--font-serif); padding: 0; }
+.locator-paper .markdown-body:lang(en) { max-width: min(646px,66ch); }
+.locator-paper .markdown-body :is(p,h2,h3) { scroll-margin-top: 86px; }
+.locator-paper .markdown-body .locator-paragraph { position: relative; text-align: left; text-indent: 0; margin: 0 0 18px; font-size: 1.0625em; }
+.locator-number { position: absolute; top: 0; left: -64px; width: 44px; min-height: 44px; color: var(--muted-foreground); font: 400 12px/1.5 var(--font-mono); display: grid; align-content: start; justify-content: start; padding: 5px 0; user-select: none; cursor: pointer; }
+.locator-number::before { content: attr(data-number); }
+.locator-number[aria-pressed=true] { color: var(--margin-ink); font-weight: bold; }
+[data-locator-active]::before { content: ''; position: absolute; top: 3px; bottom: 4px; left: -13px; width: 6px; border: solid var(--margin-ink); border-width: 1.5px 0 1.5px 1.5px; transform-origin: top; animation: locator-land 240ms cubic-bezier(.2,0,0,1); }
+@keyframes locator-land { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { [data-locator-active]::before { animation: none; } }
+.locator-tools { position: fixed; z-index: 42; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; background: var(--background); border: 1px solid var(--border); border-radius: 6px; padding: 2px 10px; font: 500 13px/1.45 var(--font-sans); color: var(--margin-ink); }
+.locator-tools > * { padding: 8px 3px; }
+.locator-changed { display: block; font: 500 13px/1.6 var(--font-sans); color: var(--muted-foreground); }
+.locator-paragraph:has(.locator-changed) { display: flex; flex-direction: column; }
+.locator-changed { order: -1; }
+.locator-just-read { margin-inline-start: 8px; color: var(--margin-ink); font-weight: 600; }
+.reading-sheet-overlay { position: fixed; inset: 0; z-index: 90; background: rgb(0 0 0 / .30); }
+.reading-sheet { position: fixed; z-index: 91; bottom: 0; inset-inline: 0; padding: 20px max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)); outline: 0; background: var(--background); color: var(--foreground); max-height: 80dvh; overflow: auto; }
+.reading-sheet > header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); margin-bottom: 16px; font-weight: 600; }
+.reading-sheet > header button { width: 44px; height: 44px; font-size: 22px; }
+.paper-more { display: grid; }
+.paper-more > * { min-height: 44px; text-align: start; border-bottom: 1px solid var(--border); padding: 8px; }
+.paper-copy,.paper-unavailable button:first-of-type { background: var(--foreground); color: var(--background); margin-top: 14px; }
+.paper-unavailable { margin-block: 18px; padding: 14px 0; border-block: 1px solid var(--border); }
+.paper-phone-bar { display: none; }
+@media (min-width: 768px) {
+  .reading-sheet { max-width: 540px; bottom: auto; top: 50%; left: 50%; transform: translate(-50%,-50%); border-radius: 8px; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .paper-layout { display: block; max-width: 780px; }
+  .paper-rail { display: none; }
+  .paper-tablet-links { display: flex; margin-top: 8px; }
+}
+@media (max-width: 767px) {
+  .locator-paper { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  body:has(.locator-paper) #mobile-brand-link,.paper-back-desktop,.paper-rail,.paper-desktop-actions,.paper-record-number { display: none; }
+  body:has(.locator-paper) #mobile-reader-slot { display: block; overflow: hidden; white-space: nowrap; }
+  body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 12px; white-space: nowrap; }
+  .paper-layout { display: block; }
+  .paper-column { padding: 0; }
+  .paper-heading h1 { font: 650 22px/1.42 var(--font-sans); }
+  .paper-heading { margin-bottom: 12px; }
+  .paper-summary,.locator-paper .markdown-body { margin-inline-start: 20px; }
+  .paper-summary { margin-block: 16px; }
+  .paper-summary .locator-quote { font: 400 15px/1.75 var(--font-serif); }
+  .locator-paper .markdown-body { width: calc(100% - 20px); }
+  .locator-paper .markdown-body .locator-paragraph { margin-bottom: 16px; }
+  .locator-number { left: -36px; width: 44px; min-height: 44px; padding-left: 8px; font-size: 11px; }
+  .locator-tools { bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .paper-phone-bar { display: flex; position: fixed; z-index: 40; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--border); background: var(--background); }
+  .paper-phone-bar > * { flex: 1; min-height: 55px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  body:has(.locator-paper) .reader-cookie { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .cookie-notice-text p:nth-child(2) { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+  body:has(input:focus,textarea:focus,[contenteditable=true]:focus) .paper-phone-bar { display: none; }
+}
+@media print { .locator-number,.paper-phone-bar,.locator-tools { display: none; } }
+
 /* A common gutter links the catalog to the manuscript. */
 .locator-page { width: 100%; max-width: 1040px; margin-inline: auto; font-family: var(--font-sans); }
 .locator-home > header { backdrop-filter: none; background: var(--background); }

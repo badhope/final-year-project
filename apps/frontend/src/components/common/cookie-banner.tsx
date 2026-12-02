@@ -107,10 +107,10 @@ export function CookieBanner() {
       aria-live="polite"
       aria-label="Cookie 使用同意"
       data-testid="cookie-banner"
-      className="fixed left-3 right-3 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-[80] overflow-hidden rounded-lg border bg-background/95 px-3 py-2 shadow-sm backdrop-blur sm:left-0 sm:right-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-6 sm:py-0 sm:shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+      className="reader-cookie fixed left-3 right-3 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-[80] overflow-hidden rounded-lg border bg-background/95 px-3 py-2 shadow-sm backdrop-blur sm:left-0 sm:right-0 sm:bottom-0 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:px-6 sm:py-0 sm:shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
     >
       <div className="flex flex-nowrap items-center gap-2 sm:h-14 sm:justify-between sm:gap-3">
-        <div className="min-w-0 flex-1 text-xs leading-relaxed text-foreground/90">
+        <div className="cookie-notice-text min-w-0 flex-1 text-xs leading-relaxed text-foreground/90">
           <p className="text-[12px] font-medium leading-tight sm:hidden">Cookie 仅必要</p>
           <p className="mt-0.5 text-[11px] leading-snug text-foreground/70 sm:hidden">
             保持登录与防伪造；无广告追踪。
