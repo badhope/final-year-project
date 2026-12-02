@@ -3,6 +3,7 @@ import axios, { AxiosError, AxiosHeaders } from 'axios'
 import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios'
 import { api, bootstrapSession } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
+import { subscribeProblems } from '@/lib/problem'
 
 /**
  * 用「替换 adapter」而非 mock axios 的方式测试：
@@ -88,6 +89,20 @@ beforeEach(() => {
 
   api.defaults.adapter = (config) => business(config)
   axios.defaults.adapter = (config) => refreshImpl(config)
+})
+
+it('leaves a temporary manuscript outage to the inline retry', async () => {
+  business = async (config) => { throw makeError(503, config) }
+  const notifications: string[] = []
+  const unsubscribe = subscribeProblems((problem) => notifications.push(problem.message))
+  try {
+    await expect(api.get('/catalog/115/manuscript')).rejects.toMatchObject({ response: { status: 503 } })
+    expect(notifications).toHaveLength(0)
+    await expect(api.get('/catalog/115/history')).rejects.toMatchObject({ response: { status: 503 } })
+    expect(notifications).toHaveLength(1)
+  } finally {
+    unsubscribe()
+  }
 })
 
 describe('api 请求拦截器', () => {
