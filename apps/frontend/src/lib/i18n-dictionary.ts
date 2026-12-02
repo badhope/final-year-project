@@ -893,6 +893,7 @@ export const TEXT_EN: Record<string, string> = {
   "全中": 'Align center',
   "全右": 'Align right',
   "分栏": 'Columns',
+  "编辑器视图": 'Editor view',
   "插入链接": 'Insert link',
   "插入表情": 'Insert emoji',
   "图片和表情": 'Images and emoji',
