@@ -104,7 +104,9 @@ async def test_assign_owner_without_position_matches_actual_author(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
     """未显式给位次时按账号名匹配，不能默认把 owner 塞到第 1 位。"""
-    chief = await register_user(client, email="chiefassign12040@example.com", username="chiefassign12040")
+    chief = await register_user(
+        client, email="chiefassign12040@example.com", username="chiefassign12040"
+    )
     chief_headers = await _grant(client, admin_user, chief, "chief_editor")
 
     created = await client.post(
@@ -157,7 +159,9 @@ async def test_assign_owner_refuses_to_overwrite_another_claim(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
     """署名位已被其他账号绑定时，重新指派 owner 不能悄悄过户。"""
-    chief = await register_user(client, email="chiefconflict12040@example.com", username="chiefconflict12040")
+    chief = await register_user(
+        client, email="chiefconflict12040@example.com", username="chiefconflict12040"
+    )
     chief_headers = await _grant(client, admin_user, chief, "chief_editor")
 
     created = await client.post(

@@ -271,9 +271,7 @@ async def test_patch_resource_rejects_meta_names_misaligned(
 
 
 @pytest.mark.asyncio
-async def test_public_meta_hides_unclaimed_email(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_public_meta_hides_unclaimed_email(client: AsyncClient, admin_user: dict) -> None:
     """未认领作者的邮箱不能从 authors_meta 裸结构泄露。"""
     token = admin_user["token"]
     created = await client.post(

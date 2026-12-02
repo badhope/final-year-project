@@ -332,12 +332,8 @@ async def test_cosmetic_frame_and_title_are_fulfilled_and_switchable(
 ) -> None:
     """装扮类兑换自动生效，写入已拥有清单；之后可在 /profile/look 反复切换。"""
     await _set_balance(db_session, str(test_user["username"]), 200)
-    frame_id = await _create_item(
-        client, admin_user, price=30, stock=1, effect="frame:manuscript"
-    )
-    title_id = await _create_item(
-        client, admin_user, price=60, stock=1, effect="title:夜航员"
-    )
+    frame_id = await _create_item(client, admin_user, price=30, stock=1, effect="frame:manuscript")
+    title_id = await _create_item(client, admin_user, price=60, stock=1, effect="title:夜航员")
 
     bought_frame = await client.post(
         f"/api/gamification/shop/items/{frame_id}/purchase", headers=auth_headers(test_user)

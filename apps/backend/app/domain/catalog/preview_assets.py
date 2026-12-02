@@ -76,7 +76,9 @@ def _source_sha256(md_text: str, resource: Resource) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-async def _pick_submission(db: AsyncSession, resource_id: int, tenant_id: UUID) -> Submission | None:
+async def _pick_submission(
+    db: AsyncSession, resource_id: int, tenant_id: UUID
+) -> Submission | None:
     result = await db.execute(
         select(Submission)
         .where(

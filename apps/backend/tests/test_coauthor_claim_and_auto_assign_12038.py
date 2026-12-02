@@ -361,13 +361,17 @@ async def test_rejected_claim_can_be_reapplied_without_unique_conflict(
     from app.domain.catalog.models import AuthorClaim
 
     rows = (
-        await db_session.execute(
-            select(AuthorClaim).where(
-                AuthorClaim.resource_id == resource.id,
-                AuthorClaim.user_id == test_user["user_id"],
+        (
+            await db_session.execute(
+                select(AuthorClaim).where(
+                    AuthorClaim.resource_id == resource.id,
+                    AuthorClaim.user_id == test_user["user_id"],
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     assert len(rows) == 1
     assert rows[0].status == "pending"
     assert rows[0].decision_note is None

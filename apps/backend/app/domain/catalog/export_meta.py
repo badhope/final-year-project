@@ -53,7 +53,6 @@ def clean_export_abstract(text: str) -> str:
     return strip_export_abstract_prefix(body)
 
 
-
 _CE_RE = re.compile(r"[†*]?\s*Contributed\s+equally[^.]*\.", re.I)
 
 
@@ -72,7 +71,6 @@ def strip_export_abstract_prefix(text: str) -> str:
             raw = tail[cut + 1 :].strip()
     raw = re.sub(r"^[†*\s]+", "", raw)
     return raw
-
 
 
 def docx_meta_for_resource(resource: Any, md_text: str) -> Any:
@@ -184,5 +182,3 @@ def docx_meta_for_resource(resource: Any, md_text: str) -> Any:
         coi_statement=(getattr(resource, "coi_statement", None) or "").strip(),
         author_contributions=(getattr(resource, "author_contributions", None) or "").strip(),
     )
-
-
