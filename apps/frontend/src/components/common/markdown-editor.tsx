@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   ChevronDown,
   BookMarked,
@@ -20,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { EmojiStickerPicker } from '@/components/common/emoji-sticker-picker'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import {
@@ -46,6 +45,12 @@ import {
   type EditorSnapshot,
 } from '@/lib/editor-snapshots'
 import { formatDateTime } from '@/lib/utils'
+
+const editorViews = [
+  { value: 'edit', label: '编辑' },
+  { value: 'split', label: '分栏' },
+  { value: 'preview', label: '预览' },
+] as const
 
 /**
  * 在线 Word 级 Markdown 编辑器。
@@ -286,7 +291,8 @@ export function MarkdownEditor({
     if (textareaRef) textareaRef.current = node
   }
   const imageRef = useRef<HTMLInputElement | null>(null)
-  const [tab, setTab] = useState<'edit' | 'split' | 'preview'>('edit')
+  const viewGroupName = useId()
+  const [view, setView] = useState<(typeof editorViews)[number]['value']>('edit')
   const [uploadingImage, setUploadingImage] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
   const [outlineOpen, setOutlineOpen] = useState(false)
@@ -840,24 +846,24 @@ export function MarkdownEditor({
           >
             {charCount} 字
           </span>
-          <Tabs
-            value={tab}
-            onValueChange={(v) => setTab(v as 'edit' | 'split' | 'preview')}
-          >
-            <TabsList className="h-7">
-              <TabsTrigger value="edit" className="h-7 px-2 text-xs">
-                编辑
-              </TabsTrigger>
-              {!compact && (
-                <TabsTrigger value="split" className="h-7 px-2 text-xs">
-                  分栏
-                </TabsTrigger>
-              )}
-              <TabsTrigger value="preview" className="h-7 px-2 text-xs">
-                预览
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <fieldset className="inline-flex gap-1 rounded-lg bg-muted p-[3px]">
+            <legend className="sr-only">编辑器视图</legend>
+            {editorViews.filter(({ value }) => !compact || value !== 'split').map((option) => (
+              <label key={option.value} className="relative cursor-pointer">
+                <input
+                  className="peer sr-only"
+                  type="radio"
+                  name={viewGroupName}
+                  value={option.value}
+                  checked={view === option.value}
+                  onChange={() => setView(option.value)}
+                />
+                <span className="block rounded-md px-2 py-1 text-xs font-medium text-foreground peer-checked:bg-background peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
+                  {option.label}
+                </span>
+              </label>
+            ))}
+          </fieldset>
         </div>
       </div>
       {findOpen && (
@@ -960,7 +966,7 @@ export function MarkdownEditor({
           )}
         </div>
       )}
-      {tab === 'preview' ? (
+      {view === 'preview' ? (
         <div
           className="overflow-auto px-4 py-3"
           style={{ minHeight }}
@@ -976,7 +982,7 @@ export function MarkdownEditor({
         <div
           className={cn(
             'grid min-w-0',
-            tab === 'split' ? 'lg:grid-cols-2 lg:divide-x' : 'grid-cols-1',
+            view === 'split' ? 'lg:grid-cols-2 lg:divide-x' : 'grid-cols-1',
           )}
         >
           <div className="relative min-w-0">
@@ -998,7 +1004,7 @@ export function MarkdownEditor({
               className="w-full resize-y rounded-b-lg bg-transparent px-3 py-2 font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-50"
             />
           </div>
-          {tab === 'split' && (
+          {view === 'split' && (
             <div
               className="max-h-[70dvh] overflow-auto border-t px-4 py-3 lg:border-t-0"
               style={{ minHeight }}
