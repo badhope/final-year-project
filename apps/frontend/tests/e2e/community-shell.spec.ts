@@ -16,7 +16,7 @@ test.describe('匿名访问与公开阅读', () => {
 
   test('首页对匿名访问直接展示公开内容', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText('首句索引')).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: '检索作品' })).toBeVisible()
     await expect(page.getByRole('link', { name: '登录', exact: true })).toBeVisible()
     await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
   })
@@ -59,7 +59,7 @@ test.describe('匿名访问与公开阅读', () => {
         return route.continue()
       })
       await entry.click()
-      await expect(page).toHaveURL(new RegExp(`${path}$`))
+      await expect(page).toHaveURL((url) => url.pathname === path && (path !== '/login' || url.searchParams.get('redirect') === '/'))
       await expect(page.locator(field)).toBeEditable()
     })
   }
