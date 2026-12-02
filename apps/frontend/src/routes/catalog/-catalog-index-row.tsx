@@ -1,67 +1,68 @@
 import { Link } from '@tanstack/react-router'
-import type { ResourceResponse } from '@/lib/types'
-import { formatAuthors, cn } from '@/lib/utils'
-import { displayTypeLabel, isScholarlyContent, issueShortLabel } from '@/lib/resource-labels'
-import { essayGenreLabel } from '@/lib/essay-genres'
+import { useLayoutEffect, useRef } from 'react'
 import { Highlight } from '@/components/common/highlight'
+import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
+import { useLang, translateText } from '@/lib/i18n'
+import { displayTypeLabel } from '@/lib/resource-labels'
 
-// 研究档案的“索引行”：没有封面、没有摘要碎句、没有阴影。
-// 一行只承担三件事：编号、标题、出处；摘要只留给模块里的头条。
-export function CatalogIndexRow({
-  resource,
-  query,
-  index,
-}: {
-  resource: ResourceResponse
-  query?: string
-  index: number
-}) {
-  const scholarly = isScholarlyContent(resource.content_category, resource.content_track)
-  const essay = resource.content_track === 'essay'
-  const label = essay
-    ? essayGenreLabel(resource.content_genre)
-    : displayTypeLabel(resource.type, resource.content_category, resource.content_track, resource.track)
-  const meta = [
-    issueShortLabel(resource.issue),
-    label,
-    resource.discipline,
-    resource.year ? String(resource.year) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const displayTitle = resource.short_title?.trim() || resource.title
+interface RowRecord {
+  id: number
+  type: string
+  title: string
+  short_title?: string | null
+  authors?: string[]
+  abstract?: string | null
+  venue?: string | null
+  tags?: string[]
+  discipline?: string | null
+  year?: number | null
+  content_category?: string | null
+  content_track?: string | null
+  track?: string | null
+}
 
+function EvidenceLine({ sentence, query, revealMatch }: { sentence: string; query?: string; revealMatch: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const frame = () => {
+      box.scrollTop = 0
+      const hit = box.querySelector('mark')
+      if (!hit || !revealMatch) return
+      const offset = hit.getBoundingClientRect().top - box.getBoundingClientRect().top
+      if (offset + hit.getBoundingClientRect().height > box.clientHeight + 1) {
+        const line = parseFloat(getComputedStyle(box).lineHeight)
+        box.scrollTop = Math.max(0, Math.floor(offset / line) * line - line)
+        if (hit.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom) box.scrollTop += line
+      }
+    }
+    frame()
+    const observer = new ResizeObserver(frame)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [sentence, query, revealMatch])
+  return <span className="locator-quote"><span ref={ref} className="locator-quote-window"><Highlight text={sentence} query={query} /></span></span>
+}
+
+export function CatalogIndexRow({ resource, query }: { resource: RowRecord; query?: string }) {
+  const lang = useLang()
+  const terms = queryTerms(query)
+  const short = resource.short_title?.trim()
+  const title = short && (containsTerm(short, terms) || !containsTerm(resource.title, terms)) ? short : resource.title
+  const sentence = authorSentence(resource.abstract, query)
+  const byline = rowByline(displayAuthors(resource.authors ?? []), terms, lang)
+  const type = resource.content_track === 'essay' ? '自由创作' : displayTypeLabel(resource.type, resource.content_category, resource.content_track, resource.track)
+  const typeLabel = (lang === 'en' && ({ '自由创作': 'Free writing', '实证研究': 'Empirical research', '荒诞写作': 'Absurd writing' } as Record<string, string>)[type]) || translateText(type, lang)
+  const matchingFields = [resource.venue, ...(resource.tags ?? [])].filter((field): field is string => Boolean(field && containsTerm(field, terms) && field !== resource.discipline))
+  const meta = [typeLabel, resource.discipline, resource.year, byline, ...matchingFields].filter(Boolean).join(' · ')
   return (
-    <Link
-      to="/catalog/$resourceId"
-      params={{ resourceId: String(resource.id) }}
-      className="group grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-x-3 py-5 transition-colors hover:text-primary sm:gap-x-4 sm:py-6"
-    >
-      <span className="pt-1 font-mono text-xs tabular-nums tracking-[0.06em] text-muted-foreground">
-        {String(index).padStart(2, '0')}
-      </span>
-      <span className="min-w-0">
-        <span className="line-clamp-2 text-[17px] font-semibold leading-[1.4] tracking-[-0.01em] sm:text-[18px]">
-          <Highlight text={displayTitle} query={query} />
-        </span>
-        <span
-          data-i18n-allow
-          className="mt-2 block text-[12.5px] leading-6 text-muted-foreground sm:text-[13px]"
-        >
-          {meta}
-        </span>
-        <span className="mt-1 block text-xs leading-5 text-muted-foreground/80">
-          {formatAuthors(resource.authors) || '佚名'}
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className={cn(
-          'hidden self-center pt-1 text-base text-muted-foreground transition-colors group-hover:text-primary sm:block',
-          scholarly ? '' : 'text-absurd/70',
-        )}
-      >
-        →
+    <Link to="/catalog/$resourceId" params={{ resourceId: String(resource.id) }} className="locator-row" data-record={resource.id}>
+      <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
+      <span className="locator-row-body" data-i18n-skip>
+        <span className="locator-row-title"><Highlight text={title} query={query} /></span>
+        {sentence ? <EvidenceLine sentence={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
+        <span className="locator-row-meta"><Highlight text={meta} query={query} /></span>
       </span>
     </Link>
   )

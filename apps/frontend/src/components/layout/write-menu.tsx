@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useLang } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -16,12 +17,13 @@ import { cn } from '@/lib/utils'
  * button that silently assumed longform; short posts lived one route away.
  */
 export function WriteMenu({ className }: { className?: string }) {
+  const lang = useLang()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" className={cn('gap-1.5', className)}>
+        <Button variant="ghost" size="sm" className={cn('gap-1.5', className)}>
           <PenLine className="h-3.5 w-3.5" />
-          写
+          {lang === 'en' ? 'Submit' : '投稿'}
           <ChevronDown className="h-3 w-3 opacity-70" />
         </Button>
       </DropdownMenuTrigger>

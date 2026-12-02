@@ -2,21 +2,20 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
-  BookOpen,
   FileText,
   MessagesSquare,
   Search,
   Tag,
 } from 'lucide-react'
-import type { ExploreResourceCard, ExploreTopicCard } from '@/hooks/api/use-explore'
+import type { ExploreTopicCard } from '@/hooks/api/use-explore'
 import { useUnifiedSearch, type SearchKind, type SearchPersonCard } from '@/hooks/api/use-search'
 import { useDisciplines } from '@/hooks/api/use-modules'
-import { displayTypeLabel } from '@/lib/resource-labels'
+import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { recordRecentSearch } from '@/components/layout/search-overlay'
 import { shortDate } from '@/components/me/format'
 import { Highlight } from '@/components/common/highlight'
 import { PageHeader } from '@/components/common/page-header'
-import { translateText } from '@/lib/i18n'
+import { translateText, useLang } from '@/lib/i18n'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
@@ -47,23 +46,9 @@ export const Route = createFileRoute('/search')({
   component: SearchPage,
 })
 
-function compact(n: number): string {
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-  return String(n)
-}
-
 function hit(value: string | null | undefined, query: string): boolean {
   if (!value || !query) return false
   return value.toLocaleLowerCase('zh-CN').includes(query.toLocaleLowerCase('zh-CN'))
-}
-
-function resourceReason(row: ExploreResourceCard, query: string): string | null {
-  if (hit(row.short_title, query) || hit(row.title, query)) return '标题命中'
-  if (hit(row.excerpt, query)) return '摘要命中'
-  if (hit(row.author_name, query)) return '作者命中'
-  if (hit(row.discipline, query)) return '标签命中'
-  return null
 }
 
 function topicReason(row: ExploreTopicCard, query: string): string | null {
@@ -95,56 +80,6 @@ function MetaLine({ children }: { children: ReactNode }) {
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
       {children}
     </span>
-  )
-}
-
-function ResourceResult({ row, query }: { row: ExploreResourceCard; query: string }) {
-  const reason = resourceReason(row, query)
-  return (
-    <Reveal asChild>
-      <Link
-      to="/catalog/$resourceId"
-      params={{ resourceId: String(row.id) }}
-      className="group flex gap-3 py-4 transition-colors hover:text-primary"
-    >
-      {row.cover_image ? (
-        <img
-          src={row.cover_image}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-[72px] w-[54px] shrink-0 rounded-md border object-cover"
-        />
-      ) : (
-        <span className="flex h-[72px] w-[54px] shrink-0 items-center justify-center rounded-md border bg-primary/5 text-primary/70">
-          <BookOpen className="h-4 w-4" />
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="line-clamp-2 text-[15px] font-medium leading-snug">
-            <Highlight text={row.short_title?.trim() || row.title} query={query} />
-          </span>
-          <ReasonChip reason={reason} />
-        </span>
-        <MetaLine>
-          <span>{displayTypeLabel(row.type, row.content_category, row.content_track, row.track)}</span>
-          <span>· {row.discipline}</span>
-          <span>· {row.year}</span>
-        </MetaLine>
-        {row.excerpt ? (
-          <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
-            {row.excerpt}
-          </span>
-        ) : null}
-        <MetaLine>
-          <span>{row.author_name}</span>
-          {row.reads > 0 ? <span>{translateText(`· ${compact(row.reads)} 阅读`)}</span> : null}
-        </MetaLine>
-      </span>
-      <ArrowRight className="mt-1 hidden h-4 w-4 shrink-0 text-muted-foreground/40 group-hover:text-primary sm:block" />
-      </Link>
-    </Reveal>
   )
 }
 
@@ -286,6 +221,7 @@ function SectionHead({
 }
 
 function SearchPage() {
+  const lang = useLang()
   const navigate = useNavigate()
   const { q, type, page = 1, discipline } = Route.useSearch()
   const [input, setInput] = useState(q ?? '')
@@ -357,15 +293,16 @@ function SearchPage() {
     <div className="mx-auto w-full max-w-[960px] space-y-6">
       <PageHeader
         title="检索"
-        description="作品、帖子、成员、标签，分成四类摆开。先看哪一类，再往下翻。"
+        description={lang === 'en' ? "Search work titles, summaries, author names, editorial notes, tags and DOI, as well as discussions and member profiles." : "作品查标题、概要、作者、编辑按语、标签和 DOI，也可找讨论、成员和话题。"}
       />
 
       <form onSubmit={submit} className="relative" role="search">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          type="search" enterKeyHint="search"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="标题、作者、标签、成员，或正文里的半句话"
+          placeholder={lang === 'en' ? 'Work, editorial note, DOI, discussion or member' : '作品、编辑按语、DOI、讨论或成员'}
           ref={inputRef}
           aria-label="站内检索词"
           className="h-11 pl-9 pr-20"
@@ -441,7 +378,7 @@ function SearchPage() {
                   <SectionHead title="作品" count={totals.resources} onMore={() => go('resources')} />
                   <div className="divide-y">
                     {data.resources.map((row) => (
-                      <ResourceResult key={row.id} row={row} query={queryText} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} />
                     ))}
                   </div>
                 </section>
@@ -510,7 +447,7 @@ function SearchPage() {
                 data.resources.length ? (
                   <div className="divide-y">
                     {data.resources.map((row) => (
-                      <ResourceResult key={row.id} row={row} query={queryText} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} />
                     ))}
                   </div>
                 ) : (

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -259,6 +260,35 @@ async def test_list_search_by_query(client: AsyncClient, admin_user: dict) -> No
     r2 = await client.get("/api/catalog?q=quantum")
     assert r2.json()["meta"]["total"] == 1
     assert r2.json()["data"][0]["title"] == "Another Paper"
+
+
+async def test_explicit_track_with_query_uses_scoped_database_search(
+    client: AsyncClient, admin_user: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core import search as fulltext
+
+    for track, kind in [("paper", "serious"), ("paper", "absurd"), ("essay", "absurd")]:
+        response = await client.post(
+            "/api/catalog",
+            json={
+                **_SAMPLE,
+                "title": f"Locator {track} {kind}",
+                "content_track": track,
+                "track": kind,
+            },
+            headers={"Authorization": f"Bearer {admin_user['token']}"},
+        )
+        assert response.status_code == 201
+    monkeypatch.setattr(fulltext, "search_enabled", lambda: True)
+
+    async def unexpected_index_call(**kwargs):
+        pytest.fail("The text index does not implement the selected track")
+
+    monkeypatch.setattr(fulltext, "search_resource_ids", unexpected_index_call)
+    for scope in [{"track": "essay"}, {"track": "paper", "paper_kind": "absurd"}]:
+        result = await client.get("/api/catalog", params={"q": "Locator", **scope})
+        assert result.json()["meta"]["total"] == 1
+        assert result.json()["data"][0]["content_track"] == scope["track"]
 
 
 async def test_get_by_id(client: AsyncClient, admin_user: dict) -> None:

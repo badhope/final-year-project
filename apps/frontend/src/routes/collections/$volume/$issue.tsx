@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { issueIntro, issueNo, issueTitle } from '@/lib/issue-meta'
 import { useLang } from '@/lib/i18n'
-import { CatalogIndexRow } from '../../catalog/-catalog-index-row'
+import { CollectionIndexRow } from '@/components/catalog/collection-index-row'
 
 export const Route = createFileRoute('/collections/$volume/$issue')({
   component: CollectionDetailPage,
@@ -115,7 +115,7 @@ function CollectionDetailPage() {
           <div className="divide-y" data-testid="collection-resource-list">
             {data.data.map((resource, index) => (
               <div key={resource.id} className="py-1">
-                <CatalogIndexRow
+                <CollectionIndexRow
                   resource={resource}
                   index={(page - 1) * 10 + index + 1}
                 />

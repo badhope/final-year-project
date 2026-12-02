@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import type { FocusEvent } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useResources } from '@/hooks/api/use-modules'
+import { useUnifiedSearch } from '@/hooks/api/use-search'
+import { readRecentSearches, recordRecentSearch } from '@/components/layout/search-overlay'
+import { useLang } from '@/lib/i18n'
+import type { ResourceListParams } from '@/lib/types'
+
+export const scopes = [
+  { key: 'all', zh: '全部作品', en: 'All works' },
+  { key: 'serious', zh: '实证研究', en: 'Empirical' },
+  { key: 'absurd', zh: '荒诞写作', en: 'Absurd' },
+  { key: 'essay', zh: '自由创作', en: 'Free writing' },
+] as const
+export type Scope = typeof scopes[number]['key']
+
+export function scopeSearch(scope: Scope): { track?: 'paper' | 'essay'; kind?: 'serious' | 'absurd' } {
+  if (scope === 'all') return { track: undefined, kind: undefined }
+  if (scope === 'essay') return { track: 'essay', kind: undefined }
+  return { track: 'paper', kind: scope }
+}
+
+export function useScopeCounts(params: ResourceListParams, loaded: boolean) {
+  const base = { ...params, page: 1, page_size: 1, track: undefined, paper_kind: undefined }
+  const enabled = Boolean(params.q && loaded)
+  const all = useResources(base, enabled)
+  const serious = useResources({ ...base, track: 'paper', paper_kind: 'serious' }, enabled)
+  const absurd = useResources({ ...base, track: 'paper', paper_kind: 'absurd' }, enabled)
+  const essay = useResources({ ...base, track: 'essay' }, enabled)
+  const topics = useUnifiedSearch('topics', enabled ? params.q : undefined, 1, undefined, 1)
+  return { all: all.data?.meta.total, serious: serious.data?.meta.total, absurd: absurd.data?.meta.total, essay: essay.data?.meta.total,
+    topics: topics.isPlaceholderData ? undefined : topics.data?.meta.totals.topics }
+}
+
+export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange }: {
+  query?: string; scope: Scope; counts?: ReturnType<typeof useScopeCounts>
+  onSearch: (word: string, scope: Scope) => void
+  onScope: (scope: Scope, word: string) => void
+  onRecentChange?: (open: boolean) => void
+}) {
+  const lang = useLang()
+  const [word, setWord] = useState(query)
+  const [focused, setFocused] = useState(false)
+  const recent = focused && !word.trim() ? readRecentSearches() : []
+  function submit(value: string) {
+    const clean = value.trim()
+    recordRecentSearch(clean)
+    onRecentChange?.(false)
+    onSearch(clean, scope)
+  }
+  function blur(event: FocusEvent<HTMLDivElement>) {
+    if (event.currentTarget.contains(event.relatedTarget)) return
+    setFocused(false)
+    onRecentChange?.(false)
+  }
+  return <div className="locator-query" onBlur={blur}>
+    <form role="search" onSubmit={(event) => { event.preventDefault(); submit(word) }}>
+      <input type="search" enterKeyHint="search" aria-label={lang === 'en' ? 'Search works' : '检索作品'}
+        value={word} placeholder={lang === 'en' ? 'A topic or an author' : '例如 青年、彩礼'}
+        onFocus={() => { setFocused(true); onRecentChange?.(!word.trim() && readRecentSearches().length > 0) }}
+        onChange={(event) => { setWord(event.target.value); onRecentChange?.(!event.target.value.trim() && readRecentSearches().length > 0) }} />
+      <button type="submit">{lang === 'en' ? 'Search' : '查找'}</button>
+    </form>
+    <nav className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
+      {scopes.map((item) => <button type="button" key={item.key} aria-pressed={scope === item.key}
+        onClick={() => onScope(item.key, word.trim())}>{item[lang]}{counts?.[item.key] != null && ' ' + counts[item.key]}</button>)}
+      <Link to="/search" search={{ type: 'topics', q: word.trim() || undefined }}>{lang === 'en' ? 'Discussions' : '讨论'} →{counts?.topics != null && ' ' + counts.topics}</Link>
+    </nav>
+    <p className="locator-coverage">{lang === 'en'
+      ? "Searches titles, summaries, authors, sources and topics, not full text. The line under a title is from the author's summary."
+      : '查标题、概要、作者、来源和话题，不查正文。标题下的句子出自作者概要。'}</p>
+    {recent.length > 0 && <div className="locator-recent"><h2>{lang === 'en' ? 'Recent searches' : '最近搜索'}</h2>
+      {recent.map((term) => <button type="button" key={term} onClick={() => submit(term)}>{term}</button>)}</div>}
+  </div>
+}
+
+export function RowPlaceholders() {
+  return <div aria-busy="true" aria-label={useLang() === 'en' ? 'Loading works' : '正在加载作品'}>
+    {[0, 1, 2].map((n) => <div key={n} className="locator-row locator-placeholder" aria-hidden><i /><span><i /><i /></span></div>)}
+  </div>
+}

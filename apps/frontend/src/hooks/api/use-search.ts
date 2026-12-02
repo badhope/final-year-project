@@ -21,7 +21,7 @@ export interface SearchTagCard {
 }
 
 export interface UnifiedSearchResponse {
-  resources: ExploreResourceCard[]
+  resources: Array<ExploreResourceCard & { abstract?: string; authors?: string[]; venue?: string | null; tags?: string[] }>
   topics: ExploreTopicCard[]
   people: SearchPersonCard[]
   tags: SearchTagCard[]

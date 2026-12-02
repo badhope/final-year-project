@@ -21,12 +21,13 @@ import {
 
 export type Theme = 'light' | 'dark' | 'system'
 /** 配色方案：同一套语义 token，换的是品牌色相与纸面底色。 */
-export type Palette = 'jade' | 'ink' | 'clay' | 'celadon'
+export type Palette = 'plain' | 'jade' | 'ink' | 'clay' | 'celadon'
 
 const STORAGE_KEY = 'theme'
 const PALETTE_KEY = 'palette'
 
 export const PALETTES: { key: Palette; label: string; hint: string; swatch: string }[] = [
+  { key: 'plain', label: '素白', hint: '白纸与蓝黑墨色', swatch: '#f7f8fa' },
   { key: 'jade', label: '苔绿', hint: '站点的身份色', swatch: '#2f5d46' },
   { key: 'ink', label: '墨蓝', hint: '学术、克制', swatch: '#2b3f63' },
   { key: 'clay', label: '赭石', hint: '纸感、人文', swatch: '#8a4b32' },
@@ -54,16 +55,17 @@ function getSystemTheme(): 'light' | 'dark' {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+function paletteValue(value: string | null): Palette {
+  return PALETTES.find(({ key }) => key === value)?.key ?? 'plain'
+}
+
 function readStoredPalette(): Palette {
   try {
-    const stored = localStorage.getItem(PALETTE_KEY)
-    if (stored === 'jade' || stored === 'ink' || stored === 'clay' || stored === 'celadon') {
-      return stored
-    }
+    return paletteValue(localStorage.getItem(PALETTE_KEY))
   } catch {
     // 隐私模式：用默认配色
   }
-  return 'jade'
+  return 'plain'
 }
 
 function readStoredTheme(): Theme {
@@ -155,10 +157,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const next = e.newValue
         setThemeState(next === 'light' || next === 'dark' ? next : 'system')
       } else if (e.key === PALETTE_KEY) {
-        const next = e.newValue
-        setPaletteState(
-          next === 'ink' || next === 'clay' || next === 'celadon' ? next : 'jade',
-        )
+        setPaletteState(paletteValue(e.newValue))
       }
     }
     window.addEventListener('storage', onStorage)

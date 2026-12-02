@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { BrandMark } from '@/components/common/brand-mark'
+import { isQuietRoute } from '@/lib/quiet-route'
+import { WriteMenu } from '@/components/layout/write-menu'
 import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
@@ -34,7 +36,8 @@ export function MobileAppShell() {
   const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
   // 公开页是“一屏一块纸”的阅读节奏：滚动停在纸面之间，而不是停在缝隙里。
   const publicFlowPaths = new Set(['/', '/catalog', '/issues', '/tags', '/explore', '/guide', '/forum'])
-  const isPublicFlow = publicFlowPaths.has(location.pathname)
+  const quiet = isQuietRoute(location.pathname)
+  const isPublicFlow = !quiet && publicFlowPaths.has(location.pathname)
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
     isAdmin,
@@ -80,6 +83,8 @@ export function MobileAppShell() {
     setOpenGroups((groups) => (groups[currentGroup] ? groups : { ...groups, [currentGroup]: true }))
   }, [drawerOpen, currentGroup])
 
+  if (location.pathname === '/' && !canRead) return <Outlet />
+
   // 认证页：不套业务外壳，只保留返回首页的品牌入口
   if (isAuthPage) {
     return (
@@ -120,7 +125,7 @@ export function MobileAppShell() {
   // 手机端只有一条壳：没有底部固定栏，主入口全部收进左侧抽屉。
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      <AmbientBackdrop />
+      {!quiet && <AmbientBackdrop />}
       <header className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
         <div className="flex min-w-0 items-center gap-1">
           <Button
@@ -139,9 +144,10 @@ export function MobileAppShell() {
           </Link>
         </div>
         <div className="flex items-center gap-1.5">
+          {canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
           {!isAuthenticated && (
             <Button asChild size="sm" className="h-8 px-3 text-xs">
-              <Link to="/login">登录</Link>
+              <Link to="/login" reloadDocument>登录</Link>
             </Button>
           )}
           {isAuthenticated && (
@@ -183,7 +189,7 @@ export function MobileAppShell() {
             : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
         )}
       >
-        <div className="mx-auto w-full max-w-screen-sm overflow-x-clip px-5 sm:px-6 pt-4 pb-6">
+        <div className={cn('mx-auto w-full max-w-screen-sm overflow-x-clip pb-6', quiet ? 'px-4 pt-3' : 'px-5 sm:px-6 pt-4')}>
           {canRead && <CookieBanner />}
           <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
             <PageTransition>

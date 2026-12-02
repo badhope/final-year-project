@@ -1,3 +1,4 @@
+import { CatalogQuery, RowPlaceholders, scopeSearch, scopes, useScopeCounts, type Scope } from '@/components/catalog/catalog-query'
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal } from 'lucide-react'
@@ -122,10 +123,8 @@ function CatalogListPage() {
     q: search.q || undefined,
     type: search.type,
     category: search.category || undefined,
-    // 搜索结果页的文案是“全站写作与自由创作”，所以有搜索词时必须解除当前分区
-    // 的 track/paper_kind 收窄；否则已改判荒诞、或被分到自由创作的稿在目录检索下会假性 0 命中。
-    track: search.q ? undefined : effectiveTrack,
-    paper_kind: search.q || search.volume ? undefined : effectiveTrack === 'paper' ? paperKind : undefined,
+    track: effectiveTrack,
+    paper_kind: search.volume ? undefined : effectiveTrack === 'paper' ? paperKind : undefined,
     genre: effectiveTrack === 'essay' ? search.genre : undefined,
     discipline: search.discipline || undefined,
     year: search.year,
@@ -157,6 +156,8 @@ function CatalogListPage() {
   const { data, isLoading, isError, refetch } = useResources(params)
   const { data: stats } = useCatalogStats(statsTrack)
 
+  const lang = useLang()
+  const counts = useScopeCounts(params, Boolean(data))
   const seriousCount = stats?.by_paper_kind?.serious
   const absurdCount = stats?.by_paper_kind?.absurd
 
@@ -175,6 +176,35 @@ function CatalogListPage() {
   const shuffleFeed = () => {
     setFeedSeed(Math.floor(Math.random() * 2147483646) + 1)
     updateSearch({ page: 1, sort: 'random' })
+  }
+
+  if (search.q) {
+    const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
+    const setScope = (next: Scope, q: string) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: next === 'essay' ? search.genre : undefined, page: 1 })
+    const alternate = scopes.filter((item) => item.key !== scope && (counts[item.key] ?? 0) > 0)
+    return <div className="locator-page">
+      <h1 className="sr-only">{lang === 'en' ? 'Search results' : '搜索结果'}</h1>
+      <CatalogQuery key={search.q} query={search.q} scope={scope} counts={counts}
+        onSearch={(q, next) => setScope(next, q)} onScope={setScope} />
+      <div className="locator-columns">
+        <section className="locator-results" data-testid="catalog-resource-list">
+          {isLoading ? <RowPlaceholders /> : isError ? <ErrorState message="检索结果没加载出来" onRetry={() => void refetch()} />
+            : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} />)
+            : <div className="locator-empty" role="status"><h2>{lang === 'en' ? `No matches for “${search.q}” in this scope` : `当前范围没有“${search.q}”`}</h2>
+                {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
+                  {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
+                  : <p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>}</div>}
+          {data && <Pagination page={data.meta.page} totalPages={data.meta.total_pages} onPageChange={(page) => updateSearch({ page })} />}
+        </section>
+        <aside className="locator-filters"><details><summary>{lang === 'en' ? 'More filters' : '更多筛选'}</summary>
+          <label>{lang === 'en' ? 'Topic' : '话题'}<input key={search.discipline} defaultValue={search.discipline} onBlur={(event) => {
+            const discipline = event.target.value.trim() || undefined
+            if (discipline !== search.discipline) updateSearch({ discipline, page: 1 })
+          }} /></label>
+          <AdvancedFilters search={search} updateSearch={updateSearch} />
+        </details></aside>
+      </div>
+    </div>
   }
 
   if (effectiveTrack === 'essay') {
@@ -240,7 +270,7 @@ function CatalogListPage() {
         size={!search.q && !search.owner && !search.volume && effectiveTrack === 'paper' ? 'cover' : 'default'}
         description={
           search.q
-            ? `在全站公开文字中检索“${search.q}”，命中 ${data?.meta.total ?? '…'} 条。`
+            ? `“${search.q}”的检索结果`
             : search.owner
               ? `只看 @${search.owner} 名下已公开的作品，共 ${data?.meta.total ?? '…'} 篇。笔名会变，账号不会。`
               : search.volume
@@ -317,7 +347,7 @@ function CatalogListPage() {
         <div className="grid border-t sm:grid-cols-2 sm:gap-x-12" data-testid="catalog-resource-list">
           {data.data.map((r, index) => (
             <Reveal key={r.id} index={index} step={55} className="border-b">
-              <CatalogIndexRow resource={r} query={search.q} index={index + 1} />
+              <CatalogIndexRow resource={r} />
             </Reveal>
           ))}
         </div>
@@ -542,7 +572,7 @@ function CatalogHub() {
                   <div className="divide-y border-t lg:border-l lg:border-t-0 lg:pl-8">
                     {rest.map((item, index) => (
                       <Reveal key={item.id} index={index} step={50}>
-                        <CatalogIndexRow resource={item} index={index + 2} />
+                        <CatalogIndexRow resource={item} />
                       </Reveal>
                     ))}
                   </div>

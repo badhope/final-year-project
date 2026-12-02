@@ -32,6 +32,7 @@ import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { BrandMark } from '@/components/common/brand-mark'
+import { isQuietRoute } from '@/lib/quiet-route'
 import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
@@ -372,7 +373,7 @@ export function AppShell() {
     const publicActive = resolvePublicNavPath(location.pathname)
     return (
       <div className="min-h-screen bg-background">
-        <AmbientBackdrop />
+        {!isQuietRoute(location.pathname) && <AmbientBackdrop />}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -439,7 +440,7 @@ export function AppShell() {
               <LanguageButton />
               <AppearanceMenu />
               <PublicAboutMenu />
-              {isAuthenticated && <WriteMenu className="hidden sm:inline-flex" />}
+              {canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
               {notificationBell}
               {userMenu}
             </div>
