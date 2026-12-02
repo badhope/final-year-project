@@ -11,6 +11,7 @@ import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { CatalogQuery, RowPlaceholders, scopeSearch, type Scope } from '@/components/catalog/catalog-query'
 import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { ErrorState } from '@/components/common/state'
+import { PageOpening } from '@/components/common/page-opening'
 import { FigureHero, useTodaysFigures } from '@/components/figures/figure-hero'
 import { FigureShelf } from '@/components/figures/figure-shelf'
 import { navLabel, text, useLang } from '@/lib/i18n'
@@ -51,20 +52,9 @@ function HomePage() {
   const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
 
   if (isAuthenticated) return <MemberHome />
-  if (!wallKnown && capabilities.isLoading) return <HomeOpening />
+  if (!wallKnown && capabilities.isLoading) return <PageOpening />
   if (!canRead) return <GuestCover />
   return <MemberHome publicViewer />
-}
-
-function HomeOpening() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background" aria-busy="true">
-      <div className="flex flex-col items-center gap-4 text-muted-foreground">
-        <BrandMark decorative className="h-12 w-12 motion-safe:animate-pulse" />
-        <span className="text-xs tracking-[0.24em] uppercase">Rubbish</span>
-      </div>
-    </div>
-  )
 }
 
 function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
@@ -74,7 +64,6 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const notice = useAnnouncementPortal()
   const editorialQuery = useEditorialPicks(4)
   const navigate = useNavigate()
-  const [scope, setScope] = useState<Scope>('all')
   const [recentOpen, setRecentOpen] = useState(false)
   const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
   const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 24 })
@@ -181,7 +170,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
       <main>
         <FigureHero figures={figures}>
-          <CatalogQuery scope={scope} onSearch={searchWorks} onScope={(next, q) => { setScope(next); if (q) searchWorks(q, next) }} onRecentChange={setRecentOpen} />
+          <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
         </FigureHero>
         <div className="locator-page locator-entry">
         {!recentOpen && <div className="locator-columns">

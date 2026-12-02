@@ -42,19 +42,38 @@
     <!-- Loaded as an external script so it satisfies CSP script-src 'self'. -->
     <script src="/theme-bootstrap.js"></script>
     <style>
-      /* 首屏骨架：JS 解析完之前先给结构，不让读者对着白屏猜。
-         React createRoot 会整体替换 #root 的子节点，挂载后自动消失。 */
-      .boot-skeleton { min-height: 100vh; background: #fcfcfc; color: #16181c; }
-      .dark .boot-skeleton { background: #0e0f12; color: #e6e8eb; }
-      .boot-line { position: fixed; inset: 50vh 0 auto; height: 2px; background: currentColor; transform-origin: left; animation: boot-line 1.6s cubic-bezier(.16,.84,.28,1) backwards; }
-      @keyframes boot-line { from { transform: scaleX(0); } }
-      @media (prefers-reduced-motion: reduce) { .boot-line { animation: none; } }
+      /* The document and the router use the same opening while the page is unavailable. */
+      body { margin: 0; }
+      .page-opening {
+        --opening-paper: #fcfcfc; --opening-ink: #202226;
+        display: grid; place-items: center; min-height: 76vh; min-height: 76svh;
+        padding-inline: 24px; background: var(--background, var(--opening-paper));
+        color: var(--foreground, var(--opening-ink)); font: 14px/1.5 system-ui, sans-serif;
+      }
+      html.dark .page-opening { --opening-paper: #0e0f12; --opening-ink: #e6e8eb; }
+      .page-opening-line {
+        position: relative; display: flex; align-items: baseline; justify-content: space-between;
+        flex-wrap: wrap; gap: 6px 18px; width: 100%; max-width: 22rem; padding-bottom: 12px;
+        border-bottom: 1px solid currentColor;
+      }
+      .page-opening-name { font: 600 34px/1 var(--font-figure, system-ui, sans-serif); letter-spacing: -.02em; }
+      .page-opening-line::after {
+        content: ""; position: absolute; bottom: -2px; left: 0; width: 24px; height: 3px;
+        background: currentColor; animation: opening-mark 1.6s ease-in-out infinite alternate;
+      }
+      @keyframes opening-mark { to { transform: translateX(32px); } }
+      @media (prefers-reduced-motion: reduce) { .page-opening-line::after { animation: none; } }
+      #root:not(:empty) + #initial-opening, html:lang(en) .opening-zh, html:not(:lang(en)) .opening-en { display: none; }
+      #initial-opening { position: fixed; inset: 0; align-content: start; padding-top: 38vh; padding-top: 38svh; }
+      #initial-opening .page-opening-line { transform: translateY(-50%); }
     </style>
   </head>
   <body>
-    <div id="root">
-      <div class="boot-skeleton" role="status" aria-label="正在加载页面">
-        <div class="boot-line"></div>
+    <div id="root"></div>
+    <div id="initial-opening" class="page-opening" role="status" data-i18n-skip>
+      <div class="page-opening-line">
+        <span class="page-opening-name" aria-hidden="true">Rubbish</span>
+        <span class="opening-zh">正在打开页面…</span><span class="opening-en" lang="en">Opening page…</span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>
