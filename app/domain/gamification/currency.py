@@ -1,0 +1,362 @@
+"""站内积分 — 只记录贡献与消费，不具备任何现金价值。
+
+积分不可充值、不可兑换现金、不可转账、不可转让；只能用于站内非现金权益。
+发放规则和上限都可被站务组在后台调整，默认值刻意压低，避免刷量：
+
+- 每日签到 1 积分
+- 连续 7 天额外 2 积分
+- 主题论坛发主题 1 积分 / 天，回帖默认 0
+- 认领 10 积分、完成互评 5 积分、作品通过 20 积分、内容决定 3 积分
+- 单用户日常收入每日最多 5 积分；互评、作品通过、认领、内容决定等一次性奖励不受此限，但计入全站月发放上限
+
+事实源是 ``point_events.identity='coin'`` 的 append-only 流水；余额在
+``users.coin_balance`` 做快照。所有发放都先过规则、每日上限、月度发放上限
+和幂等唯一约束，四道闸门任一不过就不发。
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domain.gamification.models import CoinPolicy, CoinRule, PointEvent
+from app.domain.gamification.service import _checkin_dates, _current_streak, _today_str
+from app.models import User
+
+COIN_IDENTITY = "coin"
+# 历史字段兼容值：只用于旧 policy 行的 ORM 构造，不对外展示、不参与积分计算。
+LEGACY_COIN_ANCHOR_DEFAULT = 100
+DAILY_EARN_CAP_DEFAULT = 5
+MONTHLY_ISSUE_CAP_DEFAULT = 5000
+# 一次性奖励不能因为当天签到过就被 5 积分日常上限吞掉；它们仍受月发放上限约束。
+DAILY_CAP_EXEMPT_REASONS = frozenset(
+    {"claim.approve", "review.completed", "submission.accepted", "editor.decision"}
+)
+ACCENT_PRICE = 100
+
+# 代码内兜底；生产以 coin_rules 表为准（站务组可改）。
+COIN_RULES: dict[str, int] = {
+    "checkin.daily": 1,
+    "checkin.weekly_bonus": 2,
+    "forum.topic": 1,
+    "forum.reply": 0,
+    "claim.approve": 10,
+    "review.completed": 5,
+    "submission.accepted": 20,
+    "editor.decision": 3,
+}
+
+COIN_LABELS: dict[str, str] = {
+    "checkin.daily": "每日签到",
+    "checkin.weekly_bonus": "连续签到 7 天奖励",
+    "forum.topic": "发布讨论主题",
+    "forum.reply": "讨论回复",
+    "claim.approve": "作者认领通过",
+    "review.completed": "完成互评",
+    "submission.accepted": "作品通过",
+    "editor.decision": "内容决定",
+    "shop.accent": "解锁自定义主题色",
+    "shop.item": "积分兑换",
+}
+
+
+def _month_start(now: datetime | None = None) -> datetime:
+    now = now or datetime.now(UTC)
+    return now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+async def _coin_event_exists(
+    db: AsyncSession, user: User, reason: str, ref_type: str, ref_id: str
+) -> bool:
+    return (
+        await db.execute(
+            select(PointEvent.id).where(
+                PointEvent.tenant_id == user.tenant_id,
+                PointEvent.user_id == user.id,
+                PointEvent.identity == COIN_IDENTITY,
+                PointEvent.reason == reason,
+                PointEvent.ref_type == ref_type,
+                PointEvent.ref_id == ref_id,
+            )
+        )
+    ).scalar_one_or_none() is not None
+
+
+async def _load_rules(db: AsyncSession, user: User) -> dict[str, CoinRule]:
+    rows = (
+        (
+            await db.execute(
+                select(CoinRule).where(
+                    CoinRule.tenant_id == user.tenant_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not rows:
+        return {}
+    return {r.reason: r for r in rows}
+
+
+async def _load_policy(db: AsyncSession, user: User) -> CoinPolicy:
+    policy = (
+        await db.execute(select(CoinPolicy).where(CoinPolicy.tenant_id == user.tenant_id))
+    ).scalar_one_or_none()
+    if policy is not None:
+        return policy
+    # 迁移前的老租户没有 policy 行：返回临时默认值，不写库。
+    return CoinPolicy(
+        tenant_id=user.tenant_id,
+        coin_per_yuan=LEGACY_COIN_ANCHOR_DEFAULT,
+        daily_earn_cap=DAILY_EARN_CAP_DEFAULT,
+        monthly_issue_cap=MONTHLY_ISSUE_CAP_DEFAULT,
+    )
+
+
+async def _daily_earned(db: AsyncSession, user: User) -> int:
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return int(
+        (
+            await db.execute(
+                select(func.coalesce(func.sum(PointEvent.delta), 0)).where(
+                    PointEvent.tenant_id == user.tenant_id,
+                    PointEvent.user_id == user.id,
+                    PointEvent.identity == COIN_IDENTITY,
+                    PointEvent.delta > 0,
+                    PointEvent.created_at >= start,
+                )
+            )
+        ).scalar_one()
+    )
+
+
+async def monthly_issued(db: AsyncSession, tenant_id: Any) -> int:
+    return int(
+        (
+            await db.execute(
+                select(func.coalesce(func.sum(PointEvent.delta), 0)).where(
+                    PointEvent.tenant_id == tenant_id,
+                    PointEvent.identity == COIN_IDENTITY,
+                    PointEvent.delta > 0,
+                    PointEvent.created_at >= _month_start(),
+                )
+            )
+        ).scalar_one()
+    )
+
+
+async def award(
+    db: AsyncSession,
+    user: User,
+    reason: str,
+    *,
+    ref_type: str,
+    ref_id: str,
+    amount: int | None = None,
+    note: str | None = None,
+    commit: bool = False,
+) -> bool:
+    """给用户发积分；规则、日上限、月发放上限、幂等四道闸门全过才发。"""
+    rule = (await _load_rules(db, user)).get(reason)
+    if rule is not None and not rule.is_active:
+        return False
+    value = (
+        (rule.amount if rule is not None else COIN_RULES.get(reason, 0))
+        if amount is None
+        else amount
+    )
+    if value <= 0:
+        return False
+    if await _coin_event_exists(db, user, reason, ref_type, ref_id):
+        return False
+
+    # 串行化同一用户的并发发放：锁 User 行并在锁内重读余额快照，避免两个
+    # 并发 award 都通过日上限检查后各自加分（丢失更新）。统一锁序 user→policy。
+    await db.execute(
+        select(User)
+        .where(User.id == user.id, User.tenant_id == user.tenant_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    # 租户月发放总量竞态：锁该租户唯一 coin_policy 行（uq_coin_policy_tenant）
+    # 再做 monthly 检查。老租户无 policy 行时用临时默认值（无可锁行）。
+    policy_row = (
+        await db.execute(
+            select(CoinPolicy).where(CoinPolicy.tenant_id == user.tenant_id).with_for_update()
+        )
+    ).scalar_one_or_none()
+    policy = (
+        policy_row
+        if policy_row is not None
+        else CoinPolicy(
+            tenant_id=user.tenant_id,
+            coin_per_yuan=LEGACY_COIN_ANCHOR_DEFAULT,
+            daily_earn_cap=DAILY_EARN_CAP_DEFAULT,
+            monthly_issue_cap=MONTHLY_ISSUE_CAP_DEFAULT,
+        )
+    )
+    if (
+        reason not in DAILY_CAP_EXEMPT_REASONS
+        and await _daily_earned(db, user) + value > policy.daily_earn_cap
+    ):
+        return False
+    if await monthly_issued(db, user.tenant_id) + value > policy.monthly_issue_cap:
+        return False
+    if rule is not None and rule.daily_cap > 0:
+        # 单规则日上限（例如发主题每天只算 1 次，防止灌水）。
+        rule_daily = int(
+            (
+                await db.execute(
+                    select(func.coalesce(func.sum(PointEvent.delta), 0)).where(
+                        PointEvent.tenant_id == user.tenant_id,
+                        PointEvent.user_id == user.id,
+                        PointEvent.identity == COIN_IDENTITY,
+                        PointEvent.reason == reason,
+                        PointEvent.delta > 0,
+                        PointEvent.created_at
+                        >= datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0),
+                    )
+                )
+            ).scalar_one()
+        )
+        if rule_daily + value > rule.daily_cap:
+            return False
+
+    # 写入放在 SAVEPOINT 内：唯一约束冲突只回滚本次发放，不破坏调用方同一
+    # 事务里的其它待提交工作（例如签到的 XP 积分）。
+    try:
+        async with db.begin_nested():
+            db.add(
+                PointEvent(
+                    tenant_id=user.tenant_id,
+                    user_id=user.id,
+                    identity=COIN_IDENTITY,
+                    delta=value,
+                    reason=reason,
+                    ref_type=ref_type,
+                    ref_id=ref_id,
+                    note=note,
+                )
+            )
+            user.coin_balance = int(user.coin_balance or 0) + value
+            await db.flush()
+    except IntegrityError:
+        return False
+    if commit:
+        await db.commit()
+        await db.refresh(user)
+    return True
+
+
+async def award_for_reason(
+    db: AsyncSession, user: User, reason: str, *, ref_type: str, ref_id: str
+) -> bool:
+    """把已有的身份动作映射成积分收入（金额读后台规则）。"""
+    return await award(db, user, reason, ref_type=ref_type, ref_id=ref_id)
+
+
+async def wallet_summary(db: AsyncSession, user: User) -> dict[str, Any]:
+    dates = await _checkin_dates(db, user)
+    today = _today_str()
+    recent = (
+        (
+            await db.execute(
+                select(PointEvent)
+                .where(
+                    PointEvent.tenant_id == user.tenant_id,
+                    PointEvent.user_id == user.id,
+                    PointEvent.identity == COIN_IDENTITY,
+                )
+                .order_by(PointEvent.created_at.desc(), PointEvent.id.desc())
+                .limit(20)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    total_earned = (
+        await db.execute(
+            select(func.coalesce(func.sum(PointEvent.delta), 0)).where(
+                PointEvent.tenant_id == user.tenant_id,
+                PointEvent.user_id == user.id,
+                PointEvent.identity == COIN_IDENTITY,
+                PointEvent.delta > 0,
+            )
+        )
+    ).scalar_one()
+    policy = await _load_policy(db, user)
+    rules = await _load_rules(db, user)
+    rule_payload = [
+        {
+            "reason": r.reason,
+            "label": r.label,
+            "amount": r.amount,
+            "daily_cap": r.daily_cap,
+            "is_active": r.is_active,
+        }
+        for r in sorted(rules.values(), key=lambda x: x.id)
+    ]
+    if not rule_payload:
+        rule_payload = [
+            {
+                "reason": k,
+                "label": COIN_LABELS.get(k, k),
+                "amount": v,
+                "daily_cap": 1 if k == "checkin.daily" else 0,
+                "is_active": v > 0,
+            }
+            for k, v in COIN_RULES.items()
+        ]
+    return {
+        "balance": int(user.coin_balance or 0),
+        "daily_earn_cap": policy.daily_earn_cap,
+        "monthly_issue_cap": policy.monthly_issue_cap,
+        "monthly_issued": await monthly_issued(db, user.tenant_id),
+        "checked_in_today": today in dates,
+        "streak": _current_streak(dates, today),
+        "total_checkins": len(dates),
+        "total_earned": int(total_earned or 0),
+        "accent_unlocked": bool(user.accent_unlocked),
+        "accent_cost": ACCENT_PRICE,
+        "rules": rule_payload,
+        "recent": [
+            {
+                "reason": e.reason,
+                "label": COIN_LABELS.get(e.reason, e.reason),
+                "delta": e.delta,
+                "note": e.note,
+                "created_at": e.created_at.isoformat(),
+            }
+            for e in recent
+        ],
+    }
+
+
+async def unlock_accent(db: AsyncSession, user: User) -> dict[str, Any]:
+    if user.accent_unlocked:
+        return {"unlocked": True, "balance": int(user.coin_balance or 0)}
+    if int(user.coin_balance or 0) < ACCENT_PRICE:
+        raise ValueError(f"积分不足，解锁自定义主题色需要 {ACCENT_PRICE} 积分")
+    stamp = _today_str()
+    db.add(
+        PointEvent(
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            identity=COIN_IDENTITY,
+            delta=-ACCENT_PRICE,
+            reason="shop.accent",
+            ref_type="shop",
+            ref_id=f"accent:{stamp}",
+            note="解锁自定义主题色",
+        )
+    )
+    user.coin_balance = int(user.coin_balance or 0) - ACCENT_PRICE
+    user.accent_unlocked = True
+    await db.commit()
+    await db.refresh(user)
+    return {"unlocked": True, "balance": int(user.coin_balance or 0)}

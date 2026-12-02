@@ -1,0 +1,93 @@
+"""身份门禁（identity enforcement）。
+
+身份体系定义在 ``app.domain.gamification.ladder``；本模块把它变成
+FastAPI 依赖，让规则只有一处。
+
+与旧版本的关键差别：**不再有积分门槛**。
+
+旧实现曾提供 ``require_level(n)``，按 XP 阶梯拦人（如"评论需要 L2 = 30 XP"），
+该工厂已删除。这套门槛的问题不是数值定得高低，而是**方向错了**：它用参与度当权限。
+一个刚注册的读者读完一篇文章想留个言，被告知"再攒 28 积分"——这不是
+在筛选质量，是在惩罚真实使用。而真正需要把关的动作（互评、复核）从来
+就不是 XP 能换到的，是角色授予的。
+
+现在只保留三种门禁，全部对应真实的责任边界：
+
+- ``require_reader``   — 登录即可（评论、收藏、关注）
+- ``require_author``   — 已确认当版写作规范（发布）
+- ``require_reviewer`` / ``require_editor`` / ``require_chief_editor``
+                        — 见 ``app.api.deps``，由角色授予
+
+XP 仍是荣誉统计，但不参与任何一处权限判定。
+"""
+
+from __future__ import annotations
+
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_current_user
+from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
+from app.models import User
+
+# 写作规范版本：与 public/templates/rubbish-editorial-standards.md 的「版本 2.0」一致。
+# 规范改版时同步 +1，所有作者需重新确认。
+
+
+async def _role_names(db: AsyncSession, user: User) -> list[str]:
+    from app.domain.gamification import service as gamification
+
+    return await gamification._user_role_names(db, user)
+
+
+async def level_of(db: AsyncSession, user: User) -> int:
+    """当前用户的全站活跃等级（1–10，只由 XP 推进）。
+
+    身份与等级是两条轴：这里只返回活跃等级，身份请读 permission_role。
+    保留函数名是为了让 admin 用户列表、认证响应等旧调用方不用改。
+    """
+    from app.domain.gamification.activity import level_for_xp
+
+    return level_for_xp(user.xp or 0)
+
+
+async def require_reader(current_user: User = Depends(get_current_user)) -> User:
+    """登录即可的写动作（评论、阅读列表、关注）。
+
+    历史上这些动作要求 L2（30 XP）。门槛已移除：登录本身就是"这是个
+    真实用户"的足够证据，攒积分换发言权只会劝退真实读者。
+    """
+    return current_user
+
+
+async def require_author(
+    current_user: User = Depends(get_current_user),
+) -> User:
+    """作者身份：必须已确认当版《Rubbish 写作与发布规范》。
+
+    这是合规要求而非等级：发布前读过规范，是作者对"不编造数据、不编造
+    引用、不伤人"这三条承诺的知情确认。规范改版后旧确认自动失效。
+    """
+    if current_user.rules_ack_version != CURRENT_RULES_VERSION:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "rules_ack_required",
+                "version": CURRENT_RULES_VERSION,
+                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+            },
+        )
+    return current_user
+
+
+# 向后兼容别名：旧调用点写的是 require_rules_ack，语义完全相同。
+require_rules_ack = require_author
+
+
+__all__ = [
+    "CURRENT_RULES_VERSION",
+    "level_of",
+    "require_author",
+    "require_reader",
+    "require_rules_ack",
+]

@@ -1,0 +1,1 @@
+import{g as e}from"./tanstack-vendor-BapfaUFR.js";import{n as t}from"./api-ButIcRmP.js";function n(n,r,i,a,o=20){return e({queryKey:[`search`,`unified`,r,n,i,a,o],queryFn:async()=>(await t.get(`/search`,{params:{q:r,...a?{discipline:a}:{},type:n,page:i,page_size:n===`all`?6:o}})).data,enabled:!!r||!!a,placeholderData:e=>e})}export{n as t};

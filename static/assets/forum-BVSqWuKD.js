@@ -1,0 +1,1 @@
+import{b as e}from"./index-DHbF7p5J.js";async function t(t){return e(t,`forum`)}export{t};
