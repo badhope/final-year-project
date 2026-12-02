@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, loginViaUi, primeCookieConsent } from './helpers'
+import { ADMIN, loginViaUi, logoutViaUi, primeCookieConsent } from './helpers'
 
 const publicRoutes = [
   ['/guide', '指南'],
@@ -207,9 +207,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
       expect(res.status()).toBe(201)
     }
 
-    await page.getByRole('button', { name: '账号菜单' }).click()
-    await page.getByRole('menuitem', { name: '退出登录' }).click()
-    await page.waitForURL(/\/login/)
+    await logoutViaUi(page)
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/forum')
 
