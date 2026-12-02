@@ -440,7 +440,9 @@ async def profile(db: AsyncSession, user: User, *, include_secret: bool) -> dict
         "unlocked_count": len(owned),
         # 可见勋章总数：管理员看全部；普通用户看非隐藏 + 自己已解锁的隐藏款。
         # 不能把隐藏款重复加一次，否则 27 枚会显示成 31。
-        "total_badges": len([b for b in BADGES if include_secret or not b.secret or b.key in owned]),
+        "total_badges": len(
+            [b for b in BADGES if include_secret or not b.secret or b.key in owned]
+        ),
         "metrics": metrics,
         "recent_xp": [
             {

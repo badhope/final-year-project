@@ -15,7 +15,10 @@ def test_mark_position_claimed_out_of_range_is_noop() -> None:
         authors=["Alice", "Bob"],
         authors_meta=[{"name": "Alice"}, {"name": "Bob"}],
     )
-    assert mark_position_claimed(resource, 99, 42, user_email="a@example.com", user_username="alice") is False
+    assert (
+        mark_position_claimed(resource, 99, 42, user_email="a@example.com", user_username="alice")
+        is False
+    )
     assert resource.authors_meta == [{"name": "Alice"}, {"name": "Bob"}]
 
 
@@ -24,7 +27,10 @@ def test_mark_position_claimed_in_range_binds_exact_position() -> None:
         authors=["Alice", "Bob"],
         authors_meta=[{"name": "Alice"}, {"name": "Bob"}],
     )
-    assert mark_position_claimed(resource, 2, 42, user_email="b@example.com", user_username="bob") is True
+    assert (
+        mark_position_claimed(resource, 2, 42, user_email="b@example.com", user_username="bob")
+        is True
+    )
     assert resource.authors_meta[0].get("claimed") is False
     assert resource.authors_meta[1]["claimed"] is True
     assert resource.authors_meta[1]["user_id"] == 42

@@ -91,13 +91,17 @@ test.describe('登录后的社区壳', () => {
     await loginViaUi(page, ADMIN)
   })
 
-  test('桌面主导航保留完整入口', async ({ page }) => {
+  test('桌面主导航的作品入口可以进入合集', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    for (const label of ['首页', '作品', '合集', '主题论坛', '我的']) {
-      await expect(nav.getByText(label, { exact: true })).toBeVisible()
+    await expect(nav.getByRole('link')).toHaveCount(4)
+    for (const label of ['首页', '作品', '主题论坛', '我的']) {
+      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
+    await nav.getByRole('link', { name: '作品' }).click()
+    await page.getByRole('navigation', { name: '作品浏览层级' }).getByRole('link', { name: '合集' }).click()
+    await expect(page).toHaveURL(/\/issues$/)
   })
 
   test('移动端不再渲染底部固定导航，主入口收进左侧抽屉', async ({ page }) => {
@@ -108,9 +112,14 @@ test.describe('登录后的社区壳', () => {
     await page.getByRole('button', { name: '打开导航' }).click()
     const nav = page.getByRole('navigation', { name: '主导航' })
     await expect(nav).toBeVisible()
-    for (const label of ['首页', '作品', '合集', '论坛', '我的']) {
-      await expect(nav.getByText(label, { exact: true })).toBeVisible()
+    await expect(nav.getByRole('link')).toHaveCount(4)
+    for (const label of ['首页', '作品', '论坛', '我的']) {
+      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
+    await nav.getByRole('link', { name: '作品' }).click()
+    await expect(page.getByRole('dialog', { name: '全部导航' })).toHaveCount(0)
+    await page.getByRole('navigation', { name: '作品浏览层级' }).getByRole('link', { name: '合集' }).click()
+    await expect(page).toHaveURL(/\/issues$/)
   })
 })
 
@@ -120,12 +129,30 @@ test.describe('1.20.30 作品与合集', () => {
     await primeCookieConsent(page)
   })
 
-  test('合集页把卷拆平，只按合集编号顺序列出', async ({ page }) => {
+  test('合集页先展示当前一版，展开后可读到两个卷的全部合集', async ({ page }) => {
+    const issue = (number: string) => ({ issue: number, article_count: 1, first_year: 2026, last_year: 2026 })
+    await page.route('**/api/catalog/volumes/stats', (route) => route.fulfill({
+      json: {
+        current_volume: '2', current_issue: '03',
+        data: [
+          { volume: '1', issue_count: 2, article_count: 2, issues: [issue('02'), issue('01')] },
+          { volume: '2', issue_count: 3, article_count: 3, issues: [issue('05'), issue('03'), issue('04')] },
+        ],
+      },
+    }))
     await page.goto('/issues')
     await expect(page.getByRole('heading', { name: '合集', exact: true })).toBeVisible()
-    await expect(page.getByRole('tab', { name: /站方合集/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('tab', { name: /读者书单/ })).toBeVisible()
-    await expect(page.getByText(/站方按主题编的 \d+ 条阅读线/)).toBeVisible()
+    await expect(page.getByRole('tab', { name: /站方合集\s*5/ })).toHaveAttribute('aria-selected', 'true')
+    const links = page.getByRole('main').locator('a[href^="/collections/"]')
+    await expect(links).toHaveCount(4)
+    await expect(links.first()).toHaveAttribute('href', '/collections/2/03')
+    await page.getByRole('button', { name: '展开其余 1 条' }).click()
+    await expect(links).toHaveCount(5)
+    await expect(links.nth(1)).toHaveAttribute('href', '/collections/1/01')
+    await expect(links.last()).toHaveAttribute('href', '/collections/2/05')
+    const reader = page.getByRole('tab', { name: /读者书单/ })
+    await reader.click()
+    await expect(reader).toHaveAttribute('aria-selected', 'true')
   })
 
   test('合集详情给出编号、说明与第一篇入口', async ({ page }) => {
@@ -154,7 +181,7 @@ test.describe('1.20.30 作品与合集', () => {
 })
 
 test.describe('1.20.32 论坛、我的、动态与公开页', () => {
-  test('论坛桌面是左侧分区栏，默认按最新排，主题行收紧', async ({ page }) => {
+  test('论坛桌面保留左侧分区，主题按最新排列并可滚动阅读摘要', async ({ page }) => {
     await loginViaUi(page, ADMIN)
     const token = await page.evaluate(() => {
       const raw = sessionStorage.getItem('rubbish-auth')
@@ -166,12 +193,14 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
       data: { slug: 'writing', name: '写作讨论', description: '写法与材料', sort_order: 0 },
     })
     expect([201, 409]).toContain(board.status())
+    const prefix = `版面验收 ${Date.now()}-`
+    const excerpt = '一行摘要，用来确认主题列表可以浏览。'
     for (let index = 0; index < 12; index += 1) {
       const res = await page.request.post(`${backend}/api/forum/topics`, {
         headers: { Authorization: `Bearer ${token}` },
         data: {
-          title: `版面收紧验收 ${String(index + 1).padStart(2, '0')}`,
-          body: '一行摘要，用来确认主题列表不靠大卡片撑高度。',
+          title: prefix + String(index + 1).padStart(2, '0'),
+          body: excerpt,
           board_slug: 'writing',
         },
       })
@@ -190,19 +219,13 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await expect(page.getByRole('tab', { name: '最新' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('tab', { name: '活跃' })).toBeVisible()
     await expect(page.getByText('社区热榜')).toHaveCount(0)
-    const rowMetrics = await page.locator('article').evaluateAll((nodes) =>
-      nodes.map((node) => {
-        const rect = node.getBoundingClientRect()
-        return {
-          top: Math.round(rect.top),
-          height: Math.round(rect.height),
-          bottom: Math.round(rect.bottom),
-          inView: rect.top >= 0 && rect.bottom <= window.innerHeight,
-        }
-      }),
-    )
-    const rowsInView = rowMetrics.filter((row) => row.inView).length
-    expect(rowsInView).toBeGreaterThanOrEqual(10)
+    const rows = page.getByRole('article').filter({ has: page.getByRole('link', { name: new RegExp(prefix) }) })
+    await expect(rows).toHaveCount(12)
+    await expect(rows.first().getByRole('link', { name: prefix + '12' })).toBeInViewport()
+    await expect(rows.first().getByText(excerpt, { exact: true })).toBeVisible()
+    const oldest = rows.last().getByRole('link', { name: prefix + '01' })
+    await oldest.scrollIntoViewIfNeeded()
+    await expect(oldest).toBeInViewport()
 
     const rail = page.getByRole('navigation', { name: '论坛分区' })
     const box = await rail.boundingBox()
@@ -252,7 +275,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     }
     await expect(tabs.getByRole('button', { name: '继续写', exact: true })).toHaveCount(0)
 
-    await page.getByRole('button', { name: '看通知', exact: true }).click()
+    await page.getByRole('banner').getByRole('link', { name: /^通知(?:，|$)/ }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('heading', { name: '通知', exact: true })).toBeVisible()
@@ -280,13 +303,13 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await expect(page).toHaveURL(/tab=topics/)
   })
 
-  test('指南折成三步，搜索给命中原因且不混排', async ({ page }) => {
+  test('指南给出三个入口，作品搜索显示命中标题和作者原句', async ({ page }) => {
     await page.goto('/guide')
     await expect(page.getByRole('heading', { name: '指南', exact: true })).toBeVisible()
     for (const title of ['读什么', '怎么写', '怎么聊']) {
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible()
     }
-    await expect(page.getByText('先走一遍')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: '写第一篇', exact: true })).toHaveAttribute('href', '/submissions/new')
 
     await page.route('**/api/search?**', async (route) => {
       await route.fulfill({
@@ -298,7 +321,9 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
               id: 901,
               title: '火星写作练习',
               short_title: '火星写作练习',
-              excerpt: '把一段材料写成能读下去的短文。',
+              abstract: '把一段材料写成能读下去的短文。',
+              type: 'paper',
+              authors: ['e2e'],
               author_name: 'e2e',
               discipline: 'writing',
               cover_image: null,
@@ -328,12 +353,16 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await expect(page.getByRole('tab', { name: /主题帖/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: /成员/ })).toBeVisible()
     await expect(page.getByRole('tab', { name: /标签/ })).toBeVisible()
-    await expect(page.getByText('标题命中', { exact: true })).toBeVisible()
+    const work = page.getByRole('link', { name: /火星写作练习/ })
+    await expect(work).toHaveAttribute('href', /^\/catalog\/901(?:\?|$)/)
+    await expect(work.locator('mark')).toHaveText('火星')
+    await expect(work.getByText('把一段材料写成能读下去的短文。')).toBeVisible()
   })
 
   test('Header 搜索是轻量层，最近搜索能带着关键词进结果页', async ({ page }) => {
     await page.goto('/')
-    await page.locator('header button[aria-label="搜索"]').filter({ visible: true }).click()
+    const trigger = page.getByRole('banner').getByRole('button', { name: '搜索', exact: true })
+    await trigger.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText('最近搜索', { exact: true })).toBeVisible()
@@ -343,7 +372,8 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await input.press('Enter')
     await expect(page).toHaveURL(/\/search\?q=/)
 
-    await page.locator('header button[aria-label="搜索"]').filter({ visible: true }).click()
+    await expect(trigger).toHaveCount(1)
+    await trigger.click()
     await expect(page.getByRole('dialog').getByRole('button', { name: /写作/ })).toBeVisible()
   })
 

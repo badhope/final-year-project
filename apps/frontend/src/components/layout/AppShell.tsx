@@ -415,27 +415,16 @@ export function AppShell() {
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               {canRead && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setCmdOpen(true)}
-                    className="hidden h-9 w-40 items-center gap-2 rounded-full border bg-transparent px-3 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:flex"
-                    aria-label={text('搜索', lang)}
-                  >
-                    <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">检索…</span>
-                    <kbd className="ml-auto rounded border bg-muted px-1 font-mono text-[10px]">⌘K</kbd>
-                  </button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-8 w-8 lg:hidden"
-                    onClick={() => setCmdOpen(true)}
-                    aria-label={text('搜索', lang)}
-                  >
-                    <Search className="h-4 w-4" />
-                  </Button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setCmdOpen(true)}
+                  aria-label={text('搜索', lang)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-transparent text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:h-9 lg:w-40 lg:justify-start lg:gap-2 lg:rounded-full lg:px-3"
+                >
+                  <Search className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
+                  <span className="hidden truncate lg:inline">检索…</span>
+                  <kbd className="ml-auto hidden rounded border bg-muted px-1 font-mono text-[10px] lg:inline">⌘K</kbd>
+                </button>
               )}
               <LanguageButton />
               <AppearanceMenu />
