@@ -28,7 +28,8 @@ function canUnwrap(text: string, start: number, end: number): boolean {
 // Use source positions, rather than serializing Markdown. Every other character
 // belongs to the author, including delimiters and line breaks in code or math.
 export function abstractParts(source: string): { text: string; literal: boolean }[] {
-  if (!source.includes('**') && !/[`$~]/u.test(source)) return [{ text: source, literal: false }]
+  // Four spaces or a tab can introduce a code block without any delimiters.
+  if (!/\*\*|[`$~\t]| {4}/u.test(source)) return [{ text: source, literal: false }]
   let cursor = 0
   let prose = ''
   const parts: { text: string; literal: boolean }[] = []

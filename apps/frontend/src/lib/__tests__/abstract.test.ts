@@ -69,6 +69,13 @@ describe('bold marks in a summary', () => {
     expect(authorSentence(first + second, '原文')).toBe(second)
   })
 
+  it.each(['    ', '\t'])('keeps indented code intact even without markup', (indent) => {
+    const code = [indent + 'print("first!")', indent + 'print("second?")'].join('\n')
+    const source = '示例。\n\n' + code + '\n\n示例结束。'
+    expect(normalizeAbstract(source)).toBe(source)
+    expect(authorSentence(code, 'second')).toBe(code.trim())
+  })
+
   it('preserves literal code while formatting the surrounding abstract', () => {
     const code = '~~~txt\n**literal**\n~~~'
     expect(normalizeAbstract('**方法**：如下。\n' + code + '\n**结论**：成功。'))
