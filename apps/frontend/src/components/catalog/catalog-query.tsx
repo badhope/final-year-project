@@ -36,13 +36,14 @@ export function useScopeCounts(params: ResourceListParams, loaded: boolean) {
 export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange, focusEmpty = false }: {
   query?: string; scope: Scope; counts?: ReturnType<typeof useScopeCounts>
   onSearch: (word: string, scope: Scope) => void
-  onScope: (scope: Scope, word: string) => void
+  onScope?: (scope: Scope, word: string) => void
   onRecentChange?: (open: boolean) => void; focusEmpty?: boolean
 }) {
   const lang = useLang()
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { if (focusEmpty) input.current?.focus({ preventScroll: true }) }, [focusEmpty])
   const [word, setWord] = useState(query)
+  const keyword = word.trim()
   const [focused, setFocused] = useState(false)
   const recent = focused && !word.trim() ? readRecentSearches() : []
   function submit(value: string) {
@@ -65,9 +66,20 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
       <button type="submit">{lang === 'en' ? 'Search' : '查找'}</button>
     </form>
     <nav className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
-      {scopes.map((item) => <button type="button" key={item.key} aria-pressed={scope === item.key}
-        onClick={() => onScope(item.key, word.trim())}>{item[lang]}{counts?.[item.key] != null && ' ' + counts[item.key]}</button>)}
-      <Link to="/search" search={{ type: 'topics', q: word.trim() || undefined }}>{lang === 'en' ? 'Discussions' : '讨论'} →{counts?.topics != null && ' ' + counts.topics}</Link>
+      {scopes.map((item) => {
+        const label = <>{item[lang]}{counts?.[item.key] != null && ' ' + counts[item.key]}</>
+        return onScope ? (
+          <button type="button" key={item.key} aria-pressed={scope === item.key}
+            onClick={() => onScope(item.key, keyword)}>{label}</button>
+        ) : (
+          <Link key={item.key} to="/catalog" search={{ ...scopeSearch(item.key), q: keyword || undefined }}>{label}</Link>
+        )
+      })}
+      {keyword ? (
+        <Link to="/search" search={{ type: 'topics', q: keyword }}>{lang === 'en' ? 'Discussions' : '讨论'} →{counts?.topics != null && ' ' + counts.topics}</Link>
+      ) : (
+        <Link to="/forum">{lang === 'en' ? 'Discussions' : '讨论'} →</Link>
+      )}
     </nav>
     <p className="locator-coverage">{lang === 'en'
       ? "Searches titles, summaries, authors, sources and topics, not full text. The line under a title is from the author's summary."

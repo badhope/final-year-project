@@ -6,6 +6,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { MobileAppShell } from '@/components/layout/MobileAppShell'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useAuth } from '@/hooks/use-auth'
+import { capabilitiesQuery } from '@/hooks/use-capabilities'
 import { useAuthStore, type AuthUser } from '@/lib/auth'
 import { isOverseasReadPath, isPublicReadPath, readAccessRegion } from '@/lib/access'
 import { api, bootstrapSession } from '@/lib/api'
@@ -13,7 +14,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
-import type { CapabilitiesResponse, UserResponse } from '@/lib/types'
+import type { UserResponse } from '@/lib/types'
 
 interface RouterContext {
   queryClient: QueryClient
@@ -51,6 +52,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     let { token } = useAuthStore.getState()
     let restored = false
     if (!token) {
+      // The homepage needs the public site settings even when no session is restored.
+      if (location.pathname === '/') void context.queryClient.prefetchQuery(capabilitiesQuery)
       restored = await bootstrapSession()
       token = useAuthStore.getState().token
     }
@@ -95,9 +98,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         // 这里缓存几十秒，避免每次点导航都打一次请求。
         let authWallEnabled = true
         try {
-          const caps = await context.queryClient.fetchQuery<CapabilitiesResponse>({
-            queryKey: ['capabilities'],
-            queryFn: async () => (await api.get<CapabilitiesResponse>('/capabilities')).data,
+          const caps = await context.queryClient.fetchQuery({
+            ...capabilitiesQuery,
             staleTime: 60_000,
           })
           authWallEnabled = caps.auth_wall_enabled ?? true
