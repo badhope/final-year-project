@@ -399,6 +399,44 @@ async def test_stats_returns_breakdowns(client: AsyncClient, admin_user: dict) -
     assert body["by_discipline"]["mathematics"] == 1
 
 
+async def test_stats_count_matches_the_list_for_each_paper_kind(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    """The number beside a topic equals the list that link opens."""
+    for title, content_track, kind, discipline in [
+        ("Serious life 1", "paper", "serious", "生命科学"),
+        ("Serious life 2", "paper", "serious", "生命科学"),
+        ("Absurd life", "paper", "absurd", "生命科学"),
+        ("Absurd mind", "paper", "absurd", "心理学"),
+        ("Essay life", "essay", "absurd", "生命科学"),
+    ]:
+        created = await client.post(
+            "/api/catalog",
+            json={
+                **_SAMPLE,
+                "title": title,
+                "discipline": discipline,
+                "content_track": content_track,
+                "track": kind,
+            },
+            headers={"Authorization": f"Bearer {admin_user['token']}"},
+        )
+        assert created.status_code == 201
+
+    expected = {"serious": {"生命科学": 2}, "absurd": {"生命科学": 1, "心理学": 1}}
+    for kind, counts in expected.items():
+        scope = {"track": "paper", "paper_kind": kind}
+        stats = (await client.get("/api/catalog/stats", params=scope)).json()
+        assert stats["by_discipline"] == counts
+        assert stats["total"] == sum(counts.values())
+        for discipline, count in counts.items():
+            listing = await client.get("/api/catalog", params={**scope, "discipline": discipline})
+            assert listing.json()["meta"]["total"] == count
+
+    rejected = await client.get("/api/catalog/stats", params={"paper_kind": "nonsense"})
+    assert rejected.status_code == 422
+
+
 async def test_facets_returns_years_and_tags(client: AsyncClient, admin_user: dict) -> None:
     await client.post(
         "/api/catalog",

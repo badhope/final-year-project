@@ -84,7 +84,7 @@ const markdownComponents: Components = {
       <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" {...props} />
     ) : null,
   table: ({ children }) => (
-    <div className="md-table-wrap">
+    <div className="md-table-wrap" tabIndex={0}>
       <table>{children}</table>
     </div>
   ),

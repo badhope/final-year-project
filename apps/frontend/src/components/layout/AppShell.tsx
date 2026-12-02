@@ -385,7 +385,7 @@ export function AppShell() {
             <Link to="/" className="flex min-w-0 items-center gap-2">
               <BrandMark className="h-6 w-6 shrink-0 text-primary" />
               <span className="flex min-w-0 flex-col leading-none">
-                <span className="font-serif text-base font-semibold tracking-tight">Rubbish</span>
+                <span className="wordmark">Rubbish</span>
                 <span className="mt-0.5 hidden truncate text-[10px] tracking-[0.18em] text-muted-foreground sm:block">
                   公开写作与讨论
                 </span>

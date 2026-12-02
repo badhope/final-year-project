@@ -4,7 +4,6 @@ import axios from 'axios'
 import {
   Bookmark,
   ChevronLeft,
-  Clock3,
   FileDown,
   FileText,
   LogIn,
@@ -16,8 +15,8 @@ import {
 import { toast } from 'sonner'
 import type { ResourceResponse } from '@/lib/types'
 import { downloadCatalogArtifactWithFeedback } from '@/lib/catalog-download'
-import { essayGenreMeta } from '@/lib/essay-genres'
-import { cn, formatAuthors } from '@/lib/utils'
+import { essayGenreLabel } from '@/lib/essay-genres'
+import { cn } from '@/lib/utils'
 import {
   buildTextIndex,
   detectLang,
@@ -29,12 +28,16 @@ import {
   type ParagraphChoice,
   type Passage,
 } from '@/lib/margins'
+import { displayAuthors, recordNumber } from '@/lib/evidence'
 import { lastOpened, minutesLabel, readingMinutes, readingOrigin } from '@/lib/first-lines'
 import { useAuth } from '@/hooks/use-auth'
+import { useMinWidth } from '@/hooks/use-min-width'
 import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
 import { ManuscriptView } from '@/components/common/manuscript-view'
 import { Comments } from '@/components/common/comments'
 import { ReadingBack } from '@/components/catalog/reading-back'
+import { PaperBand } from '@/components/figures/paper-band'
+import { titlePhrases } from '@/lib/figures'
 import { MarginLayer } from '@/components/margins/margin-layer'
 import { MarginComposer } from '@/components/margins/margin-composer'
 import { MarginsSection, MarginThreadsSheet } from '@/components/margins/margins-section'
@@ -64,22 +67,6 @@ import PdfImagePreview from '@/components/pdf-image-preview'
 // （论坛的核验、回应、关注、通知照旧），只是多带一段原文引文，
 // 于是它能回到这句话旁边：桌面在右侧页边，手机在左侧小标记和文末列表。
 
-function useMinWidth(px: number): boolean {
-  const query = `(min-width: ${px}px)`
-  const [matches, setMatches] = useState(
-    () => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches,
-  )
-  useEffect(() => {
-    const mql = window.matchMedia?.(query)
-    if (!mql) return
-    const on = () => setMatches(mql.matches)
-    on()
-    mql.addEventListener('change', on)
-    return () => mql.removeEventListener('change', on)
-  }, [query])
-  return matches
-}
-
 function topicGroupKey(topic: MarginTopic): string | null {
   if (!topic.passage?.quote) return null
   return topicsByPassage([topic]).anchored[0]?.key ?? null
@@ -104,12 +91,11 @@ export function FunArticle({
   onDelete,
   onSave,
 }: FunArticleProps) {
-  const genre = essayGenreMeta(data.content_genre)
   const [fatal, setFatal] = useState<unknown>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
-  const author = data.authors_detail?.[0]
-  const authorName = author?.name || formatAuthors(data.authors) || '佚名'
-  const initial = authorName.trim().slice(0, 1).toUpperCase()
+  const credits = [...(data.authors_detail ?? [])].sort((a, b) => a.order - b.order)
+  const byline = displayAuthors(credits.length ? credits.map((author) => author.name) : data.authors).join('、') || '佚名'
+  const affiliations = [...new Set(credits.map((author) => author.affiliation).filter(Boolean))].join('、')
 
   // —— 页边 ——
   const { isAuthenticated } = useAuth()
@@ -256,30 +242,22 @@ export function FunArticle({
   }, [deepTopic, deepHandled, listed, marginTopics, bodyReady, located, scrollToMargins])
 
   return (
-    <div className="-mx-4 min-h-screen bg-[#fbf8f3] pb-16 dark:bg-background sm:-mx-6">
+    <div className="fun-paper">
       <div className="fixed left-0 top-0 z-50 h-[2px] w-full bg-transparent">
         <div
-          className="h-full bg-amber-600 transition-[width] duration-150"
+          className="reading-progress h-full transition-[width] duration-150"
           style={{ width: `${progress}%` }}
         />
       </div>
 
-      <div
-        className={cn(
-          'mx-auto max-w-3xl px-4 pt-4 sm:px-6 sm:pt-6',
-          // 1280px 起，正文右侧留出真正的页边，页边讨论就贴在对应句子旁边。
-          showRail && 'xl:max-w-[1120px] xl:pr-[352px]',
-        )}
-      >
-        <div className="flex items-center justify-between gap-2">
-          {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
-              恢复）；直接打开的链接仍回内容库的自由创作。 */}
-          {origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
+      {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
+          恢复）；直接打开的链接仍回内容库的自由创作。 */}
+      <PaperBand work={data} back={<div className="paper-back">{origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
             <button
               type="button"
               data-reading-back
               onClick={() => router.history.back()}
-              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-sm text-sm text-muted-foreground hover:text-amber-700 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap rounded-sm text-sm hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <ChevronLeft className="mr-1 h-4 w-4" />
               {origin === 'home' ? '首页' : '发现'}
@@ -287,7 +265,7 @@ export function FunArticle({
           ) : origin ? (
             <Link
               to={origin === 'home' ? '/' : '/explore'}
-              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm text-muted-foreground hover:text-amber-700"
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm hover:underline"
             >
               <ChevronLeft className="mr-1 h-4 w-4" />
               {origin === 'home' ? '首页' : '发现'}
@@ -295,12 +273,12 @@ export function FunArticle({
           ) : (
             <Link
               to="/catalog" search={{ track: 'essay' }}
-              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm text-muted-foreground hover:text-amber-700"
+              className="inline-flex min-h-[36px] shrink-0 items-center whitespace-nowrap text-sm hover:underline"
             >
               <ChevronLeft className="mr-1 h-4 w-4" />
               自由创作
             </Link>
-          )}
+          )}</div>} tools={
           <div className="flex min-w-0 items-center gap-0.5">
             <Button
               variant={saved ? 'secondary' : 'ghost'}
@@ -332,7 +310,7 @@ export function FunArticle({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 shrink-0 gap-1 px-2 text-margin-ink hover:bg-margin-wash hover:text-margin-ink"
+              className="h-8 shrink-0 gap-1 px-2 "
               aria-label={marginCount ? `页边讨论 ${marginCount} 条` : '页边讨论'}
               onClick={() => scrollToMargins()}
             >
@@ -463,50 +441,25 @@ export function FunArticle({
               </DropdownMenu>
             ) : null}
           </div>
-        </div>
-
-        <header className="mt-8">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="rounded-full bg-amber-600 px-2.5 py-1 font-medium text-white">
-              {genre.emoji} {genre.label}
-            </span>
-
-            <span>{data.year}</span>
-            {data.reads != null ? <span>· 阅读 {data.reads}</span> : null}
-            {minutes ? (
-              <span className="inline-flex items-center gap-1">
-                <span aria-hidden>·</span>
-                <Clock3 className="h-3 w-3" aria-hidden />
-                <span>{minutesLabel(minutes)}</span>
-              </span>
-            ) : null}
-            {data.is_special_issue ? (
-              <span className="rounded-full border border-rose-300 px-2 py-0.5 text-rose-700">
-                长文
-              </span>
-            ) : null}
-          </div>
-          <h1
-            lang={workLang}
-            className="mt-4 text-balance font-serif text-[1.7rem] font-semibold leading-[1.35] tracking-tight sm:text-4xl"
-          >
-            {data.title}
-          </h1>
-          <div className="mt-5 flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-amber-100 text-sm font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-              {initial}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="min-w-0 break-words text-sm font-medium">{authorName}</p>
-              <p className="text-xs text-muted-foreground">
-                作者
-                {author?.affiliation ? ` · ${author.affiliation}` : ''}
-              </p>
-            </div>
-          </div>
+      }>
+        <header className="paper-heading">
+          <span className="paper-record-number locator-id">{recordNumber(data.id)}</span>
+          <h1 lang={workLang} data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
+          <p className="paper-byline text-sm">
+            <span data-i18n-skip className="break-words font-medium">{byline}</span>
+            {affiliations ? <span data-i18n-skip> · {affiliations}</span> : null}
+          </p>
+          <p className="paper-meta">
+            <span>自由创作</span> · {data.content_genre && <><span>{essayGenreLabel(data.content_genre)}</span> · </>}<span>{data.year}</span>
+            {data.is_special_issue ? <> · <span>长文</span></> : null}
+            {data.reads != null ? <> · <span>阅读 {data.reads}</span></> : null}
+            {minutes ? <> · <span>{minutesLabel(minutes)}</span></> : null}
+          </p>
         </header>
+      </PaperBand>
 
-        <article className="mt-8" id="article">
+      <div className={cn('fun-body', showRail && 'fun-body-rail')}>
+        <article id="article">
           {fatal ? (
             guestBlocked ? (
               <Card className="border-margin-ink-soft bg-margin-paper">
@@ -526,7 +479,7 @@ export function FunArticle({
                 </CardContent>
               </Card>
             ) : (
-              <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
+              <Card>
                 <CardContent className="py-8 text-center text-sm text-muted-foreground">
                   这篇的正文暂时打不开。可以稍后刷新，或者去主题论坛催更。
                 </CardContent>
@@ -574,7 +527,7 @@ export function FunArticle({
             {data.tags.map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-amber-100/80 px-3 py-1 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                className="rounded-full border px-3 py-1 text-xs"
               >
                 #{tag}
               </span>

@@ -68,6 +68,8 @@ import { AppealDialog } from '@/components/catalog/appeal-dialog'
 import { ClaimDialog } from '@/components/catalog/claim-dialog'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FunArticle } from '@/components/catalog/fun-article'
+import { PaperBand } from '@/components/figures/paper-band'
+import { titlePhrases } from '@/lib/figures'
 import { MetaItem } from '@/components/common/meta-item'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
@@ -296,31 +298,37 @@ function CatalogDetailPage() {
       {/* 顶栏阅读进度：读者随时知道还剩多少，不占正文空间 */}
       <div className="fixed left-0 top-0 z-50 h-[2px] w-full bg-transparent">
         <div
-          className="h-full bg-primary transition-[width] duration-150"
+          className="reading-progress h-full transition-[width] duration-150"
           style={{ width: `${progress}%` }}
         />
       </div>
-      <div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>
       {mobileSlot && createPortal(<ReadingBack id={id} origin={routeSearch.from} />, mobileSlot)}
+      <PaperBand
+        work={data}
+        back={<div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>}
+        tools={<>
+          <div className="paper-desktop-actions">
+            <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+            {discussionLink}
+            {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
+            <button onClick={handleSave}>{saveLabel}</button>
+            <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
+          </div>
+          <div className="paper-tablet-links">
+            {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}{recordLinks}
+          </div>
+        </>}
+      >
+        <header className="paper-heading">
+          <span className="paper-record-number locator-id">{recordNumber(id)}</span>
+          <h1 data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
+          <AuthorRow detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
+          <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
+        </header>
+      </PaperBand>
       <div className="paper-layout">
         <div className="paper-column" id="article">
-          <header className="paper-heading">
-            <span className="paper-record-number locator-id">{recordNumber(id)}</span>
-            <h1 data-i18n-skip>{data.title.split(/(（\d{4}[—–-]\d{4}）)/u).map((part, i) => i % 2 ? <span className="whitespace-nowrap" key={i}>{part}</span> : part)}</h1>
-            <AuthorRow detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
-            <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), data.discipline, data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
-            <div className="paper-desktop-actions">
-              <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
-              {discussionLink}
-              {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
-              <button onClick={handleSave}>{saveLabel}</button>
-              <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
-            </div>
-            <div className="paper-tablet-links">
-              {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}{recordLinks}
-            </div>
-            {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
-          </header>
+          {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
 
           {/* 概要卡：研究档案=概要，科普=导语，自由创作不渲染 */}
           {!isEssayTrack && (kind === 'paper' || kind === 'sci_pop') && authorSentence(data.abstract) ? (
@@ -1028,6 +1036,7 @@ function AbstractCard({ text, collapsible, label = '概要' }: { text: string; c
       </p>
       <p
         ref={ref}
+        data-i18n-skip
         className={
           'locator-quote whitespace-pre-wrap' +
           (collapsible && !open ? ' line-clamp-4' : '')
@@ -1081,7 +1090,7 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
   if (detail && detail.length > 0) {
     const sorted = [...detail].sort((a, b) => a.order - b.order)
     return (
-      <div data-i18n-skip className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      <div data-i18n-skip className="paper-byline flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {sorted.slice(0, expanded ? undefined : 5).map((a, i) => (
           <span key={i} className="inline-flex items-center gap-1">
             {a.claimed && a.username ? (
@@ -1121,7 +1130,7 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
   // 数组顺序就是署名顺序：第一位补 †（第一作者），避免读者只看到一串
   // 名字、分不清谁是一作；后续作者用「·」分隔，与 detail 分支保持一致。
   return fallbackNames.length > 0 ? (
-    <div data-i18n-skip className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+    <div data-i18n-skip className="paper-byline flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
       {fallbackNames.slice(0, expanded ? undefined : 5).map((name, i) => (
         <span key={`${name}-${i}`} className="inline-flex items-center gap-1">
           <span className="min-w-0 break-words text-foreground">{name}</span>

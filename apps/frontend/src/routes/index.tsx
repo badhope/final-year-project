@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, LogIn, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
@@ -11,11 +11,13 @@ import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { CatalogQuery, RowPlaceholders, scopeSearch, type Scope } from '@/components/catalog/catalog-query'
 import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { ErrorState } from '@/components/common/state'
-import { readAccessRegion } from '@/lib/access'
+import { FigureHero, useTodaysFigures } from '@/components/figures/figure-hero'
+import { FigureShelf } from '@/components/figures/figure-shelf'
 import { navLabel, text, useLang } from '@/lib/i18n'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { PublicAboutMenu } from '@/components/layout/public-about-menu'
+import { GuestCover } from '@/components/layout/guest-cover'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { LanguageButton } from '@/components/language-button'
 import { WriteMenu } from '@/components/layout/write-menu'
@@ -44,104 +46,6 @@ const PRIMARY_NAV = [
   ['/forum', '主题论坛'],
   ['/me', '我的'],
 ] as const
-
-const SITE_QQ_GROUP = '1084870548'
-
-function GuestCover() {
-  const overseas = readAccessRegion() === 'overseas'
-  const lang = useLang()
-  return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-5 py-16">
-      <div className="absolute right-3 top-3 z-20">
-        <LanguageButton />
-      </div>
-
-      <main className="relative z-10 flex w-full max-w-md flex-col items-center text-center">
-        <Link to="/" aria-label="Rubbish 首页" className="transition-opacity hover:opacity-80">
-          <BrandMark decorative className="h-24 w-24 sm:h-28 sm:w-28" />
-        </Link>
-        <p className="mt-7 text-[10px] uppercase tracking-[0.34em] text-primary">
-          Rubbish
-        </p>
-        <h1
-          className={
-            lang === 'en'
-              ? 'mt-3 font-serif text-[1.5rem] leading-[1.2] tracking-tight sm:text-[2.15rem]'
-              : 'mt-3 font-serif text-4xl leading-none tracking-tight sm:text-5xl'
-          }
-        >
-          {overseas ? (
-            lang === 'en' ? (
-              <>
-                <span className="block">Writing and the Forum</span>
-                <span className="block">Open to readers</span>
-                <span className="block">outside mainland China</span>
-              </>
-            ) : (
-              <>
-                <span className="block">文章与主题论坛</span>
-                <span className="block">对境外读者开放</span>
-              </>
-            )
-          ) : (
-            lang === 'en' ? 'Members only' : '仅对注册用户开放'
-          )}
-        </h1>
-        <p className="mt-4 text-sm leading-7 text-muted-foreground">
-          {overseas
-            ? '无需注册即可阅读文章和主题论坛；写作、回复与账号功能需要邀请注册。'
-            : '登录后可以阅读、写作，并参与站内讨论。'}
-        </p>
-
-        {overseas ? (
-          <div className="mt-7 grid w-full gap-3 sm:grid-cols-2">
-            <Button asChild size="lg" className="h-11 w-full px-6">
-              <Link to="/catalog">
-                读文章
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-11 w-full px-6">
-              <Link to="/forum">
-                逛主题论坛
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-        ) : null}
-
-        <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-3">
-          {/* An open cover can outlive a deployment. Load the current document for account entry. */}
-          <Button asChild size={overseas ? 'default' : 'lg'} variant={overseas ? 'ghost' : 'default'} className={overseas ? 'h-9 px-4' : 'h-11 min-w-32 px-6'}>
-            <Link to="/login" search={{ redirect: '/' }} reloadDocument>
-              <LogIn className="h-4 w-4" />
-              登录
-            </Link>
-          </Button>
-          <Button asChild size={overseas ? 'default' : 'lg'} variant="outline" className={overseas ? 'h-9 px-4' : 'h-11 min-w-32 px-6'}>
-            <Link to="/register" reloadDocument>
-              注册
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        </div>
-
-        <div className="mt-4 flex gap-4 text-sm text-muted-foreground">
-          <Link to="/forgot-password" reloadDocument>{lang === 'en' ? 'Forgot password' : '忘记密码'}</Link>
-          <Link to="/restore-account" reloadDocument>{lang === 'en' ? 'Restore account' : '恢复账号'}</Link>
-        </div>
-        <div className="mt-10 w-full border-t border-border/70 pt-6">
-          <p className="text-xs leading-6 text-muted-foreground">
-            没有账号，或访问不了？加入读者群完成认证。
-          </p>
-          <p className="mt-2 font-mono text-lg font-semibold tracking-[0.08em] text-foreground">
-            QQ 群 {SITE_QQ_GROUP}
-          </p>
-        </div>
-      </main>
-    </div>
-  )
-}
 
 function HomePage() {
   const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
@@ -173,6 +77,11 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const [scope, setScope] = useState<Scope>('all')
   const [recentOpen, setRecentOpen] = useState(false)
   const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
+  const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 24 })
+  const works = useMemo(() => recent.data?.data ?? [], [recent.data])
+  const figures = useTodaysFigures(works, recent.isLoading)
+  const absurdQ = useResources({ track: 'paper', paper_kind: 'absurd', sort: 'created_at', order: 'desc', page_size: 4 })
+  const absurd = absurdQ.data?.data ?? []
   const firstLinesQ = useFirstLines(8)
   const openings = firstLinesQ.data?.data.filter((item) => item.content_track === 'essay').slice(0, 3) ?? []
   function searchWorks(q: string, next: Scope) {
@@ -193,7 +102,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const topics: HomeTopic[] = forumQ.data?.data ?? []
 
   return (
-    <div className="locator-home bg-background text-foreground">
+    <div className="locator-home figure-home bg-background text-foreground">
       {notice.announcement && (
         <AnnouncementDialog
           announcement={notice.announcement}
@@ -202,12 +111,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
       )}
 
-      <header className="sticky top-0 z-40 hidden border-b border-border/70 bg-background/90 backdrop-blur md:block">
+      <header className="figure-header on-ground hidden md:block" data-family={figures.family}>
         <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
           <Link to="/" aria-label="Rubbish 首页" className="flex min-w-0 items-center gap-2">
             <BrandMark decorative className="h-6 w-6" />
             <span className="flex flex-col leading-none">
-              <span className="hidden font-serif text-base font-semibold tracking-tight sm:inline">Rubbish</span>
+              <span className="wordmark hidden sm:inline">Rubbish</span>
               <span className="mt-0.5 hidden text-[9px] tracking-[0.18em] text-muted-foreground lg:block">
                 公开写作与讨论
               </span>
@@ -270,9 +179,11 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </header>
 
-      <main className="locator-page locator-entry">
-        <h1>{lang === 'en' ? 'Start with one word' : '从一个词找起'}</h1>
-        <CatalogQuery scope={scope} onSearch={searchWorks} onScope={(next, q) => { setScope(next); if (q) searchWorks(q, next) }} onRecentChange={setRecentOpen} />
+      <main>
+        <FigureHero figures={figures}>
+          <CatalogQuery scope={scope} onSearch={searchWorks} onScope={(next, q) => { setScope(next); if (q) searchWorks(q, next) }} onRecentChange={setRecentOpen} />
+        </FigureHero>
+        <div className="locator-page locator-entry">
         {!recentOpen && <div className="locator-columns">
           <section><h2>{lang === 'en' ? 'Newest research on the site' : '最近公开的研究'}</h2>
             {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
@@ -282,6 +193,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           {topics.length > 0 && <aside className="locator-topics"><h2>{lang === 'en' ? 'In discussion' : '正在讨论'}</h2>{topics.slice(0, 3).map((topic) =>
             <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }} key={topic.id}><span className="locator-id">{String(topic.id).padStart(4, '0')}</span><span data-i18n-skip>{topic.title}</span></Link>)}</aside>}
         </div>}
+        {absurd.length > 0 && <section className="figure-section"><h2>{lang === 'en' ? 'New absurd writing' : '最近的荒诞写作'}</h2>
+          <FigureShelf works={absurd} /></section>}
         {openings.length > 0 && <section className="locator-below">
           <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
             totalWorks={firstLinesQ.data?.total_works ?? 0} showsOpenings={firstLinesQ.data?.shows_openings ?? false}
@@ -289,6 +202,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </section>}
         {picks.length > 0 && <section className="locator-below"><h2>{lang === 'en' ? 'Editorial picks' : '编辑精选'}</h2>
           {picks.map((item) => <CatalogIndexRow resource={item} key={item.id} />)}</section>}
+        </div>
       </main>
       <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
