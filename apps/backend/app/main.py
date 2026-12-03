@@ -342,6 +342,11 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=settings.cors_methods,
     allow_headers=settings.cors_headers,
+    # The SPA reads Retry-After to back off on 429 and surfaces request IDs
+    # in diagnostics. Browsers only expose simple response headers by
+    # default, so name these explicitly (dev cross-origin; production is
+    # same-origin and unaffected).
+    expose_headers=["Retry-After", "X-Request-ID", "X-Trace-ID"],
 )
 
 if settings.is_production:

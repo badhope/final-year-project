@@ -69,6 +69,8 @@ async def test_blocks_after_threshold(rate_limiter_with_strict_env) -> None:
     blocked = await mw.dispatch(_make_request("/api/auth/login"), lambda req: _ok())
     assert blocked.status_code == 429
     assert "Retry-After" in blocked.headers
+    # Exact wait is bounded by the 60s window; it must never exceed it.
+    assert 1 <= int(blocked.headers["Retry-After"]) <= 60
 
 
 @pytest.mark.asyncio

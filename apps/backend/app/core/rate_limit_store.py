@@ -62,6 +62,15 @@ class RateLimiterStore:
         """
         raise NotImplementedError
 
+    async def retry_after_seconds(self, *, bucket_key: str, window_seconds: float) -> float:
+        """Seconds until the oldest hit in a full bucket expires.
+
+        The middleware uses this to send an exact ``Retry-After`` instead of
+        making every 429 wait a full window. Returns ``0.0`` when the bucket
+        is empty or unknown.
+        """
+        raise NotImplementedError
+
     async def acquire_lease(self, *, bucket_key: str, limit: int, ttl_seconds: float) -> str | None:
         """Reserve one of ``limit`` concurrent slots; return a release token."""
         raise NotImplementedError
@@ -118,6 +127,14 @@ class MemoryRateLimiterStore(RateLimiterStore):
         fresh.append(now)
         self._buckets[bucket_key] = fresh
         return (True, current_depth + 1)
+
+    async def retry_after_seconds(self, *, bucket_key: str, window_seconds: float) -> float:
+        bucket = self._buckets.get(bucket_key)
+        if not bucket:
+            return 0.0
+        # Entries are appended in monotonic order; the oldest is first.
+        oldest = bucket[0]
+        return max(0.0, min(window_seconds, window_seconds - (time.monotonic() - oldest)))
 
     async def acquire_lease(self, *, bucket_key: str, limit: int, ttl_seconds: float) -> str | None:
         now = time.monotonic()
@@ -254,8 +271,14 @@ class RedisRateLimiterStore(RateLimiterStore):
             self._redis_url,
             encoding="utf-8",
             decode_responses=True,
-            socket_timeout=1.0,
-            socket_connect_timeout=1.0,
+            # A cold process can have a briefly stalled event loop (DB
+            # bootstrap, first authenticated request). A 1s socket read
+            # timeout turned that into a false "Redis unavailable" warning
+            # and a one-request memory fallback. Redis is local and its
+            # own latency is sub-millisecond, so 3s is still a tight bound
+            # while giving the event loop room to catch up.
+            socket_timeout=3.0,
+            socket_connect_timeout=2.0,
         )
         return self._client
 
@@ -315,6 +338,35 @@ class RedisRateLimiterStore(RateLimiterStore):
                 bucket_key=bucket_key,
                 limit=limit,
                 window_seconds=window_seconds,
+            )
+
+    async def retry_after_seconds(self, *, bucket_key: str, window_seconds: float) -> float:
+        now = time.monotonic()
+        if self._redis_failed and now < self._redis_retry_at:
+            return await self._memory_fallback.retry_after_seconds(
+                bucket_key=bucket_key, window_seconds=window_seconds
+            )
+        try:
+            client = await self._get_client()
+            rows = await client.zrange(bucket_key, 0, 0, withscores=True)
+            if not rows:
+                return 0.0
+            # Redis scores are epoch milliseconds. Keep the calculation
+            # bounded by the configured window in case a clock jump or a
+            # stale key somehow produces a negative/oversized value.
+            oldest_ms = float(rows[0][1])
+            now_ms = time.time() * 1000
+            return max(0.0, min(window_seconds, window_seconds - (now_ms - oldest_ms) / 1000))
+        except Exception as exc:
+            if not self._redis_failed:
+                logger.warning(
+                    "rate_limit_redis_unavailable_falling_back_to_memory",
+                    error=str(exc),
+                )
+            self._redis_failed = True
+            self._redis_retry_at = now + _REDIS_RECOVERY_COOLDOWN_SECONDS
+            return await self._memory_fallback.retry_after_seconds(
+                bucket_key=bucket_key, window_seconds=window_seconds
             )
 
     async def _ensure_script_loaded(self, client: Any) -> str:

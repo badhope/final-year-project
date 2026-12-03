@@ -67,6 +67,28 @@ async def test_denies_over_limit(memory_store):
     assert depth == 5
 
 
+async def test_memory_retry_after_tracks_oldest_hit(memory_store):
+    """Retry-After should be the time until the oldest hit expires, not a full window."""
+    for _ in range(3):
+        await memory_store.hit_and_check(bucket_key="ip1|slow", limit=3, window_seconds=1.0)
+    await asyncio.sleep(0.2)
+    allowed, _ = await memory_store.hit_and_check(
+        bucket_key="ip1|slow", limit=3, window_seconds=1.0
+    )
+    assert allowed is False
+    wait = await memory_store.retry_after_seconds(
+        bucket_key="ip1|slow", window_seconds=1.0
+    )
+    assert 0.7 <= wait <= 0.95
+
+
+async def test_retry_after_empty_bucket_is_zero(memory_store):
+    assert (
+        await memory_store.retry_after_seconds(bucket_key="missing", window_seconds=60.0)
+        == 0.0
+    )
+
+
 async def test_window_recovery(memory_store):
     """After the window slides forward, denied hits become allowed again."""
     # Window of 1 second, fill it up.
@@ -259,6 +281,30 @@ async def test_redis_store_independent_buckets(monkeypatch):
     allowed_b, depth_b = await store.hit_and_check(bucket_key="ip3|b", limit=3, window_seconds=60.0)
     assert allowed_b is True
     assert depth_b == 1
+
+
+async def test_redis_store_retry_after_tracks_oldest(monkeypatch):
+    import fakeredis.aioredis as faio
+
+    from app.core.rate_limit_store import RedisRateLimiterStore
+
+    fake_client = faio.FakeRedis(decode_responses=True)
+    store = RedisRateLimiterStore(redis_url="redis://test:6379/0")
+
+    async def _fake_get_client():
+        return fake_client
+
+    monkeypatch.setattr(store, "_get_client", _fake_get_client)
+
+    for _ in range(3):
+        await store.hit_and_check(bucket_key="ip8|slow", limit=3, window_seconds=1.0)
+    await asyncio.sleep(0.2)
+    allowed, _ = await store.hit_and_check(
+        bucket_key="ip8|slow", limit=3, window_seconds=1.0
+    )
+    assert allowed is False
+    wait = await store.retry_after_seconds(bucket_key="ip8|slow", window_seconds=1.0)
+    assert 0.7 <= wait <= 0.95
 
 
 async def test_redis_store_window_recovery(monkeypatch):

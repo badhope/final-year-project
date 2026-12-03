@@ -17,6 +17,7 @@ Sensitive auth endpoints get a stricter limit than the global default.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Awaitable, Callable
 
 from fastapi import Request, Response
@@ -131,14 +132,22 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             window_seconds=_RATE_WINDOW_SECONDS,
         )
         if not allowed:
-            # Conservative Retry-After: full window. We don't track the
-            # oldest entry's exact age here, so a one-window wait is the
-            # safest single-shot response.
+            # Exact Retry-After: wait only until the oldest hit in the
+            # window expires, not a whole extra window. A burst spread over
+            # 20 seconds therefore recovers in seconds, while a bucket that
+            # was filled just now still gets the full ~60s.
+            retry_after = await store.retry_after_seconds(
+                bucket_key=bucket_key,
+                window_seconds=_RATE_WINDOW_SECONDS,
+            )
+            retry_after_header = max(
+                1, min(math.ceil(retry_after), int(_RATE_WINDOW_SECONDS))
+            )
             inc_rate_limit_rejection(path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please slow down."},
-                headers={"Retry-After": str(int(_RATE_WINDOW_SECONDS))},
+                headers={"Retry-After": str(retry_after_header)},
             )
 
         response = await call_next(request)
