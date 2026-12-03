@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
@@ -32,6 +32,9 @@ export function MobileAppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
+  const mainRef = useRef<HTMLElement>(null)
+  const scrollMemory = useRef(new Map<string, number>())
+  const activeScrollKey = useRef(location.href)
 
   const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
   const moreItems = filterNav(MOBILE_MORE, {
@@ -72,6 +75,44 @@ export function MobileAppShell() {
   useEffect(() => {
     setDrawerOpen(false)
   }, [location.pathname])
+
+  // 手机端滚动发生在这条 main 里，路由切换时浏览器不会自动回到页首：
+  // 从长页点进另一页会落在那页的中段。记住每个地址的阅读位置，新页面从
+  // 顶部开始，返回已读过的页面时回到原处。
+  useEffect(() => {
+    const el = mainRef.current
+    if (!el) return
+    const save = () => scrollMemory.current.set(activeScrollKey.current, el.scrollTop)
+    el.addEventListener('scroll', save, { passive: true })
+    return () => el.removeEventListener('scroll', save)
+  }, [])
+
+  useLayoutEffect(() => {
+    const el = mainRef.current
+    if (!el) return
+    activeScrollKey.current = location.href
+    const target = scrollMemory.current.get(location.href) ?? 0
+    let stopped = false
+    let raf = 0
+    const stop = () => { stopped = true }
+    // 路由自己的滚动恢复会先按旧位置写入、页面数据再长高；这里在首屏
+    // 加载的 1 秒内守住目标位置，用户一碰屏幕就立刻让出控制权。
+    el.addEventListener('touchstart', stop, { passive: true, once: true })
+    el.addEventListener('wheel', stop, { passive: true, once: true })
+    const startedAt = performance.now()
+    const apply = () => {
+      if (stopped) return
+      el.scrollTop = target
+      if (performance.now() - startedAt < 1000) raf = requestAnimationFrame(apply)
+    }
+    raf = requestAnimationFrame(apply)
+    return () => {
+      stopped = true
+      cancelAnimationFrame(raf)
+      el.removeEventListener('touchstart', stop)
+      el.removeEventListener('wheel', stop)
+    }
+  }, [location.href])
 
   const currentGroup = moreItems.find((item) => item.to === location.pathname)?.group
   useEffect(() => {
@@ -122,9 +163,9 @@ export function MobileAppShell() {
         </div>
       </header>}
 
-      <main data-scroll-restoration-id="mobile-content"
+      <main ref={mainRef} data-scroll-restoration-id="mobile-content"
         className={cn(
-          'relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
+          'relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-anchor:none]',
           hasOwnBottomBar && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
         )}
       >

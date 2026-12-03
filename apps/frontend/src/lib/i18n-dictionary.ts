@@ -1580,6 +1580,24 @@ export const EXTRA_EN: Record<string, string> = {
   "不收费，不卖置顶，也不把热度说成评价。文字好不好，留给读者慢慢讲。":
     "No fees, no paid pinning, no pretending attention is a verdict. Whether the writing holds is for readers to say, slowly.",
 
+  // — Common labels missing from the first sweep —
+  "动态": "Activity",
+  "站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。":
+    "Most-read, most-discussed and most active. Order follows reading and replies; the algorithm does not decide for you.",
+  "短话、问题、复盘、组队。写在这里，等人接一句。":
+    "Short talk, questions, debriefs, team-ups. Write here and wait for a reply.",
+  "本周话题": "This week",
+  "活跃": "Active",
+  "回答": "Answer",
+  "从具体的词进去，看同一件事被不同人怎么写。":
+    "Start from a concrete word and see how different people write the same thing.",
+  "按学科和题目的位置走；看这一块长期在收什么。":
+    "Go by discipline and subject; see what this section has been collecting.",
+  "按年份往回翻；旧文不删，只按时间排好。":
+    "Turn back by year; nothing is deleted, only ordered by time.",
+  "分享主页": "Share profile",
+  "最近发言": "Last posted",
+
   // — Status —
   "只反映服务是否在线；内容审核、互评进度不在本页展示。":
     "This page only shows whether services are online. Content review and peer-review progress are not shown here.",
@@ -1592,9 +1610,20 @@ export const EXTRA_EN: Record<string, string> = {
   "数据库连通": "Database",
   "数据库暂时不可达；读到的内容可能不是最新。": "The database is temporarily unreachable; what you read may be stale.",
   "数据库可以连接。": "The database is reachable.",
+  "限流存储": "Rate-limit storage",
+  "Redis 共享桶正常，多进程部署也能统一计数。":
+    "Redis shared bucket is healthy; counts stay consistent across processes.",
+  "进程内计数；单进程可用，重启后计数清零。":
+    "In-process counting; works for one process, resets on restart.",
+  "Redis 不可达，已退回进程内计数；多进程会重复计数。":
+    "Redis is unreachable; fell back to in-process counting, so multiple processes can double-count.",
+  "限流存储不可用，登录与接口保护可能失效。":
+    "Rate-limit storage is unavailable; sign-in and API protection may fail.",
+  "此页只展示对外的三项探针。队列、邮件与调度属于站内运维，不把内部拓扑摆到公开页面。":
+    "This page only shows the three public probes. Queues, mail and scheduling are internal operations, so the internal topology is not exposed here.",
   "页面打不开时可以先刷新一次。持续异常，可在":
-    "If a page will not open, refresh once. If it keeps failing, leave a note on the",
-  "留言，或写信到 info@rubbishasci.cn。": "leave a note, or write to info@rubbishasci.cn.",
+    "If a page will not open, refresh once. If it keeps failing, post on the",
+  "留言，或写信到 info@rubbishasci.cn。": "or write to info@rubbishasci.cn.",
 
   // — Guide: first pass —
   "三分钟，先走一遍": "Three minutes, one pass",

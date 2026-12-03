@@ -1029,8 +1029,8 @@ function ForumListPage() {
                         </p>
                       ) : null}
 
-                      <div className="mt-1.5 flex min-w-0 items-center gap-x-2 gap-y-0.5 text-[12px] leading-5 text-muted-foreground">
-                        <span className="max-w-[9rem] truncate text-foreground/70">
+                      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
+                        <span className="max-w-full truncate text-foreground/70 sm:max-w-[9rem]">
                           {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
                         </span>
                         <span aria-hidden>·</span>
@@ -1038,7 +1038,7 @@ function ForumListPage() {
                           <Link
                             to="/u/$username"
                             params={{ username: t.author.username }}
-                            className="max-w-[8rem] truncate font-medium text-foreground/80 hover:text-primary"
+                            className="max-w-full truncate font-medium text-foreground/80 hover:text-primary sm:max-w-[8rem]"
                           >
                             {authorName}
                           </Link>

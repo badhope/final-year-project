@@ -53,7 +53,17 @@ describe('formatDateTime', () => {
     const out = formatDateTime('2026-09-14T14:21:51.181237Z')
 
     expect(out).not.toMatch(/^\d{4}-\d{2}-\d{2}T/)
-    expect(out).toBe(new Date('2026-09-14T14:21:51.181237Z').toLocaleString())
+    // 只到分钟：秒级精度既没用，也会让列表里的时间条更长。
+    expect(out).not.toMatch(/:\d{2}:\d{2}/)
+    expect(out).toBe(
+      new Date('2026-09-14T14:21:51.181237Z').toLocaleString(undefined, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    )
   })
 
   it('空值回退为占位符', () => {

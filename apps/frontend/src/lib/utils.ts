@@ -42,7 +42,14 @@ export function formatDateTime(iso: string | null | undefined, fallback = '—')
   const hasTimezone = /Z$|[+-]\d{2}:\d{2}$/.test(iso)
   const date = new Date(hasTimezone ? iso : `${iso}Z`)
   if (Number.isNaN(date.getTime())) return fallback
-  return date.toLocaleString()
+  // 秒级精度对站内时间没有意义，还会在不同浏览器语言下撑出两种格式。
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 // 后端 detail 目前是英文（FastAPI/OAuth2 惯例），界面上直接抛出会让中文用户
