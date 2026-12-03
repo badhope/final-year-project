@@ -13,6 +13,20 @@ def _level(body: dict) -> int:
     return int(body["level"]["level"])
 
 
+async def test_identity_and_badges_use_one_activity_snapshot(
+    client: AsyncClient, test_user: dict, monkeypatch
+) -> None:
+    from unittest.mock import AsyncMock
+
+    from app.domain.gamification import service
+
+    observed = AsyncMock(wraps=service.collect_metrics)
+    monkeypatch.setattr(service, "collect_metrics", observed)
+    response = await client.get("/api/gamification/me", headers=auth_headers(test_user))
+    assert response.status_code == 200
+    observed.assert_awaited_once()
+
+
 async def test_ladder_is_public_and_lists_four_identities(client: AsyncClient) -> None:
     """身份体系 3.0：四种身份（读者/作者/互评成员/编辑），不再是九级 XP 阶梯。"""
     r = await client.get("/api/gamification/ladder")

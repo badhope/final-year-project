@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-from conftest import auth_headers, register_user
+from datetime import timedelta
+
+from conftest import auth_headers, register_reviewer, register_user, review_scores
 from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.time import utcnow
 from app.domain.catalog.models import Resource
+from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission
 from app.models import Tenant
 from tests.test_catalog import _SAMPLE
@@ -36,6 +40,109 @@ async def _submission(db: AsyncSession, user_id: int, **overrides) -> Submission
     await db.commit()
     await db.refresh(row)
     return row
+
+
+async def test_profile_cards_match_filtered_submissions_and_distinct_public_works(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    headers = auth_headers(test_user)
+    owner = int(test_user["user_id"])
+    result = await client.post("/api/catalog", headers=auth_headers(admin_user), json=_SAMPLE)
+    assert result.status_code == 201
+    work_id = result.json()["id"]
+    for state in (
+        "pending",
+        "under_review",
+        "resubmitted",
+        "major_revision",
+        "minor_revision",
+        "rework_requested",
+    ):
+        await _submission(db_session, owner, status=state)
+    for state in ("accepted", "approved"):
+        await _submission(db_session, owner, status=state, resource_id=work_id)
+    stats = (await client.get("/api/me/profile", headers=headers)).json()["work_stats"]
+    for status, key in (("reviewing", "under_review"), ("needs_revision", "revision")):
+        page = (
+            await client.get("/api/submissions/me", params={"status": status}, headers=headers)
+        ).json()
+        assert page["meta"]["total"] == stats[key] == 3
+    creator = (await client.get("/api/me/creator", headers=headers)).json()
+    assert creator["published"] == stats["published"] == 1
+    assert [work["id"] for work in creator["works"]] == [work_id]
+    resource = await db_session.get(Resource, work_id)
+    assert resource
+    resource.publication_status = "draft"
+    await db_session.commit()
+    assert (await client.get("/api/me/profile", headers=headers)).json()["work_stats"][
+        "published"
+    ] == 0
+    assert (await client.get("/api/me/creator", headers=headers)).json()["published"] == 0
+
+
+async def test_pending_preview_preserves_reviewer_totals_and_full_queue(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    reviewer = await register_reviewer(
+        client, admin_user, "preview_reviewer", "preview@example.com"
+    )
+    resource = await client.post(
+        "/api/catalog", headers=auth_headers(admin_user), json={**_SAMPLE, "quality_score": 36}
+    )
+    assert resource.status_code == 201
+    for state in ("pending", "accepted", "declined", "completed", "pending"):
+        submission = await _submission(
+            db_session,
+            int(test_user["user_id"]),
+            resource_id=resource.json()["id"],
+            content_track="essay",
+        )
+        db_session.add(
+            ReviewAssignment(
+                tenant_id=submission.tenant_id,
+                submission_id=submission.id,
+                reviewer_id=reviewer["user_id"],
+                due_date=utcnow() - timedelta(days=1),
+                status=state,
+            )
+        )
+    await db_session.commit()
+    headers = auth_headers(reviewer)
+    full = (await client.get("/api/review/workbench", headers=headers)).json()
+    preview = (
+        await client.get("/api/review/workbench", headers=headers, params={"pending_preview": 2})
+    ).json()
+    assert full["pending"]["count"] == preview["pending"]["count"] == 3
+    assert full["completed"]["count"] == preview["completed"]["count"] == 1
+    assert preview["pending"]["items"] == full["pending"]["items"][:2]
+    assert preview["completed"]["items"] == []
+    matrix = await client.get(
+        f"/api/review/submissions/{submission.id}/matrix", headers=auth_headers(admin_user)
+    )
+    assert matrix.status_code == 200
+    assert matrix.json()["quality_score"] == 36
+    assert matrix.json()["assignments"][0]["status"] == "overdue"
+    assert matrix.json()["assignments"][0]["username"] == reviewer["username"]
+    detail = await client.get(f"/api/submissions/{submission.id}", headers=auth_headers(test_user))
+    assert detail.json()["content_track"] == "essay"
+    assignment_id = preview["pending"]["items"][0]["assignment_id"]
+    accept = await client.post(f"/api/review/assignments/{assignment_id}/accept", headers=headers)
+    assert accept.status_code == 200, accept.text
+    report = await client.post(
+        f"/api/review/assignments/{assignment_id}/submit",
+        headers=headers,
+        json={
+            "recommendation": "accept",
+            "scores": review_scores(82),
+            "comments_to_author": "The argument is complete and the result can be checked.",
+        },
+    )
+    assert report.status_code == 201, report.text
+    refreshed = (
+        await client.get("/api/review/workbench", headers=headers, params={"pending_preview": 2})
+    ).json()
+    assert refreshed["completed"]["count"] == 2
+    assert refreshed["pending"]["count"] == 2
 
 
 async def test_author_workbench_lists_actions_and_unanswered_comments(

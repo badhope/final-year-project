@@ -901,9 +901,9 @@ function PendingSubmissionsPage() {
                 <p className="text-[11px] text-muted-foreground">
                   {`作品会进入「待修改」，作者会收到逐条修改要求，并可在「我的稿件」里修改、上传修订稿、显式重新提交。重交后才重新进入互评；请至少填 3 条具体问题。`}
                 </p>
-                {decisionTarget?.quality_score != null && decisionTarget.quality_score < 40 && (
+                {decisionMatrixQ.data?.quality_score != null && decisionMatrixQ.data.quality_score < 40 && (
                   <p className="rounded bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
-                    当前评分 {decisionTarget?.quality_score ?? '—'} 分（不合格，低于 40），
+                    当前评分 {decisionMatrixQ.data.quality_score} 分（不合格，低于 40），
                     按规范不能直接通过。
                   </p>
                 )}

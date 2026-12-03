@@ -100,7 +100,7 @@ export const keys = {
   },
   reader: {
     progress: (id: number) => ['reader', 'progress', id] as const,
-    history: (page = 1) => ['reader', 'history', page] as const,
+    history: (page = 1, pageSize = 5) => ['reader', 'history', page, pageSize] as const,
   },
   submission: {
     // page 必须进 key：queryFn 用了它，key 里没有就会出现「翻页后 60 秒内
@@ -125,8 +125,8 @@ export const keys = {
       ['review', 'assignment', assignmentId, 'submission'] as const,
   },
   library: {
-    list: (page = 1) => ['library', 'list', page] as const,
-    public: (page = 1) => ['library', 'public', page] as const,
+    list: (page = 1, pageSize = 20) => ['library', 'list', page, pageSize] as const,
+    public: (page = 1, pageSize = 12) => ['library', 'public', page, pageSize] as const,
     detail: (id: number) => ['library', 'detail', id] as const,
   },
   forum: {
@@ -161,7 +161,7 @@ export const keys = {
   follows: {
     author: (name: string) => ['follows', 'author', name] as const,
     discipline: (slug: string) => ['follows', 'discipline', slug] as const,
-    myAuthors: (page = 1) => ['follows', 'my-authors', page] as const,
+    myAuthors: (page = 1, pageSize = 20) => ['follows', 'my-authors', page, pageSize] as const,
     myDisciplines: () => ['follows', 'my-disciplines'] as const,
   },
   gamification: {
@@ -376,7 +376,7 @@ export function useRecordView() {
 // 阅读历史（继续阅读卡数据源）：带资源元信息，一次请求即可渲染。
 export function useReadingHistory(page = 1, pageSize = 5) {
   return useQuery<ReadingHistoryListResponse>({
-    queryKey: keys.reader.history(page),
+    queryKey: keys.reader.history(page, pageSize),
     queryFn: async () =>
       (await api.get<ReadingHistoryListResponse>('/reader/history', {
         params: { page, page_size: pageSize },
@@ -1415,9 +1415,10 @@ export function useSubmitReview() {
 }
 
 // --- Library ---
-export function useReadingLists(page = 1, pageSize = 20) {
+export function useReadingLists(page = 1, pageSize = 20, enabled = true) {
   return useQuery<ReadingListListResponse>({
-    queryKey: keys.library.list(page),
+    enabled,
+    queryKey: keys.library.list(page, pageSize),
     queryFn: async () =>
       (await api.get<ReadingListListResponse>('/reading-lists', {
         params: { page, page_size: pageSize },
@@ -1427,7 +1428,7 @@ export function useReadingLists(page = 1, pageSize = 20) {
 
 export function usePublicReadingLists(page = 1, pageSize = 12) {
   return useQuery<ReadingListListResponse>({
-    queryKey: keys.library.public(page),
+    queryKey: keys.library.public(page, pageSize),
     queryFn: async () =>
       (await api.get<ReadingListListResponse>('/reading-lists/public', {
         params: { page, page_size: pageSize },
@@ -1681,9 +1682,10 @@ export function useUnfollowAuthor() {
   })
 }
 
-export function useMyFollowedAuthors(page = 1, pageSize = 20) {
+export function useMyFollowedAuthors(page = 1, pageSize = 20, enabled = true) {
   return useQuery<AuthorFollowListResponse>({
-    queryKey: keys.follows.myAuthors(page),
+    enabled,
+    queryKey: keys.follows.myAuthors(page, pageSize),
     queryFn: async () =>
       (await api.get<AuthorFollowListResponse>('/users/me/following/authors', {
         params: { page, page_size: pageSize },
@@ -1724,8 +1726,9 @@ export function useUnsubscribeDiscipline() {
   })
 }
 
-export function useMySubscribedDisciplines() {
+export function useMySubscribedDisciplines(enabled = true) {
   return useQuery<DisciplineSubscriptionListResponse>({
+    enabled,
     queryKey: keys.follows.myDisciplines(),
     queryFn: async () =>
       (await api.get<DisciplineSubscriptionListResponse>('/users/me/subscriptions/disciplines')).data,
@@ -2576,11 +2579,13 @@ export interface EditorWorkbenchResponse {
   email_digest: EmailDigestSummary
 }
 
-export function useReviewerWorkbench(options?: { enabled?: boolean }) {
+export function useReviewerWorkbench(options?: { enabled?: boolean; pendingPreview?: number }) {
   return useQuery<ReviewerWorkbenchResponse>({
-    queryKey: ['workbench', 'reviewer'] as const,
+    queryKey: ['workbench', 'reviewer', options?.pendingPreview ?? 'all'] as const,
     queryFn: async () =>
-      (await api.get<ReviewerWorkbenchResponse>('/review/workbench')).data,
+      (await api.get<ReviewerWorkbenchResponse>('/review/workbench', {
+        params: { pending_preview: options?.pendingPreview },
+      })).data,
     refetchInterval: 30_000,
     enabled: options?.enabled ?? true,
   })

@@ -205,17 +205,18 @@ async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int
     # 2.0 主编口径：学科样本不足以支撑同学科分区时，退回**全刊池**计算
     # 分区（仍是真实阅读/下载数据的百分位，只是池子更大），不再把大片
     # 文章挂成「样本不足」。
-    global_rows = list(
-        (
-            await db.execute(
-                select(Resource).where(Resource.tenant_id == tenant_id, *public_conditions())
+    if any(row.id not in quartiles.get(row.discipline, {}) for row in rows):
+        global_rows = list(
+            (
+                await db.execute(
+                    select(Resource).where(Resource.tenant_id == tenant_id, *public_conditions())
+                )
             )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
-    global_raw = await load_raw_engagement(db, [r.id for r in global_rows], tenant_id)
-    global_band = _quartile_bands(global_rows, global_raw, "__global__")
+        global_raw = await load_raw_engagement(db, [r.id for r in global_rows], tenant_id)
+        global_band = _quartile_bands(global_rows, global_raw, "__global__")
 
     result: dict[int, Engagement] = {}
     for row in rows:

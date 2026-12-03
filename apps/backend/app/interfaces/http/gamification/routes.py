@@ -161,10 +161,13 @@ async def get_my_profile(
     Lazy badge evaluation: the profile read is where new unlocks surface, so
     one read never has to trust a fan-out write path to have fired.
     """
-    await service.evaluate_badges(db, current_user)
+    metrics = await service.collect_metrics(db, current_user)
+    await service.evaluate_badges(db, current_user, metrics=metrics)
     await db.commit()
     include_secret = bool(current_user.is_admin)
-    payload = await service.profile(db, current_user, include_secret=include_secret)
+    payload = await service.profile(
+        db, current_user, include_secret=include_secret, metrics=metrics
+    )
     if not include_secret and not full:
         # Progressive reveal: keep unlocked badges + the next three locked
         # ones, so the wall grows instead of showing 25 empty slots.

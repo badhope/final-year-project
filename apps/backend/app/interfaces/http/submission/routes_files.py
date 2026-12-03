@@ -500,7 +500,7 @@ async def preview_uploaded_source(
 
 
 async def _latest_snapshot(db: AsyncSession, entry: Submission) -> SubmissionVersion | None:
-    return await db.scalar(
+    result = await db.scalars(
         select(SubmissionVersion)
         .where(
             SubmissionVersion.submission_id == entry.id,
@@ -509,6 +509,7 @@ async def _latest_snapshot(db: AsyncSession, entry: Submission) -> SubmissionVer
         .order_by(SubmissionVersion.version.desc())
         .limit(1)
     )
+    return result.first()
 
 
 async def _convert_uploaded_manuscript(

@@ -79,7 +79,7 @@ export default function AdminReportsPage() {
   })
 
   const handleMut = useMutation({
-    mutationFn: async (payload: {
+    mutationFn: async ({ id, source, ...decision }: {
       id: number
       source?: 'forum' | 'content'
       action: ReportAction
@@ -87,10 +87,8 @@ export default function AdminReportsPage() {
     }) =>
       (
         await api.patch(
-          payload.source === 'content'
-            ? `/forum/content-reports/${payload.id}`
-            : `/forum/reports/${payload.id}`,
-          payload,
+          source === 'content' ? `/forum/content-reports/${id}` : `/forum/reports/${id}`,
+          decision,
         )
       ).data,
     onSuccess: () => {

@@ -102,6 +102,11 @@ function CatalogListPage() {
   // 档案内默认进入「研究长文」；荒诞写作是同页的并列分区。
   const paperKind: 'serious' | 'absurd' = search.kind ?? 'serious'
   const statsTrack = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? 'paper' : undefined
+  const showHub = !effectiveTrack && !search.q && !(
+    search.type || search.category || search.discipline || search.year || search.year_from || search.year_to ||
+    search.author || search.owner || search.doi || search.clc || search.section || search.volume ||
+    search.issue || search.issue_id || search.sort || (search.page ?? 1) > 1
+  )
 
   // 目录首页采用「可复现随机」：每次进入/点“换一批”换 seed，分页仍稳定；
   // 搜索时回到相关度/新近排序，避免随机打乱检索结果。
@@ -131,7 +136,7 @@ function CatalogListPage() {
     clc: search.clc || undefined,
     section: search.section || undefined,
     volume: search.volume || undefined,
-    issue: search.volume ? search.issue || undefined : undefined,
+    issue: search.issue || undefined,
     issue_id: search.issue_id,
     page: search.page || 1,
     page_size: 10,
@@ -148,13 +153,13 @@ function CatalogListPage() {
     seed: randomFeed ? feedSeed : undefined,
   }
 
-  const { data, isLoading, isError, isPlaceholderData: changing, refetch } = useResources(params)
+  const { data, isLoading, isError, isPlaceholderData: changing, refetch } = useResources(params, !showHub)
   const { data: stats } = useCatalogStats(statsTrack, statsTrack === 'paper' ? paperKind : undefined)
   const { data: siteStats } = useCatalogStats()
 
   const lang = useLang()
-  const counts = useScopeCounts(params, Boolean(data))
-  const { shapes, ready } = useStructures((data?.data ?? []).map((item) => item.id))
+  const counts = useScopeCounts(params, changing ? undefined : data?.meta.total)
+  const { shapes, ready } = useStructures(showHub ? [] : (data?.data ?? []).map((item) => item.id))
 
   // 默认索引行，不默认九宫格：卡片只作为用户主动切换的展示方式。
   const viewMode: 'list' | 'index' = search.view === 'list' ? 'list' : 'index'
@@ -204,12 +209,7 @@ function CatalogListPage() {
     </div>
   }
 
-  // 没选范围、也没有筛选时是总目录；其余都是同一张列表。
-  const hasCatalogFilter = Boolean(
-    search.type || search.category || search.discipline || search.year || search.year_from || search.year_to || search.author || search.section ||
-    search.kind || search.volume || search.issue || search.owner || search.sort || (search.page ?? 1) > 1,
-  )
-  if (!effectiveTrack && !hasCatalogFilter) return <CatalogHub onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
+  if (showHub) return <CatalogHub onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
 
   const en = lang === 'en'
   const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'

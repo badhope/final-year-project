@@ -29,4 +29,9 @@ describe('workbench role gates', () => {
       canEdit: true,
     })
   })
+
+  it.each(['section_editor', 'board_editor', 'chief_editor', 'deputy_editor'])(
+    '%s 可以使用审稿和编辑工作台',
+    (role) => expect(workbenchCapabilities([role], false)).toEqual({ canReview: true, canEdit: true }),
+  )
 })

@@ -45,6 +45,7 @@ import type {
   ReviewReportResponse,
   SubmissionResponse,
   SubmissionStatus,
+  MySubmissionFilter,
   ReworkRequirement,
 } from '@/lib/types'
 import { displayTypeLabel } from '@/lib/resource-labels'
@@ -93,7 +94,7 @@ export const Route = createFileRoute('/submissions/')({
 })
 
 interface SubmissionSearch {
-  status?: SubmissionStatus | 'all'
+  status?: MySubmissionFilter | 'all'
   page?: number
   /** 通知深链：直接打开某条作品，不用先翻列表。 */
   submission?: number
@@ -165,7 +166,10 @@ function SubmissionsPage() {
   const maxUploadBytes = caps.data?.upload_max_bytes ?? 50 * 1024 * 1024
   const acceptAttr = (caps.data?.upload_extensions ?? ['.docx', '.doc', '.pdf', '.txt', '.zip']).join(',')
   const search = useSearch({ strict: false }) as SubmissionSearch
-  const statusTab = (search.status ?? 'all') as SubmissionStatus | 'all'
+  const statusTab = search.status ?? 'all'
+  const tabs = statusTab === 'reviewing' || statusTab === 'needs_revision'
+    ? [STATUS_TABS[0], { value: statusTab, label: statusTab === 'reviewing' ? '审核中（全部）' : '待修改（全部）' }, ...STATUS_TABS.slice(1)]
+    : STATUS_TABS
   const page = search.page ?? 1
   const status = statusTab === 'all' ? undefined : statusTab
 
@@ -401,7 +405,7 @@ function SubmissionsPage() {
         aria-label="按作品状态筛选"
         className="mb-5 flex flex-wrap items-center gap-1 border-b pb-2"
       >
-        {STATUS_TABS.map((t) => {
+        {tabs.map((t) => {
           const active = statusTab === t.value
           return (
             <button
@@ -454,7 +458,7 @@ function SubmissionsPage() {
                   {statusBadge(s.status)}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {displayTypeLabel(s.type, s.content_category, undefined, s.track)} · {s.discipline}
+                  {displayTypeLabel(s.type, undefined, s.content_track, s.track)} · {s.discipline}
                 </p>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <time className="text-xs text-muted-foreground">
@@ -508,7 +512,7 @@ function SubmissionsPage() {
                     <TableCell className="max-w-[320px] truncate font-medium">
                       {s.title}
                     </TableCell>
-                    <TableCell>{displayTypeLabel(s.type, s.content_category, undefined, s.track)}</TableCell>
+                    <TableCell>{displayTypeLabel(s.type, undefined, s.content_track, s.track)}</TableCell>
                     <TableCell className="max-w-[200px] truncate text-muted-foreground">
                       {s.discipline}
                     </TableCell>

@@ -60,6 +60,25 @@ async def test_create_returns_201(client: AsyncClient, admin_user: dict) -> None
     assert "updated_at" in body
 
 
+async def test_create_persists_editorial_metadata(client: AsyncClient, admin_user: dict) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    metadata = {
+        "quality_score": 36.5,
+        "quality_grade": "D",
+        "quality_breakdown": {"rubric": "v2"},
+        "absurdity_index": 2.5,
+        "cover_image": "/assets/covers/fixture.jpg",
+        "cover_theme": "ink",
+    }
+    created = await client.post("/api/catalog", headers=headers, json={**_SAMPLE, **metadata})
+    assert created.status_code == 201
+    saved = await client.get(f"/api/catalog/{created.json()['id']}", headers=headers)
+    assert saved.status_code == 200
+    for response in (created, saved):
+        body = response.json()
+        assert {key: body[key] for key in metadata} == metadata
+
+
 async def test_create_without_preview_autofills_from_abstract(
     client: AsyncClient, admin_user: dict
 ) -> None:
@@ -375,6 +394,35 @@ async def test_delete_returns_204(client: AsyncClient, admin_user: dict) -> None
     # Confirm gone.
     get = await client.get(f"/api/catalog/{rid}")
     assert get.status_code == 404
+
+
+async def test_count_only_returns_filtered_pagination_without_loading_engagement(
+    client: AsyncClient, admin_user: dict, monkeypatch
+) -> None:
+    from app.interfaces.http.catalog import routes
+
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    for title, state in (
+        ("Needle one", "published"),
+        ("Needle two", "draft"),
+        ("Other", "published"),
+    ):
+        created = await client.post(
+            "/api/catalog",
+            headers=headers,
+            json={**_SAMPLE, "title": title, "publication_status": state},
+        )
+        assert created.status_code == 201
+    params = {"q": "Needle", "page_size": 1, "paper_kind": "serious"}
+    listing = await client.get("/api/catalog", params=params)
+    assert listing.json()["meta"]["total"] == 1
+
+    async def unexpected_engagement(*args):
+        pytest.fail("Count-only responses must not materialize or enrich a page of works")
+
+    monkeypatch.setattr(routes, "_with_engagement", unexpected_engagement)
+    result = await client.get("/api/catalog", params={**params, "count_only": True})
+    assert result.json() == {"data": [], "meta": listing.json()["meta"]}
 
 
 async def test_stats_returns_breakdowns(client: AsyncClient, admin_user: dict) -> None:

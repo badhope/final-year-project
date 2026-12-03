@@ -289,7 +289,6 @@ export interface ResourceBase {
   track?: Track
   title: string
   authors: string[]
-  author_affiliations?: string[]
   year: number
   venue?: string | null
   discipline: string
@@ -339,9 +338,6 @@ export interface ResourceBase {
   /** 娱乐轨文体细分：joke/fiction/review/guide/essay/poetry/rant。
    *  只对 content_track=essay 有值；论文轨为 null。 */
   content_genre?: 'joke' | 'fiction' | 'review' | 'guide' | 'essay' | 'poetry' | 'rant' | null
-  /** 特别篇：篇幅超过轨道上限、经显式特许的稿件。 */
-  is_special_issue?: boolean
-  special_issue_reason?: string | null
   // 编辑部评语挂在 quality_breakdown.comment（额外键，读取处自行收窄类型）
   quality_breakdown?: Record<string, { label: string; score: number; max: number }> | null
   /** 主题封面图（/covers/xx.jpg）；为空时回退生成式封面 */
@@ -357,6 +353,9 @@ export type ResourceUpdate = Partial<ResourceCreate>
 
 export interface ResourceResponse extends ResourceBase {
   id: number
+  /** 特别篇：篇幅超过轨道上限、经显式特许的稿件。 */
+  is_special_issue?: boolean
+  special_issue_reason?: string | null
   /** 本站刊号：R-六位刊号-YYYYMMDD-流水；不是 DOI */
   site_id?: string | null
   slug?: string | null
@@ -377,8 +376,6 @@ export interface ResourceResponse extends ResourceBase {
   /** 中图分类号（P0）：clc_code 如 TP3，clc_label 如「计算技术、计算机技术」 */
   clc_code?: string | null
   clc_label?: string | null
-  /** 站内热度：单篇 R 指数（详情接口返回） */
-  r_factor?: number | null
   /** 结构化作者列表（v5）：未认领者 email/user_id/username 为 null；
    *  affiliation 是公开署名信息，未认领位也保留；前端绝不能从
    *  PDF/Word 抓私人邮箱展示。 */
@@ -572,6 +569,8 @@ export interface ResourceFacets {
 }
 
 export interface ResourceListParams {
+  count_only?: boolean
+  owner?: string
   type?: ResourceType
   category?: 'academic' | 'fun' | 'rant' | 'essay'
   track?: 'paper' | 'essay'
@@ -615,6 +614,7 @@ export type SubmissionStatus =
   | 'approved'
   | 'withdrawn'
 export type SubmissionType = 'paper' | 'book' | 'dataset' | 'tutorial'
+export type MySubmissionFilter = SubmissionStatus | 'reviewing' | 'needs_revision'
 
 export interface SubmissionCreate {
   title: string
@@ -784,10 +784,7 @@ export interface SubmissionResponse {
   triage_reminder_count?: number
   /** 结构报告：仅上传文件端点返回 */
   format_report?: FormatReport | null
-  /** 质量评分（物化后的资源上读取；投稿阶段可能为空） */
-  quality_score?: number | null
-  quality_grade?: string | null
-  content_category?: "academic" | "fun" | "rant" | null
+  content_track?: string | null
   /** 编辑能否做最终决定（后端基于 reports_completed/conflict/免审留痕计算） */
   can_decide?: boolean
   /** 是否已记录免审通过（review_waived_at） */
@@ -949,6 +946,7 @@ export interface ReviewMatrixRow {
 
 export interface ReviewMatrixResponse {
   submission_id: number
+  quality_score?: number | null
   assignments: ReviewMatrixRow[]
   reports_completed: number
   distinct_reviewers: number

@@ -22,15 +22,27 @@ export function scopeSearch(scope: Scope): { track?: 'paper' | 'essay'; kind?: '
   return { track: 'paper', kind: scope }
 }
 
-export function useScopeCounts(params: ResourceListParams, loaded: boolean) {
-  const base = { ...params, page: 1, page_size: 1, track: undefined, paper_kind: undefined }
-  const enabled = Boolean(params.q && loaded)
-  const all = useResources(base, enabled)
-  const serious = useResources({ ...base, track: 'paper', paper_kind: 'serious' }, enabled)
-  const absurd = useResources({ ...base, track: 'paper', paper_kind: 'absurd' }, enabled)
-  const essay = useResources({ ...base, track: 'essay' }, enabled)
+function useScopeCount(params: ResourceListParams, scope: Scope, currentTotal: number | undefined) {
+  const track = scope === 'all' ? undefined : scope === 'essay' ? 'essay' : 'paper'
+  const kind = track === 'paper' && (scope === 'serious' || scope === 'absurd') && !params.volume ? scope : undefined
+  const genre = track === 'essay' ? params.genre : undefined
+  const matches = params.track === track && params.paper_kind === kind && params.genre === genre
+  const count = useResources(
+    { ...params, track, paper_kind: kind, genre, page: 1, page_size: 1, count_only: true },
+    Boolean(params.q) && currentTotal !== undefined && !matches,
+  )
+  if (matches) return currentTotal
+  return count.isPlaceholderData ? undefined : count.data?.meta.total
+}
+
+export function useScopeCounts(params: ResourceListParams, currentTotal: number | undefined) {
+  const enabled = Boolean(params.q) && currentTotal !== undefined
+  const all = useScopeCount(params, 'all', currentTotal)
+  const serious = useScopeCount(params, 'serious', currentTotal)
+  const absurd = useScopeCount(params, 'absurd', currentTotal)
+  const essay = useScopeCount(params, 'essay', currentTotal)
   const topics = useUnifiedSearch('topics', enabled ? params.q : undefined, 1, undefined, 1)
-  return { all: all.data?.meta.total, serious: serious.data?.meta.total, absurd: absurd.data?.meta.total, essay: essay.data?.meta.total,
+  return { all, serious, absurd, essay,
     topics: topics.isPlaceholderData ? undefined : topics.data?.meta.totals.topics }
 }
 

@@ -74,8 +74,8 @@ export default function ForumInspectionPage() {
   })
 
   const moderate = useMutation({
-    mutationFn: async (payload: { id: number; is_pinned?: boolean; is_locked?: boolean }) =>
-      (await api.patch(`/forum/topics/${payload.id}`, payload)).data,
+    mutationFn: async ({ id, ...change }: { id: number; is_pinned?: boolean; is_locked?: boolean }) =>
+      (await api.patch(`/forum/topics/${id}`, change)).data,
     onSuccess: () => {
       toast.success('已更新巡检状态')
       void qc.invalidateQueries({ queryKey: ['admin', 'forum-inspection'] })
