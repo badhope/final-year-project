@@ -895,14 +895,16 @@ export function useEditorDecision() {
 // 作者重投（note 可选：给编辑的修改说明，随新版本存档）
 export function useResubmitSubmission() {
   const qc = useQueryClient()
-  return useMutation<SubmissionResponse, Error, { id: number; note?: string }>({
-    mutationFn: async ({ id, note }) =>
-      (
-        await api.post<SubmissionResponse>(
-          `/submissions/${id}/resubmit`,
-          note ? { note } : {},
-        )
-      ).data,
+  return useMutation<SubmissionResponse, Error, { id: number; note?: string; file?: File }>({
+    mutationFn: async ({ id, note, file }) => {
+      if (file) {
+        const form = new FormData()
+        form.append('file', file)
+        if (note) form.append('note', note)
+        return (await api.post<SubmissionResponse>(`/submissions/${id}/resubmit-with-file`, form, manuscriptUploadOptions)).data
+      }
+      return (await api.post<SubmissionResponse>(`/submissions/${id}/resubmit`, note ? { note } : {}, { handleErrorInForm: true })).data
+    },
     onSuccess: (data, { id }) => {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
@@ -1035,23 +1037,27 @@ export function useSaveSubmissionMarkdown() {
 }
 
 // 作者上传稿件文件
-export function useUploadSubmissionFile() {  const qc = useQueryClient()
-  return useMutation<SubmissionResponse, Error, { id: number; file: File }>({
-    mutationFn: async ({ id, file }) => {
+const manuscriptUploadOptions = {
+  headers: { 'Content-Type': 'multipart/form-data' },
+  timeout: 120_000,
+  handleErrorInForm: true,
+}
+
+export function useUploadSubmissionFile() {
+  const qc = useQueryClient()
+  return useMutation<SubmissionResponse, Error, { id: number; file: File; version?: number }>({
+    mutationFn: async ({ id, file, version }) => {
       const form = new FormData()
       form.append('file', file)
-      // 显式给的 multipart/form-data 没有 boundary，axios 检测到 FormData
-      // 后会丢弃这个头、由浏览器自己补 boundary —— 行为正确，注释按实情写。
-      const { data } = await api.post<SubmissionResponse>(
-        `/submissions/${id}/files`,
-        form,
-        { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120_000 },
-      )
-      return data
+      if (version !== undefined) {
+        return (await api.put<SubmissionResponse>(`/submissions/${id}/versions/${version}/file`, form, manuscriptUploadOptions)).data
+      }
+      return (await api.post<SubmissionResponse>(`/submissions/${id}/files`, form, manuscriptUploadOptions)).data
     },
-    onSuccess: (data, { id }) => {
+    onSuccess: (data, { id, version }) => {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      if (version !== undefined) void qc.invalidateQueries({ queryKey: keys.submission.versions(id) })
     },
   })
 }

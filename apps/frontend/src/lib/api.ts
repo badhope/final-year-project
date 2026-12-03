@@ -3,6 +3,12 @@ import { useAuthStore } from './auth'
 import { describeHttpCause, emitProblem } from './problem'
 import { translateBackendError } from './utils'
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    handleErrorInForm?: boolean
+  }
+}
+
 // In production, fall back to same-origin /api when VITE_API_URL is not
 // injected (avoids shipping a hard-coded localhost URL in the bundle).
 // A global timeout keeps a stalled refresh / /auth/me from piling up requests.
@@ -44,6 +50,7 @@ let refreshing: Promise<void> | null = null
 function reportApiProblem(error: AxiosError, title?: string): void {
   if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return
   const status = error.response?.status
+  if (error.config?.handleErrorInForm && status !== 401 && status !== 403) return
   const rawUrl = error.config?.url ?? ''
   const data = error.response?.data as { detail?: unknown } | undefined
   // The route guard shows the guest cover for this response. A modal would block its links.

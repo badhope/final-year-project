@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
+import { useLang } from '@/lib/i18n'
 import {
   downloadSubmissionFile,
   downloadSubmissionVersion,
@@ -157,6 +158,7 @@ function statusHint(status: string): string {
 
 function SubmissionsPage() {
   const navigate = useNavigate()
+  const en = useLang() === 'en'
   // 上传约束来自服务端（/capabilities），前端不再维护第二份规则。
   const caps = useCapabilities()
   const uploadMaxMb = Math.round((caps.data?.upload_max_bytes ?? 50 * 1024 * 1024) / 1024 / 1024)
@@ -189,10 +191,19 @@ function SubmissionsPage() {
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [resubmitOpen, setResubmitOpen] = useState(false)
   const [resubmitNote, setResubmitNote] = useState('')
+  const [revisionFile, setRevisionFile] = useState<File>()
+  const revisionFileInput = useRef<HTMLInputElement>(null)
+  const [useSavedManuscript, setUseSavedManuscript] = useState(false)
+  const [revisionError, setRevisionError] = useState('')
   // 仅在 detail 对话框打开时拉取互评意见 / 版本历史（hook 通过 enabled 守卫）；
   // 必须放在 detail useState 之后，否则 TS2448/2454 报"使用先于声明"。
   const reportsQ = useSubmissionReports(detail?.id ?? 0)
   const versionsQ = useSubmissionVersions(detail?.id ?? 0, detail !== null)
+  const latest = versionsQ.data?.[0]
+  const missingOriginalVersion = detail && !detail.file_path &&
+    ['under_review', 'resubmitted'].includes(detail.status) &&
+    latest?.submission_id === detail.id && latest.version > 1 && !latest.file_path
+    ? latest.version : undefined
   const diffQ = useSubmissionVersionDiff(
     detail?.id ?? 0,
     diffVersion ?? 0,
@@ -275,9 +286,11 @@ function SubmissionsPage() {
   const onUploadFile = async (file: File) => {
     if (!detail) return
     try {
-      const updated = await uploadMut.mutateAsync({ id: detail.id, file })
+      const updated = await uploadMut.mutateAsync({ id: detail.id, file, version: missingOriginalVersion })
       setDetail(updated)
-      toast.success('文件已上传')
+      toast.success(missingOriginalVersion
+        ? (en ? `Original attached to v${missingOriginalVersion}` : `原件已补传到 v${missingOriginalVersion}`)
+        : '文件已上传')
       // 结构报告：作者上传后立刻知道"离《作品规范》还差什么"。
       const report = updated.format_report
       if (report && !report.ok) {
@@ -294,14 +307,24 @@ function SubmissionsPage() {
     }
   }
 
+  const openRevisionDialog = () => {
+    setResubmitNote('')
+    setRevisionFile(undefined)
+    setUseSavedManuscript(false)
+    setRevisionError('')
+    setResubmitOpen(true)
+  }
+
   // 待大改/待小改状态下作者发布新版本，触发 submission → resubmitted → under_review。
   // 新版本会把当前作品内容快照存档，note 随版本推送给内容整理。
   const onResubmit = async () => {
-    if (!detail) return
+    if (!detail || (!revisionFile && !useSavedManuscript) || uploadMut.isPending || resubmitMut.isPending) return
+    setRevisionError('')
     try {
       const updated = await resubmitMut.mutateAsync({
         id: detail.id,
         note: resubmitNote.trim() || undefined,
+        file: revisionFile,
       })
       setDetail(updated)
       setResubmitOpen(false)
@@ -312,7 +335,7 @@ function SubmissionsPage() {
           : '已更新版本，等待内容整理',
       )
     } catch (err) {
-      toast.error(extractError(err, '更新版本失败'))
+      setRevisionError(extractError(err, en ? 'Could not submit this version. Please retry.' : '版本提交失败，请重试。'))
     }
   }
 
@@ -584,7 +607,7 @@ function SubmissionsPage() {
                         <Pencil className="h-4 w-4" />
                         修改作品
                       </Button>
-                      <Button size="sm" onClick={() => setResubmitOpen(true)}>
+                      <Button size="sm" disabled={uploadMut.isPending} onClick={openRevisionDialog}>
                         <RefreshCw className="h-4 w-4" />
                         重新提交修改稿
                       </Button>
@@ -851,18 +874,25 @@ function SubmissionsPage() {
                     </button>
                   </div>
                 )}
-                {/* 仅 pending / major_revision / minor_revision / rework_requested 可上传 */}
-                {['pending', 'major_revision', 'minor_revision', 'rework_requested'].includes(
+                {missingOriginalVersion && (
+                  <p className="mb-2 text-sm text-muted-foreground">
+                    {en ? `Attach the missing original to v${missingOriginalVersion}. Its submitted text and reviews will stay in place.`
+                      : `v${missingOriginalVersion} 缺少原件。可在这里补传，已提交的正文和评审记录会保留。`}
+                  </p>
+                )}
+                {(missingOriginalVersion || ['pending', 'major_revision', 'minor_revision', 'rework_requested'].includes(
                   detail.status,
-                ) && (
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-primary hover:underline">
+                )) && (
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-primary hover:underline focus-within:ring-2">
                     <Upload className="h-4 w-4" />
-                    {detail.file_path ? '替换文件' : '上传作品'}
+                    {uploadMut.isPending ? (en ? 'Uploading…' : '上传中…')
+                      : missingOriginalVersion ? (en ? 'Attach missing original' : '补传本版原件')
+                      : detail.file_path ? '替换文件' : '上传作品'}
                     <input
                       type="file"
-                      className="hidden"
+                      className="sr-only"
                       accept={acceptAttr}
-                      disabled={uploadMut.isPending}
+                      disabled={uploadMut.isPending || resubmitMut.isPending}
                       onChange={(e) => {
                         const f = e.target.files?.[0]
                         if (f) {
@@ -1071,7 +1101,7 @@ function SubmissionsPage() {
                   {['major_revision', 'minor_revision', 'rework_requested'].includes(
                     detail.status,
                   ) && (
-                    <Button onClick={() => setResubmitOpen(true)}>
+                    <Button disabled={uploadMut.isPending} onClick={openRevisionDialog}>
                       <RefreshCw className="h-4 w-4" />
                       {detail.status === 'rework_requested' ? '重新提交修改稿' : '更新版本'}
                     </Button>
@@ -1112,22 +1142,56 @@ function SubmissionsPage() {
       <Dialog
         open={resubmitOpen}
         onOpenChange={(o) => {
-          setResubmitOpen(o)
-          if (!o) setResubmitNote('')
+          if (!resubmitMut.isPending) setResubmitOpen(o)
         }}
       >
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {detail?.status === 'rework_requested' ? '重新提交修改稿' : '更新版本'}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              {detail?.status === 'rework_requested'
-                ? '重新提交会把当前内容存为一版，交回内容整理重新分配互评。请先确认「修改作品」里的改动已经保存；未改完就重交，会和上一版一样。'
-                : '更新版本会把作品此刻的内容存为一版，交回内容整理。若还没改完，先关掉这里用「修改作品」编辑内容。'}
-            </p>
+            <div className="space-y-2">
+              <Label htmlFor="revision-file">{en ? 'Revised manuscript' : '修改后的稿件'}</Label>
+              <input
+                ref={revisionFileInput} id="revision-file" type="file" accept={acceptAttr} disabled={resubmitMut.isPending}
+                className="block w-full text-sm file:mr-3 file:rounded-md file:border file:px-3 file:py-2"
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  setUseSavedManuscript(false)
+                  if (file && file.size > maxUploadBytes) {
+                    setRevisionFile(undefined)
+                    setRevisionError(en ? `Choose a file up to ${uploadMaxMb} MB.` : `请选择不超过 ${uploadMaxMb} MB 的文件。`)
+                    e.target.value = ''
+                  } else {
+                    setRevisionError('')
+                    setRevisionFile(file)
+                  }
+                }}
+              />
+              {revisionFile ? (
+                <button type="button" className="text-sm text-primary underline" disabled={resubmitMut.isPending}
+                  onClick={() => {
+                    if (revisionFileInput.current) revisionFileInput.current.value = ''
+                    setRevisionFile(undefined)
+                    setRevisionError('')
+                  }}>
+                  {en ? 'Remove selected file' : '移除所选文件'}
+                </button>
+              ) : (
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-1" checked={useSavedManuscript}
+                    disabled={resubmitMut.isPending} onChange={(e) => {
+                      setUseSavedManuscript(e.target.checked)
+                      setRevisionError('')
+                    }} />
+                  {detail?.file_path
+                    ? (en ? 'Submit the saved manuscript with the previously uploaded original' : '提交已保存的稿件，沿用已上传的原件')
+                    : (en ? 'Submit the saved manuscript without an original attachment' : '提交已保存的稿件，本版不含原件')}
+                </label>
+              )}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="resubmit-note">
                 {detail?.status === 'rework_requested' ? '修改说明（建议填写）' : '修改说明（可选）'}
@@ -1135,22 +1199,26 @@ function SubmissionsPage() {
               <Textarea
                 id="resubmit-note"
                 rows={4}
+                maxLength={5000}
+                disabled={resubmitMut.isPending}
                 value={resubmitNote}
                 onChange={(e) => setResubmitNote(e.target.value)}
                 placeholder="例如：按互评意见补充了材料，重写了第 3 节。"
               />
             </div>
+            {revisionError && <p role="alert" className="text-sm text-destructive">{revisionError}</p>}
             <div className="flex justify-end gap-2 border-t pt-4">
               <Button
                 type="button"
                 variant="outline"
+                disabled={resubmitMut.isPending}
                 onClick={() => setResubmitOpen(false)}
               >
                 取消
               </Button>
               <Button
                 onClick={onResubmit}
-                disabled={resubmitMut.isPending}
+                disabled={resubmitMut.isPending || uploadMut.isPending || (!revisionFile && !useSavedManuscript)}
                 data-testid="confirm-resubmit"
               >
                 {resubmitMut.isPending
