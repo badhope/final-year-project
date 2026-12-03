@@ -1,18 +1,20 @@
 import { useEffect } from 'react'
 import { useLocation } from '@tanstack/react-router'
+import {
+  isPrivatePath,
+  trackProductEventOnce,
+} from '@/lib/product-events'
 
 /**
  * 第一方匿名访问统计：只上报路径与来源，不采集 IP / UA / 用户 ID。
  * 管理端、审稿台、个人中心等私密路径不上报。
  */
-const PRIVATE_PREFIXES = ['/admin', '/review', '/editor', '/me', '/settings', '/notifications']
-
 export function PageViewTracker() {
   const location = useLocation()
 
   useEffect(() => {
     const path = location.pathname
-    if (PRIVATE_PREFIXES.some((prefix) => path.startsWith(prefix))) return
+    if (isPrivatePath(path)) return
     const key = `pv:${path}`
     if (sessionStorage.getItem(key)) return
     sessionStorage.setItem(key, '1')
@@ -28,6 +30,17 @@ export function PageViewTracker() {
       // 统计失败不能影响阅读；下次进入同一路径仍会重试。
       sessionStorage.removeItem(key)
     })
+
+    // 漏斗的第一步与阅读步；同一会话同一作品只记一次。
+    trackProductEventOnce('visit', 'session', { path })
+    const match = path.match(/^\/catalog\/(\d+)(?:\/)?$/)
+    if (match) {
+      const resourceId = Number(match[1])
+      trackProductEventOnce('read_work', `work:${resourceId}`, {
+        path,
+        resourceId,
+      })
+    }
   }, [location.pathname])
 
   return null

@@ -517,6 +517,7 @@ export interface AdminAnalytics {
   daily: { date: string; views: number }[]
   paths: { path: string; views: number }[]
   referrers: { referrer: string; views: number }[]
+  funnel: { key: string; label: string; sessions: number; total: number }[]
 }
 
 export interface ResourceListResponse {

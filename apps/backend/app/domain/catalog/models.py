@@ -458,6 +458,33 @@ class PageView(Base, TenantScopedMixin):
     )
 
 
+class ProductEvent(Base, TenantScopedMixin):
+    """匿名产品漏斗事件（访问 → 阅读 → 搜索/互动 → 投稿）。
+
+    与 ``PageView`` 分开：页面访问回答“哪里有人来”，产品事件回答
+    “人走到哪一步停了”。只记随机会话 ID、公开路径、资源 ID 和事件名；
+    不写 IP、UA、账号，也不保存搜索原文。
+    """
+
+    __tablename__ = "product_events"
+    __table_args__ = (
+        Index("ix_product_events_tenant_event_created", "tenant_id", "event", "created_at"),
+        Index("ix_product_events_session", "session_id"),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer, "sqlite"), primary_key=True, autoincrement=True
+    )
+    event: Mapped[str] = mapped_column(String(40), nullable=False)
+    path: Mapped[str] = mapped_column(String(300), nullable=False)
+    resource_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    session_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    detail: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
 class Volume(Base, TenantScopedMixin):
     """A journal volume (e.g. Vol. 1). First-class since 2026-11-19.
 

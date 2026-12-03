@@ -128,4 +128,40 @@ export function ReferrerBar({ data }: { data: AdminAnalytics['referrers'] }) {
   )
 }
 
+export function FunnelBars({ data }: { data: AdminAnalytics['funnel'] }) {
+  if (data.length === 0 || data.every((step) => step.sessions === 0 && step.total === 0)) {
+    return <EmptyChart text="还没有漏斗数据。有人访问、阅读、搜索或投稿后，这里会按会话显示每一步的留存。" />
+  }
+  const first = data[0]?.sessions ?? 0
+  const max = Math.max(first, 1)
+  return (
+    <div className="space-y-4 py-1">
+      {data.map((step, index) => {
+        const previous = index === 0 ? null : (data[index - 1]?.sessions ?? 0)
+        const rate = previous && previous > 0
+          ? Math.round((step.sessions / previous) * 100)
+          : null
+        const width = step.sessions > 0 ? Math.max(3, (step.sessions / max) * 100) : 0
+        return (
+          <div key={step.key} className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-medium">{step.label}</span>
+              <span className="text-[11px] tabular-nums text-muted-foreground">
+                {step.sessions.toLocaleString('zh-CN')} 个会话 · {step.total.toLocaleString('zh-CN')} 次
+                {rate !== null ? ` · 较上一步 ${rate}%` : ''}
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-[width]"
+                style={{ width: `${width}%` }}
+              />
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 

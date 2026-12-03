@@ -23,6 +23,7 @@ import {
 } from '@/hooks/api/use-comments'
 import { useAuth } from '@/hooks/use-auth'
 import { formatDateTime } from '@/lib/utils'
+import { trackProductEvent, trackProductEventOnce } from '@/lib/product-events'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
 // 超过 160 字的评论默认折叠，展开/收起切换。
@@ -101,6 +102,11 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
     if (!body) return
     try {
       await createMut.mutateAsync({ body, kind })
+      trackProductEvent('comment_submit', {
+        path: `/catalog/${resourceId}`,
+        resourceId,
+        detail: kind,
+      })
       setDraft('')
       setPage(1)
       toast.success('回应已发布')
@@ -200,6 +206,12 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onFocus={() =>
+                trackProductEventOnce('comment_open', String(resourceId), {
+                  path: `/catalog/${resourceId}`,
+                  resourceId,
+                })
+              }
               aria-label={title ? `回应作品《${title}》` : '写下读者回应'}
               placeholder={`${KIND_META[kind].hint}（≤1000 字，发布后不可编辑）`}
               rows={3}

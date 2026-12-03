@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
+import { trackProductEventOnce } from '@/lib/product-events'
 import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
 import { HelpTip } from '@/components/common/help-tip'
@@ -606,6 +607,13 @@ function SubmissionWizardPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as WizardSearch
   const editId = typeof search.edit === 'number' ? search.edit : undefined
+
+  useEffect(() => {
+    if (editId !== undefined) return
+    trackProductEventOnce('submit_start', 'new-submission', {
+      path: '/submissions/new',
+    })
+  }, [editId])
 
   const caps = useCapabilities()
   const uploadMaxMb = Math.round(

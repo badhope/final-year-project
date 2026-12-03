@@ -1713,7 +1713,7 @@ wheels = [
 
 [[package]]
 name = "rubbish-backend"
-version = "1.20.50"
+version = "1.20.51"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

@@ -17,6 +17,7 @@ import { recordRecentSearch } from '@/components/layout/search-overlay'
 import { shortDate } from '@/components/me/format'
 import { Highlight } from '@/components/common/highlight'
 import { translateText, useLang } from '@/lib/i18n'
+import { trackProductEventOnce } from '@/lib/product-events'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Badge } from '@/components/ui/badge'
@@ -230,6 +231,14 @@ function SearchPage() {
   useEffect(() => {
     setInput(q ?? '')
     if (q) recordRecentSearch(q)
+  }, [q])
+
+  useEffect(() => {
+    if (!q) return
+    trackProductEventOnce('search', `query:${q.toLocaleLowerCase('zh-CN').slice(0, 80)}`, {
+      path: '/search',
+      detail: `chars:${q.length}`,
+    })
   }, [q])
 
   const submit = (e: React.FormEvent) => {

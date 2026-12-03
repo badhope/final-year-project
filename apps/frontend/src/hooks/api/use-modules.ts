@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { downloadBlob, extractError } from '@/lib/utils'
+import { trackProductEvent } from '@/lib/product-events'
 import { toast } from 'sonner'
 import type {
   AdminAnalytics,
@@ -448,7 +449,11 @@ export function useCreateSubmission() {
   return useMutation<SubmissionResponse, Error, SubmissionCreate>({
     mutationFn: async (body) =>
       (await api.post<SubmissionResponse>('/submissions', body)).data,
-    onSuccess: () => {
+    onSuccess: (data, body) => {
+      trackProductEvent('submit_success', {
+        path: '/submissions/new',
+        detail: `${body.type}:${data.id}`,
+      })
       void qc.invalidateQueries({ queryKey: ['submissions'] })
     },
   })

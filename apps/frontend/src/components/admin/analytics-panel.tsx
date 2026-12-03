@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { useAdminAnalytics, useCatalogStats } from '@/hooks/api/use-modules'
 import {
+  FunnelBars,
   PageViewTrend,
   ReferrerBar,
   TopPathsBar,
@@ -84,6 +85,19 @@ export function AdminAnalyticsPanel() {
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader className="pb-1">
+          <CardTitle className="text-sm">近 7 天读者漏斗</CardTitle>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            访问 → 阅读作品 → 主动搜索 → 开始投稿 → 提交成功。按匿名会话去重，
+            不采集账号、IP 或搜索原文；它回答“人在哪一步停了”，不冒充 UV。
+          </p>
+        </CardHeader>
+        <CardContent className="pt-2">
+          <FunnelBars data={analytics?.funnel ?? []} />
+        </CardContent>
+      </Card>
 
       <button
         type="button"
