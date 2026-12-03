@@ -56,16 +56,16 @@ import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { primaryRoleLabel } from '@/lib/role-labels'
 
 const NAV: NavItem[] = [
-  // 一级入口只留四个：首页 / 作品 / 主题论坛 / 我的。
+  // 工作台是登录后的一级入口，与公开浏览入口共用顶栏。
   // 合集、发现、标签与书单都收进“作品”页内的浏览层级，不再各占一个入口。
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
+  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
   { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作台' },
-  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
   {
     to: '/submissions/pending',
     label: '内容台',
@@ -82,10 +82,8 @@ const NAV: NavItem[] = [
   { to: '/admin', label: '站务管理', icon: Gavel, auth: true, roles: [...CHIEF_EDITOR_ROLES], group: '站点管理' },
 ]
 
-const PUBLIC_NAV = NAV.filter((item) => item.group === '一级入口')
-
 // 公开页与工作台的分界：站务、互评指派、内容台、待整理列表保留业务左栏；
-// 其余页面用顶部 5 导航，公开页不再出现全局左栏。
+// 其余页面用顶部导航，公开页不再出现全局左栏。
 const WORK_ROUTE_PREFIXES = [
   '/admin',
   '/editor',
@@ -113,7 +111,7 @@ function matchesNavSearch(
   )
 }
 
-function resolvePublicNavPath(pathname: string): string | undefined {
+function resolvePrimaryNavPath(pathname: string): string | undefined {
   if (pathname === '/') return '/'
   // 合集、发现、标签、书单与合集详情都归到“作品”这个一级入口下；
   // 页内再用 BrowseHubTabs / 合集切换分层，不再让每个视图各占一个顶栏入口。
@@ -130,6 +128,7 @@ function resolvePublicNavPath(pathname: string): string | undefined {
     return '/catalog'
   }
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
+  if (pathname === '/workbench') return '/workbench'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'
   }
@@ -235,7 +234,7 @@ export function AppShell() {
             <AvatarImage src={user.avatar_url ?? undefined} alt="" />
             <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-[8rem] truncate text-sm sm:inline">{displayName}</span>
+          <span className="hidden max-w-[8rem] truncate text-sm xl:inline">{displayName}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -321,7 +320,8 @@ export function AppShell() {
 
   const account = ACCOUNT_ROUTES.includes(location.pathname)
   const work = !account && isWorkRoute(location.pathname, currentSearch)
-  const publicActive = resolvePublicNavPath(location.pathname)
+  const primaryNav = visibleNav.filter((item) => item.group === '一级入口')
+  const primaryActive = resolvePrimaryNavPath(location.pathname)
 
   const page = (
     <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
@@ -348,8 +348,8 @@ export function AppShell() {
 
           {canRead && (
             <nav className="site-nav" aria-label="主导航">
-              {PUBLIC_NAV.map((item) => (
-                <Link key={item.to} to={item.to} data-active={publicActive === item.to ? 'true' : 'false'}>
+              {primaryNav.map((item) => (
+                <Link key={item.to} to={item.to} data-active={primaryActive === item.to ? 'true' : 'false'}>
                   {navLabel(item.to, item.label, lang)}
                 </Link>
               ))}

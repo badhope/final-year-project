@@ -16,8 +16,8 @@ import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
 import { cn } from '@/lib/utils'
 import {
   useEditorWorkbench,
+  useMeProfile,
   useReviewerWorkbench,
-  useSubmissionOverview,
 } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
 import { Badge } from '@/components/ui/badge'
@@ -57,9 +57,9 @@ function WorkbenchPage() {
 
   const reviewerQ = useReviewerWorkbench({ enabled: canReview })
   const editorQ = useEditorWorkbench({ enabled: canEdit })
-  const overviewQ = useSubmissionOverview()
+  const { data: profile } = useMeProfile()
 
-  const overview = overviewQ.data
+  const workStats = profile?.work_stats
   const reviewPending = reviewerQ.data?.pending.items ?? []
   const toAssign = editorQ.data?.columns.to_assign.items ?? []
   const toDecide = editorQ.data?.columns.to_decide.items ?? []
@@ -120,8 +120,8 @@ function WorkbenchPage() {
           to="/submissions"
           icon={FileText}
           label="我的稿件"
-          value={overview?.total}
-          hint="投稿、修回与已公开"
+          value={workStats?.total}
+          hint="草稿、投稿、修回与已公开"
           accent="bg-primary/10 text-primary"
         />
         <WorkbenchCard
@@ -129,7 +129,7 @@ function WorkbenchPage() {
           search={{ tab: 'creator' }}
           icon={BookOpen}
           label="已公开作品"
-          value={overview?.published}
+          value={workStats?.published}
           hint="进入创作数据与作品表现"
           accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
         />
@@ -218,13 +218,13 @@ function WorkbenchPage() {
             <QuickLink to="/library" icon={BookOpen} label="读者书单" />
             <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
           </div>
-          {overview ? (
+          {workStats ? (
             <div className="mt-4 flex flex-wrap gap-2 border-t pt-3 text-[11px] text-muted-foreground">
-              <span>草稿 {overview.draft}</span>
+              <span>草稿 {workStats.draft}</span>
               <span>·</span>
-              <span>待修回 {overview.revision_count}</span>
+              <span>待修回 {workStats.revision}</span>
               <span>·</span>
-              <span>投稿记录 {overview.total}</span>
+              <span>投稿记录 {workStats.total - workStats.draft}</span>
             </div>
           ) : null}
         </section>

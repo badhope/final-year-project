@@ -90,7 +90,7 @@ function MePage() {
 
   return (
     <div>
-      {/* 头像就是资料入口；通知去顶栏，工作台去抽屉。这里只留“我是谁”和四个页签。 */}
+      {/* 头像是资料入口；这里只留身份信息和四个页签。 */}
       <Masthead>
         <MeIdentityHeader profile={data} account={account.data} />
         <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />

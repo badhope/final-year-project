@@ -179,7 +179,16 @@ export function MobileAppShell() {
             <div className="mb-3 flex items-center gap-3 border-b pb-3">
               <LanguageButton /><AppearanceMenu />
               <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
-              {isAuthenticated && <Link to="/me" search={{ notifications: true }} aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : text('通知', lang)}><Bell className="size-5" /></Link>}
+              {isAuthenticated && (
+                <Link
+                  to="/me"
+                  search={{ notifications: true }}
+                  aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : text('通知', lang)}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <Bell className="size-5" />
+                </Link>
+              )}
             </div>
             <nav aria-label="主导航" className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {

@@ -95,13 +95,30 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    await expect(nav.getByRole('link')).toHaveCount(4)
-    for (const label of ['首页', '作品', '主题论坛', '我的']) {
+    await expect(nav.getByRole('link')).toHaveCount(5)
+    for (const label of ['首页', '作品', '主题论坛', '工作台', '我的']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
     await nav.getByRole('link', { name: '作品' }).click()
     await page.getByRole('navigation', { name: '作品浏览层级' }).getByRole('link', { name: '合集' }).click()
     await expect(page).toHaveURL(/\/issues$/)
+  })
+
+  test('手机从我的打开通知后收起导航抽屉', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/me')
+
+    const menu = page.locator('button[aria-label="打开导航"]')
+    await menu.click()
+    const drawer = page.getByRole('dialog', { name: '全部导航' })
+    await drawer.getByRole('link', { name: /^通知(?:，|$)/ }).click()
+
+    const notifications = page.getByRole('dialog', { name: '通知', exact: true })
+    await expect(notifications).toBeVisible()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
+    await notifications.getByRole('button', { name: '通知偏好' }).click()
+    await expect(page).toHaveURL((url) => url.pathname === '/me' && url.searchParams.get('section') === 'notifications')
+    await expect(notifications).toHaveCount(0)
   })
 
   test('移动端不再渲染底部固定导航，主入口收进左侧抽屉', async ({ page }) => {

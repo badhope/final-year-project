@@ -200,7 +200,7 @@ main:has(.paper-board) { overflow-x: clip; }
 
 @media (min-width: 768px) and (max-width: 1023px) {
   .site-bar-in { padding-inline: 20px; gap: 10px; }
-  .site-nav { gap: 16px; }
+  .site-nav { gap: 8px; }
   .site-brand .wordmark { display: none; }
   .locator-columns { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .locator-filters { order: -1; }
