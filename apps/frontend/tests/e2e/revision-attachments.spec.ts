@@ -1,11 +1,25 @@
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, loginViaUi, nextTestUser, registerAndVerifyViaUi } from './helpers'
+import { ADMIN, fillCaptcha, forceVerifyEmail, loginViaUi, nextTestUser, primeCookieConsent } from './helpers'
 
 test('返修附件失败后可原地重试，已送审的缺件版本可补传', async ({ page }) => {
   test.slow()
   const author = nextTestUser('revision')
-  await registerAndVerifyViaUi(page, author)
+  await primeCookieConsent(page)
+  await page.goto('/register')
+  await page.getByLabel('邮箱').fill(author.email)
+  await page.getByLabel('用户名').fill(author.username)
+  await page.getByLabel('密码', { exact: true }).fill(author.password)
+  await page.getByLabel('确认密码').fill(author.password)
+  const capabilities = await (await page.request.get('/api/capabilities')).json()
+  if (capabilities.captcha_required_for_registration) await fillCaptcha(page)
+  const registration = page.waitForResponse(response =>
+    response.url().endsWith('/api/auth/register') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: '注册' }).click()
+  expect((await registration).ok()).toBeTruthy()
+  await page.waitForURL(/\/verify-email/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await forceVerifyEmail(author.email)
   await loginViaUi(page, author)
   const authorToken = await page.evaluate(() => JSON.parse(sessionStorage.getItem('rubbish-auth')!).state.token)
   const authorHeaders = { Authorization: 'Bearer ' + authorToken }
