@@ -12,28 +12,28 @@ export type TitleKey =
   | 'lamp_keeper'
   | 'archivist'
 
-export const TITLE_TEXT: Record<TitleKey, { zh: string; en: string; line: string }> = {
-  newcomer: { zh: '初来', en: 'Newcomer', line: '刚推门进来，先读几篇。' },
-  regular: { zh: '常客', en: 'Regular', line: '知道哪张桌子常有人。' },
-  night_reader: { zh: '夜读者', en: 'Night reader', line: '灯关了，稿子还亮着。' },
-  warden: { zh: '巡场人', en: 'Groundskeeper', line: '在各条阅读线之间走走。' },
-  collator: { zh: '校勘者', en: 'Collator', line: '会为一句话回去核原文。' },
-  lead_writer: { zh: '主笔', en: 'Lead writer', line: '开始把零散的判断写成一篇。' },
-  chronicler: { zh: '编年者', en: 'Chronicler', line: '把发生过的事按顺序放好。' },
-  night_watch: { zh: '守夜人', en: 'Night watch', line: '在别人不看的时候看着。' },
-  lamp_keeper: { zh: '掌灯人', en: 'Lamp keeper', line: '替后来的人留一盏灯。' },
-  archivist: { zh: '档案管理员', en: 'Archivist', line: '记得这里每一版为什么改。' },
+export const TITLE_TEXT: Record<TitleKey, { zh: string; en: string; line: string; lineEn: string }> = {
+  newcomer: { zh: '初来', en: 'Newcomer', line: '刚推门进来，先读几篇。', lineEn: 'Just through the door. Read a few pieces first.' },
+  regular: { zh: '常客', en: 'Regular', line: '知道哪张桌子常有人。', lineEn: 'You know which tables tend to be occupied.' },
+  night_reader: { zh: '夜读者', en: 'Night reader', line: '灯关了，稿子还亮着。', lineEn: 'The lamp is off; the manuscript is still lit.' },
+  warden: { zh: '巡场人', en: 'Groundskeeper', line: '在各条阅读线之间走走。', lineEn: 'You walk between the reading lines.' },
+  collator: { zh: '校勘者', en: 'Collator', line: '会为一句话回去核原文。', lineEn: 'You go back to the source for one sentence.' },
+  lead_writer: { zh: '主笔', en: 'Lead writer', line: '开始把零散的判断写成一篇。', lineEn: 'You begin turning scattered judgments into a piece.' },
+  chronicler: { zh: '编年者', en: 'Chronicler', line: '把发生过的事按顺序放好。', lineEn: 'You put what happened in order.' },
+  night_watch: { zh: '守夜人', en: 'Night watch', line: '在别人不看的时候看着。', lineEn: 'You keep watch when others look away.' },
+  lamp_keeper: { zh: '掌灯人', en: 'Lamp keeper', line: '替后来的人留一盏灯。', lineEn: 'You leave a lamp for whoever comes next.' },
+  archivist: { zh: '档案管理员', en: 'Archivist', line: '记得这里每一版为什么改。', lineEn: 'You remember why every version changed.' },
 }
-
 export function titleText(key: string | null | undefined, lang: 'zh' | 'en' = 'zh') {
   const row = key ? TITLE_TEXT[key as TitleKey] : undefined
   if (!row) return lang === 'en' ? 'Reader' : '读者'
   return lang === 'en' ? row.en : row.zh
 }
 
-export function titleLine(key: string | null | undefined) {
+export function titleLine(key: string | null | undefined, lang: 'zh' | 'en' = 'zh') {
   const row = key ? TITLE_TEXT[key as TitleKey] : undefined
-  return row?.line ?? '还在路上。'
+  if (!row) return lang === 'en' ? 'Still on the way.' : '还在路上。'
+  return lang === 'en' ? row.lineEn : row.line
 }
 
 export const BADGE_TIERS: Record<
@@ -83,16 +83,16 @@ export function frameText(key: string | null | undefined, lang: 'zh' | 'en' = 'z
 }
 
 export const LEVEL_COPY = [
-  { level: 1, key: 'newcomer', short: '先读几篇，知道这里在做什么。' },
-  { level: 2, key: 'regular', short: '开始认得几张常出现的名字。' },
-  { level: 3, key: 'night_reader', short: '有了自己的阅读时段。' },
-  { level: 4, key: 'warden', short: '会从一条线走到另一条线。' },
-  { level: 5, key: 'collator', short: '开始为一句话回去核原文。' },
-  { level: 6, key: 'lead_writer', short: '能把零散判断写成一篇。' },
-  { level: 7, key: 'chronicler', short: '记得事情发生的顺序。' },
-  { level: 8, key: 'night_watch', short: '别人不看时，你还在。' },
-  { level: 9, key: 'lamp_keeper', short: '给后来的人留一点路。' },
-  { level: 10, key: 'archivist', short: '记得每一版为什么改。' },
+  { level: 1, key: 'newcomer', short: '先读几篇，知道这里在做什么。', shortEn: 'Read a few pieces; learn what this place does.' },
+  { level: 2, key: 'regular', short: '开始认得几张常出现的名字。', shortEn: 'You start recognising a few recurring names.' },
+  { level: 3, key: 'night_reader', short: '有了自己的阅读时段。', shortEn: 'You have found your own reading hours.' },
+  { level: 4, key: 'warden', short: '会从一条线走到另一条线。', shortEn: 'You move from one reading line to another.' },
+  { level: 5, key: 'collator', short: '开始为一句话回去核原文。', shortEn: 'You go back to the source for a single sentence.' },
+  { level: 6, key: 'lead_writer', short: '能把零散判断写成一篇。', shortEn: 'You can turn scattered judgments into a piece.' },
+  { level: 7, key: 'chronicler', short: '记得事情发生的顺序。', shortEn: 'You remember the order in which things happened.' },
+  { level: 8, key: 'night_watch', short: '别人不看时，你还在。', shortEn: 'You are still there when others look away.' },
+  { level: 9, key: 'lamp_keeper', short: '给后来的人留一点路。', shortEn: 'You leave a little light for whoever comes next.' },
+  { level: 10, key: 'archivist', short: '记得每一版为什么改。', shortEn: 'You remember why every version changed.' },
 ] as const
 
 
