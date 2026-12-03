@@ -112,7 +112,7 @@ export function MobileAppShell() {
               size="icon"
               className="relative h-11 w-11 shrink-0"
               onClick={() => setDrawerOpen(true)}
-              aria-label="打开导航"
+              aria-label={text('打开导航', lang)}
               aria-expanded={drawerOpen}
             >
               <Menu className="size-5" />
@@ -149,7 +149,7 @@ export function MobileAppShell() {
       >
         <button
           type="button"
-          aria-label="关闭导航"
+          aria-label={text('关闭导航', lang)}
           className={cn(
             'absolute inset-0 bg-black/45 transition-opacity duration-200',
             drawerOpen ? 'opacity-100' : 'opacity-0',
@@ -159,7 +159,7 @@ export function MobileAppShell() {
         <aside
           role="dialog"
           aria-modal="true"
-          aria-label="全部导航"
+          aria-label={text('全部导航', lang)}
           className={cn(
             'absolute inset-y-0 right-0 flex w-[88vw] max-w-[360px] flex-col border-l bg-background transition-transform duration-200 ease-out will-change-transform',
             drawerOpen ? 'translate-x-0' : 'translate-x-full',
@@ -167,17 +167,17 @@ export function MobileAppShell() {
         >
           <div className="flex h-16 items-center justify-between border-b px-5">
             <div>
-              <p className="text-base font-semibold tracking-tight">导航</p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">页面不动，选完直接过去</p>
+              <p className="text-base font-semibold tracking-tight">{text('导航', lang)}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">{text('页面不动，选完直接过去', lang)}</p>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setDrawerOpen(false)} aria-label="关闭导航">
+            <Button variant="ghost" size="icon" onClick={() => setDrawerOpen(false)} aria-label={text('关闭导航', lang)}>
               <X className="h-4 w-4" />
             </Button>
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-4">
             <div className="mb-3 flex items-center gap-3 border-b pb-3">
-              <LanguageButton /><AppearanceMenu />
+              <LanguageButton /><AppearanceMenu align="start" />
               <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
               {isAuthenticated && (
                 <Link
@@ -222,7 +222,7 @@ export function MobileAppShell() {
 
             <section className="mt-5 rounded-2xl border border-border/80 bg-muted/25 p-3">
               <p className="px-1 text-[10px] font-medium text-muted-foreground">
-                写点什么
+                {text('写点什么', lang)}
               </p>
               <div className="mt-2 grid gap-1">
                 <Link
@@ -232,8 +232,8 @@ export function MobileAppShell() {
                 >
                   <PenLine className="h-[18px] w-[18px] shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium">写作品</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">长文、随笔、小说</span>
+                    <span className="block text-[14px] font-medium">{text('写作品', lang)}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('长文、随笔、小说', lang)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -245,8 +245,8 @@ export function MobileAppShell() {
                 >
                   <MessagesSquare className="h-[18px] w-[18px] shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium">发主题帖</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">问题、半句话、找人组队</span>
+                    <span className="block text-[14px] font-medium">{text('发主题帖', lang)}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('问题、半句话、找人组队', lang)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </Link>
@@ -331,12 +331,12 @@ export function MobileAppShell() {
                 }}
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                退出登录
+                {text('退出登录', lang)}
               </Button>
             ) : (
               <Button className="w-full" asChild>
                 <Link to="/login" onClick={() => setDrawerOpen(false)}>
-                  登录 / 注册
+                  {text('登录 / 注册', lang)}
                 </Link>
               </Button>
             )}
