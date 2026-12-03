@@ -60,10 +60,16 @@ async def test_author_workbench_lists_actions_and_unanswered_comments(
     action = await _submission(
         db_session, int(test_user["user_id"]), status="major_revision", resource_id=resource_id
     )
-    await _submission(db_session, int(test_user["user_id"]), status="under_review", title="还在审的稿")
-    await _submission(db_session, int(test_user["user_id"]), status="accepted", title="已经公开的稿")
+    await _submission(
+        db_session, int(test_user["user_id"]), status="under_review", title="还在审的稿"
+    )
+    await _submission(
+        db_session, int(test_user["user_id"]), status="accepted", title="已经公开的稿"
+    )
 
-    reader = await register_user(client, email="author-workbench-reader@example.com", username="aw_reader")
+    reader = await register_user(
+        client, email="author-workbench-reader@example.com", username="aw_reader"
+    )
     comment = await client.post(
         "/api/comments",
         json={"resource_id": resource_id, "body": "这条留言需要作者回应"},

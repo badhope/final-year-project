@@ -465,17 +465,21 @@ async def my_workbench(
     counts["revision"] = revision_count
 
     action_rows = (
-        await db.execute(
-            select(Submission)
-            .where(
-                Submission.tenant_id == tenant_id,
-                Submission.submitted_by == current_user.id,
-                Submission.status.in_(_AUTHOR_ACTION_STATUSES),
+        (
+            await db.execute(
+                select(Submission)
+                .where(
+                    Submission.tenant_id == tenant_id,
+                    Submission.submitted_by == current_user.id,
+                    Submission.status.in_(_AUTHOR_ACTION_STATUSES),
+                )
+                .order_by(Submission.updated_at.desc(), Submission.id.desc())
+                .limit(8)
             )
-            .order_by(Submission.updated_at.desc(), Submission.id.desc())
-            .limit(8)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     needs_action = [
         AuthorWorkbenchItem(
             submission_id=row.id,
@@ -502,10 +506,7 @@ async def my_workbench(
         Comment.status != "rejected",
     )
     unanswered_comment_count = int(
-        (
-            await db.execute(select(func.count(Comment.id)).where(*comment_filter))
-        ).scalar_one()
-        or 0
+        (await db.execute(select(func.count(Comment.id)).where(*comment_filter))).scalar_one() or 0
     )
     comment_rows = (
         await db.execute(
