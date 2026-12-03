@@ -1373,6 +1373,18 @@ export const TEXT_EN: Record<string, string> = {
   "删除失败，请稍后重试": 'Delete failed. Try again later.',
   "更新失败，请稍后重试": 'Update failed. Try again later.',
   "加载失败，请稍后重试": 'Load failed. Try again later.',
+  "导航": 'Menu',
+  "页面不动，选完直接过去": 'The page stays; pick and go.',
+  "打开导航": 'Open menu',
+  "关闭导航": 'Close menu',
+  "全部导航": 'All navigation',
+  "写点什么": 'Write something',
+  "写作品": 'New work',
+  "长文、随笔、小说": 'Long-form, notes, fiction',
+  "发主题帖": 'Start a thread',
+  "问题、半句话、找人组队": 'Questions, half thoughts, finding teammates',
+  "登录 / 注册": 'Sign in / Join',
+  "关于本站": 'About this site',
 }
 
 /**

@@ -27,7 +27,7 @@ const THEME_ICON: Record<Theme, typeof Sun> = {
  * 外观菜单：一个入口同时管「配色方案」和「明暗」。
  * 拆成两个按钮会让顶栏在移动端更挤，也让用户以为两者互不相干。
  */
-export function AppearanceMenu() {
+export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
   const { theme, setTheme, themes, palette, setPalette, palettes, resolvedTheme } = useTheme()
   const lang = useLang()
   const en = lang === 'en'
@@ -45,7 +45,7 @@ export function AppearanceMenu() {
           <Palette className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56" data-i18n-skip>
+      <DropdownMenuContent align={align} className="w-56" data-i18n-skip>
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
           {en ? 'Style' : '配色'}
         </DropdownMenuLabel>
