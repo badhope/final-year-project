@@ -69,22 +69,15 @@ export function CookieBanner() {
     }
   }, [])
 
-  // 固定条不能永久压住正文：显示期间给真正的滚动容器留出等高空白。
-  // 手机端的滚动发生在 MobileAppShell 的 <main>，不是 body；只给 body
-  // 加 padding 在手机上不起作用，这也是旧版英文提示条压住正文底部的原因。
+  // 手机端把同意条放进文档流，放在内容最上方；它只出现一次，滚过去就不再挡正文。
+  // 桌面端仍固定压成底栏；此时页面滚动在 body，给 body 留出等高空白，
+  // 最后一条内容仍能滚到条上方。
   useEffect(() => {
     if (consent !== null || blocked) return
-    const main = document.querySelector<HTMLElement>('main[data-scroll-restoration-id="mobile-content"]')
-    if (main) {
-      const previous = main.style.paddingBottom
-      // 底部 Tab 栏 3.5rem + Cookie 条（含与 Tab 栏的间距）约 10rem。
-      main.style.paddingBottom = 'calc(4.65rem + 6.5rem + env(safe-area-inset-bottom))'
-      return () => {
-        main.style.paddingBottom = previous
-      }
+    if (typeof window.matchMedia !== 'function' || !window.matchMedia('(min-width: 768px)').matches) {
+      return
     }
     const previous = document.body.style.paddingBottom
-    // 桌面端固定条压成一行；留 64px 让最后一条内容仍能滚到条上方。
     document.body.style.paddingBottom = '64px'
     return () => {
       document.body.style.paddingBottom = previous
@@ -108,7 +101,7 @@ export function CookieBanner() {
       aria-live="polite"
       aria-label={en ? 'Cookie consent' : 'Cookie 使用同意'}
       data-testid="cookie-banner"
-      className="reader-cookie fixed left-3 right-3 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-[80] overflow-hidden rounded-lg border bg-background/95 px-3 py-2 shadow-sm backdrop-blur md:left-0 md:right-0 md:bottom-0 md:rounded-none md:border-x-0 md:border-b-0 md:px-6 md:py-2 md:shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+      className="reader-cookie relative z-[80] mx-3 my-2 overflow-hidden rounded-lg border bg-background/95 px-3 py-2 shadow-sm backdrop-blur md:fixed md:inset-x-0 md:bottom-0 md:mx-0 md:my-0 md:rounded-none md:border-x-0 md:border-b-0 md:px-6 md:py-2 md:shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
     >
       <div className="flex flex-nowrap items-center gap-2 md:justify-between md:gap-4">
         <div className="cookie-notice-text min-w-0 flex-1 text-xs leading-relaxed text-foreground/90">
