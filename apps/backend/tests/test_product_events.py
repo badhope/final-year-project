@@ -65,3 +65,26 @@ async def test_product_event_rejects_offsite_path_and_bad_session(
     assert by_key["visit"]["total"] == 0
     assert by_key["read_work"]["total"] == 1
     assert by_key["read_work"]["sessions"] == 0
+
+
+async def test_editor_brief_is_copyable_and_admin_only(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    await _event(client, event="visit", session_id="sess_brief_0005", path="/")
+    await _event(client, event="read_work", session_id="sess_brief_0005")
+
+    anonymous = await client.get("/api/admin/editor-brief")
+    assert anonymous.status_code in (401, 403)
+
+    r = await client.get(
+        "/api/admin/editor-brief?days=7", headers=auth_headers(admin_user)
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["period"]["end"]
+    assert body["metrics"]["submissions"] == 0
+    assert len(body["funnel"]) == 5
+    assert body["actions"]
+    assert "# 本周编辑简报" in body["summary_markdown"]
+    assert "访问：1" in body["summary_markdown"]
+

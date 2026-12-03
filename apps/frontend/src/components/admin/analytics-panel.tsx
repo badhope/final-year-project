@@ -1,9 +1,20 @@
 import { useState } from 'react'
-import { BarChart3, BookOpen, ChevronDown, Download, Eye, Route } from 'lucide-react'
+import {
+  AlertTriangle,
+  BarChart3,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ClipboardCopy,
+  Download,
+  Eye,
+  Route,
+} from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { useAdminAnalytics, useCatalogStats } from '@/hooks/api/use-modules'
+import { useAdminAnalytics, useCatalogStats, useEditorBrief } from '@/hooks/api/use-modules'
 import {
   FunnelBars,
   PageViewTrend,
@@ -18,7 +29,20 @@ function fmt(n: number | null | undefined) {
 export function AdminAnalyticsPanel() {
   const { data: stats, isLoading: statsLoading } = useCatalogStats()
   const { data: analytics, isLoading: analyticsLoading } = useAdminAnalytics(7)
+  const { data: brief, isLoading: briefLoading } = useEditorBrief(7)
   const [showCharts, setShowCharts] = useState(false)
+  const [copiedBrief, setCopiedBrief] = useState(false)
+
+  const copyBrief = async () => {
+    if (!brief) return
+    try {
+      await navigator.clipboard.writeText(brief.summary_markdown)
+      setCopiedBrief(true)
+      window.setTimeout(() => setCopiedBrief(false), 2000)
+    } catch {
+      // 剪贴板被浏览器拒绝时保留页面原文，不假装复制成功。
+    }
+  }
 
   const records = stats?.total ?? 0
   const drafts = stats?.draft_total ?? 0
@@ -54,6 +78,13 @@ export function AdminAnalyticsPanel() {
     },
   ]
 
+  const briefStats = [
+    { label: '本周新投稿', value: brief?.metrics.submissions ?? 0 },
+    { label: '当前待初审', value: brief?.metrics.pending_submissions ?? 0 },
+    { label: '本周新留言', value: brief?.metrics.comments ?? 0 },
+    { label: '待作者回应', value: brief?.metrics.unanswered_comments ?? 0 },
+  ]
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
@@ -85,6 +116,90 @@ export function AdminAnalyticsPanel() {
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
+          <div>
+            <CardTitle className="text-sm">本周编辑简报</CardTitle>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              {brief
+                ? `${brief.period.start} 至 ${brief.period.end} · 只列需要你决定或提醒的事`
+                : briefLoading
+                  ? '正在读取本周数据…'
+                  : '本周数据暂时没加载出来'}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void copyBrief()}
+            disabled={!brief}
+            className="shrink-0"
+          >
+            {copiedBrief ? <Check className="mr-1 h-3.5 w-3.5" /> : <ClipboardCopy className="mr-1 h-3.5 w-3.5" />}
+            {copiedBrief ? '已复制' : '复制简报'}
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-1">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {briefStats.map((item) => (
+              <div key={item.label} className="rounded-lg border bg-muted/20 px-3 py-2">
+                <p className="text-[11px] text-muted-foreground">{item.label}</p>
+                <p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(item.value)}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            {brief?.actions.map((action, index) => (
+              <div
+                key={`${action.level}-${index}`}
+                className={cn(
+                  'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed',
+                  action.level === 'urgent' && 'border-rose-200 bg-rose-50 text-rose-950',
+                  action.level === 'watch' && 'border-amber-200 bg-amber-50 text-amber-950',
+                  action.level === 'info' && 'border-border bg-muted/30 text-muted-foreground',
+                )}
+              >
+                {action.level === 'urgent' ? (
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-60" />
+                )}
+                <span>{action.text}</span>
+              </div>
+            ))}
+            {!brief && !briefLoading ? (
+              <p className="text-xs text-muted-foreground">没有读到本周简报，稍后刷新试试。</p>
+            ) : null}
+          </div>
+
+          {brief && brief.top_works.length > 0 ? (
+            <div>
+              <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">本周最多阅读</p>
+              <div className="space-y-1">
+                {brief.top_works.map((work) => (
+                  <a
+                    key={work.id}
+                    href={`/catalog/${work.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-baseline justify-between gap-3 text-xs hover:text-primary"
+                  >
+                    <span className="truncate">{work.title}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">{fmt(work.views)} 次</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            简报按中国时区自然周窗口统计。待初审和待回应是当前存量，不只看本周新增；漏斗仍按匿名会话去重。
+          </p>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-1">

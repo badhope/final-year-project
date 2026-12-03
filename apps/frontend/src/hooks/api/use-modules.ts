@@ -19,6 +19,7 @@ import type {
   AuthorFollowListResponse,
   DisciplineOption,
   DisciplineSubscriptionListResponse,
+  EditorBrief,
   FetchRequest,
   FollowStatusResponse,
   GamificationProfile,
@@ -216,6 +217,16 @@ export function useAdminAnalytics(days = 7) {
     queryKey: ['admin', 'analytics', days],
     queryFn: async () =>
       (await api.get<AdminAnalytics>('/admin/analytics/summary', { params: { days } })).data,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useEditorBrief(days = 7) {
+  return useQuery<EditorBrief>({
+    queryKey: ['admin', 'editor-brief', days],
+    queryFn: async () =>
+      (await api.get<EditorBrief>('/admin/editor-brief', { params: { days } })).data,
     staleTime: 60_000,
     refetchInterval: 60_000,
   })

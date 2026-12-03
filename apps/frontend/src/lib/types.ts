@@ -520,6 +520,27 @@ export interface AdminAnalytics {
   funnel: { key: string; label: string; sessions: number; total: number }[]
 }
 
+export interface EditorBrief {
+  days: number
+  period: { start: string; end: string }
+  metrics: {
+    published: number
+    submissions: number
+    pending_submissions: number
+    oldest_pending_days: number
+    comments: number
+    unanswered_comments: number
+    forum_topics: number
+    forum_replies: number
+    manual_review_topics: number
+    new_users: number
+  }
+  funnel: { key: string; label: string; sessions: number; total: number }[]
+  top_works: { id: number; title: string; views: number }[]
+  actions: { level: 'urgent' | 'watch' | 'info'; text: string }[]
+  summary_markdown: string
+}
+
 export interface ResourceListResponse {
   data: ResourceResponse[]
   meta: PaginationMeta
