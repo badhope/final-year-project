@@ -251,7 +251,7 @@ export function CommunityRules({ lang }: { lang: Lang }) {
 
         <RevealSection as="p" className="border-t pt-6 text-xs leading-relaxed text-muted-foreground">
           {en
-            ? 'Convention updates are dated on this page and in site announcements; changes are posted 14 days before taking effect. Full privacy terms: '
+            ? 'This English edition is a reading aid; the Chinese original governs. Convention updates are dated on this page and in site announcements; changes are posted 14 days before taking effect. Full privacy terms: '
             : '公约更新会在本页与站内公告同步注明日期；规则变更提前 14 天公示。完整隐私条款见'}
           <a href="/privacy" className="mx-1 text-primary underline underline-offset-2 hover:underline">
             {en ? 'Privacy policy' : '隐私政策'}
