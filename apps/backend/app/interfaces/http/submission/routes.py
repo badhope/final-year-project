@@ -39,6 +39,7 @@ from app.core.moderation import rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
+from app.domain.comments.models import Comment
 from app.domain.notifications import services as notifications
 from app.domain.submission._helpers import (
     DEFAULT_PAGE_SIZE,
@@ -54,6 +55,9 @@ from app.domain.submission.similarity import check_against_site
 from app.interfaces.http.submission.responses import _get_or_404, _list_submissions, _to_response
 from app.interfaces.http.submission.schemas import (
     AuthorResponseUpdate,
+    AuthorWorkbenchComment,
+    AuthorWorkbenchItem,
+    AuthorWorkbenchResponse,
     MessageResponse,
     ResubmitRequest,
     ReworkResponseUpdate,
@@ -412,6 +416,132 @@ async def list_my_submissions(
     if status_filter is not None:
         query = query.where(Submission.status == status_filter)
     return await _list_submissions(db, query, page, page_size)
+
+
+_AUTHOR_ACTION_STATUSES = ("major_revision", "minor_revision", "rework_requested")
+_AUTHOR_ACTION_LABELS = {
+    "major_revision": "按互评意见做大改",
+    "minor_revision": "按意见做小改",
+    "rework_requested": "按退回要求修改并重交",
+}
+
+
+def _author_is_overdue(due_at: Any) -> bool:
+    if due_at is None:
+        return False
+    now = utcnow()
+    if due_at.tzinfo is None:
+        due_at = due_at.replace(tzinfo=now.tzinfo)
+    return due_at < now
+
+
+@router.get("/me/workbench", response_model=AuthorWorkbenchResponse)
+async def my_workbench(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> AuthorWorkbenchResponse:
+    """作者自己的工作台：只列需要动手的稿件和未回应的留言。
+
+    不是编辑队列的复制品。普通作者打开工作台时，最想知道「哪篇要我改、
+    哪条留言要我回」；已公开、审核中的稿子只给计数，不制造待办。
+    """
+    tenant_id = require_tenant_id()
+    status_rows = (
+        await db.execute(
+            select(Submission.status, func.count(Submission.id))
+            .where(
+                Submission.tenant_id == tenant_id,
+                Submission.submitted_by == current_user.id,
+            )
+            .group_by(Submission.status)
+        )
+    ).all()
+    counts: dict[str, int] = {}
+    for code, count in status_rows:
+        counts[str(code)] = int(count)
+    total = sum(counts.values())
+    revision_count = sum(counts.get(code, 0) for code in _AUTHOR_ACTION_STATUSES)
+    counts["total"] = total
+    counts["revision"] = revision_count
+
+    action_rows = (
+        await db.execute(
+            select(Submission)
+            .where(
+                Submission.tenant_id == tenant_id,
+                Submission.submitted_by == current_user.id,
+                Submission.status.in_(_AUTHOR_ACTION_STATUSES),
+            )
+            .order_by(Submission.updated_at.desc(), Submission.id.desc())
+            .limit(8)
+        )
+    ).scalars().all()
+    needs_action = [
+        AuthorWorkbenchItem(
+            submission_id=row.id,
+            resource_id=row.resource_id,
+            title=row.title,
+            status=row.status,
+            action_label=_AUTHOR_ACTION_LABELS.get(row.status, "修改并重交"),
+            updated_at=row.updated_at,
+            due_at=row.rework_due_at,
+            overdue=_author_is_overdue(row.rework_due_at),
+        )
+        for row in action_rows
+    ]
+
+    owned_resource_ids = select(Resource.id).where(
+        Resource.tenant_id == tenant_id,
+        Resource.owner_id == current_user.id,
+    )
+    comment_filter = (
+        Comment.tenant_id == tenant_id,
+        Comment.resource_id.in_(owned_resource_ids),
+        Comment.user_id != current_user.id,
+        Comment.author_response.is_(None),
+        Comment.status != "rejected",
+    )
+    unanswered_comment_count = int(
+        (
+            await db.execute(select(func.count(Comment.id)).where(*comment_filter))
+        ).scalar_one()
+        or 0
+    )
+    comment_rows = (
+        await db.execute(
+            select(
+                Comment.id,
+                Comment.resource_id,
+                Resource.title,
+                Comment.body,
+                Comment.kind,
+                Comment.created_at,
+            )
+            .join(Resource, Resource.id == Comment.resource_id)
+            .where(*comment_filter)
+            .order_by(Comment.created_at.desc(), Comment.id.desc())
+            .limit(5)
+        )
+    ).all()
+    unanswered_comments = [
+        AuthorWorkbenchComment(
+            comment_id=comment_id,
+            resource_id=resource_id,
+            resource_title=title,
+            body_excerpt=" ".join((body or "").split())[:120],
+            kind=kind or "note",
+            created_at=created_at,
+        )
+        for comment_id, resource_id, title, body, kind, created_at in comment_rows
+    ]
+
+    return AuthorWorkbenchResponse(
+        counts=counts,
+        needs_action_count=revision_count,
+        needs_action=needs_action,
+        unanswered_comment_count=unanswered_comment_count,
+        unanswered_comments=unanswered_comments,
+    )
 
 
 @router.get("/overview", response_model=SubmissionOverview)

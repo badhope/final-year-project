@@ -18,6 +18,7 @@ import type {
   AssignmentResponse,
   AuditLogEntry,
   AuthorFollowListResponse,
+  AuthorWorkbenchResponse,
   DisciplineOption,
   DisciplineSubscriptionListResponse,
   EditorBrief,
@@ -495,6 +496,13 @@ export function useMySubmissions(
         params: { status, page, page_size: pageSize },
       })).data,
     enabled: options?.enabled ?? true,
+  })
+}
+
+export function useAuthorWorkbench() {
+  return useQuery<AuthorWorkbenchResponse>({
+    queryKey: ['author', 'workbench'] as const,
+    queryFn: async () => (await api.get<AuthorWorkbenchResponse>('/submissions/me/workbench')).data,
   })
 }
 
