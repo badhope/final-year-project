@@ -26,6 +26,7 @@ from app.core.time import utcnow
 from app.models import Base, TenantScopedMixin
 
 CommentStatus = Literal["pending", "published", "rejected"]
+CommentKind = Literal["note", "question", "supplement", "challenge"]
 
 
 class Comment(Base, TenantScopedMixin):
@@ -45,6 +46,18 @@ class Comment(Base, TenantScopedMixin):
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    # 读者回应类型：提问 / 补充 / 反对；历史行与普通留言为 note。
+    kind: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="note", server_default="note"
+    )
+    # 作者（或站务）对这条回应的一次性公开回答。不回帖、不盖楼，保持时间线简单。
+    author_response: Mapped[str | None] = mapped_column(Text, nullable=True)
+    author_responded_by: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    author_responded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

@@ -15,6 +15,8 @@ class CommentCreate(BaseModel):
 
     resource_id: int = Field(ge=1)
     body: str = Field(min_length=1, max_length=1000)
+    # 不传时保持历史口径；前台新评论会显式传 question/supplement/challenge。
+    kind: Literal["note", "question", "supplement", "challenge"] = "note"
 
 
 class CommentResponse(BaseModel):
@@ -31,7 +33,18 @@ class CommentResponse(BaseModel):
     author_name: str
     author_avatar_url: str | None = None
     body: str
+    kind: Literal["note", "question", "supplement", "challenge"] = "note"
+    author_response: str | None = None
+    author_responded_at: datetime | None = None
+    # 当前查看者是否能回应这条留言（仅资源作者或管理员）。
+    can_respond: bool = False
     created_at: datetime
+
+
+class CommentAuthorResponseCreate(BaseModel):
+    """Body for POST /comments/{id}/response — one public author reply."""
+
+    body: str = Field(min_length=1, max_length=1000)
 
 
 class CommentListResponse(BaseModel):
@@ -62,6 +75,8 @@ class AdminCommentRow(BaseModel):
     user_id: int
     author_name: str
     body: str
+    kind: Literal["note", "question", "supplement", "challenge"] = "note"
+    author_response: str | None = None
     status: Literal["pending", "published", "rejected"]
     moderation_note: str | None = None
     moderated_by: int | None = None

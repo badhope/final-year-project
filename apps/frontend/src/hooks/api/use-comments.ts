@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { PaginationMeta } from '@/lib/types'
 
+export type CommentKind = 'note' | 'question' | 'supplement' | 'challenge'
+
 export interface CommentItem {
   id: number
   resource_id: number
@@ -9,6 +11,10 @@ export interface CommentItem {
   author_name: string
   author_avatar_url?: string | null
   body: string
+  kind: CommentKind
+  author_response?: string | null
+  author_responded_at?: string | null
+  can_respond: boolean
   created_at: string
 }
 
@@ -70,8 +76,19 @@ export function useComments(resourceId: number, page = 1) {
 export function useCreateComment(resourceId: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: string) =>
-      (await api.post<CommentItem>('/comments', { resource_id: resourceId, body })).data,
+    mutationFn: async ({ body, kind }: { body: string; kind: CommentKind }) =>
+      (await api.post<CommentItem>('/comments', { resource_id: resourceId, body, kind })).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['comments', 'list', resourceId] })
+    },
+  })
+}
+
+export function useRespondComment(resourceId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ commentId, body }: { commentId: number; body: string }) =>
+      (await api.post<CommentItem>(`/comments/${commentId}/response`, { body })).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['comments', 'list', resourceId] })
     },

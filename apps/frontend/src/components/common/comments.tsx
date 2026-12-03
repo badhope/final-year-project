@@ -18,6 +18,8 @@ import {
   useComments,
   useCreateComment,
   useDeleteComment,
+  useRespondComment,
+  type CommentKind,
 } from '@/hooks/api/use-comments'
 import { useAuth } from '@/hooks/use-auth'
 import { formatDateTime } from '@/lib/utils'
@@ -50,18 +52,47 @@ function LongText({ text }: { text: string }) {
   )
 }
 
+const KIND_META: Record<CommentKind, { label: string; hint: string; tone: string }> = {
+  note: { label: '留言', hint: '普通留言', tone: 'border-border text-muted-foreground' },
+  question: {
+    label: '提问',
+    hint: '请作者说清楚一个前提、方法或结论',
+    tone: 'border-amber-300/70 bg-amber-50 text-amber-800',
+  },
+  supplement: {
+    label: '补充',
+    hint: '补一个材料、数据或不同视角',
+    tone: 'border-emerald-300/70 bg-emerald-50 text-emerald-800',
+  },
+  challenge: {
+    label: '反对',
+    hint: '不同意这个判断，说明理由',
+    tone: 'border-rose-300/70 bg-rose-50 text-rose-800',
+  },
+}
+
+const KIND_OPTIONS: { value: CommentKind; label: string }[] = [
+  { value: 'question', label: '提问' },
+  { value: 'supplement', label: '补充' },
+  { value: 'challenge', label: '反对' },
+]
+
 // 读者评论区：游客可见可读，登录后可发言；不可编辑（时间线保持诚实），
-// 可删自己的评论，管理员可删任何评论（审计留痕）。
+// 可删自己的评论，管理员可删任何评论（审计留痕）。作者可对一条留言做一次公开回应。
 export function Comments({ resourceId, title }: { resourceId: number; title?: string }) {
   const { isAuthenticated } = useAuth()
   const [page, setPage] = useState(1)
   const [draft, setDraft] = useState('')
+  const [kind, setKind] = useState<CommentKind>('question')
+  const [responding, setResponding] = useState<{ id: number; author: string } | null>(null)
+  const [responseDraft, setResponseDraft] = useState('')
   const [reporting, setReporting] = useState<{ id: number; body: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; author: string } | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
   const { data, isLoading, isError, refetch } = useComments(resourceId, page)
   const createMut = useCreateComment(resourceId)
   const deleteMut = useDeleteComment(resourceId)
+  const respondMut = useRespondComment(resourceId)
   const { user } = useAuth()
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -69,10 +100,10 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
     const body = draft.trim()
     if (!body) return
     try {
-      await createMut.mutateAsync(body)
+      await createMut.mutateAsync({ body, kind })
       setDraft('')
       setPage(1)
-      toast.success('评论已发布')
+      toast.success('回应已发布')
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response?.status
       if (status === 401) {
@@ -80,6 +111,21 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       } else {
         toast.error('发布失败，稍后再试')
       }
+    }
+  }
+
+  const onRespond = async () => {
+    if (!responding || !responseDraft.trim()) return
+    try {
+      await respondMut.mutateAsync({ commentId: responding.id, body: responseDraft.trim() })
+      toast.success('作者回应已发布')
+      setResponding(null)
+      setResponseDraft('')
+    } catch (err) {
+      const status = (err as { response?: { status?: number; data?: { detail?: string } } })
+        .response?.status
+      if (status === 409) toast.error('这条留言已经回应过')
+      else toast.error('回应失败，稍后再试')
     }
   }
 
@@ -123,7 +169,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <MessageSquare className="h-4 w-4 text-primary" />
-          读者评论
+          读者回应
           {total > 0 && (
             <span className="text-sm font-normal text-muted-foreground">（{total}）</span>
           )}
@@ -132,11 +178,30 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       <CardContent className="space-y-4">
         {isAuthenticated ? (
           <form onSubmit={onSubmit} className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs text-muted-foreground">这条留言是</span>
+              {KIND_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={kind === option.value}
+                  onClick={() => setKind(option.value)}
+                  className={
+                    'rounded-full border px-3 py-1 text-xs transition-colors ' +
+                    (kind === option.value
+                      ? KIND_META[option.value].tone
+                      : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground')
+                  }
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              aria-label={title ? `评论作品《${title}》` : '写下读者评论'}
-              placeholder="以读者的身份发言：问题、质疑、补充都欢迎（≤1000 字，发布后不可编辑）"
+              aria-label={title ? `回应作品《${title}》` : '写下读者回应'}
+              placeholder={`${KIND_META[kind].hint}（≤1000 字，发布后不可编辑）`}
               rows={3}
               maxLength={1000}
             />
@@ -146,7 +211,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               </span>
               <Button type="submit" size="sm" disabled={createMut.isPending || !draft.trim()}>
                 {createMut.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                发布评论
+                发布回应
               </Button>
             </div>
           </form>
@@ -183,8 +248,8 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
           <div className="flex items-start gap-3 border-t py-5 text-sm text-muted-foreground">
             <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-primary/60" />
             <div>
-              <p className="font-medium text-foreground">还没有评论</p>
-              <p className="mt-1 text-xs">第一条评论的位置留给你。</p>
+              <p className="font-medium text-foreground">还没有回应</p>
+              <p className="mt-1 text-xs">第一个问题或补充的位置留给你。</p>
             </div>
           </div>
         ) : (
@@ -205,6 +270,13 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                         />
                       ) : null}
                       <p className="text-sm font-medium">{c.author_name}</p>
+                      {c.kind !== 'note' && (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[10px] ${KIND_META[c.kind].tone}`}
+                        >
+                          {KIND_META[c.kind].label}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <time className="text-xs text-muted-foreground">
@@ -232,6 +304,67 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                     </div>
                   </div>
                   <LongText text={c.body} />
+                  {c.author_response ? (
+                    <div className="mt-2 rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2">
+                      <p className="text-xs font-medium text-primary">作者回应</p>
+                      <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+                        {c.author_response}
+                      </p>
+                      {c.author_responded_at && (
+                        <time className="mt-1 block text-[11px] text-muted-foreground">
+                          {formatDateTime(c.author_responded_at)}
+                        </time>
+                      )}
+                    </div>
+                  ) : c.can_respond ? (
+                    responding?.id === c.id ? (
+                      <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
+                        <Textarea
+                          value={responseDraft}
+                          onChange={(e) => setResponseDraft(e.target.value)}
+                          aria-label={`回应 ${c.author_name} 的留言`}
+                          placeholder="作者回应会公开显示在这条留言下方；请直接回答，不辩解、不删改原留言。≤1000 字。"
+                          rows={2}
+                          maxLength={1000}
+                        />
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => {
+                              setResponding(null)
+                              setResponseDraft('')
+                            }}
+                          >
+                            取消
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={respondMut.isPending || !responseDraft.trim()}
+                            onClick={onRespond}
+                          >
+                            {respondMut.isPending && (
+                              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                            )}
+                            发布回应
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setResponding({ id: c.id, author: c.author_name })
+                          setResponseDraft('')
+                        }}
+                        className="mt-2 text-xs text-primary hover:underline"
+                      >
+                        回应这条留言
+                      </button>
+                    )
+                  ) : null}
                 </li>
               )
             })}

@@ -362,3 +362,70 @@ async def test_moderate_missing_comment_404(client: AsyncClient, admin_user: dic
         headers=auth_headers(admin_user),
     )
     assert r.status_code == 404
+
+
+async def test_comment_kind_roundtrip_and_validation(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    rid = await _create_resource(client, admin_user, "Comment Kinds")
+    posted = await client.post(
+        "/api/comments",
+        json={"resource_id": rid, "body": "这个结论的前提是什么？", "kind": "question"},
+        headers=auth_headers(test_user),
+    )
+    assert posted.status_code == 201
+    assert posted.json()["kind"] == "question"
+
+    bad = await client.post(
+        "/api/comments",
+        json={"resource_id": rid, "body": "unknown", "kind": "rant"},
+        headers=auth_headers(test_user),
+    )
+    assert bad.status_code == 422
+
+
+async def test_resource_owner_can_answer_once(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    rid = await _create_resource(client, admin_user, "Author Response")
+    posted = (
+        await client.post(
+            "/api/comments",
+            json={"resource_id": rid, "body": "这里的样本是不是太小？", "kind": "question"},
+            headers=auth_headers(test_user),
+        )
+    ).json()
+
+    # 普通读者不能替作者回应
+    forbidden = await client.post(
+        f"/api/comments/{posted['id']}/response",
+        json={"body": "我来替作者回答"},
+        headers=auth_headers(test_user),
+    )
+    assert forbidden.status_code == 403
+
+    # 作者可以回应一次
+    answered = await client.post(
+        f"/api/comments/{posted['id']}/response",
+        json={"body": "样本确实小，已在第三版补充了范围说明。"},
+        headers=auth_headers(admin_user),
+    )
+    assert answered.status_code == 201
+    body = answered.json()
+    assert body["author_response"].startswith("样本确实小")
+    assert body["can_respond"] is False
+
+    # 不能重复回应，保持一条时间线
+    again = await client.post(
+        f"/api/comments/{posted['id']}/response",
+        json={"body": "再回一次"},
+        headers=auth_headers(admin_user),
+    )
+    assert again.status_code == 409
+
+    listing = (
+        await client.get(
+            f"/api/comments?resource_id={rid}", headers=auth_headers(admin_user)
+        )
+    ).json()
+    assert listing["data"][0]["author_response"].startswith("样本确实小")

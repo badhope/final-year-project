@@ -14,14 +14,20 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_tenant_id
+from app.api.deps import get_current_user, get_current_user_optional, require_tenant_id
 from app.api.levels import require_reader
 from app.core.db import get_db, paginate
 from app.core.moderation import rejection_detail
+from app.core.time import utcnow
 from app.domain.catalog.visibility import is_public
 from app.domain.comments.models import Comment
 from app.domain.notifications import services as notifications
-from app.interfaces.http.comments.schemas import CommentCreate, CommentListResponse, CommentResponse
+from app.interfaces.http.comments.schemas import (
+    CommentAuthorResponseCreate,
+    CommentCreate,
+    CommentListResponse,
+    CommentResponse,
+)
 from app.models import AuditLog, User
 
 router = APIRouter(prefix="/comments", tags=["comments"])
@@ -29,7 +35,9 @@ router = APIRouter(prefix="/comments", tags=["comments"])
 MAX_BODY_LENGTH = 1000
 
 
-async def _serialize(db: AsyncSession, rows: list[Comment]) -> list[CommentResponse]:
+async def _serialize(
+    db: AsyncSession, rows: list[Comment], *, can_respond: bool = False
+) -> list[CommentResponse]:
     """Attach author display names (username; no emails leave the DB)."""
     from app.models import User as UserModel
 
@@ -56,6 +64,10 @@ async def _serialize(db: AsyncSession, rows: list[Comment]) -> list[CommentRespo
             author_name=profiles.get(r.user_id, ("已注销用户", None))[0],
             author_avatar_url=profiles.get(r.user_id, ("已注销用户", None))[1],
             body=r.body,
+            kind=r.kind or "note",
+            author_response=r.author_response,
+            author_responded_at=r.author_responded_at,
+            can_respond=can_respond,
             created_at=r.created_at,
         )
         for r in rows
@@ -85,6 +97,7 @@ async def list_comments(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
+    current_user: User | None = Depends(get_current_user_optional),
 ) -> CommentListResponse:
     """Public thread for a resource, newest first.
 
@@ -93,7 +106,14 @@ async def list_comments(
     且已撤回作品的历史讨论继续外泄）。
     """
     tenant_id = require_tenant_id()
-    await _require_published_resource(db, resource_id, tenant_id)
+    resource = await _require_published_resource(db, resource_id, tenant_id)
+    can_respond = bool(
+        current_user
+        and (
+            current_user.is_admin
+            or (getattr(resource, "owner_id", None) == current_user.id)
+        )
+    )
     # 前台口径：过滤掉被拒绝的评论。新评论写入 pending，但仍按正常评论
     # 展示（事后审核，避免用户发完看不到自己的发言）；只有 editor 及以上
     # 在后台判 reject 后，前台才下架。
@@ -109,7 +129,9 @@ async def list_comments(
         page_size=page_size,
         order_by=(Comment.created_at.desc(), Comment.id.desc()),
     )
-    return CommentListResponse(data=await _serialize(db, list(rows)), meta=meta)
+    return CommentListResponse(
+        data=await _serialize(db, list(rows), can_respond=can_respond), meta=meta
+    )
 
 
 @router.post("", response_model=CommentResponse, status_code=status.HTTP_201_CREATED)
@@ -135,6 +157,7 @@ async def create_comment(
         resource_id=payload.resource_id,
         user_id=current_user.id,
         body=body[:MAX_BODY_LENGTH],
+        kind=payload.kind,
         # 新评论默认 pending（事后审核）；前台仍展示，被拒后才下架。
         status="pending",
     )
@@ -187,6 +210,104 @@ async def create_comment(
         ) from exc
     await db.refresh(comment)
     return (await _serialize(db, [comment]))[0]
+
+
+@router.post(
+    "/{comment_id}/response",
+    response_model=CommentResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def respond_to_comment(
+    comment_id: int,
+    payload: CommentAuthorResponseCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> CommentResponse:
+    """Resource owner (or admin) answers one reader response once.
+
+    The reply is public and belongs under the original response. It is not a
+    nested thread: one response, one author answer, then the timeline closes.
+    """
+    tenant_id = require_tenant_id()
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="回应内容不能为空"
+        )
+    blocked = rejection_detail(body)
+    if blocked is not None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+
+    comment = (
+        await db.execute(
+            select(Comment).where(
+                Comment.id == comment_id,
+                Comment.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if comment is None or comment.status == "rejected":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="评论不存在")
+
+    resource = await _require_published_resource(db, comment.resource_id, tenant_id)
+    if not current_user.is_admin and getattr(resource, "owner_id", None) != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="只有作品作者可以回应读者"
+        )
+    if comment.author_response:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="这条留言已经回应过")
+
+    comment.author_response = body[:MAX_BODY_LENGTH]
+    comment.author_responded_by = current_user.id
+    comment.author_responded_at = utcnow()
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="comment.author_response",
+            target_type="comment",
+            target_id=str(comment.id),
+            payload={
+                "resource_id": comment.resource_id,
+                "comment_user_id": comment.user_id,
+                "kind": comment.kind,
+            },
+        )
+    )
+
+    if comment.user_id != current_user.id:
+        commenter = (
+            await db.execute(select(User).where(User.id == comment.user_id))
+        ).scalar_one_or_none()
+        if commenter is not None:
+            prefs = notifications.merged_prefs(commenter)
+            if prefs.get("in_app_comment"):
+                await notifications.create(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=commenter.id,
+                    type_="comment.response",
+                    title=f"《{resource.title[:80]}》的作者回应了你",
+                    body=body[:120],
+                    related_type="resource",
+                    related_id=str(resource.id),
+                )
+            if prefs.get("email_comment") and commenter.email:
+                await notifications.record_email_digest(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=commenter.id,
+                    event_type="comment.response",
+                    recipient_email=commenter.email,
+                    subject=f"Rubbish：{resource.title[:80]} 的作者回应了你",
+                    text=f"你在《{resource.title[:80]}》下的留言收到了作者回应：\n\n{body[:500]}",
+                    related_type="resource",
+                    related_id=str(resource.id),
+                )
+
+    await db.commit()
+    await db.refresh(comment)
+    return (await _serialize(db, [comment], can_respond=False))[0]
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
