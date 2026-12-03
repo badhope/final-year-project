@@ -43,6 +43,7 @@ from app.core.db import get_db, paginate
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
+from app.domain.catalog.visibility import as_aware
 from app.domain.notifications import services as notifications
 from app.domain.quality.rubric import RUBRIC_VERSION, DimensionScore, dimensions_for, evaluate
 from app.domain.review.blinding import (
@@ -1103,7 +1104,13 @@ async def review_matrix(
     tenant_id = require_tenant_id()
     sub_row = (
         await db.execute(
-            select(Submission.id, Submission.review_waived_at).where(
+            select(Submission.id, Submission.review_waived_at, Resource.quality_score)
+            .outerjoin(
+                Resource,
+                (Resource.id == Submission.resource_id)
+                & (Resource.tenant_id == Submission.tenant_id),
+            )
+            .where(
                 Submission.id == submission_id,
                 Submission.tenant_id == tenant_id,
             )
@@ -1120,7 +1127,10 @@ async def review_matrix(
                     ReviewAssignment.submission_id == submission_id,
                     ReviewAssignment.tenant_id == tenant_id,
                 )
-                .options(selectinload(ReviewAssignment.report))
+                .options(
+                    selectinload(ReviewAssignment.report),
+                    selectinload(ReviewAssignment.reviewer).load_only(User.username),
+                )
                 .order_by(ReviewAssignment.slot)
             )
         )
@@ -1136,7 +1146,8 @@ async def review_matrix(
     recommendations = []
     for a in assignments:
         display_status = a.status
-        if a.due_date and a.status in ("pending", "accepted") and a.due_date < now:
+        due = as_aware(a.due_date)
+        if due and a.status in ("pending", "accepted") and due < now:
             display_status = "overdue"
         rec = None
         if a.report and (a.round or 1) == current_round:
@@ -1145,8 +1156,7 @@ async def review_matrix(
             # 退回/重投后 cancelled 的旧报告不能把矩阵显示成“可裁决”。
             if a.status == "completed":
                 recommendations.append(rec)
-        # reviewer username
-        u = await db.get(User, a.reviewer_id)
+        u = a.reviewer
         rows.append(
             {
                 "reviewer_id": a.reviewer_id,
@@ -1183,6 +1193,9 @@ async def review_matrix(
     return {
         "submission_id": submission_id,
         "assignments": rows,
+        "quality_score": float(sub_row.quality_score)
+        if sub_row.quality_score is not None
+        else None,
         "reports_completed": completed,
         "distinct_reviewers": distinct,
         "accept_count": accept_count,

@@ -10,6 +10,7 @@ from __future__ import annotations
 import difflib
 import logging
 import mimetypes
+from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
@@ -50,7 +51,13 @@ from app.domain.submission._helpers import (
 from app.domain.submission.editor_recipients import (
     editor_recipients as editor_recipients_for_tenant,
 )
-from app.domain.submission.models import Submission, SubmissionDraft, SubmissionVersion
+from app.domain.submission.models import (
+    REVIEWING_STATUSES,
+    REVISION_STATUSES,
+    Submission,
+    SubmissionDraft,
+    SubmissionVersion,
+)
 from app.domain.submission.similarity import check_against_site
 from app.interfaces.http.submission.responses import _get_or_404, _list_submissions, _to_response
 from app.interfaces.http.submission.schemas import (
@@ -401,7 +408,7 @@ async def list_my_submissions(
     status_filter: str = Query(
         default=None,
         alias="status",
-        pattern=r"^(pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|approved|rejected|withdrawn)$",
+        pattern=r"^(reviewing|needs_revision|pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|approved|rejected|withdrawn)$",
     ),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
@@ -413,12 +420,15 @@ async def list_my_submissions(
         Submission.submitted_by == current_user.id,
         Submission.tenant_id == current_user.tenant_id,
     )
-    if status_filter is not None:
+    if status_filter == "reviewing":
+        query = query.where(Submission.status.in_(REVIEWING_STATUSES))
+    elif status_filter == "needs_revision":
+        query = query.where(Submission.status.in_(REVISION_STATUSES))
+    elif status_filter is not None:
         query = query.where(Submission.status == status_filter)
     return await _list_submissions(db, query, page, page_size)
 
 
-_AUTHOR_ACTION_STATUSES = ("major_revision", "minor_revision", "rework_requested")
 _AUTHOR_ACTION_LABELS = {
     "major_revision": "按互评意见做大改",
     "minor_revision": "按意见做小改",
@@ -426,7 +436,7 @@ _AUTHOR_ACTION_LABELS = {
 }
 
 
-def _author_is_overdue(due_at: Any) -> bool:
+def _author_is_overdue(due_at: datetime | None) -> bool:
     if due_at is None:
         return False
     now = utcnow()
@@ -460,7 +470,7 @@ async def my_workbench(
     for code, count in status_rows:
         counts[str(code)] = int(count)
     total = sum(counts.values())
-    revision_count = sum(counts.get(code, 0) for code in _AUTHOR_ACTION_STATUSES)
+    revision_count = sum(counts.get(code, 0) for code in REVISION_STATUSES)
     counts["total"] = total
     counts["revision"] = revision_count
 
@@ -471,7 +481,7 @@ async def my_workbench(
                 .where(
                     Submission.tenant_id == tenant_id,
                     Submission.submitted_by == current_user.id,
-                    Submission.status.in_(_AUTHOR_ACTION_STATUSES),
+                    Submission.status.in_(REVISION_STATUSES),
                 )
                 .order_by(Submission.updated_at.desc(), Submission.id.desc())
                 .limit(8)

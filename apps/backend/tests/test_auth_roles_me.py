@@ -117,6 +117,20 @@ async def test_me_profile_separates_identity_from_activity(
     assert any("作出通过" in item for item in editor_body["permissions"])
 
 
+async def test_profile_agrees_on_previous_rules_version(
+    client: AsyncClient, db_session, test_user: dict
+) -> None:
+    from app.models import User
+
+    user = await db_session.get(User, test_user["user_id"])
+    user.rules_ack_version = "previous"
+    await db_session.commit()
+    for path in ("/api/users/me", "/api/me/profile", "/api/gamification/me"):
+        response = await client.get(path, headers=auth_headers(test_user))
+        assert response.status_code == 200
+        assert response.json()["rules_accepted"] is False
+
+
 async def test_me_profile_counts_wizard_draft(client: AsyncClient, test_user: dict) -> None:
     """发文向导草稿存在独立表，不能被个人中心漏算成 0。"""
     saved = await client.put(

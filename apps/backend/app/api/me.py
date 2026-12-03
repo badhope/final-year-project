@@ -13,7 +13,7 @@ from typing import cast
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -24,8 +24,15 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.domain.catalog.models import PageView, Resource
+from app.domain.catalog.visibility import in_public_issue, public_conditions
 from app.domain.gamification.activity import activity_snapshot
-from app.domain.submission.models import Submission, SubmissionDraft
+from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
+from app.domain.submission.models import (
+    REVIEWING_STATUSES,
+    REVISION_STATUSES,
+    Submission,
+    SubmissionDraft,
+)
 from app.models import User
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -80,6 +87,20 @@ _PERMISSIONS = {
 }
 
 
+def _published_works(user: User) -> Select[tuple[Resource]]:
+    author_resources = select(Submission.resource_id).where(
+        Submission.tenant_id == user.tenant_id,
+        Submission.submitted_by == user.id,
+        Submission.status.in_(("accepted", "approved")),
+    )
+    return select(Resource).where(
+        Resource.tenant_id == user.tenant_id,
+        Resource.id.in_(author_resources),
+        *public_conditions(),
+        in_public_issue(user.tenant_id),
+    )
+
+
 @router.get("/profile")
 async def my_profile(
     current_user: User = Depends(get_current_user),
@@ -98,50 +119,25 @@ async def my_profile(
         if PERMISSION_RANK[role] <= PERMISSION_RANK[permission_role]:
             perms.extend(_PERMISSIONS[role])
 
-    rows = (
+    drafts = select(func.count(SubmissionDraft.id)).where(
+        SubmissionDraft.tenant_id == current_user.tenant_id,
+        SubmissionDraft.user_id == current_user.id,
+    )
+    published_works = _published_works(current_user).with_only_columns(func.count(Resource.id))
+    total, under_review, revision, published, draft = (
         await db.execute(
-            select(Submission.status, func.count(Submission.id))
-            .where(
-                Submission.tenant_id == require_tenant_id(),
+            select(
+                func.count(Submission.id),
+                func.count(Submission.id).filter(Submission.status.in_(REVIEWING_STATUSES)),
+                func.count(Submission.id).filter(Submission.status.in_(REVISION_STATUSES)),
+                published_works.scalar_subquery(),
+                drafts.scalar_subquery(),
+            ).where(
+                Submission.tenant_id == current_user.tenant_id,
                 Submission.submitted_by == current_user.id,
             )
-            .group_by(Submission.status)
         )
-    ).all()
-    status_counts = {str(status): int(count) for status, count in rows}
-    under_review = sum(
-        status_counts.get(status, 0) for status in ("pending", "under_review", "resubmitted")
-    )
-    revision = sum(
-        status_counts.get(status, 0)
-        for status in ("major_revision", "minor_revision", "rework_requested")
-    )
-    published = int(
-        (
-            await db.execute(
-                select(func.count(func.distinct(Submission.resource_id))).where(
-                    Submission.tenant_id == require_tenant_id(),
-                    Submission.submitted_by == current_user.id,
-                    Submission.resource_id.is_not(None),
-                    Submission.status.in_(("accepted", "approved")),
-                )
-            )
-        ).scalar_one()
-        or 0
-    )
-    # 发文向导的草稿在 ``submission_drafts`` 里，是独立表，不是
-    # Submission.status='draft'；只查 submissions 会永远显示 0。
-    draft = int(
-        (
-            await db.execute(
-                select(func.count(SubmissionDraft.id)).where(
-                    SubmissionDraft.tenant_id == require_tenant_id(),
-                    SubmissionDraft.user_id == current_user.id,
-                )
-            )
-        ).scalar_one()
-        or 0
-    )
+    ).one()
 
     return {
         "user_id": current_user.id,
@@ -152,9 +148,9 @@ async def my_profile(
         "permission_role_label": PERMISSION_ROLE_LABELS[permission_role],
         "permissions": perms,
         "activity": activity_snapshot(current_user.xp or 0),
-        "rules_accepted": current_user.rules_ack_version is not None,
+        "rules_accepted": current_user.rules_ack_version == CURRENT_RULES_VERSION,
         "work_stats": {
-            "total": sum(status_counts.values()) + draft,
+            "total": total + draft,
             "draft": draft,
             "under_review": under_review,
             "revision": revision,
@@ -301,23 +297,11 @@ async def creator_overview(
     from app.domain.forum.models import ForumReply, ForumTopic
 
     tenant_id = require_tenant_id()
-    now = datetime.now(UTC)
-    rows = (
-        await db.execute(
-            select(Submission, Resource)
-            .join(Resource, Submission.resource_id == Resource.id)
-            .where(
-                Submission.tenant_id == tenant_id,
-                Submission.submitted_by == current_user.id,
-                Submission.status.in_(("accepted", "approved")),
-                Resource.tenant_id == tenant_id,
-                Resource.publication_status == "published",
-                (Resource.publish_at.is_(None)) | (Resource.publish_at <= now),
-            )
-            .order_by(Resource.publish_at.desc(), Resource.id.desc())
+    resources = (
+        await db.scalars(
+            _published_works(current_user).order_by(Resource.publish_at.desc(), Resource.id.desc())
         )
     ).all()
-    resources = [resource for _submission, resource in rows]
     raw = await load_raw_engagement(db, [resource.id for resource in resources], tenant_id)
 
     paths: list[str] = []

@@ -307,8 +307,8 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
   })
 
   const settingsMut = useMutation({
-    mutationFn: async (payload: ModerationSettings) =>
-      (await api.put<ModerationSettings>('/forum/moderation/settings', payload)).data,
+    mutationFn: async ({ updated_at: _updatedAt, ...settings }: ModerationSettings) =>
+      (await api.put<ModerationSettings>('/forum/moderation/settings', settings)).data,
     onSuccess: () => {
       toast.success('规则设置已保存，新主题帖立即按新阈值执行')
       setSettingsOpen(false)

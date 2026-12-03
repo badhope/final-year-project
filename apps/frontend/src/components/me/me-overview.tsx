@@ -9,7 +9,7 @@ import {
   PenLine,
 } from 'lucide-react'
 import type { MeWorkStats } from '@/hooks/api/use-modules'
-import type { SubmissionStatus } from '@/lib/types'
+import type { MySubmissionFilter } from '@/lib/types'
 import {
   useMySubmissions,
   useReadingHistory,
@@ -44,12 +44,12 @@ const WORK_STATS: Array<{
   label: string
   hint: string
   icon: typeof FileText
-  status?: SubmissionStatus
+  status?: MySubmissionFilter
 }> = [
   { key: 'draft', label: '草稿', hint: '发文向导里存着', icon: FileText },
-  { key: 'under_review', label: '审核中', hint: '含初筛、互评、重交', icon: Clock3, status: 'under_review' },
-  { key: 'revision', label: '待修改', hint: '含大改、小改、返修', icon: PenLine, status: 'rework_requested' },
-  { key: 'published', label: '已公开', hint: '已进入内容库', icon: CheckCircle2, status: 'accepted' },
+  { key: 'under_review', label: '审核中', hint: '含初筛、互评、重交', icon: Clock3, status: 'reviewing' },
+  { key: 'revision', label: '待修改', hint: '含大改、小改、返修', icon: PenLine, status: 'needs_revision' },
+  { key: 'published', label: '已公开', hint: '已进入内容库', icon: CheckCircle2 },
 ]
 
 const STATUS_LABEL: Record<string, string> = {
@@ -94,9 +94,11 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
   }
   return (
     <Reveal asChild index={index} step={60}>
-      <Link to="/submissions" search={item.status ? { status: item.status } : undefined} className={cls}>
-        {inner}
-      </Link>
+      {item.key === 'published' ? (
+        <Link to="/me" search={{ tab: 'creator' }} className={cls}>{inner}</Link>
+      ) : (
+        <Link to="/submissions" search={{ status: item.status }} className={cls}>{inner}</Link>
+      )}
     </Reveal>
   )
 }

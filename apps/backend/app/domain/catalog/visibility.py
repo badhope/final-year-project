@@ -17,11 +17,12 @@ the same rule. Divergence here is how a scheduled issue leaks.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from uuid import UUID
 
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, or_, select
 
 from app.core.time import utcnow
-from app.domain.catalog.models import Resource
+from app.domain.catalog.models import Issue, Resource
 
 
 def as_aware(value: datetime | None) -> datetime | None:
@@ -43,6 +44,11 @@ def public_conditions(now: datetime | None = None) -> list[ColumnElement[bool]]:
         Resource.publication_status == "published",
         or_(Resource.publish_at.is_(None), Resource.publish_at <= moment),
     ]
+
+
+def in_public_issue(tenant_id: UUID) -> ColumnElement[bool]:
+    live_issues = select(Issue.id).where(Issue.tenant_id == tenant_id, Issue.status == "live")
+    return or_(Resource.issue_id.is_(None), Resource.issue_id.in_(live_issues))
 
 
 def is_public(resource: Resource | None, now: datetime | None = None) -> bool:
@@ -71,4 +77,10 @@ def viewer_can_read_bodies(viewer: object | None) -> bool:
     return viewer is not None or not get_access_policy().auth_wall_enabled
 
 
-__all__ = ["as_aware", "is_public", "public_conditions", "viewer_can_read_bodies"]
+__all__ = [
+    "as_aware",
+    "in_public_issue",
+    "is_public",
+    "public_conditions",
+    "viewer_can_read_bodies",
+]

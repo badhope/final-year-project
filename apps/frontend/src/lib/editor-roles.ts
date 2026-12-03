@@ -5,6 +5,8 @@
  * 但不能做最终通过/修改/不通过；界面必须隐藏决定入口，避免点击后才 403。
  */
 export const CHIEF_EDITOR_ROLES = ['chief_editor', 'deputy_editor', 'editor_in_chief'] as const
+export const EDITOR_ROLES = ['editor', 'section_editor', 'board_editor', ...CHIEF_EDITOR_ROLES]
+export const REVIEWER_ROLES = ['reviewer', 'senior_reviewer', ...EDITOR_ROLES]
 
 export function canFinalDecision(
   isAdmin: boolean | undefined,

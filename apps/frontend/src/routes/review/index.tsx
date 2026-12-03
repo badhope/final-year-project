@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
+import { REVIEWER_ROLES } from '@/lib/editor-roles'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/review/')({
@@ -15,8 +16,6 @@ export const Route = createFileRoute('/review/')({
 interface ReviewHubSearch {
   tab?: 'assignments' | 'board'
 }
-
-const REVIEWER_ROLES = ['reviewer', 'senior_reviewer', 'editor', 'editor_in_chief']
 
 function ReviewHubPage() {
   const search = useSearch({ strict: false }) as ReviewHubSearch

@@ -82,10 +82,11 @@ export function MeLibrary({ section }: { section?: string }) {
   const isHistory = section === 'history'
   const isFollowing = section === 'following'
   const isRecommendations = section === 'recommendations'
+  const showLists = !isBookmarks && !isHistory && !isFollowing && !isRecommendations
   const [page, setPage] = useState(1)
-  const lists = useReadingLists(page, 12)
-  const authors = useMyFollowedAuthors(1, 12)
-  const disciplines = useMySubscribedDisciplines()
+  const lists = useReadingLists(page, 12, showLists)
+  const authors = useMyFollowedAuthors(1, 12, showLists)
+  const disciplines = useMySubscribedDisciplines(showLists)
   const createMut = useCreateReadingList()
   const updateMut = useUpdateReadingList()
   const deleteMut = useDeleteReadingList()

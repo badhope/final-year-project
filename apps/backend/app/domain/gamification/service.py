@@ -286,9 +286,12 @@ async def _distinct_disciplines_read(db: AsyncSession, user: User) -> int:
     return len({r for r in rows if r})
 
 
-async def evaluate_badges(db: AsyncSession, user: User) -> list[UserAchievement]:
+async def evaluate_badges(
+    db: AsyncSession, user: User, *, metrics: dict[str, int] | None = None
+) -> list[UserAchievement]:
     """Unlock every badge whose criterion now holds. Returns newly unlocked."""
-    metrics = await collect_metrics(db, user)
+    if metrics is None:
+        metrics = await collect_metrics(db, user)
     owned = set(
         (
             await db.execute(
@@ -381,9 +384,12 @@ def _next_identity(slug: str, author_ok: bool) -> dict[str, str] | None:
     return None
 
 
-async def profile(db: AsyncSession, user: User, *, include_secret: bool) -> dict[str, Any]:
+async def profile(
+    db: AsyncSession, user: User, *, include_secret: bool, metrics: dict[str, int] | None = None
+) -> dict[str, Any]:
     roles = await _user_role_names(db, user)
-    metrics = await collect_metrics(db, user)
+    if metrics is None:
+        metrics = await collect_metrics(db, user)
     owned_rows = (
         (
             await db.execute(

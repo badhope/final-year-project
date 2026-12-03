@@ -310,6 +310,7 @@ class SubmissionResponse(BaseModel):
     id: int
     title: str
     type: str
+    content_track: str | None = None
     # 赛道：历史字段（已下线），库中恒为 serious，仅为兼容保留。
     track: Track = "serious"
     authors: list[str]

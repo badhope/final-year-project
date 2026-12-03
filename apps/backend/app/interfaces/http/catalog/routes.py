@@ -42,7 +42,7 @@ from app.api.deps import (
     user_has_role,
 )
 from app.core import search as fulltext
-from app.core.db import get_db, paginate
+from app.core.db import get_db, paginate, pagination_meta
 from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
@@ -68,6 +68,7 @@ from app.domain.catalog.preview_render import (
 )
 from app.domain.catalog.visibility import (
     as_aware,
+    in_public_issue,
     is_public,
     public_conditions,
     viewer_can_read_bodies,
@@ -226,6 +227,7 @@ async def list_resources(
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    count_only: bool = Query(default=False, description="仅返回分页总数，data 为空。"),
     sort: str | None = Query(
         default=None, pattern=r"^(year|title|created_at|issue|published_at|random)$"
     ),
@@ -250,7 +252,23 @@ async def list_resources(
     # below — an indexed draft can never leak just because it ranked high.
     advanced_filters = any(
         value is not None
-        for value in (year_from, year_to, author, owner, doi, track, paper_kind, category, genre)
+        for value in (
+            year_from,
+            year_to,
+            author,
+            owner,
+            doi,
+            track,
+            paper_kind,
+            category,
+            genre,
+            volume,
+            issue,
+            issue_id,
+            section,
+            issue_part,
+            clc,
+        )
     )
     if q is not None and fulltext.search_enabled() and not advanced_filters:
         hit = await fulltext.search_resource_ids(
@@ -269,15 +287,15 @@ async def list_resources(
             if ids:
                 fetched = (
                     await db.execute(
-                        select(Resource).where(
+                        select(Resource, in_public_issue(tenant_id)).where(
                             Resource.tenant_id == tenant_id, Resource.id.in_(ids)
                         )
                     )
-                ).scalars()
-                for resource in fetched:
+                ).all()
+                for resource, issue_is_visible in fetched:
                     # 索引里没有可见性字段：命中结果回表后按公开面过滤，
                     # 否则排期中（publish_at 未来）或草稿会因搜索而泄漏。
-                    if is_admin or is_public(resource):
+                    if is_admin or (is_public(resource) and issue_is_visible):
                         rows_by_id[resource.id] = resource
                     else:
                         hidden += 1
@@ -288,7 +306,7 @@ async def list_resources(
             # 不是可见性问题。
             effective_total = max(len(ranked), total - hidden)
             return ResourceListResponse(
-                data=await _with_engagement(db, ranked),
+                data=[] if count_only else await _with_engagement(db, ranked),
                 meta=PaginationMeta(
                     total=effective_total,
                     page=page,
@@ -306,10 +324,7 @@ async def list_resources(
         # A paper assigned to a draft/scheduled issue is not public yet,
         # even if its own publication_status is published. Unassigned legacy
         # rows stay visible via issue_id IS NULL.
-        live_issue_ids = select(Issue.id).where(
-            Issue.tenant_id == tenant_id, Issue.status == "live"
-        )
-        stmt = stmt.where(or_(Resource.issue_id.is_(None), Resource.issue_id.in_(live_issue_ids)))
+        stmt = stmt.where(in_public_issue(tenant_id))
     if type is not None:
         stmt = stmt.where(Resource.type == type)
     cats = _expand_categories(category)
@@ -440,6 +455,9 @@ async def list_resources(
             )
         conditions.append(author_match)
         stmt = stmt.where(or_(*conditions))
+    if count_only:
+        meta = await pagination_meta(db, stmt, page=page, page_size=page_size)
+        return ResourceListResponse(data=[], meta=meta)
     if sort == "issue":
         rows, meta = await paginate(
             db,
@@ -521,7 +539,7 @@ async def get_stats(
         scope_filter = (
             scope_filter & (Resource.content_track == "paper") & (Resource.track == paper_kind)
         )
-    base_filter = scope_filter
+    base_filter = scope_filter & in_public_issue(tenant_id)
     for condition in public_conditions():
         base_filter = base_filter & condition
     total = (await db.execute(select(func.count(Resource.id)).where(base_filter))).scalar_one()
@@ -558,7 +576,8 @@ async def get_stats(
     reads_total = (
         await db.execute(
             select(func.coalesce(func.sum(ReadingHistory.visit_count), 0)).where(
-                ReadingHistory.tenant_id == tenant_id
+                ReadingHistory.tenant_id == tenant_id,
+                ReadingHistory.resource_id.in_(select(Resource.id).where(base_filter)),
             )
         )
     ).scalar_one()
@@ -2865,6 +2884,12 @@ async def create_resource(
         language=payload.language,
         publication_status=payload.publication_status,
         publish_at=payload.publish_at,
+        quality_score=payload.quality_score,
+        quality_grade=payload.quality_grade,
+        quality_breakdown=payload.quality_breakdown,
+        absurdity_index=payload.absurdity_index,
+        cover_image=payload.cover_image,
+        cover_theme=payload.cover_theme,
         content_track=ct_track,
         content_category=ct_category,
         content_genre=ct_genre,

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { getAuthState } from '@/lib/auth'
-import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
+import { EDITOR_ROLES, REVIEWER_ROLES } from '@/lib/editor-roles'
 import { cn, formatDateTime } from '@/lib/utils'
 import {
   useAuthorWorkbench,
@@ -34,16 +34,6 @@ export const Route = createFileRoute('/workbench')({
   component: WorkbenchPage,
 })
 
-const REVIEWER_ROLES = [
-  'reviewer',
-  'senior_reviewer',
-  'editor',
-  'section_editor',
-  'board_editor',
-  ...CHIEF_EDITOR_ROLES,
-]
-const EDITOR_ROLES = ['editor', 'section_editor', 'board_editor', ...CHIEF_EDITOR_ROLES]
-
 /** 工作台只暴露账号真实拥有的队列；普通作者只看自己的稿件与作品。 */
 export function workbenchCapabilities(roles: string[], isAdmin: boolean) {
   return {
@@ -57,7 +47,7 @@ function WorkbenchPage() {
   const roles = user?.roles ?? []
   const { canReview, canEdit } = workbenchCapabilities(roles, isAdmin)
 
-  const reviewerQ = useReviewerWorkbench({ enabled: canReview })
+  const reviewerQ = useReviewerWorkbench({ enabled: canReview, pendingPreview: 4 })
   const editorQ = useEditorWorkbench({ enabled: canEdit })
   const authorQ = useAuthorWorkbench()
   const { data: profile } = useMeProfile()
@@ -150,6 +140,9 @@ function WorkbenchPage() {
         {canReview ? (
           <WorkbenchPanel
             title="待我互评"
+            pending={reviewerQ.isPending}
+            failed={reviewerQ.isError}
+            retry={reviewerQ.refetch}
             count={reviewerQ.data?.pending.count}
             to="/review"
             search={{ tab: 'assignments' }}
@@ -181,6 +174,9 @@ function WorkbenchPage() {
             to="/submissions/pending"
             search={{ stage: 'pipeline' }}
             empty="待配审队列是空的。"
+            pending={editorQ.isPending}
+            failed={editorQ.isError}
+            retry={editorQ.refetch}
           >
             {toAssign.slice(0, 4).map((item) => (
               <WorkbenchRow
@@ -202,6 +198,9 @@ function WorkbenchPage() {
             to="/submissions/pending"
             search={{ stage: 'pipeline' }}
             empty="待复核队列是空的。"
+            pending={editorQ.isPending}
+            failed={editorQ.isError}
+            retry={editorQ.refetch}
           >
             {toDecide.slice(0, 4).map((item) => (
               <WorkbenchRow
@@ -225,7 +224,7 @@ function WorkbenchPage() {
               </p>
             </div>
             <Badge variant="secondary" className="shrink-0 tabular-nums">
-              {authorQ.isLoading
+              {!authorQ.data
                 ? '—'
                 : (authorQ.data?.needs_action_count ?? 0) +
                   (authorQ.data?.unanswered_comment_count ?? 0)}
@@ -234,6 +233,8 @@ function WorkbenchPage() {
           <div className="mt-3 divide-y border-t">
             {authorQ.isLoading ? (
               <p className="py-4 text-sm text-muted-foreground">正在整理你的待办…</p>
+            ) : authorQ.isError && !authorQ.data ? (
+              <p className="py-4 text-sm">待办暂时无法加载。 <Button variant="outline" size="sm" onClick={() => void authorQ.refetch()}>重试</Button></p>
             ) : (authorQ.data?.needs_action_count ?? 0) +
                 (authorQ.data?.unanswered_comment_count ?? 0) === 0 ? (
               <p className="py-4 text-sm text-muted-foreground">
@@ -387,6 +388,9 @@ function WorkbenchPanel({
   to,
   search,
   empty,
+  pending,
+  failed,
+  retry,
   children,
 }: {
   title: string
@@ -394,6 +398,9 @@ function WorkbenchPanel({
   to: '/review' | '/submissions/pending'
   search: { tab?: 'assignments'; stage?: 'pipeline' | 'triage' }
   empty: string
+  pending: boolean
+  failed: boolean
+  retry: () => void
   children: React.ReactNode
 }) {
   const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children)
@@ -410,6 +417,10 @@ function WorkbenchPanel({
       <div className="border-t">
         {hasChildren ? (
           <div className="divide-y">{children}</div>
+        ) : pending ? (
+          <p className="px-4 py-5 text-sm text-muted-foreground" role="status">正在加载…</p>
+        ) : failed ? (
+          <p className="px-4 py-5 text-sm">队列暂时无法加载。 <Button variant="outline" size="sm" onClick={() => retry()}>重试</Button></p>
         ) : (
           <p className="px-4 py-5 text-sm text-muted-foreground">{empty}</p>
         )}

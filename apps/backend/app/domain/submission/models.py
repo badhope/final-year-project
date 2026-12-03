@@ -43,6 +43,10 @@ if TYPE_CHECKING:
     from app.domain.review.models import ReviewAssignment
 
 
+REVIEWING_STATUSES = ("pending", "under_review", "resubmitted")
+REVISION_STATUSES = ("major_revision", "minor_revision", "rework_requested")
+
+
 class Submission(Base, TenantScopedMixin):
     """An author-submitted record awaiting editor review.
 

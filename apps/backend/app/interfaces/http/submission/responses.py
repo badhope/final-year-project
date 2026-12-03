@@ -50,6 +50,7 @@ def _to_response(
         id=entry.id,
         title=entry.title,
         type=entry.type,
+        content_track=entry.content_track,
         track=normalize_track(getattr(entry, "track", None)),
         authors=entry.authors,
         author_affiliations=getattr(entry, "author_affiliations", None) or [],

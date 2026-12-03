@@ -247,33 +247,48 @@ async def _email_digest_summary(db: AsyncSession, tenant_id: Any, now: datetime)
 async def reviewer_workbench(
     current_user: User = Depends(require_reviewer),
     db: AsyncSession = Depends(get_db),
+    pending_preview: int | None = Query(default=None, ge=1, le=50),
 ) -> dict[str, Any]:
     """互评成员工作台：只有「待审」「已审」两栏。
 
     待审 = pending/accepted（待回应 + 已接受未交报告）；
     已审 = completed（已提交报告）。
     互评成员看不到主编的四栏与任何指派/裁决操作。
+    pending_preview 只取最近几条待审用于工作台摘要，两栏仍返回完整数量。
     """
     now = utcnow()
-    rows = (
-        (
-            await db.execute(
-                select(ReviewAssignment)
-                .where(
-                    ReviewAssignment.reviewer_id == current_user.id,
-                    ReviewAssignment.tenant_id == current_user.tenant_id,
-                )
-                .options(
-                    selectinload(ReviewAssignment.submission),
-                    selectinload(ReviewAssignment.reviewer),
-                    selectinload(ReviewAssignment.report),
-                )
-                .order_by(desc(ReviewAssignment.invited_at))
-            )
-        )
-        .scalars()
-        .all()
+    visible = (
+        ReviewAssignment.reviewer_id == current_user.id,
+        ReviewAssignment.tenant_id == current_user.tenant_id,
+        ReviewAssignment.status.in_((*ACTIVE_ASSIGNMENT_STATUSES, "completed")),
     )
+    query = (
+        select(ReviewAssignment)
+        .where(*visible)
+        .options(
+            selectinload(ReviewAssignment.submission).load_only(Submission.title, Submission.type),
+            selectinload(ReviewAssignment.reviewer).load_only(User.username),
+            selectinload(ReviewAssignment.report).load_only(
+                ReviewReport.recommendation, ReviewReport.attachments
+            ),
+        )
+        .order_by(desc(ReviewAssignment.invited_at), desc(ReviewAssignment.id))
+    )
+    counts: dict[str, int] | None = None
+    if pending_preview is not None:
+        counts = dict(
+            (
+                await db.execute(
+                    select(ReviewAssignment.status, func.count())
+                    .where(*visible)
+                    .group_by(ReviewAssignment.status)
+                )
+            ).all()
+        )
+        query = query.where(ReviewAssignment.status.in_(ACTIVE_ASSIGNMENT_STATUSES)).limit(
+            pending_preview
+        )
+    rows = (await db.scalars(query)).all()
 
     pending: list[dict[str, Any]] = []
     completed: list[dict[str, Any]] = []
@@ -290,8 +305,16 @@ async def reviewer_workbench(
             completed.append(row)
 
     return {
-        "pending": {"count": len(pending), "items": pending},
-        "completed": {"count": len(completed), "items": completed},
+        "pending": {
+            "count": len(pending)
+            if counts is None
+            else sum(counts.get(s, 0) for s in ACTIVE_ASSIGNMENT_STATUSES),
+            "items": pending,
+        },
+        "completed": {
+            "count": len(completed) if counts is None else counts.get("completed", 0),
+            "items": completed,
+        },
     }
 
 
@@ -376,7 +399,16 @@ async def editor_workbench(
                 select(Submission)
                 .where(
                     Submission.tenant_id == tenant_id,
-                    Submission.status.not_in(DECIDED_STATUSES),
+                    Submission.status.in_(
+                        (
+                            "pending",
+                            "under_review",
+                            "major_revision",
+                            "minor_revision",
+                            "rework_requested",
+                            "resubmitted",
+                        )
+                    ),
                 )
                 .options(
                     selectinload(Submission.review_assignments).selectinload(
