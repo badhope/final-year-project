@@ -7,14 +7,16 @@ import {
   FileText,
   Gavel,
   LayoutDashboard,
+  MessageSquare,
   PenLine,
   Settings,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { getAuthState } from '@/lib/auth'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
-import { cn } from '@/lib/utils'
+import { cn, formatDateTime } from '@/lib/utils'
 import {
+  useAuthorWorkbench,
   useEditorWorkbench,
   useMeProfile,
   useReviewerWorkbench,
@@ -57,6 +59,7 @@ function WorkbenchPage() {
 
   const reviewerQ = useReviewerWorkbench({ enabled: canReview })
   const editorQ = useEditorWorkbench({ enabled: canEdit })
+  const authorQ = useAuthorWorkbench()
   const { data: profile } = useMeProfile()
 
   const workStats = profile?.work_stats
@@ -123,6 +126,14 @@ function WorkbenchPage() {
           value={workStats?.total}
           hint="草稿、投稿、修回与已公开"
           accent="bg-primary/10 text-primary"
+        />
+        <WorkbenchCard
+          to="/submissions"
+          icon={PenLine}
+          label="待我修改"
+          value={authorQ.data?.needs_action_count}
+          hint="大改、小改与退回修改"
+          accent="bg-orange-500/10 text-orange-700 dark:text-orange-400"
         />
         <WorkbenchCard
           to="/me"
@@ -205,6 +216,84 @@ function WorkbenchPage() {
           </WorkbenchPanel>
         ) : null}
 
+        <section className="rounded-xl border bg-card p-4 lg:col-span-2">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold">我的待办</h2>
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                只列需要你动手的稿件和读者留言，不重复编辑队列。
+              </p>
+            </div>
+            <Badge variant="secondary" className="shrink-0 tabular-nums">
+              {authorQ.isLoading
+                ? '—'
+                : (authorQ.data?.needs_action_count ?? 0) +
+                  (authorQ.data?.unanswered_comment_count ?? 0)}
+            </Badge>
+          </div>
+          <div className="mt-3 divide-y border-t">
+            {authorQ.isLoading ? (
+              <p className="py-4 text-sm text-muted-foreground">正在整理你的待办…</p>
+            ) : (authorQ.data?.needs_action_count ?? 0) +
+                (authorQ.data?.unanswered_comment_count ?? 0) === 0 ? (
+              <p className="py-4 text-sm text-muted-foreground">
+                目前没有需要你处理的稿件或留言。
+              </p>
+            ) : (
+              <>
+                {authorQ.data?.needs_action.map((item) => (
+                  <Link
+                    key={`submission-${item.submission_id}`}
+                    to="/submissions"
+                    search={{ submission: item.submission_id }}
+                    className="flex items-center gap-3 py-3 transition-colors hover:bg-muted/35"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 text-sm font-medium">{item.title}</span>
+                      <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                        {item.action_label}
+                        {item.due_at ? ` · 截止 ${formatDateTime(item.due_at)}` : ''}
+                      </span>
+                    </span>
+                    {item.overdue ? (
+                      <Badge
+                        variant="outline"
+                        className="shrink-0 border-destructive/40 text-[10px] text-destructive"
+                      >
+                        逾期
+                      </Badge>
+                    ) : (
+                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
+                    )}
+                  </Link>
+                ))}
+                {authorQ.data?.unanswered_comments.map((item) => (
+                  <Link
+                    key={`comment-${item.comment_id}`}
+                    to="/catalog/$resourceId"
+                    params={{ resourceId: String(item.resource_id) }}
+                    hash="comments"
+                    className="flex items-start gap-3 py-3 transition-colors hover:bg-muted/35"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 text-sm font-medium">
+                        {item.resource_title}
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                        {commentKindLabel(item.kind)} · {formatDateTime(item.created_at)}
+                      </span>
+                      <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
+                        {item.body_excerpt}
+                      </span>
+                    </span>
+                    <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/50" />
+                  </Link>
+                ))}
+              </>
+            )}
+          </div>
+        </section>
+
         <section className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
@@ -231,6 +320,19 @@ function WorkbenchPage() {
       </div>
     </div>
   )
+}
+
+function commentKindLabel(kind: string) {
+  switch (kind) {
+    case 'question':
+      return '提问'
+    case 'supplement':
+      return '补充'
+    case 'challenge':
+      return '反对'
+    default:
+      return '留言'
+  }
 }
 
 function WorkbenchCard({

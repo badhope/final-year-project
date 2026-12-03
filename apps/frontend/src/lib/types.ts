@@ -825,6 +825,34 @@ export interface SubmissionOverview {
   revision_count: number
 }
 
+export interface AuthorWorkbenchItem {
+  submission_id: number
+  resource_id?: number | null
+  title: string
+  status: SubmissionStatus
+  action_label: string
+  updated_at: string
+  due_at?: string | null
+  overdue: boolean
+}
+
+export interface AuthorWorkbenchComment {
+  comment_id: number
+  resource_id: number
+  resource_title: string
+  body_excerpt: string
+  kind: 'note' | 'question' | 'supplement' | 'challenge'
+  created_at: string
+}
+
+export interface AuthorWorkbenchResponse {
+  counts: Record<string, number>
+  needs_action_count: number
+  needs_action: AuthorWorkbenchItem[]
+  unanswered_comment_count: number
+  unanswered_comments: AuthorWorkbenchComment[]
+}
+
 /** 作者修改稿件：所有字段可选，只提交改动的部分 */
 export type SubmissionUpdate = Partial<SubmissionCreate>
 

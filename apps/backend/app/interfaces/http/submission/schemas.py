@@ -422,6 +422,40 @@ class SubmissionOverview(BaseModel):
     revision_count: int = 0
 
 
+class AuthorWorkbenchItem(BaseModel):
+    """一条需要作者自己动手的稿件。"""
+
+    submission_id: int
+    resource_id: int | None = None
+    title: str
+    status: str
+    action_label: str
+    updated_at: datetime
+    due_at: datetime | None = None
+    overdue: bool = False
+
+
+class AuthorWorkbenchComment(BaseModel):
+    """读者留在作者作品下、还没有作者回应的留言。"""
+
+    comment_id: int
+    resource_id: int
+    resource_title: str
+    body_excerpt: str
+    kind: str
+    created_at: datetime
+
+
+class AuthorWorkbenchResponse(BaseModel):
+    """作者侧「我的待办」：只汇总自己的稿件与自己作品下的留言。"""
+
+    counts: dict[str, int]
+    needs_action_count: int
+    needs_action: list[AuthorWorkbenchItem]
+    unanswered_comment_count: int
+    unanswered_comments: list[AuthorWorkbenchComment]
+
+
 class ReviewerCandidate(BaseModel):
     """Editor 分配互评成员时的候选（持有 reviewer 角色且账号启用）。"""
 
