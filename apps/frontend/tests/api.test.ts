@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { createElement, type ReactNode } from 'react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import axios, { AxiosError, AxiosHeaders } from 'axios'
 import type { InternalAxiosRequestConfig, AxiosResponse } from 'axios'
 import { api, bootstrapSession } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { subscribeProblems } from '@/lib/problem'
+import { useMeProfile } from '@/hooks/api/use-modules'
 
 /**
  * 用「替换 adapter」而非 mock axios 的方式测试：
@@ -94,6 +98,65 @@ beforeEach(() => {
 
   api.defaults.adapter = (config) => business(config)
   axios.defaults.adapter = (config) => refreshImpl(config)
+})
+
+describe('个人页资料的逐次请求时限', () => {
+  function openProfile() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+    return renderHook(() => useMeProfile({ inlineTransientErrors: true }), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryClientProvider, { client }, children),
+    })
+  }
+
+  it('首次立即请求，三次超时后停止，手动重试重新从 20 秒开始', async () => {
+    const timeouts: Array<number | undefined> = []
+    let available = false
+    business = async (config) => {
+      timeouts.push(config.timeout)
+      if (!available) throw new AxiosError('timeout', 'ECONNABORTED', config)
+      return makeResponse(config, { username: 'alice' })
+    }
+    const { result } = openProfile()
+    await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 8000 })
+    expect(timeouts).toEqual([20_000, 40_000, 60_000])
+    available = true
+    await act(async () => { await result.current.refetch() })
+    expect(timeouts).toEqual([20_000, 40_000, 60_000, 20_000])
+    await waitFor(() => expect(result.current.data?.username).toBe('alice'))
+  })
+
+  it('限流和续期后的重发也计入同一轮三次上限', async () => {
+    useAuthStore.getState().setAuth('old-token', { id: 7, username: 'alice', is_admin: false })
+    const timeouts: Array<number | undefined> = []
+    business = async (config) => {
+      timeouts.push(config.timeout)
+      if (timeouts.length === 1) throw makeError(429, config, { 'retry-after': '1' })
+      if (timeouts.length === 2) throw makeError(401, config)
+      throw makeError(503, config)
+    }
+    const { result } = openProfile()
+    await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 8000 })
+    expect(refreshCalls).toBe(1)
+    expect(timeouts).toEqual([20_000, 40_000, 60_000])
+  })
+
+  it('在下一次重试前离开个人页会取消该轮请求', async () => {
+    const timeouts: Array<number | undefined> = []
+    const completed = new Promise<void>((resolve) => {
+      business = async (config) => {
+        timeouts.push(config.timeout)
+        config.signal?.addEventListener?.('abort', () => resolve(), { once: true })
+        throw makeError(503, config)
+      }
+    })
+    const { unmount } = openProfile()
+    await waitFor(() => expect(timeouts).toEqual([20_000]))
+    unmount()
+    await completed
+    await new Promise((resolve) => setTimeout(resolve, 1050))
+    expect(timeouts).toEqual([20_000])
+  })
 })
 
 it('leaves a temporary manuscript outage to the inline retry', async () => {

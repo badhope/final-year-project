@@ -2226,8 +2226,14 @@ export function useMeProfile({ inlineTransientErrors = false } = {}) {
   const userId = useAuthStore((state) => state.user?.id)
   return useQuery<MeProfile>({
     queryKey: ['me', 'profile', userId],
+    // The workspace counts every outgoing profile GET within one query, including auth replays.
+    ...(inlineTransientErrors && { retry: false }),
     queryFn: async ({ signal }) =>
-      (await api.get<MeProfile>('/me/profile', { signal, inlineTransientErrors })).data,
+      (await api.get<MeProfile>('/me/profile', {
+        signal,
+        inlineTransientErrors,
+        ...(inlineTransientErrors && { readAttemptTimeouts: [20_000, 40_000, 60_000] }),
+      })).data,
     staleTime: 60_000,
   })
 }

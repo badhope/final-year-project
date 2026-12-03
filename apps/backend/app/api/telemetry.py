@@ -108,14 +108,8 @@ async def _funnel_counts(
     ]
 
 
-async def _count_rows(
-    db: AsyncSession, model: Any, *conditions: Any
-) -> int:
-    return int(
-        (
-            await db.execute(select(func.count(model.id)).where(*conditions))
-        ).scalar_one()
-    )
+async def _count_rows(db: AsyncSession, model: Any, *conditions: Any) -> int:
+    return int((await db.execute(select(func.count(model.id)).where(*conditions))).scalar_one())
 
 
 @router.post("/telemetry/pageview", status_code=204)
