@@ -41,8 +41,7 @@ export function MeFollows() {
   return (
     <div>
       <div className="border-b pb-4">
-        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">FOLLOWING</p>
-        <h2 className="mt-1 font-serif text-xl tracking-tight">关注与订阅</h2>
+        <h2 className="mt-1 text-xl tracking-tight">关注与订阅</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           作者、方向和正在追的主题帖，集中在一页管理。
         </p>

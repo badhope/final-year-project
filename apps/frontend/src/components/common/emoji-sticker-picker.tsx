@@ -99,7 +99,7 @@ export function EmojiStickerPicker({
         <div className="mt-3 border-t pt-2">
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium">互评表情包</p>
-            <span className="text-[10px] text-muted-foreground">点一下插进正文</span>
+            <span className="text-xs text-muted-foreground">点一下插进正文</span>
           </div>
           <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {STICKERS.map((s) => (

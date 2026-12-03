@@ -56,7 +56,7 @@ export function MeIdentityHeader({
         frame ? `avatar-frame-${frame}` : '',
       )}>
         <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
-        <AvatarFallback className={compact ? 'font-serif text-sm' : 'font-serif text-xl'}>
+        <AvatarFallback className={compact ? 'text-sm' : 'text-xl'}>
           {initials}
         </AvatarFallback>
       </Avatar>
@@ -82,10 +82,10 @@ export function MeIdentityHeader({
         <section className="flex min-w-0 items-center gap-3">
           {avatarButton}
           <div className="min-w-0">
-            <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               我的空间 · {title}
             </p>
-            <p className="truncate font-serif text-lg leading-tight">{displayName}</p>
+            <p className="truncate text-lg leading-tight">{displayName}</p>
           </div>
           <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
             @{profile.username}
@@ -102,10 +102,10 @@ export function MeIdentityHeader({
         <div className="flex min-w-0 items-start gap-4">
           {avatarButton}
           <div className="min-w-0">
-            <p className="editorial-kicker text-[10px] tracking-[0.24em] text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               我的空间
             </p>
-            <h1 className="mt-1 font-serif text-2xl leading-tight tracking-tight sm:text-3xl">
+            <h1 className="mt-1 text-2xl leading-tight tracking-tight sm:text-3xl">
               {displayName}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -210,7 +210,7 @@ function ProfileDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[86dvh] max-w-lg overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">个人资料</DialogTitle>
+          <DialogTitle className="text-xl">个人资料</DialogTitle>
           <DialogDescription>
             这里只展示你愿意公开的介绍；账号邮箱和设置项仍留在设置页。
           </DialogDescription>
@@ -219,10 +219,10 @@ function ProfileDialog({
           <div className="flex items-start gap-4 rounded-xl border bg-muted/20 p-4">
             <Avatar className="h-16 w-16 shrink-0 border bg-background">
               <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
-              <AvatarFallback className="font-serif text-xl">{initials}</AvatarFallback>
+              <AvatarFallback className="text-xl">{initials}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="font-serif text-lg leading-tight">{displayName}</p>
+              <p className="text-lg leading-tight">{displayName}</p>
               <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
                 @{profile.username}
               </p>
@@ -272,14 +272,14 @@ function ProfileDialog({
 
           {account?.research_interests ? (
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">关注方向</p>
+              <p className="text-[11px] text-muted-foreground">关注方向</p>
               <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6">{account.research_interests}</p>
             </div>
           ) : null}
 
           {account?.subject_disciplines?.length ? (
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">学科标签</p>
+              <p className="text-[11px] text-muted-foreground">学科标签</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {account.subject_disciplines.map((item) => (
                   <span key={item} className="rounded-full border bg-background px-2.5 py-1 text-xs">
@@ -337,7 +337,7 @@ function ProfileField({
 }) {
   return (
     <div className="rounded-lg border bg-background px-3 py-2.5">
-      <p className="flex items-center gap-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
         <Icon className="h-3 w-3" />
         {label}
       </p>

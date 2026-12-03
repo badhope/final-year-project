@@ -9,8 +9,9 @@ import { useLang } from '@/lib/i18n'
 import { contentCategoryLabel, displayTypeLabel, isScholarlyContent, issueShortLabel } from '@/lib/resource-labels'
 import { ESSAY_GENRES } from '@/lib/essay-genres'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
-import { figureFamily } from '@/lib/figures'
-import { FigureShelf } from '@/components/figures/figure-shelf'
+import { WorkShelf } from '@/components/layers/work-shelf'
+import { Masthead } from '@/components/layout/masthead'
+import { useStructures } from '@/hooks/api/use-structures'
 import { EmptyState, ErrorState } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
@@ -147,12 +148,13 @@ function CatalogListPage() {
     seed: randomFeed ? feedSeed : undefined,
   }
 
-  const { data, isLoading, isError, refetch } = useResources(params)
+  const { data, isLoading, isError, isPlaceholderData: changing, refetch } = useResources(params)
   const { data: stats } = useCatalogStats(statsTrack, statsTrack === 'paper' ? paperKind : undefined)
   const { data: siteStats } = useCatalogStats()
 
   const lang = useLang()
   const counts = useScopeCounts(params, Boolean(data))
+  const { shapes, ready } = useStructures((data?.data ?? []).map((item) => item.id))
 
   // 默认索引行，不默认九宫格：卡片只作为用户主动切换的展示方式。
   const viewMode: 'list' | 'index' = search.view === 'list' ? 'list' : 'index'
@@ -178,27 +180,27 @@ function CatalogListPage() {
     const noWorks = counts.all === 0 && data?.meta.total === 0
     const alternate = scopes.filter((item) => item.key !== scope && (counts[item.key] ?? 0) > 0)
     return <div className="locator-page">
-      <h1 className="sr-only">{lang === 'en' ? 'Search results' : '搜索结果'}</h1>
-      <CatalogQuery key={search.q} query={search.q} scope={scope} counts={counts} focusEmpty={noWorks}
-        onSearch={(q, next) => setScope(next, q)} onScope={setScope} />
-      <div className="locator-columns">
-        <section className="locator-results" data-testid="catalog-resource-list">
+      <Masthead>
+        <h1 className="sr-only">{lang === 'en' ? 'Search results' : '搜索结果'}</h1>
+        <CatalogQuery key={search.q} query={search.q} scope={scope} counts={counts} focusEmpty={noWorks}
+          onSearch={(q, next) => setScope(next, q)} onScope={setScope} />
+      </Masthead>
+      <div className="tool result-tools"><div className="locator-filters"><details><summary>{lang === 'en' ? 'More filters' : '更多筛选'}</summary>
+        <label>{lang === 'en' ? 'Topic' : '话题'}<input key={search.discipline} defaultValue={search.discipline} onBlur={(event) => {
+          const discipline = event.target.value.trim() || undefined
+          if (discipline !== search.discipline) updateSearch({ discipline, page: 1 })
+        }} /></label>
+        <AdvancedFilters search={search} updateSearch={updateSearch} />
+      </details></div><ResultCount total={data?.meta.total} changing={changing || isLoading} /></div>
+        <section className="sheet locator-results result-list" data-testid="catalog-resource-list" data-busy={changing || undefined} aria-busy={changing}>
           {isLoading ? <RowPlaceholders /> : isError ? <ErrorState message="检索结果没加载出来" onRetry={() => void refetch()} />
-            : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} origin="catalog" total={data.meta.total} />)
+            : data?.data.length ? data.data.map((item) => <CatalogIndexRow key={item.id} resource={item} query={search.q} origin="catalog" total={data.meta.total} structure={shapes[item.id]} ready={ready} />)
             : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
                   : <p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>}</div>}
           {data && <Pagination page={data.meta.page} totalPages={data.meta.total_pages} onPageChange={(page) => updateSearch({ page })} />}
         </section>
-        <aside className="locator-filters"><details><summary>{lang === 'en' ? 'More filters' : '更多筛选'}</summary>
-          <label>{lang === 'en' ? 'Topic' : '话题'}<input key={search.discipline} defaultValue={search.discipline} onBlur={(event) => {
-            const discipline = event.target.value.trim() || undefined
-            if (discipline !== search.discipline) updateSearch({ discipline, page: 1 })
-          }} /></label>
-          <AdvancedFilters search={search} updateSearch={updateSearch} />
-        </details></aside>
-      </div>
     </div>
   }
 
@@ -227,14 +229,13 @@ function CatalogListPage() {
 
   return (
     <div className="locator-page">
-      <header className="browse-head"><h1>{title}</h1>{note && <p>{note}</p>}</header>
-      {!narrowed && <CatalogQuery scope={scope}
-        counts={search.discipline || search.genre ? undefined : siteCounts(siteStats)}
-        onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })}
-        onScope={(next, q) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: undefined, sort: undefined, page: undefined })} />}
-      <div className="locator-columns">
-        <section>
-          <Filters
+      <Masthead title={title} note={note}>
+        {!narrowed && <CatalogQuery scope={scope}
+          counts={search.discipline || search.genre ? undefined : siteCounts(siteStats)}
+          onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })}
+          onScope={(next, q) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: undefined, sort: undefined, page: undefined })} />}
+      </Masthead>
+      <div className="tool result-tools"><Filters
             search={search}
             updateSearch={updateSearch}
             track={statsTrack}
@@ -242,7 +243,9 @@ function CatalogListPage() {
             onShuffle={shuffleFeed}
             viewMode={viewMode}
             onViewChange={(view) => updateSearch({ view })}
-          />
+          /><ResultCount total={data?.meta.total} changing={changing || isLoading} /></div>
+      <div className="locator-columns">
+        <section className="result-list pb-8" data-busy={changing || undefined} aria-busy={changing}>
           {notices.length > 0 && <details className="browse-notices"><summary>公告与说明 · {notices.length} 条</summary>
             {notices.map((item) => <Link key={item.id} to="/catalog/$resourceId" params={{ resourceId: String(item.id) }} data-i18n-skip>{item.short_title?.trim() || item.title}</Link>)}</details>}
           {isLoading ? <RowPlaceholders /> : isError ? (
@@ -261,7 +264,7 @@ function CatalogListPage() {
               }
             />
           ) : viewMode === 'index' ? (
-            <div data-testid="catalog-resource-list">{rows.map((item) => <CatalogIndexRow key={item.id} resource={item} />)}</div>
+            <div data-testid="catalog-resource-list">{rows.map((item) => <CatalogIndexRow key={item.id} resource={item} structure={shapes[item.id]} ready={ready} />)}</div>
           ) : (
         <Card>
           <CardContent className="p-0">
@@ -349,6 +352,13 @@ function CatalogListPage() {
   )
 }
 
+/** Answers a tap on a filter in words, before and after the list itself has changed. */
+function ResultCount({ total, changing }: { total?: number; changing: boolean }) {
+  const en = useLang() === 'en'
+  return <p className="result-count" role="status" data-i18n-skip>{changing ? (en ? 'Updating…' : '正在更新…')
+    : total == null ? '' : en ? <><span className="fig-n">{total}</span> {total === 1 ? 'work' : 'works'}</> : <><span className="fig-n">{total}</span> 篇</>}</p>
+}
+
 const KIND_NOTES: Partial<Record<Scope, { zh: string; en: string }>> = {
   serious: { zh: '真实问题、能核对的材料、完整的过程。', en: 'Real questions, sources you can check, the whole process.' },
   absurd: { zh: '一本正经地写不可能的事。设定要立住，推理要能跟上。', en: 'Impossible things, written with a straight face. The premise holds and the reasoning follows.' },
@@ -365,7 +375,7 @@ function isSiteNotice(item: ResourceResponse) {
   return ['Rubbish 站务组', 'Rubbish 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
 }
 
-/** Topics with their colour, so the page itself says what the colours mean. A link opens exactly the list its number counts. */
+/** A link opens exactly the list its number counts. */
 function TopicList({ counts, active, to }: { counts?: Record<string, number>; active?: string; to: (discipline?: string) => CatalogSearch }) {
   const en = useLang() === 'en'
   const topics = Object.entries(counts ?? {}).filter(([name]) => name && name !== '未分类').sort((a, b) => b[1] - a[1])
@@ -374,9 +384,8 @@ function TopicList({ counts, active, to }: { counts?: Record<string, number>; ac
     <nav className="topic-list" aria-label={en ? 'Topics' : '按话题'}>
       <h2>{en ? 'Topics' : '话题'}</h2>
       {active && <Link to="/catalog" search={to()} activeOptions={{ exact: true }} className="topic-clear">{en ? 'Clear topic' : '不限话题'} <span aria-hidden>×</span></Link>}
-      {topics.map(([name, count]) => <Link key={name} to="/catalog" search={to(name)} data-family={figureFamily(name)} aria-current={active === name || undefined}>
-        <i aria-hidden /><span>{name}</span><span className="fig-n">{count}</span></Link>)}
-      <p className="topic-note">{en ? 'A figure takes the colour of its topic. It says nothing about the type of work.' : '图的颜色跟着话题走，与作品类型无关。'}</p>
+      {topics.map(([name, count]) => <Link key={name} to="/catalog" search={to(name)} aria-current={active === name || undefined}>
+        <span>{name}</span><span className="fig-n">{count}</span></Link>)}
     </nav>
   )
 }
@@ -393,17 +402,18 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
 
   return (
     <div className="locator-page">
-      <header className="browse-head"><h1>{en ? 'Works' : '作品'}</h1><BrowseHubTabs className="browse-tabs" /></header>
-      <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
-      <section className="figure-section">
-        <div className="browse-section-head"><h2>{en ? 'Just published' : '刚刚放上桌'}</h2>
+      <Masthead title={en ? 'Works' : '作品'} back={<BrowseHubTabs />}>
+        <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
+      </Masthead>
+      <section className="sheet">
+        <div className="sheet-head"><h2>{en ? 'Just published' : '刚刚放上桌'}</h2>
           <Link to="/catalog" search={{ sort: 'latest' }}>{en ? 'All works, newest first' : '全部作品，从新到旧'} →</Link></div>
-        {latest.data?.data.length ? <FigureShelf works={latest.data.data} />
-          : latest.isLoading ? <div className="figure-shelf-placeholder" aria-busy />
+        {latest.data?.data.length ? <WorkShelf works={latest.data.data} />
+          : latest.isLoading ? <div className="work-shelf-placeholder" aria-busy />
           : latest.isError ? <ErrorState message={en ? 'The newest works did not load.' : '新作品没加载出来'} onRetry={() => void latest.refetch()} />
           : <p className="locator-missing">{en ? 'No public works yet.' : '暂时还没有公开的作品。'}</p>}
       </section>
-      <section className="figure-section">
+      <section className="sheet">
         <h2>{en ? 'Three ways to write' : '三种写法'}</h2>
         <ul className="kind-shelf">
           {(['serious', 'absurd', 'essay'] as const).map((key) => <li key={key}>
@@ -416,7 +426,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
           </li>)}
         </ul>
       </section>
-      <section className="figure-section topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} /></section>
+      <section className="sheet topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} /></section>
     </div>
   )
 }

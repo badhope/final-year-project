@@ -33,11 +33,10 @@ function PageViewTrend({
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">TRAFFIC</p>
-          <h2 className="mt-1 font-serif text-xl tracking-tight">近 30 天页面访问</h2>
+          <h2 className="mt-1 text-xl tracking-tight">近 30 天页面访问</h2>
         </div>
         <div className="text-right">
-          <p className="font-serif text-2xl tabular-nums">{count(total)}</p>
+          <p className="text-2xl tabular-nums">{count(total)}</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
             {peak && peak.views > 0 ? `单日最高 ${peak.views} 次 · ${peak.date.slice(5).replace('-', '/')}` : '还没有访问记录'}
           </p>
@@ -93,8 +92,7 @@ export function MeCreator() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">CREATOR</p>
-            <h2 className="mt-1 font-serif text-xl tracking-tight">创作数据</h2>
+            <h2 className="mt-1 text-xl tracking-tight">创作数据</h2>
             <p className="mt-1 text-xs text-muted-foreground">只统计已公开作品；访客身份不记录，只有聚合数字。</p>
           </div>
           <Button size="sm" variant="outline" asChild>
@@ -105,10 +103,10 @@ export function MeCreator() {
         <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
           {metrics.map(({ label, value, Icon }) => (
             <div key={label} className="bg-card p-4">
-              <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+              <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
                 <Icon className="h-3.5 w-3.5" />{label}
               </div>
-              <p className="mt-2 font-serif text-2xl tabular-nums">{count(value)}</p>
+              <p className="mt-2 text-2xl tabular-nums">{count(value)}</p>
             </div>
           ))}
         </div>
@@ -124,8 +122,7 @@ export function MeCreator() {
       <section>
         <div className="flex items-end justify-between gap-3 border-b pb-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">WORK BY WORK</p>
-            <h2 className="mt-1 font-serif text-xl tracking-tight">作品表现</h2>
+            <h2 className="mt-1 text-xl tracking-tight">作品表现</h2>
           </div>
           <span className="text-[11px] text-muted-foreground">近 10 篇</span>
         </div>
@@ -167,8 +164,7 @@ export function MeCreator() {
       <section>
         <div className="flex items-end justify-between gap-3 border-b pb-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">RECENT COMMENTS</p>
-            <h2 className="mt-1 font-serif text-xl tracking-tight">最近评论</h2>
+            <h2 className="mt-1 text-xl tracking-tight">最近评论</h2>
           </div>
           <span className="text-[11px] text-muted-foreground">只显示未下架评论</span>
         </div>

@@ -67,7 +67,7 @@ test('home entry · refresh and public settings overlap without requesting restr
     await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' })
     await expect.poll(() => [...probes].sort()).toEqual(['refresh', 'settings'])
     await expect(page.getByRole('status').filter({ hasText: 'Opening page…' })).toBeVisible()
-    await expect(page.locator('.figure-home, .guest-cover')).toHaveCount(0)
+    await expect(page.locator('.home-board, .guest-cover')).toHaveCount(0)
   } finally {
     resume()
   }

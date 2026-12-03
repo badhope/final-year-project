@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
+import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
@@ -11,10 +12,8 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
-import { BrandMark } from '@/components/common/brand-mark'
-import { isQuietRoute } from '@/lib/quiet-route'
+import { MastheadFrame } from '@/components/layout/masthead'
 import { WriteMenu } from '@/components/layout/write-menu'
-import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
@@ -27,6 +26,7 @@ export function MobileAppShell() {
   const { isAuthenticated, isAdmin, user, canRead } = usePublicReadAccess()
   const navigate = useNavigate()
   const location = useLocation()
+  const opening = useHomeOpening()
   const logoutMut = useLogout()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -34,10 +34,6 @@ export function MobileAppShell() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
   const primaryPaths = new Set(MOBILE_PRIMARY.map((item) => item.to))
-  // 公开页是“一屏一块纸”的阅读节奏：滚动停在纸面之间，而不是停在缝隙里。
-  const publicFlowPaths = new Set(['/', '/catalog', '/issues', '/tags', '/explore', '/guide', '/forum'])
-  const quiet = isQuietRoute(location.pathname)
-  const isPublicFlow = !quiet && publicFlowPaths.has(location.pathname)
   const moreItems = filterNav(MOBILE_MORE, {
     isAuthenticated,
     isAdmin,
@@ -85,32 +81,6 @@ export function MobileAppShell() {
 
   if (location.pathname === '/' && !canRead) return <Outlet />
 
-  // 认证页：不套业务外壳，只保留返回首页的品牌入口
-  if (isAuthPage) {
-    return (
-      <div className="relative min-h-screen bg-background">
-        <Link
-          to="/"
-          aria-label="返回 Rubbish 首页"
-          className="fixed left-5 top-4 z-10 inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground transition-colors hover:text-primary"
-        >
-          <BrandMark className="h-5 w-5 text-primary" />
-          <span>Rubbish</span>
-          <span className="text-[11px] font-normal text-muted-foreground">返回首页</span>
-        </Link>
-        <div className="fixed right-4 top-3 z-10">
-          <LanguageButton />
-        </div>
-        <CookieBanner />
-        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-          <PageTransition>
-            <Outlet />
-          </PageTransition>
-        </ModuleErrorBoundary>
-      </div>
-    )
-  }
-
   const isActive = (to: string) => {
     if (to === '/') return location.pathname === '/'
     // 合集、发现、标签和书单都在“作品”下面，抽屉里只高亮作品这一项。
@@ -122,89 +92,54 @@ export function MobileAppShell() {
     return location.pathname === to || location.pathname.startsWith(`${to}/`)
   }
 
-  // 手机端只有一条壳：没有底部固定栏，主入口全部收进左侧抽屉。
+  // 手机端只有一条壳：没有底部固定栏，主入口全部收进抽屉。
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {!quiet && <AmbientBackdrop />}
-      <header data-quiet={quiet || undefined} className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between border-b bg-background/95 px-5 backdrop-blur relative sm:px-6 supports-[backdrop-filter]:bg-background/60">
-        <div className="flex min-w-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="-ml-2 h-9 w-9 shrink-0"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="打开导航"
-            aria-expanded={drawerOpen}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
-          <span id="mobile-reader-slot" /><Link to="/" id="mobile-brand-link" className="flex min-w-0 items-center gap-2 font-semibold tracking-tight">
-            <BrandMark className="h-5 w-5 shrink-0" />
-            <span className="wordmark truncate">Rubbish</span>
-          </Link>
+      {!opening && <header className="site-bar board shrink-0">
+        <div className="site-bar-in">
+          <span className="flex min-w-0 items-center"><span id="mobile-reader-slot" /><Link to="/" id="mobile-brand-link" className="site-brand" aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}>
+            <span className="wordmark">Rubbish</span>
+          </Link></span>
+          <div className="site-tools">
+            {isAuthPage ? <LanguageButton /> : canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="site-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
+            {!isAuthenticated && !isAuthPage && (
+              <Button asChild size="sm" className="h-9 px-3">
+                <Link to="/login" reloadDocument>{text('登录', lang)}</Link>
+              </Button>
+            )}
+            {!isAuthPage && <Button
+              variant="ghost"
+              size="icon"
+              className="relative h-11 w-11 shrink-0"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="打开导航"
+              aria-expanded={drawerOpen}
+            >
+              <Menu className="size-5" />
+              {isAuthenticated && unread?.unread ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--pad)]" aria-hidden="true" /> : null}
+            </Button>}
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          {canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
-          {!isAuthenticated && (
-            <Button asChild size="sm" className="h-8 px-3 text-xs">
-              <Link to="/login" reloadDocument>登录</Link>
-            </Button>
-          )}
-          {!quiet && isAuthenticated && (
-            <Button variant="ghost" size="icon" className="relative h-8 w-8" asChild>
-              <Link
-                to="/me"
-                search={{ notifications: true }}
-                aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : '通知'}
-              >
-                <Bell className="h-4 w-4" />
-                {unread?.unread ? (
-                  <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-semibold leading-none text-primary-foreground">
-                    {unread.unread > 99 ? '99+' : unread.unread}
-                  </span>
-                ) : null}
-              </Link>
-            </Button>
-          )}
-          {!quiet && <><Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setSearchOpen(true)}
-            aria-label={text('搜索', lang)}
-          >
-            <Search className="h-4 w-4" />
-          </Button>
-          <LanguageButton />
-          <AppearanceMenu /></>}
-        </div>
-      </header>
+      </header>}
 
       <main data-scroll-restoration-id="mobile-content"
         className={cn(
-          'relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
-          isPublicFlow && 'public-scroll-snap',
-          hasOwnBottomBar
-            ? 'pb-[calc(7.5rem+env(safe-area-inset-bottom))]'
-            : 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
+          'relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden',
+          hasOwnBottomBar && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
         )}
       >
-        <div className={cn('mx-auto w-full max-w-screen-sm overflow-x-clip pb-6', quiet ? 'px-4 pt-3' : 'px-5 sm:px-6 pt-4')}>
-          {canRead && <CookieBanner />}
+        {(canRead || isAuthPage) && <CookieBanner />}
+        <MastheadFrame className={isAuthPage ? undefined : 'site-page'}>
           <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
             <PageTransition>
               <Outlet />
             </PageTransition>
           </ModuleErrorBoundary>
-          {!isAuthPage ? (
-            <div className="-mx-5 mt-8 sm:-mx-6">
-              <SiteFooter compact />
-            </div>
-          ) : null}
-        </div>
+        </MastheadFrame>
+        {!isAuthPage && !opening && <SiteFooter compact />}
       </main>
 
-      {/* 移动端主导航：从左侧展开。主入口、写作动作与次级功能都在这里，页面底部不再放栏。 */}
+      {/* 移动端主导航：从菜单按钮那一侧展开。主入口、写作动作与次级功能都在这里，页面底部不再放栏。 */}
       <div
         className={cn(
           'fixed inset-0 z-[60] md:hidden',
@@ -226,8 +161,8 @@ export function MobileAppShell() {
           aria-modal="true"
           aria-label="全部导航"
           className={cn(
-            'absolute inset-y-0 left-0 flex w-[88vw] max-w-[360px] flex-col border-r bg-background shadow-2xl transition-transform duration-200 ease-out will-change-transform',
-            drawerOpen ? 'translate-x-0' : '-translate-x-2',
+            'absolute inset-y-0 right-0 flex w-[88vw] max-w-[360px] flex-col border-l bg-background transition-transform duration-200 ease-out will-change-transform',
+            drawerOpen ? 'translate-x-0' : 'translate-x-full',
           )}
         >
           <div className="flex h-16 items-center justify-between border-b px-5">
@@ -241,11 +176,20 @@ export function MobileAppShell() {
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 py-4">
-            {quiet && <div className="mb-3 flex items-center gap-3 border-b pb-3">
+            <div className="mb-3 flex items-center gap-3 border-b pb-3">
               <LanguageButton /><AppearanceMenu />
               <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
-              {isAuthenticated && <Link to="/me" search={{ notifications: true }} aria-label={text('通知', lang)}><Bell className="size-5" /></Link>}
-            </div>}
+              {isAuthenticated && (
+                <Link
+                  to="/me"
+                  search={{ notifications: true }}
+                  aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : text('通知', lang)}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <Bell className="size-5" />
+                </Link>
+              )}
+            </div>
             <nav aria-label="主导航" className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {
                 const Icon = item.icon
@@ -277,7 +221,7 @@ export function MobileAppShell() {
             </nav>
 
             <section className="mt-5 rounded-2xl border border-border/80 bg-muted/25 p-3">
-              <p className="px-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
+              <p className="px-1 text-[10px] font-medium text-muted-foreground">
                 写点什么
               </p>
               <div className="mt-2 grid gap-1">

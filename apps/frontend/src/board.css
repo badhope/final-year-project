@@ -1,0 +1,290 @@
+/* The site is built like its drawings: a board on top, sheets of paper under it, tool bands between.
+   board   where you are and what you can do here: site bar, page title, page tabs, footer
+   sheet   something to read: works, an article, replies
+   tool    something to operate: filters, a reply box, the actions on a paper
+   Every ground ends in a visible edge, so a reader scrolling a phone can tell where one stops. */
+@font-face {
+  font-family: "Archivo Expanded";
+  src: url("./assets/fonts/archivo-expanded-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+/* In running Chinese, quotation marks and dashes come from the Chinese face. Titles and English take the narrow ones. */
+@font-face {
+  font-family: Archivo;
+  src: url("./assets/fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0020-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2010-2012, U+2020-2022, U+2030, U+2039-203A, U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: "Archivo Marks";
+  src: url("./assets/fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+2013-2015, U+2018-201E, U+2026;
+}
+:lang(en) { --font-sans: "Archivo Marks", Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif; }
+[lang=en] { font-family: var(--font-sans); }
+:root { --font-title: "Archivo Marks", var(--font-sans); }
+.locator-row-title, .work-shelf-title, .home-work-title, .home-talk-list a, .layer-name { font-family: var(--font-title); }
+.fig-n { font-family: var(--font-figure); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.wordmark { font: 600 18px/1 var(--font-figure); letter-spacing: -.02em; }
+
+/* One hue and one strength per style; everything below is derived from them. */
+:root { --font-figure: "Archivo Expanded", var(--font-sans); --bh: 163; --bc: .078; --bl: .33; --pad: oklch(.84 .125 84); }
+[data-palette='plain'] { --bh: 262; --bc: .012; --bl: .25; }
+[data-palette='ink'] { --bh: 262; --bc: .098; --bl: .32; }
+[data-palette='clay'] { --bh: 40; --bc: .082; --bl: .37; }
+[data-palette='celadon'] { --bh: 208; --bc: .052; --bl: .35; }
+:root {
+  --board: oklch(var(--bl) var(--bc) var(--bh));
+  --board-edge: oklch(calc(var(--bl) - .09) calc(var(--bc) * .85) var(--bh));
+  --board-lift: oklch(calc(var(--bl) + .065) calc(var(--bc) * 1.08) var(--bh));
+  --board-line: oklch(calc(var(--bl) + .2) calc(var(--bc) * .95) var(--bh));
+  --board-glow: oklch(calc(var(--bl) + .105) calc(var(--bc) * 1.5) calc(var(--bh) - 5));
+  --board-ink: oklch(.985 calc(var(--bc) * .1) var(--bh));
+  --board-dim: oklch(.915 calc(var(--bc) * .36) var(--bh));
+  --tool: oklch(.952 calc(var(--bc) * .2) var(--bh));
+  --tool-edge: oklch(.80 calc(var(--bc) * .42) var(--bh));
+  --sheet-edge: oklch(.905 calc(var(--bc) * .22) var(--bh));
+  --wash: oklch(.955 calc(var(--bc) * .24) var(--bh));
+  --shape: oklch(.6 calc(var(--bc) * 1.5) var(--bh) / .13);
+  --shape-line: oklch(.64 calc(var(--bc) * 1.6) var(--bh) / .42);
+  /* Boards drawn on paper. */
+  --l-face: oklch(.945 calc(var(--bc) * .34) var(--bh));
+  --l-line: oklch(.46 calc(var(--bc) * 1.1) var(--bh));
+  --l-front: oklch(.42 calc(var(--bc) * 1.1) var(--bh));
+  --l-side: oklch(.55 calc(var(--bc) * 1.1) var(--bh));
+  --l-trace: oklch(.50 calc(var(--bc) * 1.15) var(--bh));
+  --l-part: #fff;
+  --l-lit: oklch(.84 calc(var(--bc) * 1.35) var(--bh));
+  --l-back: oklch(.965 calc(var(--bc) * .12) var(--bh));
+}
+.dark {
+  --board: oklch(calc(var(--bl) - .085) calc(var(--bc) * .72) var(--bh));
+  --board-edge: oklch(.15 calc(var(--bc) * .4) var(--bh));
+  --board-lift: oklch(calc(var(--bl) - .01) calc(var(--bc) * .85) var(--bh));
+  --board-line: oklch(calc(var(--bl) + .13) calc(var(--bc) * .8) var(--bh));
+  --board-glow: oklch(calc(var(--bl) + .025) calc(var(--bc) * 1.15) calc(var(--bh) - 5));
+  --wash: oklch(.222 calc(var(--bc) * .3) var(--bh));
+  --shape: oklch(.66 calc(var(--bc) * 1.4) var(--bh) / .11);
+  --shape-line: oklch(.7 calc(var(--bc) * 1.5) var(--bh) / .28);
+  --tool: oklch(.232 calc(var(--bc) * .3) var(--bh));
+  --tool-edge: oklch(.33 calc(var(--bc) * .42) var(--bh));
+  --sheet-edge: oklch(.255 calc(var(--bc) * .25) var(--bh));
+  --l-face: oklch(.31 calc(var(--bc) * .75) var(--bh));
+  --l-line: oklch(.56 calc(var(--bc) * 1.0) var(--bh));
+  --l-front: oklch(.20 calc(var(--bc) * .5) var(--bh));
+  --l-side: oklch(.25 calc(var(--bc) * .6) var(--bh));
+  --l-trace: oklch(.76 calc(var(--bc) * 1.1) var(--bh));
+  --l-part: oklch(.95 calc(var(--bc) * .1) var(--bh));
+  --l-lit: oklch(.48 calc(var(--bc) * 1.35) var(--bh));
+  --l-back: oklch(.25 calc(var(--bc) * .3) var(--bh));
+}
+
+/* Inside a board the site's own tokens change meaning, so every control already fits. */
+.board {
+  --background: var(--board); --foreground: var(--board-ink); --muted-foreground: var(--board-dim);
+  --card: var(--board-lift); --card-foreground: var(--board-ink); --muted: var(--board-lift);
+  --primary: var(--board-ink); --primary-foreground: var(--board);
+  --secondary: var(--board-lift); --secondary-foreground: var(--board-ink);
+  --accent: var(--board-lift); --accent-foreground: var(--board-ink);
+  --border: var(--board-line); --input: var(--board-line); --ring: var(--board-ink); --margin-ink: var(--board-ink);
+  --destructive: oklch(.83 .11 25);
+  --l-face: oklch(calc(var(--bl) + .115) calc(var(--bc) * 1.12) var(--bh));
+  --l-line: oklch(calc(var(--bl) + .27) calc(var(--bc) * 1.05) var(--bh));
+  --l-front: oklch(calc(var(--bl) - .13) calc(var(--bc) * .75) var(--bh));
+  --l-side: oklch(calc(var(--bl) - .05) calc(var(--bc) * .95) var(--bh));
+  --l-trace: oklch(.82 calc(var(--bc) * 1.0) var(--bh));
+  --l-part: oklch(.975 calc(var(--bc) * .1) var(--bh));
+  --l-lit: oklch(calc(var(--bl) + .25) calc(var(--bc) * 1.35) var(--bh));
+  --l-back: oklch(calc(var(--bl) + .045) calc(var(--bc) * .8) var(--bh));
+  background: var(--board); color: var(--board-ink);
+}
+.dark .board {
+  --l-face: oklch(calc(var(--bl) + .03) calc(var(--bc) * .95) var(--bh));
+  --l-line: oklch(calc(var(--bl) + .22) calc(var(--bc) * .95) var(--bh));
+  --l-front: oklch(.14 calc(var(--bc) * .4) var(--bh));
+  --l-side: oklch(.19 calc(var(--bc) * .5) var(--bh));
+  --l-lit: oklch(calc(var(--bl) + .17) calc(var(--bc) * 1.3) var(--bh));
+  --l-back: oklch(calc(var(--bl) - .03) calc(var(--bc) * .6) var(--bh));
+}
+.board :is(a, button, input, summary):focus-visible { outline: 2px solid var(--board-ink); outline-offset: 2px; box-shadow: none; }
+.board ::selection { background: var(--board-ink); color: var(--board); }
+
+/* ── Site bar ── */
+.site-bar { position: sticky; top: 0; z-index: 40; }
+.site-bar-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; max-width: var(--page); margin-inline: auto; padding-inline: 32px; }
+.site-bar [data-slot=button] { box-shadow: none; }
+.site-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; flex: none; }
+.site-brand svg, .site-brand img { width: 24px; height: 24px; }
+.site-nav { display: flex; align-items: center; gap: 26px; font-size: 15px; white-space: nowrap; }
+.site-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--board-dim); }
+.site-nav a:hover { color: var(--board-ink); }
+.site-nav a[data-active=true] { color: var(--board-ink); font-weight: 650; }
+.site-nav a[data-active=true]::after { content: ''; position: absolute; inset: auto 0 4px; height: 2px; background: currentColor; }
+.site-tools { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.site-search { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; min-width: 36px; justify-content: center; border-radius: var(--radius-md); font-size: 14px; color: var(--board-dim); }
+.site-search:hover { color: var(--board-ink); }
+@media (min-width: 1100px) { .site-search { width: 148px; padding-inline: 12px; justify-content: flex-start; background: var(--board-lift); } }
+.site-submit { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 10px; font-size: 14px; font-weight: 600; }
+.site-submit:hover { text-decoration: underline; text-underline-offset: .3em; }
+
+/* ── Masthead: every page opens with the same board. Its lower right glows, and blank boards reach over the edge. ── */
+:root { --page: 1280px; }
+.masthead-slot { position: relative; z-index: 1; overflow-x: clip; }
+/* Before a page knows its title it already has its board, so nothing jumps when the title arrives. */
+.masthead-slot:empty { height: 152px; background: radial-gradient(86% 170% at 96% 122%, var(--board-glow), transparent 64%), var(--board); }
+.masthead { position: relative; background: radial-gradient(86% 170% at 96% 122%, var(--board-glow), transparent 64%), var(--board); }
+.masthead-in { position: relative; z-index: 1; }
+.ground-plates { position: absolute; pointer-events: none; width: 460px; right: max(-70px, calc(50% - var(--page) / 2 - 90px)); bottom: -72px; overflow: visible; }
+:is(.home-board, .paper-board) > .ground-plates { width: 290px; bottom: -58px; }
+.ground-plates path { fill: var(--shape); stroke: var(--shape-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* What the first block under the masthead is made of, so an open tab can be cut from it. */
+.masthead-slot { --under: var(--wash); }
+.masthead-slot:has(+ div > .tool, + div > * > .tool:first-of-type) { --under: var(--tool); }
+.masthead-in { max-width: var(--page); margin-inline: auto; padding: 26px 32px 28px; }
+.masthead:has(.page-tabs) .masthead-in { padding-bottom: 0; }
+.masthead-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 40px; flex-wrap: wrap; }
+.masthead-row > div:first-child { min-width: 0; flex: 1 1 420px; }
+.masthead h1 { font: 680 clamp(30px, 3.4vw, 46px)/1.24 var(--font-title); letter-spacing: -.018em; text-wrap: balance; overflow-wrap: anywhere; }
+.masthead-note { margin-top: 10px; max-width: 46em; font-size: 15px; line-height: 1.7; color: var(--board-dim); text-wrap: pretty; }
+.masthead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.masthead-back { display: inline-flex; align-items: center; min-height: 36px; margin: -10px 0 2px; font-size: 14px; color: var(--board-dim); }
+.masthead-back:hover { color: var(--board-ink); text-decoration: underline; text-underline-offset: .25em; }
+/* Page tabs sit on the edge; the open one is cut out of the board and runs into the paper below. */
+.page-tabs { position: relative; display: flex; gap: 2px; margin: 20px -14px 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.page-tabs > :is(a, button) { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 46px; padding: 0 14px; border-radius: 5px 5px 0 0; font-size: 15px; color: var(--board-dim); }
+.page-tabs > :is(a, button):hover { color: var(--board-ink); background: var(--board-lift); }
+.page-tabs > :is([data-active=true], [aria-selected=true]) { background: var(--under); color: var(--page-ink); font-weight: 650; }
+.page-tabs > :is(a, button):focus-visible { outline-offset: -4px; }
+.page-tabs > :is([data-active=true], [aria-selected=true]):focus-visible { outline-color: var(--board); }
+.page-tabs .fig-n { font-size: 12px; }
+body { --page-ink: var(--foreground); }
+
+/* ── Sheets and tool bands ── */
+.sheet, .tool { position: relative; isolation: isolate; }
+.sheet::before, .tool::before { content: ''; position: absolute; z-index: -1; inset: 0 -100vw; pointer-events: none; }
+/* A new sheet starts tinted and clears as it goes, and a blank board lies across the join. */
+.sheet::before { background: linear-gradient(var(--wash), transparent 190px); }
+.sheet::after, .tool-between::after { content: ''; position: absolute; top: -27px; right: 4px; width: 156px; height: 54px; pointer-events: none; background: var(--shape); clip-path: polygon(38% 0, 100% 41%, 62% 100%, 0 59%); }
+.masthead-slot + * > .sheet:first-of-type::after, .masthead-slot + * > * > .sheet:first-child::after { content: none; }
+.tool::before { background: linear-gradient(var(--tool) calc(100% - 30px), transparent); }
+.tool-between::before { background: linear-gradient(transparent, var(--tool) 34px calc(100% - 34px), transparent); }
+.sheet { padding: 36px 0 44px; }
+.tool { padding: 14px 0 24px; }
+.tool + .sheet::before, .tool + * > .sheet:first-child::before { content: none; }
+.tool + .sheet { padding-top: 10px; }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 14px; }
+.sheet-head h2, .sheet > h2 { font: 680 24px/1.4 var(--font-sans); letter-spacing: -.012em; }
+.sheet > h2 { margin-bottom: 12px; }
+.sheet-head a { font-size: 14px; text-decoration: underline; text-underline-offset: .25em; }
+.sheet-head p { order: 1; flex: 0 0 100%; font-size: 14px; line-height: 1.7; color: var(--muted-foreground); }
+
+/* ── Boards drawn from a manuscript ── */
+.layer-face { fill: var(--l-face); stroke: var(--l-line); stroke-width: .9; fill-opacity: .955; transition: fill .2s; }
+.layer-front { fill: var(--l-front); }
+.layer-side { fill: var(--l-side); }
+.layer-trace { fill: none; stroke: var(--l-trace); stroke-width: 1.5; }
+.layer-heads { fill: none; stroke: var(--l-trace); stroke-width: 3.2; }
+.layer-pads { fill: none; stroke: var(--pad); stroke-width: 3; stroke-linecap: round; }
+.layer-part rect { fill: var(--l-part); stroke: var(--l-line); stroke-width: .8; }
+.layer-part path { fill: none; stroke: var(--l-line); stroke-width: .7; }
+.layer-part[data-part=formula] rect { fill: var(--pad); stroke: none; }
+.layer-part[data-part=code] rect { fill: var(--l-front); stroke: none; }
+.layer[data-role=back] .layer-face { fill: var(--l-back); }
+.layer[data-role=back] .layer-trace { stroke-opacity: .55; }
+.layer[data-lit] .layer-face { fill: var(--l-lit); }
+.work-layers { display: block; width: 100%; height: auto; overflow: visible; }
+span.work-layers { aspect-ratio: 1.3; }
+.layer-number { font: 600 58px/1 var(--font-figure); letter-spacing: -.03em; fill: var(--l-trace); }
+.exploded { position: relative; width: 100%; contain: layout; }
+.exploded :is(ol, .layer-lead) { transition: opacity .3s; }
+.exploded:not([data-open]) :is(ol, .layer-lead) { opacity: 0; }
+.exploded svg { display: block; overflow: visible; }
+.layer-lead { fill: none; stroke: var(--l-line); stroke-width: 1; }
+.layer-lead[data-lit] { stroke: var(--board-ink); }
+.exploded ol { position: absolute; top: 0; right: 0; }
+.exploded li { position: absolute; top: 2px; inset-inline: 0; }
+.exploded li > :is(a, button) { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; min-height: 28px; padding: 3px 0; text-align: start; font-size: 14px; line-height: 1.45; color: var(--board-ink); transform: translateY(-50%); }
+.exploded li[data-role=back] > * { color: var(--board-dim); }
+.layer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-dense] li > :is(a, button) { min-height: 24px; padding-block: 0; font-size: 13px; }
+[data-roomy] .layer-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.layer-share { flex: none; font-size: 11px; color: var(--board-dim); }
+.exploded li[data-lit] .layer-name { text-decoration: underline; text-underline-offset: .28em; }
+.layers-note { font-size: 13px; line-height: 1.65; color: var(--board-dim); max-width: 62ch; }
+.layer-mark { display: block; width: 100%; height: auto; overflow: visible; }
+
+@media (max-width: 767px) {
+  .site-bar-in { height: 52px; padding: 0 8px 0 16px; gap: 8px; }
+  .site-brand svg, .site-brand img { display: none; }
+  .masthead-in { padding: 14px 16px 18px; }
+  .masthead h1 { font-size: clamp(27px, 7.6vw, 34px); }
+  .masthead-note { margin-top: 6px; font-size: 14px; line-height: 1.65; }
+  .masthead-row { gap: 14px; }
+  .page-tabs { margin: 12px -16px 0; padding-inline: 4px; }
+  .ground-plates { width: 220px; right: -66px; bottom: -42px; }
+  :is(.home-board, .paper-board) > .ground-plates { width: 150px; right: -72px; bottom: -44px; }
+  .page-tabs > :is(a, button) { padding-inline: 12px; }
+  .sheet { padding: 24px 0 32px; }
+  .sheet-head h2, .sheet > h2 { font-size: 21px; }
+  .tool { padding: 8px 0 18px; }
+  .sheet::before { background: linear-gradient(var(--wash), transparent 150px); }
+  .sheet::after, .tool-between::after { top: -19px; right: -8px; width: 108px; height: 38px; }
+  .exploded li > :is(a, button) { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .layer-face { transition: none; } }
+@media print { .site-bar, .masthead-actions, .page-tabs, .tool { display: none; } .masthead { background: none; color: #000; border: 0; } }
+
+.hub-tabs { display: flex; flex-wrap: wrap; gap: 0 22px; margin: -8px 0 2px; font-size: 15px; }
+.hub-tabs a { display: inline-flex; align-items: center; min-height: 40px; color: var(--board-dim); }
+.hub-tabs a:hover { color: var(--board-ink); }
+.hub-tabs [aria-current=page] { color: var(--board-ink); font-weight: 650; box-shadow: inset 0 -2px; }
+
+/* ── Response ──
+   A press shows at once. What follows is short, never blocks the next tap, and with reduced motion the
+   same states are simply there: the open tab, the line over a changing list, the mark on a heading. */
+html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / .24); }
+:is(button, [role=button], .page-tabs a, .locator-scopes a, .paper-phone-bar a, .paper-end-actions a):active { filter: brightness(.94); }
+[data-slide]::before { content: ''; position: absolute; left: 0; bottom: 0; width: var(--tab-w, 0); height: 46px; border-radius: 5px 5px 0 0; background: var(--under); transform: translateX(var(--tab-x, 0)); }
+[data-slide=on]::before { transition: transform .26s cubic-bezier(.2, .85, .25, 1), width .26s cubic-bezier(.2, .85, .25, 1); }
+.masthead [data-slide] > * { position: relative; transition: color .12s; }
+.masthead [data-slide] > :is([data-active=true], [aria-selected=true], [aria-pressed=true]) { background: none; }
+[data-slot=dialog-content][data-state=closed], [data-slot=dialog-overlay][data-state=closed], [data-slot=dropdown-menu-content][data-state=closed] { animation: none !important; }
+.result-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; }
+.result-tools > :first-child { flex: 1 1 420px; min-width: 0; }
+.result-tools:has(details[open]) .result-count { align-self: flex-start; }
+.result-count { font-size: 14px; line-height: 36px; color: var(--muted-foreground); white-space: nowrap; }
+.result-list { position: relative; }
+.result-list > * { transition: opacity .14s; }
+.result-list[data-busy] > * { opacity: .55; }
+.result-list::after { top: 0; }
+.result-list[data-busy]::after { content: ''; position: absolute; top: 0; right: 0; left: 0; width: auto; height: 3px; clip-path: none; background: linear-gradient(90deg, transparent, var(--primary), transparent) 0 0 / 40% 100% no-repeat, var(--sheet-edge); animation: list-busy .9s linear infinite; }
+@keyframes list-busy { from { background-position: -70% 0, 0 0; } to { background-position: 170% 0, 0 0; } }
+.locator-row-work { animation: row-in .24s cubic-bezier(.2, .8, .25, 1) backwards; }
+.locator-row-work:nth-child(2) { animation-delay: 24ms; } .locator-row-work:nth-child(3) { animation-delay: 48ms; } .locator-row-work:nth-child(n + 4) { animation-delay: 72ms; }
+@keyframes row-in { from { opacity: 0; transform: translateY(10px); } }
+.reading-sheet-overlay { animation: sheet-dim .16s; }
+.reading-sheet { animation: sheet-up .24s cubic-bezier(.2, .85, .25, 1); }
+@keyframes sheet-dim { from { opacity: 0; } }
+/* Solid from the first frame: a sheet that fades in lays two texts over each other. */
+@keyframes sheet-up { from { transform: translateY(72px); } }
+@media (min-width: 768px) { @keyframes sheet-up { from { transform: translate(-50%, calc(-50% + 18px)); } } }
+.toc-list button { position: relative; display: block; width: 100%; min-height: 44px; padding: 9px 10px 9px 16px; text-align: start; font-size: 15px; line-height: 1.55; font-weight: 600; border-radius: var(--radius-md); }
+.toc-list [data-level='3'] { padding-inline-start: 34px; font-weight: 400; color: var(--muted-foreground); }
+.toc-list button:is(:hover, :active) { background: var(--wash); color: var(--foreground); }
+.toc-list [aria-current] { background: var(--wash); color: var(--foreground); font-weight: 650; }
+.toc-list [aria-current]::before { content: ''; position: absolute; inset: 9px auto 9px 0; width: 4px; background: var(--primary); }
+[data-landed] { position: relative; }
+[data-landed]::after { content: ''; position: absolute; inset: 0 auto 0 -16px; width: 5px; background: var(--primary); transform-origin: top; animation: landed 2.2s cubic-bezier(.2, .8, .25, 1) forwards; }
+@keyframes landed { 0% { transform: scaleY(0); } 12%, 82% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-slide]::before, .result-list > *, .masthead [data-slide] > * { transition: none; }
+  .locator-row-work, .reading-sheet, .reading-sheet-overlay, [data-landed]::after { animation: none; }
+  .result-list[data-busy]::after { animation: none; background: var(--primary); }
+}
+
+/* A link inside a sentence is underlined; colour alone does not mark it. */
+:is(p, dd, li, figcaption) > a:where(.text-primary) { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }

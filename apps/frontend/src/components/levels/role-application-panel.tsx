@@ -129,7 +129,7 @@ export function RoleApplicationPanel() {
   return (
     <section id="role-applications" className="space-y-4">
       <div>
-        <h2 className="font-serif text-xl font-semibold">申请内容工作身份</h2>
+        <h2 className="text-xl font-semibold">申请内容工作身份</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           互评成员和资深互评成员可以申请；站点管理身份不开放申请，由站务组直接任命。
         </p>

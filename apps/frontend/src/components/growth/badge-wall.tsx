@@ -39,10 +39,10 @@ function Medal({ badge, lang }: { badge: BadgeItem; lang: 'zh' | 'en' }) {
         </span>
       </div>
       <div className="min-w-0">
-        <p className={cn('mt-2 font-serif text-sm leading-tight', !unlocked && 'text-muted-foreground')}>
+        <p className={cn('mt-2 text-sm leading-tight', !unlocked && 'text-muted-foreground')}>
           {badgeName(badge.key, badge.name, lang)}
         </p>
-        <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="mt-1 text-[10px] text-muted-foreground">
           {tier[lang]} · {badgeCategory(badge.category, lang)}
         </p>
       </div>
@@ -111,7 +111,7 @@ export function BadgeWall({
         <section key={group.category}>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <div>
-              <h3 className="font-serif text-lg tracking-tight">{badgeCategory(group.category, lang)}</h3>
+              <h3 className="text-lg tracking-tight">{badgeCategory(group.category, lang)}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">{badgeCategoryLine(group.category, group.line, lang)}</p>
             </div>
             <span className="font-mono text-[10px] text-muted-foreground">

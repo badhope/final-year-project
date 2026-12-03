@@ -128,7 +128,7 @@ export function ProfileAreasCard({ initial }: { initial?: UserResponse | null })
           </p>
           {popularTags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[10px] text-muted-foreground">站内常用：</span>
+              <span className="text-xs text-muted-foreground">站内常用：</span>
               {popularTags.map((item) => (
                 <button
                   key={item.tag}

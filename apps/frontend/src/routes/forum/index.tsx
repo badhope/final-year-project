@@ -531,39 +531,158 @@ function ForumListPage() {
   }
 
   return (
-    <div className="public-flow mx-auto w-full max-w-6xl space-y-4">
-      <section className="public-module public-intro p-5 sm:p-7">
+    <div>
         <PageHeader
           title="主题论坛"
           description="短话、问题、复盘、组队。写在这里，等人接一句。"
           actions={
-            <div className="flex w-full items-center justify-center gap-2 sm:w-auto sm:justify-start">
+            <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
                 <Link to="/forum" search={{ view: 'feedback' }}>
                   <MessageSquare className="h-4 w-4" />
                   <span>反馈墙</span>
                 </Link>
               </Button>
-              <Button size="sm" className="flex-1 sm:flex-none" onClick={() => openComposer()}>
+              <Button size="sm" onClick={() => openComposer()}>
                 <Plus className="h-4 w-4" />
                 发主题帖
               </Button>
             </div>
           }
         />
-      </section>
+      <div className="tool forum-tools">
+          <div className="lg:hidden">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={!activeBoard}
+                onClick={() => updateSearch({ category: undefined, page: 1 })}
+                className={cn(
+                  'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                  !activeBoard
+                    ? 'border-primary/30 bg-primary/10 font-medium text-primary'
+                    : 'bg-muted/30 text-muted-foreground',
+                )}
+              >
+                全部
+              </button>
+              {(showAllBoards
+                ? boardTree
+                : boardTree.filter(
+                    (root, index) => index < 3 || boardWithin(normalizedCategory, root.slug),
+                  )
+              ).map((root) => (
+                <button
+                  key={root.slug}
+                  type="button"
+                  aria-pressed={boardWithin(normalizedCategory, root.slug)}
+                  onClick={() => updateSearch({ category: root.slug, page: 1 })}
+                  className={cn(
+                    'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                    boardWithin(normalizedCategory, root.slug)
+                      ? 'border-primary/30 bg-primary/10 font-medium text-primary'
+                      : 'bg-muted/30 text-muted-foreground',
+                  )}
+                >
+                  {root.name}
+                  <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
+                </button>
+              ))}
+              {boardTree.length > 3 ? (
+                <button
+                  type="button"
+                  aria-expanded={showAllBoards}
+                  onClick={() => setShowAllBoards((value) => !value)}
+                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed px-3 text-xs text-muted-foreground"
+                >
+                  {showAllBoards ? '收起' : '更多'}
+                  <ChevronDown
+                    className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')}
+                  />
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+            <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                role="tablist"
+                aria-label="主题帖排序"
+                className="order-2 flex items-center gap-0.5 overflow-x-auto sm:order-1"
+              >
+                {[
+                  { key: 'latest' as const, label: '最新', icon: Clock3 },
+                  { key: 'hot' as const, label: '活跃', icon: Flame },
+                  ...(isAuthenticated
+                    ? [{ key: 'following' as const, label: '关注', icon: Bell }]
+                    : []),
+                ].map(({ key, label, icon: Icon }) => {
+                  const active = sort === key
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => updateSearch({ sort: key, page: 1 })}
+                      className={cn(
+                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] transition-colors',
+                        active
+                          ? 'bg-primary/10 font-medium text-primary'
+                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+              <form
+                className="relative order-1 w-full sm:order-2 sm:w-[210px]"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  updateSearch({ q: queryInput.trim() || undefined, page: 1 })
+                }}
+              >
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={queryInput}
+                  onChange={(e) => setQueryInput(e.target.value)}
+                  placeholder="搜索标题或正文"
+                  aria-label="搜索主题帖"
+                  className="h-9 pl-8 pr-8 text-[13px]"
+                />
+                {queryInput ? (
+                  <button
+                    type="button"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setQueryInput('')
+                      updateSearch({ q: undefined, page: 1 })
+                    }}
+                    aria-label="清除搜索"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </form>
+            </div>
+
+      </div>
+      <div className="forum-page">
 
       {isAuthenticated ? <ForumStarterCard /> : null}
 
       {!activeBoard && !keyword ? (
-        <div className="overflow-hidden rounded-lg border bg-muted/15 px-4 py-3 sm:px-4 lg:hidden">
+        <div className="border-b py-3 lg:hidden">
           <div className="flex items-center gap-3">
             <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
               <CircleHelp className="h-3.5 w-3.5" />
             </span>
             <p className="min-w-0 flex-1 truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
-              <span className="mr-2 font-medium uppercase tracking-[0.14em] text-primary">本周话题</span>
-              <span className="font-serif text-foreground">{WEEKLY_PROMPT}</span>
+              <span className="mr-2 font-medium text-primary">本周话题</span>
+              <span className="text-foreground">{WEEKLY_PROMPT}</span>
             </p>
             <Button
               size="sm"
@@ -605,13 +724,12 @@ function ForumListPage() {
         </Card>
       ) : null}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="hidden min-w-0 lg:sticky lg:top-20 lg:block">
-          <div className="public-module">
-            <div className="flex items-end justify-between gap-2 border-b px-4 py-3">
+      <div className="grid items-start gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="hidden min-w-0 pt-2 lg:sticky lg:top-20 lg:block">
+          <div>
+            <div className="flex items-end justify-between gap-2 px-2.5 py-2">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-primary">BOARDS</p>
-                <h2 className="mt-0.5 font-serif text-[1.4rem] leading-tight tracking-tight">分区</h2>
+                <h2 className="text-[15px] font-semibold">分区</h2>
               </div>
               <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
                 <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
@@ -686,8 +804,8 @@ function ForumListPage() {
             </nav>
             {!activeBoard && !keyword ? (
               <div className="border-t px-3 py-3">
-                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">本周话题</p>
-                <p className="mt-1 line-clamp-2 font-serif text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
+                <p className="text-xs text-muted-foreground">本周话题</p>
+                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
                 <button
                   type="button"
                   onClick={() => openComposer({ title: WEEKLY_PROMPT, body: '我的回答：\n\n' })}
@@ -709,125 +827,7 @@ function ForumListPage() {
         </aside>
 
         <div className="min-w-0 space-y-3">
-          <div className="lg:hidden">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                aria-pressed={!activeBoard}
-                onClick={() => updateSearch({ category: undefined, page: 1 })}
-                className={cn(
-                  'min-h-9 rounded-full border px-3 text-xs transition-colors',
-                  !activeBoard
-                    ? 'border-primary/30 bg-primary/10 font-medium text-primary'
-                    : 'bg-muted/30 text-muted-foreground',
-                )}
-              >
-                全部
-              </button>
-              {(showAllBoards
-                ? boardTree
-                : boardTree.filter(
-                    (root, index) => index < 3 || boardWithin(normalizedCategory, root.slug),
-                  )
-              ).map((root) => (
-                <button
-                  key={root.slug}
-                  type="button"
-                  aria-pressed={boardWithin(normalizedCategory, root.slug)}
-                  onClick={() => updateSearch({ category: root.slug, page: 1 })}
-                  className={cn(
-                    'min-h-9 rounded-full border px-3 text-xs transition-colors',
-                    boardWithin(normalizedCategory, root.slug)
-                      ? 'border-primary/30 bg-primary/10 font-medium text-primary'
-                      : 'bg-muted/30 text-muted-foreground',
-                  )}
-                >
-                  {root.name}
-                  <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
-                </button>
-              ))}
-              {boardTree.length > 3 ? (
-                <button
-                  type="button"
-                  aria-expanded={showAllBoards}
-                  onClick={() => setShowAllBoards((value) => !value)}
-                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed px-3 text-xs text-muted-foreground"
-                >
-                  {showAllBoards ? '收起' : '更多'}
-                  <ChevronDown
-                    className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')}
-                  />
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="public-module">
-            <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div
-                role="tablist"
-                aria-label="主题帖排序"
-                className="order-2 flex items-center gap-0.5 overflow-x-auto sm:order-1"
-              >
-                {[
-                  { key: 'latest' as const, label: '最新', icon: Clock3 },
-                  { key: 'hot' as const, label: '活跃', icon: Flame },
-                  ...(isAuthenticated
-                    ? [{ key: 'following' as const, label: '关注', icon: Bell }]
-                    : []),
-                ].map(({ key, label, icon: Icon }) => {
-                  const active = sort === key
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => updateSearch({ sort: key, page: 1 })}
-                      className={cn(
-                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] transition-colors',
-                        active
-                          ? 'bg-primary/10 font-medium text-primary'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-              <form
-                className="relative order-1 w-full sm:order-2 sm:w-[210px]"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  updateSearch({ q: queryInput.trim() || undefined, page: 1 })
-                }}
-              >
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={queryInput}
-                  onChange={(e) => setQueryInput(e.target.value)}
-                  placeholder="搜索标题或正文"
-                  aria-label="搜索主题帖"
-                  className="h-9 pl-8 pr-8 text-[13px]"
-                />
-                {queryInput ? (
-                  <button
-                    type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-                    onClick={() => {
-                      setQueryInput('')
-                      updateSearch({ q: undefined, page: 1 })
-                    }}
-                    aria-label="清除搜索"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </form>
-            </div>
-
+          <div>
             {inAdmissions ? (
               <div className="border-b bg-sky-500/[0.04] px-4 py-4 sm:px-5">
                 <div className="flex items-start gap-3">
@@ -835,10 +835,7 @@ function ForumListPage() {
                     <GraduationCap className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-sky-700 dark:text-sky-300">
-                      Admissions
-                    </p>
-                    <h2 className="mt-0.5 font-serif text-lg tracking-tight">招生与导师</h2>
+                    <h2 className="mt-0.5 text-lg tracking-tight">招生与导师</h2>
                     <p className="mt-1 max-w-2xl text-xs leading-6 text-muted-foreground">
                       导师发布名额，学生发出自荐。两个子版各自成流：招生帖写清层次、方向、时间与支持；
                       自荐帖写清背景、技能、可开始时间。站方只提供场地，不做中介，也不为任何名额背书。
@@ -986,9 +983,9 @@ function ForumListPage() {
                   <Reveal asChild key={t.id} index={topicIndex} step={55}>
                     <article
                       className={cn(
-                        'group relative flex min-w-0 items-start gap-2.5 px-4 py-3.5 transition-colors hover:bg-muted/20 sm:px-5 sm:py-4',
+                        'group relative flex min-w-0 items-start gap-2.5 py-4 sm:py-5',
                         (t.category === 'notice' || t.category === 'announcements') &&
-                          'border-l-2 border-l-primary',
+                          'border-l-4 border-l-primary pl-4',
                       )}
                     >
                     <div className="min-w-0 flex-1">
@@ -1011,7 +1008,7 @@ function ForumListPage() {
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(t.id) }}
-                          className="line-clamp-2 min-w-0 text-[17px] font-medium leading-snug tracking-[-0.02em] hover:text-primary sm:text-[18px]"
+                          className="line-clamp-2 min-w-0 text-[17px] font-semibold leading-snug hover:underline sm:text-[18px]"
                         >
                           {t.title}
                         </Link>
@@ -1149,8 +1146,8 @@ function ForumListPage() {
         >
           <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">新主题帖</p>
-              <DialogTitle className="mt-1 font-serif text-xl tracking-tight">写一个新主题帖</DialogTitle>
+              <p className="text-xs text-muted-foreground">新主题帖</p>
+              <DialogTitle className="mt-1 text-xl tracking-tight">写一个新主题帖</DialogTitle>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="关闭说话">
               <X className="h-4 w-4" />
@@ -1186,7 +1183,7 @@ function ForumListPage() {
                     bodyRef.current?.focus()
                   }
                 }}
-                className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-serif text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground/70"
+                className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground/70"
               />
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1267,6 +1264,7 @@ function ForumListPage() {
           </div>
         </DialogContent>
       </Dialog>
+      </div>
     </div>
   )
 }

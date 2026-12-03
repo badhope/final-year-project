@@ -7,7 +7,7 @@ import { useRegister } from '@/hooks/api/use-auth'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -198,12 +198,7 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-      <h1 className="sr-only">开一个账号</h1>
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle className="text-2xl">开一个账号</CardTitle>
-          <CardDescription>
+    <AccountPage title="开一个账号" note={<>
           {inviteRequired
             ? '注册仅限邀请：先填写邮箱验证码，再填写读者群里的邀请码。'
             : '有了账号，就可以留下句子、发布作品，也能在别处读到更多。'}
@@ -213,9 +208,8 @@ export function RegisterPage() {
               忘记密码请联系站务邮箱 info@rubbishasci.cn。
             </span>
           )}
-        </CardDescription>
-        </CardHeader>
-        <CardContent>
+        </>}>
+          <div>
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="email">邮箱</Label>
@@ -395,8 +389,7 @@ export function RegisterPage() {
               登录
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

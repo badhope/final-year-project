@@ -4,7 +4,8 @@ import { ArrowUpRight, BadgeCheck, Star } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import { useClaimGithubStar, useGithubStarClaim } from '@/hooks/api/use-growth'
-import { BrandMark } from '@/components/common/brand-mark'
+import { GroundPlates } from '@/components/layers/ground-plates'
+import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
 import { extractError } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
@@ -42,14 +43,11 @@ function StarCounter() {
   const repoUrl = claim.data?.repo_url || REPO_URL
 
   return (
-    <div className="border border-primary/20 bg-primary/[0.035] p-4 sm:p-5">
+    <div className="border-b pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-primary">
-            <Star className="h-3.5 w-3.5" />
-            {en ? 'OPEN SOURCE' : '开源支持'}
-          </p>
-          <p className="mt-1.5 text-lg font-semibold leading-snug">
+          <p className="flex items-center gap-2 text-lg font-semibold leading-snug">
+            <Star className="h-4 w-4 shrink-0 text-[var(--pad)]" />
             {en ? 'If this place still deserves another issue, give it a star.' : '如果这里还值得再办一版，去给仓库点个 Star。'}
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
@@ -89,10 +87,10 @@ function StarCounter() {
         </form>
       ) : (
         <p className="mt-3 text-xs text-muted-foreground">
-          <Link to="/login" search={{ redirect: '/' }} className="text-primary underline underline-offset-2">
-            {en ? 'Sign in' : '登录'}
+          <Link to="/login" search={{ redirect: '/' }} reloadDocument className="text-primary underline underline-offset-2">
+            {en ? 'Sign in to register the account that starred the repo' : '登录后登记点 Star 的账号'}
           </Link>
-          {en ? ' first, then register the account that starred the repo.' : '后登记点 Star 的账号，核验通过才加经验。'}
+          {en ? '.' : '，核验通过才加经验。'}
         </p>
       )}
     </div>
@@ -104,13 +102,14 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
   const en = lang === 'en'
 
   return (
-    <footer className="border-t border-border/70 bg-background">
+    <footer className="site-footer board">
+      <GroundPlates />
       <div className={compact ? 'mx-auto w-full max-w-[1280px] px-5 py-6 sm:px-8' : 'mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8'}>
         <StarCounter />
         <div className={compact ? 'mt-6 grid gap-6 text-sm md:grid-cols-2' : 'mt-8 grid gap-8 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]'}>
           <div>
             <div className="flex items-center gap-2.5">
-              <BrandMark decorative className="h-7 w-7" />
+              <SiteMark className="h-6 w-6" />
               <span className="wordmark">Rubbish</span>
             </div>
             <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
@@ -120,8 +119,8 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             </p>
           </div>
           <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              {en ? 'WALK' : '走走'}
+            <p className="mb-2 text-[10px] text-muted-foreground">
+              {en ? 'Around the site' : '走走'}
             </p>
             <ul className="grid grid-cols-2 gap-1.5">
               <li><Link to="/catalog" className="hover:text-primary">{en ? 'Works' : '作品'}</Link></li>
@@ -135,8 +134,8 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             </ul>
           </div>
           <div>
-            <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-              {en ? 'RULES & CONTACT' : '规则与联系'}
+            <p className="mb-2 text-[10px] text-muted-foreground">
+              {en ? 'Rules and contact' : '规则与联系'}
             </p>
             <ul className="space-y-1.5">
               <li><Link to="/guide" search={{ tab: 'policies' }} className="hover:text-primary">{en ? 'Boundaries' : '边界与处理'}</Link></li>

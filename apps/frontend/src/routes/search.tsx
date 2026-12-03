@@ -9,6 +9,9 @@ import {
 import type { ExploreTopicCard } from '@/hooks/api/use-explore'
 import { useUnifiedSearch, type SearchKind, type SearchPersonCard } from '@/hooks/api/use-search'
 import { useDisciplines } from '@/hooks/api/use-modules'
+import { Masthead } from '@/components/layout/masthead'
+import { useStructures } from '@/hooks/api/use-structures'
+import { useTabSlide } from '@/hooks/use-tab-slide'
 import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { recordRecentSearch } from '@/components/layout/search-overlay'
 import { shortDate } from '@/components/me/format'
@@ -84,17 +87,17 @@ function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
       <Link
       to="/forum/$topicId"
       params={{ topicId: String(row.id) }}
-      className="group block rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group block border-b py-4"
     >
       <span className="flex min-w-0 items-start gap-2">
         <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className="line-clamp-2 text-sm font-medium leading-snug group-hover:text-primary">
+        <span className="line-clamp-2 text-[17px] font-semibold leading-snug group-hover:underline">
           <Highlight text={row.title} query={query} />
         </span>
         <ReasonChip reason={reason} />
       </span>
       {row.excerpt ? (
-        <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+        <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
           <Highlight text={row.excerpt} query={query} />
         </span>
       ) : null}
@@ -148,7 +151,7 @@ function PersonResult({
           className="h-11 w-11 shrink-0 rounded-full object-cover"
         />
       ) : (
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-lg text-primary">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg text-primary">
           {(row.display_name || row.username).slice(0, 1)}
         </span>
       )}
@@ -161,7 +164,7 @@ function PersonResult({
         </span>
         <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
         {row.bio || row.affiliation ? (
-          <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+          <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
             {row.bio || row.affiliation}
           </span>
         ) : null}
@@ -255,7 +258,9 @@ function SearchPage() {
     })
   }
 
+  const row = useTabSlide<HTMLDivElement>('search')
   const data = query.data
+  const { shapes, ready } = useStructures((data?.resources ?? []).map((row) => row.id))
   const totals = data?.meta.totals
   const pageSize = data?.meta.page_size ?? 20
   const totalPages = totals
@@ -279,8 +284,9 @@ function SearchPage() {
   ]
 
   return (
-    <div className="locator-page space-y-6">
-      <header className={q ? 'sr-only' : 'browse-head'}><h1>检索</h1></header>
+    <div className="locator-page">
+      <Masthead>
+      <h1 className={q ? 'sr-only' : undefined}>检索</h1>
       <div className="locator-query">
       <form onSubmit={submit} role="search">
         <input
@@ -294,7 +300,16 @@ function SearchPage() {
         <button type="submit">检索</button>
       </form>
       <p className="locator-coverage">{lang === 'en' ? "Search work titles, summaries, author names, editorial notes, tags and DOI, as well as discussions and member profiles." : "作品查标题、概要、作者、编辑按语、标签和 DOI，也可找讨论、成员和话题。"}</p>
+      {data && totals && <div ref={row} className="locator-scopes" role="tablist">
+        {tabs.map((tab) => (
+          <button key={tab.key} type="button" role="tab" aria-selected={kind === tab.key} onClick={() => go(tab.key)}>
+            {tab.label}{typeof tab.count === 'number' ? <span>&nbsp;{tab.count}</span> : null}
+          </button>
+        ))}
+      </div>}
       </div>
+      </Masthead>
+      <div className="space-y-6 pt-8">
 
       {discipline ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -330,23 +345,6 @@ function SearchPage() {
         <ErrorState message="检索结果没加载出来" onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <div className="locator-scopes" role="tablist">
-            {tabs.map((tab) => {
-              const active = kind === tab.key
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => go(tab.key)}
-                >
-                  {tab.label}{typeof tab.count === 'number' ? <span>&nbsp;{tab.count}</span> : null}
-                </button>
-              )
-            })}
-          </div>
-
           {kind === 'all' ? (
             <div className="space-y-9">
               {totals.resources > 0 ? (
@@ -354,7 +352,7 @@ function SearchPage() {
                   <SectionHead title="作品" count={totals.resources} onMore={() => go('resources')} />
                   <div>
                     {data.resources.map((row) => (
-                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
                     ))}
                   </div>
                 </section>
@@ -423,7 +421,7 @@ function SearchPage() {
                 data.resources.length ? (
                   <div>
                     {data.resources.map((row) => (
-                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} />
+                      <CatalogIndexRow key={row.id} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
                     ))}
                   </div>
                 ) : (
@@ -481,6 +479,7 @@ function SearchPage() {
           </div>
         </>
       )}
+      </div>
     </div>
   )
 }

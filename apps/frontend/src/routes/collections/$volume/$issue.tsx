@@ -37,7 +37,7 @@ function CollectionDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
       <Link
         to="/issues"
         className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
@@ -47,7 +47,7 @@ function CollectionDetailPage() {
       </Link>
 
       <div className="pb-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">
+        <p className="font-mono text-[11px] text-primary">
           {en ? 'Collection' : '合集'} {issueNo(issue)}
         </p>
         <PageHeader
@@ -76,7 +76,7 @@ function CollectionDetailPage() {
       </div>
       </section>
 
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
       {isLoading ? (
         <div className="divide-y" aria-hidden>
           {Array.from({ length: 6 }).map((_, i) => (

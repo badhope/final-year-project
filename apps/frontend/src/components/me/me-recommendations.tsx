@@ -29,8 +29,7 @@ export function MeRecommendations() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">FOR YOU</p>
-          <h2 className="mt-1 font-serif text-xl tracking-tight">为你推荐</h2>
+          <h2 className="mt-1 text-xl tracking-tight">为你推荐</h2>
           <p className="mt-1 text-xs text-muted-foreground">基于阅读历史与关注话题；没有历史时先给最新收录。</p>
         </div>
         <div className="flex items-center gap-2">

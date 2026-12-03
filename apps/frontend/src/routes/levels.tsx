@@ -79,23 +79,23 @@ function LevelsPage() {
         <Card className="overflow-hidden border-primary/20 bg-primary/[0.03]">
           <CardContent className="grid gap-6 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-7">
             <div className="relative flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
-              <span className="text-[9px] uppercase tracking-[0.26em] text-muted-foreground">
+              <span className="text-[9px] text-muted-foreground">
                 {en ? 'Level' : '档位'}
               </span>
               <span className="font-mono text-3xl font-semibold leading-none text-primary">
                 {String(currentLevel).padStart(2, '0')}
               </span>
-              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-background px-2 py-0.5 font-serif text-[11px] text-primary">
+              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-background px-2 py-0.5 text-[11px] text-primary">
                 {displayTitle}
               </span>
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="editorial-kicker text-[10px] text-muted-foreground">
+                  <p className="text-[13px] text-muted-foreground">
                     {en ? 'Your title' : '你现在的称号'}
                   </p>
-                  <h2 className="mt-1 font-serif text-2xl tracking-tight">{displayTitle}</h2>
+                  <h2 className="mt-1 text-2xl tracking-tight">{displayTitle}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{titleLine(titleKey)}</p>
                 </div>
                 <div className="text-right text-sm text-muted-foreground">
@@ -147,8 +147,8 @@ function LevelsPage() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'THE LADDER' : '称号轨道'}</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">{en ? 'Ten bands, one table' : '十档，一张桌子'}</h2>
+            <p className="text-[13px] text-muted-foreground">{en ? 'THE LADDER' : '称号轨道'}</p>
+            <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Ten bands, one table' : '十档，一张桌子'}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {en
                 ? 'Same thresholds for everyone. No purchase, no shortcut, no inherited rank.'
@@ -180,7 +180,7 @@ function LevelsPage() {
                   <p className="font-mono text-lg font-semibold leading-none">{String(row.level).padStart(2, '0')}</p>
                   <p className="font-mono text-[10px] text-muted-foreground">{band.floor}+</p>
                 </div>
-                <p className="mt-2 font-serif text-sm">{titleText(row.key, lang)}</p>
+                <p className="mt-2 text-sm">{titleText(row.key, lang)}</p>
                 <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{row.short}</p>
                 {active ? (
                   <Badge variant="outline" className="mt-2 border-primary/30 text-[9px] text-primary">
@@ -196,8 +196,8 @@ function LevelsPage() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'THE WALL' : '勋章墙'}</p>
-            <h2 className="mt-1 font-serif text-2xl tracking-tight">{en ? 'Marks left by what you did' : '做过的事，留下的印'}</h2>
+            <p className="text-[13px] text-muted-foreground">{en ? 'THE WALL' : '勋章墙'}</p>
+            <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Marks left by what you did' : '做过的事，留下的印'}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {en
                 ? 'Locked medals show what is still missing, not a ranking. Secret ones appear only after they are earned.'
@@ -255,7 +255,7 @@ function LevelsPage() {
       </section>
 
       <section>
-        <h2 className="flex items-center gap-2 font-serif text-2xl tracking-tight">
+        <h2 className="flex items-center gap-2 text-2xl tracking-tight">
           <Sparkles className="h-4 w-4 text-primary" />
           {en ? 'Where XP comes from' : '经验从哪里来'}
         </h2>
@@ -270,7 +270,7 @@ function LevelsPage() {
       </section>
 
       <section>
-        <h2 className="font-serif text-2xl tracking-tight">{en ? 'Identity and permissions' : '身份与权限'}</h2>
+        <h2 className="text-2xl tracking-tight">{en ? 'Identity and permissions' : '身份与权限'}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {en ? 'Each layer carries the one below. Bands are not in this table.' : '上一层有下一层的全部权限；档位不在这张表里。'}
         </p>
@@ -295,8 +295,8 @@ function LevelsPage() {
         <section className="border-t pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="editorial-kicker text-[10px] text-muted-foreground">{en ? 'COUNTER' : '兑换台'}</p>
-              <p className="mt-1 font-serif text-xl">{en ? 'Small things, bought with participation' : '用参与换一点小东西'}</p>
+              <p className="text-[13px] text-muted-foreground">{en ? 'COUNTER' : '兑换台'}</p>
+              <p className="mt-1 text-xl">{en ? 'Small things, bought with participation' : '用参与换一点小东西'}</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 {en
                   ? 'Only in-site cosmetics and editorial favours. No cash, no transfer, no permissions.'

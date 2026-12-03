@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/state";
 import { useReadingPrefs } from "@/components/common/manuscript-reading-prefs";
+import { jumpTo as markLanding } from "@/lib/reading-jump";
 import { ManuscriptMarkdown } from "@/components/common/manuscript-render";
 import {
   enhanceCitations,
@@ -327,7 +328,7 @@ export function ManuscriptView({
     const el = document.getElementById(id);
     if (!el) return;
     if (useWindowScroll) {
-      el.scrollIntoView({ block: "start", behavior: "instant" });
+      markLanding(el);
     } else if (scrollRef.current) {
       scrollRef.current.scrollTop = el.offsetTop - 24;
     }
@@ -446,9 +447,9 @@ export function ManuscriptView({
               <button
                 aria-label="切换行距"
                 className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted"
-                title={`行距 ${prefs.lineHeight.toFixed(2)}（点击在 1.6/1.95/2.3 间切换）`}
+                title="切换行距"
                 onClick={() => {
-                  const steps = [1.6, 1.95, 2.3];
+                  const steps = [1.6, 1.85, 2.15];
                   const idx = steps.findIndex(
                     (v) => Math.abs(v - prefs.lineHeight) < 0.01,
                   );
@@ -475,9 +476,7 @@ export function ManuscriptView({
             style={{
               fontSize: `${prefs.fontScale}em`,
               lineHeight: prefs.lineHeight,
-              fontFamily: prefs.serif
-                ? undefined
-                : "ui-sans-serif, system-ui, 'Noto Sans SC', sans-serif",
+              fontFamily: prefs.serif ? "var(--font-serif)" : undefined,
             }}
           >
             {sections.abstract ? (

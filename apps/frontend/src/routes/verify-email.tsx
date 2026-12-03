@@ -5,7 +5,8 @@ import { CheckCircle2, MailWarning, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useResendVerification, useVerifyEmail } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { CardDescription, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -92,42 +93,34 @@ function VerifyEmailPage() {
 
   if (phase === 'verifying') {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-        <Card className="w-full">
-          <h1 className="sr-only">验证邮箱</h1>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+      <AccountPage title="验证邮箱">
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
             <RefreshCw className="h-8 w-8 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">正在验证邮箱，请稍候…</p>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+    </AccountPage>
     )
   }
 
   if (phase === 'success') {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-        <Card className="w-full">
-          <h1 className="sr-only">验证邮箱</h1>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+      <AccountPage title="验证邮箱">
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
             <CheckCircle2 className="h-12 w-12 text-emerald-600" />
             <CardTitle className="text-xl">验证成功</CardTitle>
             <CardDescription>邮箱验证完成，现在可以登录了。</CardDescription>
             <Button className="mt-2 w-full" onClick={() => void navigate({ to: '/login' })}>
               前往登录
             </Button>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+    </AccountPage>
     )
   }
 
   if (phase === 'error') {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-        <Card className="w-full border-destructive/30">
-          <h1 className="sr-only">验证邮箱</h1>
-          <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+      <AccountPage title="验证邮箱">
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
             <MailWarning className="h-12 w-12 text-destructive" />
             <CardTitle className="text-xl">验证未通过</CardTitle>
             <CardDescription>
@@ -148,23 +141,16 @@ function VerifyEmailPage() {
                 前往登录
               </Button>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+    </AccountPage>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-      <Card className="w-full">
-        <h1 className="sr-only">验证邮箱</h1>
-        <CardHeader>
-          <CardTitle className="text-2xl">验证邮箱</CardTitle>
-          <CardDescription>
+    <AccountPage title="验证邮箱" note={<>
             输入邮件中的验证 token，或重新发送验证邮件。
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
+          </>}>
+          <div className="space-y-4">
           <form onSubmit={onVerify} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="token">验证令牌</Label>
@@ -209,8 +195,7 @@ function VerifyEmailPage() {
               返回登录
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

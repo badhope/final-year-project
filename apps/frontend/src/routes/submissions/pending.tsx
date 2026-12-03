@@ -491,7 +491,7 @@ function PendingSubmissionsPage() {
                     ? overview.revision_count
                     : (overview.status_counts[t.value] ?? 0)
             return (
-              <TabsTrigger key={t.value} value={t.value}>
+              <TabsTrigger key={t.value} value={t.value} aria-controls={undefined}>
                 {t.label}
                 {count !== null && (
                   <span className="ml-1 tabular-nums text-muted-foreground">{count}</span>

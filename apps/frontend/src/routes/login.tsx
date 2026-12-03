@@ -8,7 +8,7 @@ import { extractError, safeInternalPath } from '@/lib/utils'
 import { isTwoFactorRequired } from '@/lib/types'
 import { useLogin, useRequestEmailCode, useVerifyEmailCode, useTwoFactorLogin } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -160,16 +160,10 @@ function LoginPage() {
   // --- 第二步：两步验证 ---
   if (pendingToken) {
     return (
-      <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-        <h1 className="sr-only">两步验证</h1>
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle className="text-2xl">两步验证</CardTitle>
-            <CardDescription>
+      <AccountPage title="两步验证" note={<>
               输入身份验证器 App 中的 6 位验证码，或一个未使用的恢复码。
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </>}>
+          <div>
             <form onSubmit={onSubmitTwoFactor} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="totp-code">验证码</Label>
@@ -202,21 +196,14 @@ function LoginPage() {
                 返回重新登录
               </Button>
             </form>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+    </AccountPage>
     )
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-      <h1 className="sr-only">登录</h1>
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle className="text-2xl">登录</CardTitle>
-          <CardDescription>邮箱验证码，或者密码，都行。</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <AccountPage title="登录" note={<>邮箱验证码，或者密码，都行。</>}>
+          <div>
           {/* 登录方式切换：验证码登录给记不住密码的读者；密码登录保留给
               老用户与密码管理器用户。 */}
           <div
@@ -370,8 +357,7 @@ function LoginPage() {
               在注销前的浏览器恢复
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

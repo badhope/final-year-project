@@ -1,4 +1,5 @@
 import { Check, Moon, Palette, Sun, MonitorSmartphone } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
 import { useTheme, type Theme } from '@/components/theme-provider'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,10 +11,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
-const THEME_LABEL: Record<Theme, string> = {
-  light: '亮色',
-  dark: '暗色',
-  system: '跟随系统',
+const THEME_LABEL: Record<Theme, { zh: string; en: string }> = {
+  light: { zh: '亮色', en: 'Light' },
+  dark: { zh: '暗色', en: 'Dark' },
+  system: { zh: '跟随系统', en: 'Follow the system' },
 }
 
 const THEME_ICON: Record<Theme, typeof Sun> = {
@@ -28,8 +29,10 @@ const THEME_ICON: Record<Theme, typeof Sun> = {
  */
 export function AppearanceMenu() {
   const { theme, setTheme, themes, palette, setPalette, palettes, resolvedTheme } = useTheme()
-  const currentPalette = palettes.find((item) => item.key === palette)
-  const ariaLabel = '外观设置：' + (currentPalette?.label ?? '苔绿') + ' · ' + THEME_LABEL[resolvedTheme]
+  const lang = useLang()
+  const en = lang === 'en'
+  const current = palettes.find((item) => item.key === palette) ?? palettes[0]
+  const ariaLabel = en ? `Appearance: ${current.en} · ${THEME_LABEL[resolvedTheme].en}` : `外观设置：${current.label} · ${THEME_LABEL[resolvedTheme].zh}`
 
   return (
     <DropdownMenu>
@@ -42,9 +45,9 @@ export function AppearanceMenu() {
           <Palette className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent align="end" className="w-56" data-i18n-skip>
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
-          配色
+          {en ? 'Style' : '配色'}
         </DropdownMenuLabel>
         {palettes.map((item) => (
           <DropdownMenuItem
@@ -58,22 +61,22 @@ export function AppearanceMenu() {
               aria-hidden
             />
             <span className="flex flex-1 flex-col leading-tight">
-              <span className="text-sm">{item.label}</span>
-              <span className="text-[11px] text-muted-foreground">{item.hint}</span>
+              <span className="text-sm">{en ? item.en : item.label}</span>
+              <span className="text-xs text-muted-foreground">{en ? item.enHint : item.hint}</span>
             </span>
             {palette === item.key && <Check className="h-3.5 w-3.5 text-primary" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
-          明暗
+          {en ? 'Light and dark' : '明暗'}
         </DropdownMenuLabel>
         {themes.map((item) => {
           const Icon = THEME_ICON[item]
           return (
             <DropdownMenuItem key={item} onSelect={() => setTheme(item)}>
               <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="flex-1 text-sm">{THEME_LABEL[item]}</span>
+              <span className="flex-1 text-sm">{THEME_LABEL[item][lang]}</span>
               {theme === item && <Check className="h-3.5 w-3.5 text-primary" />}
             </DropdownMenuItem>
           )

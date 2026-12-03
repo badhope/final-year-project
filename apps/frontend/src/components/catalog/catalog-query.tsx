@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useResources } from '@/hooks/api/use-modules'
 import { useUnifiedSearch } from '@/hooks/api/use-search'
 import { readRecentSearches, recordRecentSearch } from '@/components/layout/search-overlay'
+import { useTabSlide } from '@/hooks/use-tab-slide'
 import { useLang } from '@/lib/i18n'
 import type { ResourceListParams } from '@/lib/types'
 
@@ -40,6 +41,7 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
   onRecentChange?: (open: boolean) => void; focusEmpty?: boolean
 }) {
   const lang = useLang()
+  const tabs = useTabSlide<HTMLElement>('scopes')
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => { if (focusEmpty) input.current?.focus({ preventScroll: true }) }, [focusEmpty])
   const [word, setWord] = useState(query)
@@ -65,7 +67,12 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
         onChange={(event) => { setWord(event.target.value); onRecentChange?.(!event.target.value.trim() && readRecentSearches().length > 0) }} />
       <button type="submit">{lang === 'en' ? 'Search' : '查找'}</button>
     </form>
-    <nav className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
+    <p className="locator-coverage">{lang === 'en'
+      ? "Searches titles, summaries, authors, sources and topics, not full text. The line under a title is from the author's summary."
+      : '查标题、概要、作者、来源和话题，不查正文。标题下的句子出自作者概要。'}</p>
+    {recent.length > 0 && <div className="locator-recent"><h2>{lang === 'en' ? 'Recent searches' : '最近搜索'}</h2>
+      {recent.map((term) => <button type="button" key={term} onClick={() => submit(term)}>{term}</button>)}</div>}
+    <nav ref={tabs} className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
       {scopes.map((item) => {
         const label = <>{item[lang]}{counts?.[item.key] != null && ' ' + counts[item.key]}</>
         return onScope ? (
@@ -81,11 +88,6 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
         <Link to="/forum">{lang === 'en' ? 'Discussions' : '讨论'} →</Link>
       )}
     </nav>
-    <p className="locator-coverage">{lang === 'en'
-      ? "Searches titles, summaries, authors, sources and topics, not full text. The line under a title is from the author's summary."
-      : '查标题、概要、作者、来源和话题，不查正文。标题下的句子出自作者概要。'}</p>
-    {recent.length > 0 && <div className="locator-recent"><h2>{lang === 'en' ? 'Recent searches' : '最近搜索'}</h2>
-      {recent.map((term) => <button type="button" key={term} onClick={() => submit(term)}>{term}</button>)}</div>}
   </div>
 }
 

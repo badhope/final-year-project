@@ -16,14 +16,14 @@ function loadReadingPrefs(): ReadingPrefs {
       const p = JSON.parse(raw) as Partial<ReadingPrefs>;
       return {
         fontScale: Math.min(1.5, Math.max(0.85, p.fontScale ?? 1)),
-        lineHeight: Math.min(2.4, Math.max(1.5, p.lineHeight ?? 1.95)),
-        serif: p.serif ?? true,
+        lineHeight: Math.min(2.4, Math.max(1.5, p.lineHeight ?? 1.85)),
+        serif: p.serif ?? false,
       };
     }
   } catch {
     /* 忽略损坏数据 */
   }
-  return { fontScale: 1, lineHeight: 1.95, serif: true };
+  return { fontScale: 1, lineHeight: 1.85, serif: false };
 }
 
 export function useReadingPrefs() {

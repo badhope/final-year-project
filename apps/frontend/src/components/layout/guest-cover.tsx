@@ -1,34 +1,38 @@
 import { Link } from '@tanstack/react-router'
 import { LanguageButton } from '@/components/language-button'
-import { usePageGround } from '@/hooks/use-page-ground'
 import { readAccessRegion } from '@/lib/access'
-import { familyForToday } from '@/lib/figures'
+import { CLOSED, project, VIEW } from '@/lib/layers'
+import { Board } from '@/components/layers/layer-stack'
 import { useLang } from '@/lib/i18n'
 
 const SITE_QQ_GROUP = '1084870548'
 
-/** What a signed-out reader sees while the access wall is on. No works appear here, so the site's own letter stands on the line. */
+const COVER = { ...VIEW, gap: 40 }
+const BLANK = [{ ...CLOSED[0], depth: 190 }, { ...CLOSED[0], depth: 190 }, { ...CLOSED[0], depth: 190 }]
+
+/** What a signed-out reader sees while the access wall is on. No work appears here: three blank boards, and the site's letter printed on the top one. */
 export function GuestCover() {
   const overseas = readAccessRegion() === 'overseas'
   const en = useLang() === 'en'
-  const family = familyForToday()
-  usePageGround(family)
   return (
-    <div className="guest-cover on-ground" data-family={family} data-i18n-skip>
+    <div className="guest-cover board" data-i18n-skip>
       <header>
         <Link to="/" aria-label={en ? 'Rubbish home' : 'Rubbish 首页'} className="wordmark">Rubbish</Link>
         <LanguageButton />
       </header>
       <main>
         <div className="guest-cover-head">
-          <h1 className={en ? 'figure-hero-en' : undefined}>
+          <h1 className={en ? 'home-en' : undefined}>
             {overseas
               ? en ? 'Open to readers outside mainland China' : <><span>文章与主题论坛</span><span>对境外读者开放</span></>
               : en ? 'Members only' : <><span>仅对</span><span>注册用户</span><span>开放</span></>}
           </h1>
-          <svg viewBox="16 6 41 45" aria-hidden="true" focusable="false">
-            <path className="guest-letter" d="M17 13h18.5c8.8 0 14.3 4.6 14.3 12 0 5.6-3.2 9.6-8.6 11l11.4 15H40.4L30.5 37.2h-4.2v13.8H17V13Zm9.3 7.7v9.1h8.5c4 0 6.4-1.7 6.4-4.6 0-2.8-2.4-4.5-6.4-4.5h-8.5Z" />
-            <path className="guest-arrow" d="M45.5 8.5c4.2 1.4 7.2 4.6 8.4 8.6.5 1.7.9 4.4 1.1 6.9l-6.2-1.2" />
+          <svg viewBox="-106 -2 278 222" aria-hidden="true" focusable="false">
+            {BLANK.map((layer, index) => <Board key={index} layer={layer} index={index} view={COVER} detail={false} />).reverse()}
+            <g transform={project(BLANK[0], 0, COVER).matrix}><g transform="translate(38 22) scale(3.1) translate(-16 -8)">
+              <path className="guest-letter" d="M17 13h18.5c8.8 0 14.3 4.6 14.3 12 0 5.6-3.2 9.6-8.6 11l11.4 15H40.4L30.5 37.2h-4.2v13.8H17V13Zm9.3 7.7v9.1h8.5c4 0 6.4-1.7 6.4-4.6 0-2.8-2.4-4.5-6.4-4.5h-8.5Z" />
+              <path className="guest-arrow" d="M45.5 8.5c4.2 1.4 7.2 4.6 8.4 8.6.5 1.7.9 4.4 1.1 6.9l-6.2-1.2" />
+            </g></g>
           </svg>
         </div>
         <div className="guest-cover-foot">

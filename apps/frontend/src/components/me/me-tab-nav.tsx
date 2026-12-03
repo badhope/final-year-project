@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { useTabSlide } from '@/hooks/use-tab-slide'
 import type { MeTabKey } from './types'
 
 export interface MeTabItem {
@@ -16,10 +16,12 @@ export function MeTabNav({
   active: MeTabKey
   onChange: (tab: MeTabKey) => void
 }) {
+  const row = useTabSlide<HTMLElement>('me')
   return (
     <nav
       aria-label="我的功能"
-      className="-mx-1 flex gap-1 overflow-x-auto border-b px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      ref={row}
+      className="page-tabs"
     >
       {tabs.map((tab) => {
         const selected = tab.key === active
@@ -30,12 +32,6 @@ export function MeTabNav({
             aria-current={selected ? 'page' : undefined}
             data-active={selected ? 'true' : 'false'}
             onClick={() => onChange(tab.key)}
-            className={cn(
-              'relative inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-sm transition-colors sm:px-4',
-              selected
-                ? 'font-medium text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
           >
             {tab.label}
             {tab.badge ? (
@@ -43,13 +39,6 @@ export function MeTabNav({
                 {tab.badge > 99 ? '99+' : tab.badge}
               </span>
             ) : null}
-            <span
-              aria-hidden
-              className={cn(
-                'absolute inset-x-2 bottom-0 h-0.5 transition-opacity',
-                selected ? 'bg-primary opacity-100' : 'opacity-0',
-              )}
-            />
           </button>
         )
       })}

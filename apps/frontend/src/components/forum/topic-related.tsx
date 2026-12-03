@@ -62,7 +62,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
   return (
     <section className="rounded-xl border bg-card" aria-label="关联与延伸">
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <h2 className="font-serif text-base font-semibold tracking-tight">关联与延伸</h2>
+        <h2 className="text-base font-semibold tracking-tight">关联与延伸</h2>
         <span className="text-[11px] text-muted-foreground">从这条讨论继续读</span>
       </div>
 
@@ -91,7 +91,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
               ) : null}
             </div>
             <div className="mt-1.5 flex items-start justify-between gap-3">
-              <p className="font-serif text-[15px] font-semibold leading-snug group-hover:text-primary">
+              <p className="text-[15px] font-semibold leading-snug group-hover:text-primary">
                 {data.paper.short_title?.trim() || data.paper.title}
               </p>
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" />

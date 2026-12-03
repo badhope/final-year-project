@@ -83,23 +83,17 @@ function TagsPage() {
   const hiddenTagCount = sortedTags.length - visibleTags.length
 
   return (
-    <div className="public-flow mx-auto w-full max-w-[880px] space-y-5 sm:space-y-7">
-      {/* 入口与浏览层级同处一张纸面；标签、分区、年份各自成块，不再一条流铺到底。 */}
-      <section className="public-module public-intro p-5 sm:p-7">
-        <PageHeader
-          title="标签与归档"
-          description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
-        />
-        <BrowseHubTabs />
-      </section>
+    <div>
+      <PageHeader
+        title="标签与归档"
+        description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
+        back={<BrowseHubTabs />}
+      />
 
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
         <SectionHeading
-          index="01"
-          eyebrow="TAGS"
           title="标签"
           description="从具体的词进去，看同一件事被不同人怎么写。"
-          actionAside
           action={
             <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
               {sortedTags.length}
@@ -142,13 +136,10 @@ function TagsPage() {
         ) : null}
       </section>
 
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
         <SectionHeading
-          index="02"
-          eyebrow="SECTIONS"
           title="话题分区"
           description="按学科和题目的位置走；看这一块长期在收什么。"
-          actionAside
           action={
             <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
               {disciplineRows.length}
@@ -181,10 +172,8 @@ function TagsPage() {
         </div>
       </section>
 
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
         <SectionHeading
-          index="03"
-          eyebrow="ARCHIVE"
           title="年份归档"
           description="按年份往回翻；旧文不删，只按时间排好。"
         />

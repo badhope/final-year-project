@@ -61,13 +61,11 @@ function ago(value: string | null): string {
 }
 
 function SectionHead({
-  eyebrow,
   title,
   note,
   moreHref,
   moreLabel,
 }: {
-  eyebrow: string
   title: string
   note: string
   moreHref?: string
@@ -77,8 +75,7 @@ function SectionHead({
     <div className="mb-1 border-b pb-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-primary">{eyebrow}</p>
-          <h2 className="mt-1 font-serif text-[1.5rem] leading-[1.15] tracking-[-0.03em] sm:text-[1.65rem]">{title}</h2>
+          <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em]">{title}</h2>
         </div>
         {moreHref ? (
           <a
@@ -107,7 +104,7 @@ function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 font-serif text-[17px] font-medium leading-snug tracking-tight group-hover:text-primary sm:text-[18px]">
+        <span className="line-clamp-2 text-[17px] font-medium leading-snug tracking-tight group-hover:text-primary sm:text-[18px]">
           {resource.short_title?.trim() || resource.title}
         </span>
         <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
@@ -187,7 +184,7 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
           className="h-9 w-9 shrink-0 rounded-full border object-cover"
         />
       ) : (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-sm text-primary">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm text-primary">
           {(author.display_name || author.username).slice(0, 1)}
         </span>
       )}
@@ -220,7 +217,6 @@ function FollowingPanel({ following }: { following: FollowingFeed | undefined })
       {following.resources.length ? (
         <section>
           <SectionHead
-            eyebrow="FROM PEOPLE YOU FOLLOW"
             title="他们最近写的"
             note="按发布时间倒序，只列已公开作品。"
           />
@@ -232,7 +228,6 @@ function FollowingPanel({ following }: { following: FollowingFeed | undefined })
       {following.topics.length ? (
         <section>
           <SectionHead
-            eyebrow="WATCHED CONVERSATIONS"
             title="关注的讨论有新动静"
             note="按最后回应时间排列。"
           />
@@ -270,9 +265,10 @@ function ExplorePage() {
     })
   }
 
-  if (overview.isLoading) return <Loading />
+  const header = <PageHeader title="动态" description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。" back={<BrowseHubTabs />} />
+  if (overview.isLoading) return <>{header}<Loading /></>
   if (overview.isError || !overview.data) {
-    return <ErrorState message="加载动态失败" onRetry={() => overview.refetch()} />
+    return <>{header}<ErrorState message="加载动态失败" onRetry={() => overview.refetch()} /></>
   }
 
   const { top_resources: resources, top_topics: topics, top_authors: authors, top_tags: tags, stats } =
@@ -287,19 +283,13 @@ function ExplorePage() {
   ]
 
   return (
-    <div className="public-flow mx-auto w-full max-w-[1180px] space-y-6">
-      <section className="public-module public-intro p-5 sm:p-7">
-        <PageHeader
-          title="动态"
-          description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。"
-        />
-        <BrowseHubTabs />
-      </section>
+    <div>
+      {header}
 
       {isAuthenticated ? (
-        <section className="hidden rounded-xl border bg-card/70 px-4 py-3 lg:block">
+        <section className="tool max-lg:hidden">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-primary">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
               <Sparkles className="h-3.5 w-3.5" />
               关注动态
             </span>
@@ -314,7 +304,7 @@ function ExplorePage() {
                     params={{ resourceId: String(resource.id) }}
                     className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
                   >
-                    <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-primary">作品</span>
+                    <span className="mr-1 text-[10px] text-primary">作品</span>
                     {resource.short_title?.trim() || resource.title}
                   </Link>
                 ))}
@@ -325,7 +315,7 @@ function ExplorePage() {
                     params={{ topicId: String(topic.id) }}
                     className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
                   >
-                    <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-primary">讨论</span>
+                    <span className="mr-1 text-[10px] text-primary">讨论</span>
                     {topic.title}
                   </Link>
                 ))}
@@ -347,10 +337,9 @@ function ExplorePage() {
         </section>
       ) : null}
 
-      <div className="hidden items-start gap-5 lg:grid lg:grid-cols-3">
-        <section id="resources" className="public-module p-6">
+      <div className="sheet items-start gap-12 max-lg:hidden lg:grid lg:grid-cols-3">
+        <section id="resources">
           <SectionHead
-            eyebrow="READ, NOT RANKED"
             title="热读"
             note="阅读、下载、收藏加在一起算；数据不够时，退回最新。"
             moreHref="/catalog"
@@ -365,9 +354,8 @@ function ExplorePage() {
           )}
         </section>
 
-        <section id="topics" className="public-module p-6">
+        <section id="topics">
           <SectionHead
-            eyebrow="LIVE THREADS"
             title="正在讨论"
             note="回应多、赞同多的靠前；刚开的帖，去论坛「最新」看。"
             moreHref="/forum?sort=latest"
@@ -382,9 +370,8 @@ function ExplorePage() {
           )}
         </section>
 
-        <section id="authors" className="public-module p-6">
+        <section id="authors">
           <SectionHead
-            eyebrow="PEOPLE AT THE TABLE"
             title="活跃作者"
             note="看已公开作品和站内阅读；粉丝数不参与。"
             moreHref="/explore?tab=authors#authors"
@@ -400,7 +387,7 @@ function ExplorePage() {
         </section>
       </div>
 
-      <div className="public-module p-4 sm:p-5 lg:hidden">
+      <div className="sheet lg:hidden">
         <div className="flex gap-1 overflow-x-auto border-b pb-2" role="tablist" aria-label="动态分类">
           {mobileTabs.map(({ key, label, icon: Icon }) => {
             const active = tab === key
@@ -433,7 +420,6 @@ function ExplorePage() {
           ) : tab === 'topics' ? (
             <section>
               <SectionHead
-                eyebrow="LIVE THREADS"
                 title="正在讨论"
                 note="回应多、赞同多的靠前；刚开的帖，去论坛「最新」看。"
                 moreHref="/forum?sort=latest"
@@ -449,7 +435,6 @@ function ExplorePage() {
           ) : tab === 'authors' ? (
             <section>
               <SectionHead
-                eyebrow="PEOPLE AT THE TABLE"
                 title="活跃作者"
                 note="看已公开作品和站内阅读；粉丝数不参与。"
                 moreHref="/search?type=people"
@@ -466,7 +451,6 @@ function ExplorePage() {
           ) : (
             <section>
               <SectionHead
-                eyebrow="READ, NOT RANKED"
                 title="热读"
                 note="阅读、下载、收藏加在一起算；数据不够时，退回最新。"
                 moreHref="/catalog"
@@ -484,11 +468,10 @@ function ExplorePage() {
         </div>
       </div>
 
-      <section className="public-module p-5 sm:p-7">
+      <section className="sheet">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-primary">TAG MAP</p>
-            <h2 className="mt-1 font-serif text-[1.5rem] leading-[1.15] tracking-[-0.03em] sm:text-[1.7rem]">标签地图</h2>
+            <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">标签地图</h2>
             <p className="mt-2 text-[13px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
           </div>
           <Link to="/tags" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-primary">

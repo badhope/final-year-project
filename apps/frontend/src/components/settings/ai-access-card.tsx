@@ -89,7 +89,7 @@ function SecretPanel({ created, remoteUrl }: { created: CreateApiTokenResponse; 
       </div>
       <div className="mt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">远程 MCP 配置</p>
+          <p className="text-[11px] text-muted-foreground">远程 MCP 配置</p>
           <Button type="button" size="sm" variant="ghost" onClick={() => copy('config', config)}>
             {copied === 'config' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             复制配置

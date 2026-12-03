@@ -1,10 +1,3 @@
-@media (max-width: 767px) {
-  header[data-quiet] { min-height: 52px; height: 52px; padding: 0 60px 0 16px; background: var(--background); backdrop-filter: none; }
-  header[data-quiet] button[aria-expanded][aria-label] { position: absolute; right: 10px; width: 44px; height: 44px; }
-  header[data-quiet] #mobile-brand-link { font-size: 18px; }
-  header[data-quiet] #mobile-brand-link svg,header[data-quiet] #mobile-brand-link img { display: none; }
-  header[data-quiet] button[aria-haspopup=menu] svg { display: none; }
-}
 body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .locator-quote-window { scrollbar-width: none; }
 /* The manuscript uses the same number column as the result list. */
@@ -23,7 +16,7 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .paper-withdrawn { padding: 12px; margin-block: 12px; color: var(--destructive); border: 1px solid currentColor; }
 .paper-summary { margin-block: 20px 22px; }
 .paper-summary-label { font-weight: 650; font-size: 14px; }
-.paper-summary .locator-quote,.site-reference { font: 400 16px/1.8 var(--font-serif); overflow-wrap: anywhere; }
+.paper-summary .locator-quote,.site-reference { font: 400 16px/1.8 var(--font-sans); overflow-wrap: anywhere; }
 .paper-summary .line-clamp-4 { display: -webkit-box; }
 .paper-summary .locator-quote::before { inset-inline-start: -14px; }
 .locator-authors-toggle { color: var(--margin-ink); min-height: 28px; }
@@ -32,7 +25,7 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .paper-rail h2 { font-weight: 600; margin-bottom: 8px; }
 .paper-rail button { text-align: start; line-height: 1.6; padding: 3px 0; color: var(--muted-foreground); }
 .locator-paper .paper-column .max-w-6xl { padding: 0; max-width: none; }
-.locator-paper .markdown-body { max-width: 646px; width: 100%; min-width: 0; font-family: var(--font-serif); padding: 0; }
+.locator-paper .markdown-body { max-width: 646px; width: 100%; min-width: 0; font-family: var(--font-sans); padding: 0; }
 .locator-paper .markdown-body:lang(en) { max-width: min(646px,66ch); }
 .locator-paper .markdown-body :is(p,h2,h3) { scroll-margin-top: 86px; }
 .locator-paper .markdown-body .locator-paragraph { position: relative; text-align: left; text-indent: 0; margin: 0 0 18px; font-size: 1.0625em; }
@@ -76,7 +69,7 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
   .paper-heading { margin-bottom: 12px; }
   .paper-summary,.locator-paper .markdown-body { margin-inline-start: 20px; }
   .paper-summary { margin-block: 16px; }
-  .paper-summary .locator-quote { font: 400 15px/1.75 var(--font-serif); }
+  .paper-summary .locator-quote { font: 400 15px/1.75 var(--font-sans); }
   .locator-paper .markdown-body { width: calc(100% - 20px); }
   .locator-paper .markdown-body .locator-paragraph { margin-bottom: 16px; }
   .locator-number { left: -36px; width: 44px; min-height: 44px; padding-left: 8px; font-size: 11px; }
@@ -91,10 +84,6 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 
 /* A common gutter links the catalog to the manuscript. */
 .locator-page { width: 100%; max-width: 1040px; margin-inline: auto; font-family: var(--font-sans); }
-.locator-home > header { backdrop-filter: none; background: var(--background); }
-.locator-home .locator-entry { padding: 48px 0; }
-.locator-entry h1 { font: 650 clamp(26px, 3.3vw, 44px)/1.16 var(--font-sans); letter-spacing: -.035em; margin: 0 0 18px; }
-.locator-entry h2, .locator-recent h2 { font: 600 17px/1.45 var(--font-sans); margin: 0 0 14px; }
 .locator-columns { display: grid; grid-template-columns: minmax(0, 752px) minmax(160px, 240px); gap: 48px; }
 .locator-columns > *, .locator-row-body { min-width: 0; }
 .locator-query { max-width: 752px; margin-bottom: 24px; }
@@ -122,8 +111,6 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .locator-missing { margin-block: 7px; }
 .search-match { background: none; padding: 0; color: inherit; text-decoration: underline 2px var(--margin-ink); text-underline-offset: .15em; }
 .locator-submit { font-weight: 550; font-size: 14px; padding: 8px; white-space: nowrap; }
-.locator-topics a { display: grid; grid-template-columns: 40px 1fr; gap: 4px; border-top: 1px solid var(--border); padding: 12px 0; font-size: 14px; }
-.locator-below { margin-top: 38px; max-width: 752px; }
 .locator-recent button,.locator-empty button { color: var(--margin-ink); padding: 8px 12px 8px 0; }
 .locator-empty { padding: 24px 0; border-top: 1px solid var(--border); }
 .locator-placeholder i { display: block; width: 70%; height: 12px; background: var(--muted); margin: 6px 0; }
@@ -136,13 +123,9 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .locator-filters input { border: 1px solid var(--input); border-radius: 5px; padding: 6px; }
 .locator-filters .grid { grid-template-columns: 1fr; }
 .locator-page :is(a,button,summary):focus-visible,.locator-row:focus-visible { outline: 2px solid var(--margin-ink); outline-offset: 2px; }
-@media (max-width: 1090px) and (min-width: 768px) { .locator-home .locator-entry { padding-inline: 32px; } }
 @media (max-width: 767px) {
-  .locator-home .locator-entry { padding: 7px 0 24px; }
   .locator-columns { display: flex; flex-direction: column; gap: 20px; }
   .locator-query { margin-bottom: 15px; }
-  .locator-entry h1 { font-size: 25px; margin-bottom: 12px; }
-  .locator-entry h2 { font-size: 16px; margin-bottom: 8px; }
   .locator-scopes { gap: 16px; scrollbar-width: none; }
   .locator-row { grid-template-columns: 40px minmax(0,1fr); padding: 16px 0; }
   .locator-id { font-size: 11px; }

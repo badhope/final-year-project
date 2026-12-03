@@ -72,7 +72,7 @@ export function ArticleCover({
           aria-hidden
           className="absolute inset-0 flex items-center justify-center"
         >
-          <span className="font-serif text-3xl font-semibold tracking-[0.18em] text-primary/25 sm:text-4xl">
+          <span className="text-3xl font-semibold tracking-[0.18em] text-primary/25 sm:text-4xl">
             RUBBISH
           </span>
         </div>

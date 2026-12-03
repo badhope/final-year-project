@@ -68,8 +68,11 @@ import { AppealDialog } from '@/components/catalog/appeal-dialog'
 import { ClaimDialog } from '@/components/catalog/claim-dialog'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FunArticle } from '@/components/catalog/fun-article'
-import { PaperBand } from '@/components/figures/paper-band'
-import { titlePhrases } from '@/lib/figures'
+import { Masthead } from '@/components/layout/masthead'
+import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
+import { LayerMark } from '@/components/layers/layer-stack'
+import { titlePhrases } from '@/lib/title'
+import { jumpTo } from '@/lib/reading-jump'
 import { MetaItem } from '@/components/common/meta-item'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
@@ -176,23 +179,28 @@ function CatalogDetailPage() {
 
   // ManuscriptView 把 TOC 上提到这里，供右侧 sticky 侧栏渲染。
   const [toc, setToc] = useState<TocEntry[]>([])
+  const { structure, ready: layersReady } = usePaperLayers(resourceReady ? id : 0)
+  const place = useReadingPlace(toc, structure)
   const [progress, setProgress] = useState(0)
   const [showTop, setShowTop] = useState(false)
   // 正文加载失败（409 needs_docx / 404 无正文）时由 ManuscriptView 回调上来。
   const [manuscriptError, setManuscriptError] = useState<unknown>(null)
 
   useEffect(() => {
+    // Phones scroll the main element instead of the window.
     const onScroll = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight
-      setProgress(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0)
-      setShowTop(window.scrollY > 640)
+      const inner = document.querySelector<HTMLElement>('main[data-scroll-restoration-id]')
+      const [top, max] = inner ? [inner.scrollTop, inner.scrollHeight - inner.clientHeight]
+        : [window.scrollY, document.documentElement.scrollHeight - window.innerHeight]
+      setProgress(max > 0 ? Math.min(100, (top / max) * 100) : 0)
+      setShowTop(top > 640)
     }
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', onScroll, { capture: true })
   }, [])
 
-  if (isLoading) return <LoadingSkeleton rows={6} />
+  if (isLoading) return <><Masthead className="paper-board"><div className="paper-board-wait" /></Masthead><LoadingSkeleton rows={6} /></>
   if (isError || !data) {
     const status = axios.isAxiosError(resourceQ.error)
       ? resourceQ.error.response?.status
@@ -303,29 +311,27 @@ function CatalogDetailPage() {
         />
       </div>
       {mobileSlot && createPortal(<ReadingBack id={id} origin={routeSearch.from} />, mobileSlot)}
-      <PaperBand
-        work={data}
-        back={<div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>}
-        tools={<>
-          <div className="paper-desktop-actions">
-            <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
-            {discussionLink}
-            {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
-            <button onClick={handleSave}>{saveLabel}</button>
-            <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
-          </div>
-          <div className="paper-tablet-links">
-            {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}{recordLinks}
-          </div>
-        </>}
-      >
+      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit}
+        back={<div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>}>
         <header className="paper-heading">
           <span className="paper-record-number locator-id">{recordNumber(id)}</span>
           <h1 data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
           <AuthorRow detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
           <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
         </header>
-      </PaperBand>
+      </PaperBoard>
+      <div className="tool paper-tools">
+        <div className="paper-desktop-actions">
+          <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+          {discussionLink}
+          {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
+          <button onClick={handleSave}>{saveLabel}</button>
+          <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
+        </div>
+        <div className="paper-tablet-links">
+          {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}{recordLinks}
+        </div>
+      </div>
       <div className="paper-layout">
         <div className="paper-column" id="article">
           {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
@@ -366,77 +372,89 @@ function CatalogDetailPage() {
 
           {article && isPaperTrack && <ParagraphLocators key={locatorToken ?? ''} article={article} id={id} token={locatorToken} />}
           {data.editor_note && <p className="mt-5" data-i18n-skip>{data.editor_note}</p>}
-          {data.discussion_prompt && <div className="my-4"><p data-i18n-skip>{data.discussion_prompt}</p>{discussionLink}</div>}
           {/* 社区内容声明：正文由作者发布，站点不做学术背书。 */}
           <p className="mt-8 border-t pt-4 text-xs leading-6 text-muted-foreground">
             本文由社区成员发布，观点、数据与出处由作者负责。
             Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。
           </p>
 
-          {/* 文末折叠区 */}
-          <div className="article-tail mt-8 space-y-4">
-            {data.tags.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-base">标签</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex min-w-0 max-w-full flex-wrap gap-2">
-                    {data.tags.map((t) => (
-                      <Link key={t} to="/search" search={{ q: t }}>
-                        <Badge
-                          variant="outline"
-                          className="max-w-full whitespace-normal break-words text-left transition-colors hover:border-primary/40 hover:text-primary"
-                        >
-                          {t}
-                        </Badge>
-                      </Link>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* 研究档案：只保留记录本身需要的元信息。 */}
-            {isPaperTrack && (
-              <FoldCard title="记录信息" defaultOpen={!isMobile}>
-                <CardContent>
-                  {issueLabel(data.volume, data.issue) ? (
-                    <MetaItem label="合集" value={issueLabel(data.volume, data.issue)!} />
-                  ) : null}
-                  <MetaItem label="年份" value={String(data.year)} />
-                  {data.venue ? <MetaItem label="来源说明" value={data.venue} /> : null}
-                  <MetaItem label="话题" value={data.discipline} />
-                  <MetaItem label="子话题" value={data.subdiscipline} />
-                  <MetaItem label="站内编号" value={data.site_id} />
-                  <MetaItem label="语言" value={languageLabel(data.language)} />
-                  {data.keywords && data.keywords.length > 0 && (
-                    <MetaItem label="标签" value={data.keywords.join('；')} />
-                  )}
-                </CardContent>
-              </FoldCard>
-            )}
-
-            <FoldCard title="阅读与互动" defaultOpen={false}>
-              <CardContent>
-                {data.r_index != null && <MetaItem label="热度" value={data.r_index.toFixed(1)} />}
-                {isAuthenticated && <ArticleEngagement resourceId={id} authors={cleanAuthors.length ? cleanAuthors : data.authors} discipline={data.discipline} />}
-                <MetaItem label="阅读次数" value={String(data.reads ?? 0)} />
-                <MetaItem label="下载次数" value={String(data.downloads ?? 0)} />
-                <MetaItem label="收藏次数" value={String(data.saves ?? 0)} />
-              </CardContent>
-            </FoldCard>
-
-            <RelatedReading resourceId={id} />
-          </div>
         </div>
 
         <aside className="paper-rail">
+          {structure && <LayerMark structure={structure} lit={place.lit} />}
           {toc.length > 2 && <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
-            {toc.map((item) => <button key={item.id} onClick={() => document.getElementById(item.id)?.scrollIntoView({ block: 'start' })}>{item.text}</button>)}</nav>}
+            {toc.map((item) => <button key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined} onClick={() => jumpTo(document.getElementById(item.id))}>{item.text}</button>)}</nav>}
           {records.length > 0 && <nav><h2>{en ? 'This record' : '这条记录'}</h2>{recordLinks}</nav>}
         </aside>
       </div>
+
+      <section className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
+        <h2>{en ? 'After reading' : '读完之后'}</h2>
+        {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
+        <div className="paper-end-actions">
+          {discussionLink}
+          <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+          <button onClick={handleSave}>{saveLabel}</button>
+        </div>
+      </section>
+      <section className="sheet paper-record">
+      {/* 文末折叠区 */}
+      <div className="article-tail space-y-4">
+        {data.tags.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">标签</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex min-w-0 max-w-full flex-wrap gap-2">
+                {data.tags.map((t) => (
+                  <Link key={t} to="/search" search={{ q: t }}>
+                    <Badge
+                      variant="outline"
+                      className="max-w-full whitespace-normal break-words text-left transition-colors hover:border-primary/40 hover:text-primary"
+                    >
+                      {t}
+                    </Badge>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 研究档案：只保留记录本身需要的元信息。 */}
+        {isPaperTrack && (
+          <FoldCard title="记录信息" defaultOpen={!isMobile}>
+            <CardContent>
+              {issueLabel(data.volume, data.issue) ? (
+                <MetaItem label="合集" value={issueLabel(data.volume, data.issue)!} />
+              ) : null}
+              <MetaItem label="年份" value={String(data.year)} />
+              {data.venue ? <MetaItem label="来源说明" value={data.venue} /> : null}
+              <MetaItem label="话题" value={data.discipline} />
+              <MetaItem label="子话题" value={data.subdiscipline} />
+              <MetaItem label="站内编号" value={data.site_id} />
+              <MetaItem label="语言" value={languageLabel(data.language)} />
+              {data.keywords && data.keywords.length > 0 && (
+                <MetaItem label="标签" value={data.keywords.join('；')} />
+              )}
+            </CardContent>
+          </FoldCard>
+        )}
+
+        <FoldCard title="阅读与互动" defaultOpen={false}>
+          <CardContent>
+            {data.r_index != null && <MetaItem label="热度" value={data.r_index.toFixed(1)} />}
+            {isAuthenticated && <ArticleEngagement resourceId={id} authors={cleanAuthors.length ? cleanAuthors : data.authors} discipline={data.discipline} />}
+            <MetaItem label="阅读次数" value={String(data.reads ?? 0)} />
+            <MetaItem label="下载次数" value={String(data.downloads ?? 0)} />
+            <MetaItem label="收藏次数" value={String(data.saves ?? 0)} />
+          </CardContent>
+        </FoldCard>
+
+        <RelatedReading resourceId={id} />
+      </div>
+      </section>
 
       {showTop && (
         <button
@@ -450,7 +468,7 @@ function CatalogDetailPage() {
       )}
 
       {isMobile && <nav className="paper-phone-bar" aria-label={en ? 'Reading actions' : '阅读操作'}>
-        {toc.length > 2 && <button onClick={openToc}>{en ? 'Contents' : '目录'}</button>}
+        {toc.length > 2 && <button onClick={openToc}>{structure && <LayerMark structure={structure} lit={place.lit} />}{en ? 'Contents' : '目录'}</button>}
         <button className="font-semibold" onClick={() => setSheet('reference')}>{en ? 'Reference' : '标注'}</button>{discussionLink}
         <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
       </nav>}

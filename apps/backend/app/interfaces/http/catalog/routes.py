@@ -66,7 +66,12 @@ from app.domain.catalog.models import (
 from app.domain.catalog.preview_render import (
     redact_essay_sensitive as _redact_essay_sensitive,
 )
-from app.domain.catalog.visibility import as_aware, is_public, public_conditions
+from app.domain.catalog.visibility import (
+    as_aware,
+    is_public,
+    public_conditions,
+    viewer_can_read_bodies,
+)
 from app.domain.follows.fanout import notify_publication
 from app.interfaces.http.catalog.ontology_routes import router as ontology_router
 from app.interfaces.http.catalog.schemas import (
@@ -85,8 +90,11 @@ from app.interfaces.http.catalog.schemas import (
     ResourceStats,
     ResourceUpdate,
     ResourceVersionItem,
+    StructureResponse,
+    StructureSection,
     VolumeSummary,
     VolumeSummaryList,
+    WorkStructure,
 )
 from app.models import AuditLog, User
 
@@ -571,6 +579,56 @@ async def get_stats(
         by_paper_kind={t: c for t, c in by_paper_kind_rows.all() if t in ("serious", "absurd")},
         downloads_total=int(downloads_total or 0),
         reads_total=int(reads_total or 0),
+    )
+
+
+@router.get("/structure", response_model=StructureResponse)
+async def get_structures(
+    ids: str = Query(min_length=1, max_length=240, pattern=r"^\d{1,9}(,\d{1,9})*$"),
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> StructureResponse:
+    """The layers of up to 30 public works, for the site's drawings.
+
+    Section headings are body text. A viewer who may not open a manuscript gets
+    an empty answer, and the page draws a closed board instead.
+    """
+    from app.domain.catalog.structure import structures_for
+
+    if not viewer_can_read_bodies(viewer):
+        return StructureResponse(data={})
+    wanted = {int(value) for value in ids.split(",")}
+    if len(wanted) > 30:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Ask for at most 30 works"
+        )
+    tenant_id = require_tenant_id()
+    rows = await db.execute(
+        select(Resource.id, Resource.title, Resource.content_track).where(
+            Resource.tenant_id == tenant_id, Resource.id.in_(wanted), *public_conditions()
+        )
+    )
+    found = await structures_for(
+        db,
+        tenant_id=tenant_id,
+        resources=[(row.id, row.title, row.content_track == "essay") for row in rows],
+    )
+    return StructureResponse(
+        data={
+            resource_id: WorkStructure(
+                minutes=shape.minutes,
+                sections=[
+                    StructureSection(
+                        title=section.title,
+                        role=section.role,
+                        parts=section.parts,
+                        blocks=section.blocks,
+                    )
+                    for section in shape.sections
+                ],
+            )
+            for resource_id, shape in found.items()
+        }
     )
 
 

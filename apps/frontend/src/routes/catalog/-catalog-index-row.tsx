@@ -5,7 +5,8 @@ import { Highlight } from '@/components/common/highlight'
 import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
 import { translateText, useLang } from '@/lib/i18n'
 import { workTypeLabel } from '@/lib/work-type'
-import { WorkFigure } from '@/components/figures/work-figure'
+import { WorkLayers } from '@/components/layers/layer-stack'
+import type { WorkStructure } from '@/lib/layers'
 
 interface RowRecord {
   id: number
@@ -49,8 +50,9 @@ function MatchWindow({ text, className, query, revealMatch }: { text: string; cl
   return <span ref={ref} className={className}><Highlight text={text} query={query} /></span>
 }
 
-export function CatalogIndexRow({ resource, query, origin, total = 0 }: {
+export function CatalogIndexRow({ resource, query, origin, total = 0, structure, ready }: {
   resource: RowRecord; query?: string; origin?: 'catalog' | 'search'; total?: number
+  structure?: WorkStructure; ready?: boolean
 }) {
   const link = useRef<HTMLAnchorElement>(null)
   const opened = origin ? lastOpened() : null
@@ -93,7 +95,7 @@ export function CatalogIndexRow({ resource, query, origin, total = 0 }: {
         {sentence ? <span className="locator-quote"><MatchWindow className="locator-quote-window" text={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /></span> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
         <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
-      <WorkFigure work={resource} />
+      <WorkLayers id={resource.id} structure={structure} ready={ready} />
     </Link>
   )
 }

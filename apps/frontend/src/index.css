@@ -1,14 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./locator.css";
-@import "./figures.css";
-@import "./figure-pages.css";
+@import "./board.css";
+@import "./pages.css";
 
 /* 中文衬线走系统字体，不下载 1.3 MB 的 CJK 子集：
    站点正文覆盖 274 篇长文，任何固定子集都会在生僻字上回退，反而造成混排；
    系统宋体/思源宋体在 macOS、Windows、Android 都有稳定回退。 */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+  /* Archivo sets Latin letters and figures; the reader's own system sets Chinese. Judged on 0028, whose title mixes both. */
+  --font-sans: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", ui-serif, Georgia, serif;
   /* 标题无衬线：走系统无衬线栈，不额外加载字体（中文字体包体代价高） */
   --font-heading: "Noto Sans SC", "Source Han Sans SC",
@@ -22,31 +23,28 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.625rem;
-  /* 品牌 token：纸白微绿底 / 回收墨绿主色 / 苔绿辅助
-     Rubbish = 回收与再生，绿色是刊物的身份色，不是装饰色。
-     主色取深墨绿（hue 155）保证正文链接与按钮在白底上的对比度 ≥ 4.5:1；
-     暖色只留给「警示」语义（destructive 与少量图表对比色），
-     不让它参与导航，避免整站变成双主色。 */
-  --background: oklch(0.985 0.006 120);
-  --foreground: oklch(0.21 0.02 155);
-  --card: oklch(0.995 0.004 120);
-  --card-foreground: oklch(0.21 0.02 155);
-  --popover: oklch(0.995 0.004 120);
-  --popover-foreground: oklch(0.21 0.02 155);
-  --primary: oklch(0.37 0.075 155);
-  --primary-foreground: oklch(0.985 0.01 150);
-  --secondary: oklch(0.955 0.018 150);
-  --secondary-foreground: oklch(0.30 0.045 155);
-  --muted: oklch(0.955 0.014 130);
-  --muted-foreground: oklch(0.47 0.02 150);
-  --accent: oklch(0.935 0.045 150);
-  --accent-foreground: oklch(0.33 0.06 155);
+  --radius: 0.375rem;
+  /* 绿是默认配色。底色是冷白，不带奶油黄；主色在白底上的对比度高于 7:1。
+     暖色只留给警示与少量图表对比色。 */
+  --background: oklch(0.994 0.002 165);
+  --foreground: oklch(0.21 0.022 165);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.022 165);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.022 165);
+  --primary: oklch(0.40 0.092 163);
+  --primary-foreground: oklch(0.99 0.005 165);
+  --secondary: oklch(0.955 0.014 165);
+  --secondary-foreground: oklch(0.29 0.045 165);
+  --muted: oklch(0.962 0.010 165);
+  --muted-foreground: oklch(0.46 0.022 165);
+  --accent: oklch(0.938 0.032 163);
+  --accent-foreground: oklch(0.31 0.065 163);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.89 0.012 145);
-  --input: oklch(0.89 0.012 145);
-  --ring: oklch(0.58 0.08 155);
+  --border: oklch(0.89 0.012 165);
+  --input: oklch(0.84 0.016 165);
+  --ring: oklch(0.52 0.095 163);
   /* 朱砂只做荒诞/警示的单点色，不参与主色体系 */
   --absurd: oklch(0.55 0.16 35);
   --absurd-soft: oklch(0.94 0.035 35);
@@ -55,12 +53,12 @@
   --chart-3: oklch(0.73 0.10 140);
   --chart-4: oklch(0.62 0.09 75);
   --chart-5: oklch(0.38 0.05 200);
-  --sidebar: oklch(0.99 0.004 130);
+  --sidebar: oklch(0.994 0.002 165);
   --sidebar-foreground: oklch(0.21 0.02 155);
-  --sidebar-primary: oklch(0.37 0.075 155);
+  --sidebar-primary: oklch(0.40 0.092 163);
   --sidebar-primary-foreground: oklch(0.985 0.01 150);
-  --sidebar-accent: oklch(0.935 0.045 150);
-  --sidebar-accent-foreground: oklch(0.33 0.06 155);
+  --sidebar-accent: oklch(0.938 0.032 163);
+  --sidebar-accent-foreground: oklch(0.31 0.065 163);
   --sidebar-border: oklch(0.89 0.012 145);
   --sidebar-ring: oklch(0.58 0.08 155);
 }
@@ -498,12 +496,15 @@
   }
 }
 
-/* 标题统一衬线，正文保持无衬线 */
+/* 界面标题一律无衬线、同一字重；组件上写明的字重仍然优先。 */
+@layer base {
+  h1, h2, h3, h4 { font-weight: 650; }
+}
 h1,
 h2,
 h3,
 h4 {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
 }
 
 /* 首屏动效改由 motion 库驱动（MotionConfig reducedMotion="user" 自动尊重系统设置） */
@@ -514,7 +515,7 @@ h4 {
  * 移动端只收紧字号与间距；宽表由 .md-table-wrap 横向滚动，不撑破页面。
  * ------------------------------------------------------------------------- */
 .markdown-body {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 1.0625rem;
   line-height: 1.95;
   letter-spacing: 0.012em;
@@ -607,10 +608,10 @@ h4 {
 .markdown-body sub { font-size: 0.72em; line-height: 0; }
 .markdown-body sup { vertical-align: super; }
 .markdown-body sub { vertical-align: sub; }
-/* 书名号 / 中文引号：霞鹜文楷优先，未安装则回退思源宋体；不用西文斜体硬套中文。 */
+/* 书名号 / 中文引号：跟随正文字体，读者换成衬线时一起换；不用西文斜体硬套中文。 */
 .markdown-body .md-book-title,
 .markdown-body .md-quote-cn {
-  font-family: "LXGW WenKai", var(--font-serif);
+  font-family: inherit;
   font-style: normal;
 }
 .markdown-body .md-book-title { color: var(--color-primary); }
@@ -902,7 +903,7 @@ h4 {
   border-bottom: 1px solid var(--color-border);
 }
 .refs-collapse .refs-body {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 0.85rem;
   line-height: 1.8;
   color: var(--color-muted-foreground);
@@ -1149,191 +1150,23 @@ html {
   .route-progress { animation: none; width: 100%; }
 }
 
-/* ── 内页轻量环境背景：CSS 几何图形，不启用持续 Canvas ── */
-.ambient-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.ambient-shape {
-  position: absolute;
-  display: block;
-  opacity: 0.11;
-  border-color: color-mix(in oklab, var(--color-primary) 72%, transparent);
-}
-.ambient-circle {
-  top: 7%;
-  left: -5rem;
-  width: 14rem;
-  height: 14rem;
-  border: 1px solid currentColor;
-  border-radius: 9999px;
-  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--color-primary) 18%, transparent), transparent 68%);
-  animation: ambient-drift 19s ease-in-out infinite;
-}
-.ambient-triangle {
-  top: 24%;
-  right: 8%;
-  width: 0;
-  height: 0;
-  border-top: 4.5rem solid transparent;
-  border-bottom: 4.5rem solid transparent;
-  border-left: 7.5rem solid color-mix(in oklab, var(--color-primary) 20%, transparent);
-  animation: ambient-float 23s ease-in-out infinite;
-}
-.ambient-square {
-  top: 48%;
-  left: -2.5rem;
-  width: 8.5rem;
-  height: 8.5rem;
-  border: 1px solid currentColor;
-  border-radius: 1.4rem;
-  background: color-mix(in oklab, var(--color-accent) 38%, transparent);
-  animation: ambient-drift 24s ease-in-out infinite reverse;
-}
-.ambient-ring {
-  right: -6rem;
-  bottom: 8%;
-  width: 17rem;
-  height: 17rem;
-  border: 2px dashed currentColor;
-  border-radius: 9999px;
-  animation: ambient-spin 30s linear infinite;
-}
-@keyframes ambient-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(2.2rem, 1.4rem, 0) rotate(9deg); }
-}
-@keyframes ambient-float {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50% { transform: translate3d(-1.8rem, 2rem, 0) rotate(-10deg); }
-}
-@keyframes ambient-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.dark .ambient-shape { opacity: 0.16; }
-
-/* 手机公开页：背景几何退到纸纹级别，避免大圆/三角压住标题与目录行 */
-@media (max-width: 640px) {
-  .ambient-shape { opacity: 0.11; }
-  .ambient-dot { opacity: 0.62; }
-  .ambient-circle { width: 18rem; height: 18rem; left: -7rem; }
-  .ambient-triangle { right: -3rem; }
-}
-
-/* 状态面板：空态/错误态不再是裸图标，玻璃卡与柔和几何光斑保持同一视觉语言 */
+/* 状态面板：空态、错误态与加载态。 */
 .state-panel {
-  position: relative;
-  overflow: hidden;
-  max-width: 34rem;
-  margin-inline: auto;
-  padding: 2.4rem 1.5rem;
-  border: 1px solid color-mix(in oklab, var(--color-border) 82%, white);
-  border-radius: 1.25rem;
-  background: color-mix(in oklab, var(--color-card) 86%, transparent);
-  box-shadow: 0 18px 48px -28px rgb(24 62 48 / 0.35);
-  backdrop-filter: blur(14px);
+  max-width: 40rem;
+  padding: 1.75rem 0;
+  border-block: 1px solid var(--border);
 }
-.state-panel::before {
-  content: '';
-  position: absolute;
-  top: -3.5rem;
-  right: -3.5rem;
-  width: 11rem;
-  height: 11rem;
-  border-radius: 9999px;
-  background: radial-gradient(circle, color-mix(in oklab, var(--color-primary) 22%, transparent), transparent 68%);
-}
-.state-icon {
-  position: relative;
-  display: flex;
-  width: 3.75rem;
-  height: 3.75rem;
-  align-items: center;
-  justify-content: center;
-  margin-inline: auto;
-  border: 1px solid color-mix(in oklab, var(--color-primary) 24%, var(--color-border));
-  border-radius: 9999px;
-  color: var(--color-primary);
-  background: linear-gradient(145deg, color-mix(in oklab, var(--color-card) 88%, white), color-mix(in oklab, var(--color-accent) 58%, transparent));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 12px 30px -18px rgb(24 62 48 / 0.45);
-}
-.state-title {
-  font-family: var(--font-display);
-  letter-spacing: -0.015em;
-}
-.loading-orb {
-  position: relative;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in oklab, var(--color-primary) 25%, var(--color-border));
-  color: var(--color-primary);
-  background: color-mix(in oklab, var(--color-accent) 48%, transparent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.section-title {
-  font-family: var(--font-display);
-  letter-spacing: -0.025em;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ambient-circle,
-  .ambient-triangle,
-  .ambient-square,
-  .ambient-ring,
-  .public-module {
-    animation: none;
-  }
-}
+.state-panel,
+.state-panel :where(p) { text-align: start; margin-inline: 0; }
+.state-panel > :where(div) { justify-content: flex-start; }
+.state-icon { display: none; }
+.state-title { font-family: var(--font-sans); font-weight: 650; letter-spacing: -0.01em; }
+.loading-orb { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; color: var(--primary); }
+.section-title { letter-spacing: -0.025em; }
 
-/* ── 2026 视觉升级 · 第三批：微粒、壳层导航与组件质感 ── */
-
-/* 内页微粒：纯 CSS 光点缓慢漂移，不启用 Canvas/RAF。
-   与几何图形一起构成“环境层”，始终 pointer-events:none。 */
-.ambient-dot {
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: color-mix(in oklab, var(--color-primary) 45%, transparent);
-  opacity: 0.28;
-  box-shadow: 0 0 6px color-mix(in oklab, var(--color-primary) 30%, transparent);
-  animation: ambient-float var(--dot-duration, 26s) ease-in-out infinite;
-  animation-delay: var(--dot-delay, 0s);
-}
-.ambient-dot-lg {
-  width: 6px;
-  height: 6px;
-  opacity: 0.22;
-}
-
-/* 侧栏导航：活动项左侧渐变竖条 + 图标着色 + 悬停微移 */
-.nav-item {
-  position: relative;
-}
-.nav-item::before {
-  content: '';
-  position: absolute;
-  inset-block: 22%;
-  inset-inline-start: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 45%, var(--color-accent)));
-  transform: scaleY(0);
-  transform-origin: center;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.nav-item[data-active='true']::before { transform: scaleY(1); }
-.nav-item:hover { transform: translateX(2px); }
-.nav-item { transition: background-color 160ms ease, color 160ms ease, transform 160ms ease; }
-.nav-item > svg { transition: color 160ms ease, transform 160ms ease; }
-.nav-item:hover > svg { transform: translateY(-1px); }
-.nav-item[data-active='true'] > svg { color: var(--color-primary); }
+/* 工作区侧栏：当前项用底色和字重，不位移。 */
+.nav-item { position: relative; }
+.nav-item[data-active='true'] { font-weight: 600; }
 
 /* 分组标题：小字距 + 右侧渐隐细线，让长侧栏有清晰分层 */
 .nav-group-label {
@@ -1349,141 +1182,20 @@ html {
   opacity: 0.35;
 }
 
-/* 页面标题：标题上方一根短渐变规线，替代纯文字开头 */
-/* 后台页签本身已有选中下划线，标题前的装饰短线会与之叠成双杠，统一隐藏。 */
-[data-admin-shell] .page-title-rule {
-  display: none;
-}
-
-.page-title-rule {
-  display: block;
-  width: 3rem;
-  height: 4px;
-  margin-bottom: 0.7rem;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, var(--color-primary), color-mix(in oklab, var(--color-primary) 40%, var(--color-accent)));
-}
-
-/* 按钮：主按钮渐变 + 内高光 + 轻微上浮；描边按钮加纸感底 */
-[data-slot='button'][data-variant='default'] {
-  background-image: linear-gradient(
-    140deg,
-    color-mix(in oklab, var(--color-primary) 88%, white),
-    var(--color-primary) 62%
-  );
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.18),
-    0 10px 22px -16px color-mix(in oklab, var(--color-primary) 75%, transparent);
-}
-[data-slot='button'][data-variant='default']:hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.22),
-    0 14px 26px -16px color-mix(in oklab, var(--color-primary) 80%, transparent);
-}
-[data-slot='button'][data-variant='default']:active { transform: translateY(0); }
-[data-slot='button'][data-variant='outline'] {
-  background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-card) 96%, white), color-mix(in oklab, var(--color-muted) 42%, transparent));
-}
-[data-slot='button'][data-variant='outline']:hover {
-  border-color: color-mix(in oklab, var(--color-primary) 34%, var(--color-border));
-}
-
-/* 卡片：顶部一层极淡纸光，边线更柔和；交互卡仍走 .card-lift */
-[data-slot='card'] {
-  border-color: color-mix(in oklab, var(--color-border) 84%, white);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 62%, transparent),
-    transparent 42%
-  );
-  box-shadow:
-    0 1px 2px rgb(24 62 48 / 0.04),
-    0 20px 44px -36px rgb(24 62 48 / 0.32);
-}
-.dark [data-slot='card'] {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 46%);
-  box-shadow: 0 18px 40px -34px rgb(0 0 0 / 0.7);
-}
+/* 卡片与按钮：平的面，一条边线；层次由底色和边缘交代，不靠投影。 */
+[data-slot='card'] { border-color: var(--border); border-radius: var(--radius-lg); box-shadow: none; }
 
 /* 表格：表头小字距 + 底部渐变分隔；行悬停带一点品牌色 */
 [data-slot='table-head'] {
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.09em;
-  color: var(--color-muted-foreground);
-  background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-muted) 46%, transparent), transparent);
+  color: var(--muted-foreground);
 }
 [data-slot='table-header'] tr {
-  border-bottom-color: color-mix(in oklab, var(--color-border) 78%, white);
+  border-bottom-color: var(--border);
 }
 [data-slot='table-row']:hover {
   background-color: color-mix(in oklab, var(--color-primary) 5%, transparent);
-}
-
-/* 表单：输入框内阴影纸感，聚焦时外圈柔和光晕 */
-[data-slot='input'],
-[data-slot='textarea'] {
-  background-color: color-mix(in oklab, var(--color-card) 94%, white);
-  box-shadow: inset 0 1px 2px rgb(24 62 48 / 0.05);
-}
-[data-slot='input']:focus-visible,
-[data-slot='textarea']:focus-visible {
-  box-shadow:
-    inset 0 1px 2px rgb(24 62 48 / 0.04),
-    0 0 0 3px color-mix(in oklab, var(--color-ring) 18%, transparent);
-}
-
-/* 页签：活动项用纸张底色 + 极淡渐变，非活动项悬停加深 */
-[data-slot='tabs-trigger'][data-state='active'] {
-  background-image: linear-gradient(180deg, #fff, color-mix(in oklab, var(--color-accent) 28%, transparent));
-  color: var(--color-foreground);
-}
-.dark [data-slot='tabs-trigger'][data-state='active'] {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent);
-}
-
-/* 徽章：细描边 + 内高光，避免纯色块过于扁平 */
-[data-slot='badge'][data-variant='outline'] {
-  background-image: linear-gradient(180deg, color-mix(in oklab, white 60%, transparent), transparent);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
-}
-
-/* 顶栏底部：一条渐隐细线，和侧栏形成 L 形结构 */
-.app-header-rule {
-  position: relative;
-}
-.app-header-rule::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-border) 85%, transparent) 18%, color-mix(in oklab, var(--color-border) 85%, transparent) 82%, transparent);
-}
-
-/* 移动端底部 Tab：活动项上方一枚短渐变条 */
-.mobile-tab {
-  position: relative;
-}
-.mobile-tab[data-active='true']::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 1.5rem;
-  height: 2px;
-  transform: translateX(-50%);
-  border-radius: 9999px;
-  background: linear-gradient(90deg, color-mix(in oklab, var(--color-primary) 55%, transparent), var(--color-primary));
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-dot { animation: none; }
-  .nav-item,
-  .nav-item > svg,
-  .nav-item::before { transition: none; }
-  [data-slot='button'][data-variant='default']:hover { transform: none; }
 }
 
 /* ── 2026 视觉升级 · 第四批：跨页面一致性 ── */
@@ -1529,106 +1241,6 @@ html {
   letter-spacing: -0.035em;
 }
 
-/* 公开页的独立模块：页面底色上给内容一块清楚的“纸面”，
-   标题区、文章区、工具区不再共用一条无边界的流。
-   纸面保留一点透光：环境里的几何、尘埃和缓慢移动的色温仍能透出来。 */
-.public-module {
-  border: 1px solid color-mix(in oklab, var(--color-border) 82%, transparent);
-  border-radius: 1.25rem;
-  background:
-    radial-gradient(120% 100% at 0% 0%, color-mix(in oklab, var(--color-primary) 7%, transparent), transparent 46%),
-    radial-gradient(120% 100% at 100% 100%, color-mix(in oklab, var(--color-primary) 5%, transparent), transparent 48%),
-    color-mix(in oklab, var(--color-card) 88%, transparent);
-  background-size: 180% 180%;
-  box-shadow:
-    0 1px 0 color-mix(in oklab, var(--color-foreground) 4%, transparent),
-    0 24px 56px -52px color-mix(in oklab, var(--color-foreground) 42%, transparent);
-  animation: public-paper-drift 26s ease-in-out infinite alternate;
-}
-
-@keyframes public-paper-drift {
-  from { background-position: 0% 0%, 100% 100%, 0 0; }
-  to { background-position: 100% 80%, 0% 20%, 0 0; }
-}
-
-/* 手机公开页：一屏只放一块纸。
-   页标题不再和第一组列表共享首屏：标题纸面自己占满一屏，
-   往下滑才进入 01、02、03。每块纸至少一屏高，边界之间不再互相挤。 */
-@media (max-width: 767px) {
-  /* 让滚动容器在公开页按纸面吸附；滑到下一块时，纸面顶端落在
-     顶栏下面 1rem，而不是停在两张纸的缝隙里。 */
-  .public-scroll-snap {
-    scroll-snap-type: y proximity;
-  }
-
-  .public-flow .public-module {
-    min-height: calc(100svh - 5.5rem);
-    scroll-snap-align: start;
-    scroll-margin-top: 1rem;
-  }
-
-  .public-intro {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    text-align: center;
-  }
-
-  .public-intro::after {
-    content: "↓    往下滑";
-    position: absolute;
-    bottom: 2.25rem;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 10px;
-    letter-spacing: 0.28em;
-    color: color-mix(in oklab, var(--color-muted-foreground) 72%, transparent);
-    white-space: nowrap;
-  }
-
-  .public-intro > .mb-7 {
-    align-items: center;
-    margin-bottom: 0;
-  }
-
-  .public-intro .page-title-rule {
-    width: 2.75rem;
-    height: 5px;
-    margin-right: auto;
-    margin-bottom: 1.25rem;
-    margin-left: auto;
-  }
-
-  .public-intro .type-page {
-    font-size: clamp(3rem, 14vw, 3.8rem);
-    line-height: 1.04;
-    letter-spacing: -0.05em;
-  }
-
-  .public-intro p {
-    margin-top: 1rem;
-    font-size: 15.5px;
-    line-height: 1.85;
-    text-wrap: balance;
-  }
-
-  .public-intro nav {
-    justify-content: center;
-    margin-top: 2rem;
-  }
-
-  .public-intro nav a:last-child {
-    margin-left: 0;
-  }
-
-  .home-masthead-inner {
-    display: flex;
-    min-height: calc(100svh - 4.5rem);
-    flex-direction: column;
-    justify-content: center;
-  }
-}
 .type-hero {
   font-size: clamp(2.6rem, 2rem + 5vw, 7rem);
   line-height: 1.04;
@@ -1668,12 +1280,12 @@ html {
   border: 1px solid rgba(31, 42, 36, 0.1);
   border-radius: 3px;
   box-shadow: 0 10px 28px rgba(24, 32, 26, 0.14);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
 }
 .paper-proof-title {
   margin: 0;
   text-align: center;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   font-size: 26px;
   line-height: 1.34;
   font-weight: 700;
@@ -1966,17 +1578,18 @@ html {
  * 写作抽屉和主题列表里，读者一眼认出“这是从正文里摘出来的原话”。
  * ------------------------------------------------------------------------- */
 :root {
-  --margin-ink: oklch(0.42 0.11 262);
-  --margin-ink-soft: oklch(0.42 0.11 262 / 0.5);
-  --margin-wash: oklch(0.66 0.09 262 / 0.13);
-  --margin-wash-strong: oklch(0.66 0.11 262 / 0.26);
+  --mh: var(--bh);
+  --margin-ink: oklch(0.42 0.105 var(--mh));
+  --margin-ink-soft: oklch(0.42 0.105 var(--mh) / 0.5);
+  --margin-wash: oklch(0.66 0.09 var(--mh) / 0.15);
+  --margin-wash-strong: oklch(0.66 0.11 var(--mh) / 0.28);
   --margin-paper: var(--background);
 }
 .dark {
-  --margin-ink: oklch(0.81 0.075 262);
-  --margin-ink-soft: oklch(0.81 0.075 262 / 0.55);
-  --margin-wash: oklch(0.72 0.09 262 / 0.17);
-  --margin-wash-strong: oklch(0.72 0.11 262 / 0.32);
+  --margin-ink: oklch(0.81 0.085 var(--mh));
+  --margin-ink-soft: oklch(0.81 0.085 var(--mh) / 0.55);
+  --margin-wash: oklch(0.72 0.09 var(--mh) / 0.18);
+  --margin-wash-strong: oklch(0.72 0.11 var(--mh) / 0.33);
   --margin-paper: var(--background);
 }
 
@@ -2011,7 +1624,7 @@ html {
 .margin-quote {
   position: relative;
   padding: 0.1rem 0 0.1rem 1.05rem;
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   color: var(--color-foreground);
   overflow-wrap: anywhere;
 }
@@ -2239,7 +1852,7 @@ html {
   background: color-mix(in srgb, var(--medal-wash) 70%, transparent);
 }
 .medal-glyph {
-  font-family: var(--font-serif, Georgia, 'Songti SC', serif);
+  font-family: var(--font-sans);
   font-size: 1.05rem;
   font-weight: 600;
   line-height: 1;

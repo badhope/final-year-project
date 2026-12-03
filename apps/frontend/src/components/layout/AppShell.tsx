@@ -14,26 +14,24 @@ import {
   Home,
   Kanban,
   LayoutDashboard,
-  Menu,
   Search,
   ShieldCheck,
   User,
   Award,
   FileText,
   MessagesSquare,
-  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { OnboardingTour } from '@/components/common/onboarding-tour'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { SiteFooter } from '@/components/layout/site-footer'
+import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
-import { BrandMark } from '@/components/common/brand-mark'
-import { isQuietRoute } from '@/lib/quiet-route'
-import { AmbientBackdrop } from '@/components/common/ambient-backdrop'
+import { MastheadFrame } from '@/components/layout/masthead'
+import { SiteMark } from '@/components/layout/site-mark'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
@@ -58,16 +56,16 @@ import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { primaryRoleLabel } from '@/lib/role-labels'
 
 const NAV: NavItem[] = [
-  // 一级入口只留四个：首页 / 作品 / 主题论坛 / 我的。
+  // 工作台是登录后的一级入口，与公开浏览入口共用顶栏。
   // 合集、发现、标签与书单都收进“作品”页内的浏览层级，不再各占一个入口。
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
+  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
   { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作台' },
-  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
   {
     to: '/submissions/pending',
     label: '内容台',
@@ -84,16 +82,17 @@ const NAV: NavItem[] = [
   { to: '/admin', label: '站务管理', icon: Gavel, auth: true, roles: [...CHIEF_EDITOR_ROLES], group: '站点管理' },
 ]
 
-const PUBLIC_NAV = NAV.filter((item) => item.group === '一级入口')
-
 // 公开页与工作台的分界：站务、互评指派、内容台、待整理列表保留业务左栏；
-// 其余页面用顶部 5 导航，公开页不再出现全局左栏。
+// 其余页面用顶部导航，公开页不再出现全局左栏。
 const WORK_ROUTE_PREFIXES = [
   '/admin',
   '/editor',
   '/submissions/pending',
   '/workbench',
 ]
+
+// 账号入口页：有同一条站点栏，但不放会把人带走的工具。
+const ACCOUNT_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/restore-account', '/auth/oidc/callback']
 
 function isWorkRoute(pathname: string, search?: Record<string, unknown>): boolean {
   if (pathname === '/review') return search?.tab === 'assignments'
@@ -112,7 +111,7 @@ function matchesNavSearch(
   )
 }
 
-function resolvePublicNavPath(pathname: string): string | undefined {
+function resolvePrimaryNavPath(pathname: string): string | undefined {
   if (pathname === '/') return '/'
   // 合集、发现、标签、书单与合集详情都归到“作品”这个一级入口下；
   // 页内再用 BrowseHubTabs / 合集切换分层，不再让每个视图各占一个顶栏入口。
@@ -129,6 +128,7 @@ function resolvePublicNavPath(pathname: string): string | undefined {
     return '/catalog'
   }
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
+  if (pathname === '/workbench') return '/workbench'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'
   }
@@ -146,8 +146,6 @@ export function AppShell() {
     if (saved === '0') return false
     return window.innerWidth < 1180
   })
-  // mobileOpen 控制 <md 抽屉开合；路由切换后自动关闭
-  const [mobileOpen, setMobileOpen] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
   // 侧边栏只默认展开一级入口；工作台/站务按需展开，点开就收起另一组，
   // 避免一进后台就被 15 个管理项铺满。
@@ -161,6 +159,7 @@ export function AppShell() {
   const currentSearch = location.search as Record<string, unknown>
   const logoutMut = useLogout()
   const lang = useLang()
+  const opening = useHomeOpening()
 
   const visibleNav = filterNav(NAV, {
     isAuthenticated,
@@ -182,31 +181,6 @@ export function AppShell() {
     if (activeGroup) setOpenGroup(activeGroup)
     if (activeSubgroup) setOpenSubgroup(activeSubgroup)
   }, [activePath, activeGroup, activeSubgroup])
-
-  // 路由变化时关闭移动端抽屉，避免点击导航后抽屉仍挡住内容
-  useEffect(() => {
-    setMobileOpen(false)
-  }, [location.pathname])
-
-  // 移动端抽屉打开时锁 body 滚动，避免背景滚动穿透
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = 'hidden'
-      return () => {
-        document.body.style.overflow = ''
-      }
-    }
-  }, [mobileOpen])
-
-  // ESC 关闭抽屉
-  useEffect(() => {
-    if (!mobileOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [mobileOpen])
 
   // ⌘K / Ctrl+K 全局搜索：任何页面都能唤起，回车跳目录。
   useEffect(() => {
@@ -260,7 +234,7 @@ export function AppShell() {
             <AvatarImage src={user.avatar_url ?? undefined} alt="" />
             <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <span className="hidden max-w-[8rem] truncate text-sm sm:inline">{displayName}</span>
+          <span className="hidden max-w-[8rem] truncate text-sm xl:inline">{displayName}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -290,12 +264,13 @@ export function AppShell() {
       </DropdownMenuContent>
     </DropdownMenu>
   ) : (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
+      {/* An open page can outlive a deployment. Load the current document for account entry. */}
       <Button asChild variant="ghost" size="sm">
-        <Link to="/login">{text('登录', lang)}</Link>
+        <Link to="/login" search={location.pathname === '/' ? { redirect: '/' } : undefined} reloadDocument>{text('登录', lang)}</Link>
       </Button>
       <Button asChild size="sm">
-        <Link to="/register">{text('注册', lang)}</Link>
+        <Link to="/register" reloadDocument>{text('注册', lang)}</Link>
       </Button>
     </div>
   )
@@ -318,6 +293,7 @@ export function AppShell() {
         key={item.to}
         to={item.to}
         data-active={active ? 'true' : 'false'}
+        aria-label={collapsed ? navLabel(item.to, item.label, lang) : undefined}
         className={cn(
           'nav-item mb-1 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
           active
@@ -331,167 +307,75 @@ export function AppShell() {
     )
   }
 
-  // 首页走独立的全宽社区版式（自带报头/导航/页脚），不套工作台侧边栏。
-  // 注意：提前返回必须放在全部 hooks 之后（rules of hooks），
-  // 否则会形成条件式 hook 调用（react-hooks/rules-of-hooks 会拦截）。
-  // 访客入口页（登录/注册/找回密码/邮箱验证）同样不套工作台侧栏：
-  // 未登录用户看到「我的作品/站务管理」这类导航只会困惑，且登录框应居中独立。
-  const AUTH_FACADE = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email']
-  if (location.pathname === '/' || AUTH_FACADE.includes(location.pathname)) {
-    return (
-      <div className="relative min-h-screen bg-background">
-        {location.pathname !== '/' && (
-          <Link
-            to="/"
-            aria-label="返回 Rubbish 首页"
-            className="fixed left-5 top-5 z-10 inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground transition-colors hover:text-primary sm:left-7"
-          >
-            <BrandMark className="h-6 w-6 text-primary" />
-            <span>Rubbish</span>
-            <span className="hidden text-[11px] font-normal text-muted-foreground sm:inline">返回首页</span>
-          </Link>
-        )}
-        {location.pathname !== '/' && (
-          <div className="fixed right-4 top-4 z-10 sm:right-6">
-            <LanguageButton />
-          </div>
-        )}
-        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-          <PageTransition>
-            <Outlet />
-          </PageTransition>
-        </ModuleErrorBoundary>
-        {isAuthenticated && <CookieBanner />}
-        <PageViewTracker />
-      </div>
-    )
-  }
-
-  // 公开页壳：桌面顶部 5 导航，不再套工作台全局左栏。
-  // 工作台 / 站务 / 互评指派仍走下面的业务左栏。
-  if (!isWorkRoute(location.pathname, currentSearch)) {
-    const publicActive = resolvePublicNavPath(location.pathname)
+  // 首页在读取权限还没确定、或登录墙挡住访客时，由页面自己铺满整屏。
+  // 注意：提前返回必须放在全部 hooks 之后（rules of hooks）。
+  if (location.pathname === '/' && !canRead) {
     return (
       <div className="min-h-screen bg-background">
-        {!isQuietRoute(location.pathname) && <AmbientBackdrop />}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
-        >
-          {text('跳到主要内容', lang)}
-        </a>
-        <header className="app-header-rule sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="mx-auto flex h-14 w-full max-w-[1280px] items-center justify-between gap-3 px-5 sm:px-8">
-            <Link to="/" className="flex min-w-0 items-center gap-2">
-              <BrandMark className="h-6 w-6 shrink-0 text-primary" />
-              <span className="flex min-w-0 flex-col leading-none">
-                <span className="wordmark">Rubbish</span>
-                <span className="mt-0.5 hidden truncate text-[10px] tracking-[0.18em] text-muted-foreground sm:block">
-                  公开写作与讨论
-                </span>
-              </span>
-            </Link>
-
-            {canRead && (
-              <nav className="hidden shrink-0 items-center gap-2.5 whitespace-nowrap text-sm md:flex" aria-label="主导航">
-                {PUBLIC_NAV.map((item) => {
-                const active = publicActive === item.to
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    data-active={active ? 'true' : 'false'}
-                    className={cn(
-                      'link-underline shrink-0 whitespace-nowrap transition-colors hover:text-foreground',
-                      active ? 'font-medium text-foreground' : 'text-muted-foreground',
-                    )}
-                  >
-                    {navLabel(item.to, item.label, lang)}
-                  </Link>
-                  )
-                })}
-              </nav>
-            )}
-
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {canRead && (
-                <button
-                  type="button"
-                  onClick={() => setCmdOpen(true)}
-                  aria-label={text('搜索', lang)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-transparent text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground lg:h-9 lg:w-40 lg:justify-start lg:gap-2 lg:rounded-full lg:px-3"
-                >
-                  <Search className="h-4 w-4 shrink-0 lg:h-3.5 lg:w-3.5" aria-hidden="true" />
-                  <span className="hidden truncate lg:inline">检索…</span>
-                  <kbd className="ml-auto hidden rounded border bg-muted px-1 font-mono text-[10px] lg:inline">⌘K</kbd>
-                </button>
-              )}
-              <LanguageButton />
-              <AppearanceMenu />
-              <PublicAboutMenu />
-              {canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
-              {notificationBell}
-              {userMenu}
-            </div>
-          </div>
-        </header>
-
-        <main id="main-content" tabIndex={-1} className="outline-none">
-          <div className="mx-auto w-full max-w-[1280px] px-5 py-6 sm:px-8 sm:py-8">
-            <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-              <PageTransition>
-                <Outlet />
-              </PageTransition>
-            </ModuleErrorBoundary>
-          </div>
-        </main>
-        <SiteFooter />
-        {isAuthenticated && <OnboardingTour />}
-        {isAuthenticated && <CookieBanner />}
-        <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />
+        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}><Outlet /></ModuleErrorBoundary>
         <PageViewTracker />
       </div>
     )
   }
 
-  return (
-    <div className="flex min-h-screen bg-background">
-      <AmbientBackdrop />
-      {/* 移动端遮罩：<md 抽屉打开时显示 */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-black/50 md:hidden"
-          aria-hidden="true"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+  const account = ACCOUNT_ROUTES.includes(location.pathname)
+  const work = !account && isWorkRoute(location.pathname, currentSearch)
+  const primaryNav = visibleNav.filter((item) => item.group === '一级入口')
+  const primaryActive = resolvePrimaryNavPath(location.pathname)
 
-      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow">{text('跳到主要内容', lang)}</a>
-      <aside
-        className={cn(
-          'sticky top-0 z-40 flex h-screen flex-col border-r bg-sidebar text-sidebar-foreground transition-all relative',
-          // 桌面端：根据 collapsed 切换宽窄；移动端：固定窄宽 + translate 控制显隐
-          'md:sticky md:translate-x-0',
-          collapsed ? 'md:w-14' : 'md:w-[220px]',
-          'w-[220px] max-md:fixed max-md:transition-transform',
-          mobileOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full',
-        )}
+  const page = (
+    <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
+      <PageTransition>
+        <Outlet />
+      </PageTransition>
+    </ModuleErrorBoundary>
+  )
+
+  return (
+    <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
       >
-        <div className="flex h-14 items-center justify-between border-b px-4">
-          <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <BrandMark className="h-5 w-5 shrink-0" />
-            {!collapsed && <span>Rubbish</span>}
+        {text('跳到主要内容', lang)}
+      </a>
+      {!opening && <header className="site-bar board">
+        <div className="site-bar-in">
+          <Link to="/" className="site-brand" aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}>
+            <SiteMark />
+            <span className="wordmark">Rubbish</span>
           </Link>
-          {/* 移动端关闭按钮（仅 <md 显示） */}
-          <button
-            type="button"
-            className="text-sidebar-foreground/60 hover:text-sidebar-foreground md:hidden"
-            onClick={() => setMobileOpen(false)}
-            aria-label={text('关闭菜单', lang)}
-          >
-            <X className="h-5 w-5" />
-          </button>
+
+          {canRead && (
+            <nav className="site-nav" aria-label="主导航">
+              {primaryNav.map((item) => (
+                <Link key={item.to} to={item.to} data-active={primaryActive === item.to ? 'true' : 'false'}>
+                  {navLabel(item.to, item.label, lang)}
+                </Link>
+              ))}
+            </nav>
+          )}
+
+          <div className="site-tools">
+            {canRead && !account && (
+              <button type="button" onClick={() => setCmdOpen(true)} aria-label={text('搜索', lang)} className="site-search">
+                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="hidden min-[1100px]:inline" aria-hidden="true">{lang === 'en' ? 'Search' : '检索'}</span>
+              </button>
+            )}
+            <LanguageButton />
+            <AppearanceMenu />
+            {!account && <PublicAboutMenu />}
+            {canRead && !account && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="site-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
+            {!account && notificationBell}
+            {!account && userMenu}
+          </div>
         </div>
+      </header>}
+
+      {work ? (
+        <div className="work-frame">
+          <aside className={cn('work-rail', collapsed && 'work-rail-closed')} aria-label={text('工作台', lang)}>
         <nav className="flex-1 overflow-y-auto px-2 py-3">
           {navGroups.map((group) => {
             // 一级入口永远展开；其余组同一时间只开一个，避免整栏都是模块。
@@ -520,7 +404,7 @@ export function AppShell() {
                     type="button"
                     onClick={() => setOpenGroup(isOpen ? '' : group.name)}
                     aria-expanded={isOpen}
-                    className="nav-group-label mb-1 mt-2 flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-[10px] font-medium uppercase tracking-widest text-sidebar-foreground/75 transition-colors hover:text-sidebar-foreground/80"
+                    className="nav-group-label mb-1 mt-2 flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-[10px] font-medium text-sidebar-foreground/75 transition-colors hover:text-sidebar-foreground/80"
                   >
                     <span>{groupLabel(group.name, lang)}</span>
                     <ChevronDown
@@ -597,60 +481,26 @@ export function AppShell() {
               return !v
             })
           }
-          className="hidden h-12 items-center justify-center border-t text-sidebar-foreground/60 hover:text-sidebar-foreground md:flex"
+          className="hidden h-11 items-center justify-center border-t text-sidebar-foreground/60 hover:text-sidebar-foreground md:flex"
           aria-label={text(collapsed ? '展开侧边栏' : '收起侧边栏', lang)}
         >
           <ChevronLeft className={cn('h-4 w-4 transition-transform', collapsed && 'rotate-180')} />
         </button>
-      </aside>
-
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="app-header-rule sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          {/* 左侧：移动端汉堡 + 折叠状态下的页面标识 */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label={text('打开菜单', lang)}
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-          </div>
-          {/* 右侧：主题切换 + 用户菜单/登录注册 */}
-          <div className="flex items-center gap-1 sm:gap-2">
-            <Button variant="outline" size="icon" className="h-8 w-8 sm:hidden" onClick={() => setCmdOpen(true)} aria-label={text('搜索', lang)}>
-              <Search className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" className="hidden h-8 gap-2 px-2.5 text-xs sm:inline-flex" onClick={() => setCmdOpen(true)}>
-              <Search className="h-3.5 w-3.5" />
-              {text('搜索', lang)}
-              <kbd className="rounded border bg-muted px-1 font-mono text-[10px] text-muted-foreground">⌘K</kbd>
-            </Button>
-            <LanguageButton />
-            <AppearanceMenu />
-            {notificationBell}
-            {userMenu}
-          </div>
-        </header>
-
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto outline-none">
-          {/* 响应式 padding：移动端紧凑，桌面端宽松 */}
-          <div className="mx-auto w-full max-w-[1600px] px-5 py-6 sm:px-7 sm:py-8 lg:px-10 xl:px-12">
-            {/* 页面级错误边界：单个路由崩溃时侧边栏/头部仍可用，
-                resetKeys 绑定 pathname —— 换页自动复位，无需手动点重试 */}
-            <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-              <PageTransition>
-                <Outlet />
-              </PageTransition>
-            </ModuleErrorBoundary>
-          </div>
+          </aside>
+          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+            <MastheadFrame className="work-page">{page}</MastheadFrame>
+          </main>
+        </div>
+      ) : (
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <MastheadFrame className={account ? undefined : 'site-page'}>{page}</MastheadFrame>
         </main>
-      </div>
-      <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />
-      <OnboardingTour />
-      <CookieBanner />
+      )}
+      {!work && !account && !opening && <SiteFooter />}
+      {isAuthenticated && !account && <OnboardingTour />}
+      {isAuthenticated && <CookieBanner />}
+      {!account && <SearchOverlay open={cmdOpen} onOpenChange={setCmdOpen} />}
+      <PageViewTracker />
     </div>
   )
 }

@@ -176,7 +176,7 @@ export function FirstLinesIndex({
       )}
     >
       <header className={cn(variant === 'cover' && 'text-left', split && 'lg:sticky lg:top-24 lg:self-start')}>
-        <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-primary sm:text-[11px]">
+        <p className="text-[10px] font-medium text-primary sm:text-[11px]">
           {big ? (
             <TypewriterText text="01 / 首句索引" speed={55} />
           ) : variant === 'cover' ? (
@@ -188,7 +188,7 @@ export function FirstLinesIndex({
         <h2
           id={`${ids}-title`}
           className={cn(
-            'mt-2 font-serif leading-[1.12] tracking-[-0.03em]',
+            'mt-2 leading-[1.12] tracking-[-0.03em]',
             big ? 'text-[1.85rem] sm:text-[2.35rem]' : 'text-[1.55rem] leading-snug sm:text-[2rem]',
           )}
         >
@@ -235,7 +235,7 @@ export function FirstLinesIndex({
                 >
                   <span
                     aria-hidden
-                    className="pt-1 font-serif text-[15px] tabular-nums text-muted-foreground [font-variant-numeric:oldstyle-nums]"
+                    className="pt-1 text-[15px] tabular-nums text-muted-foreground [font-variant-numeric:oldstyle-nums]"
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
@@ -256,7 +256,7 @@ export function FirstLinesIndex({
                         if (from) rememberOpened(item.id, from, isOpening ? item.opening : null)
                       }}
                       className={cn(
-                        'fl-line block rounded-sm font-serif text-foreground decoration-primary/40 decoration-1 underline-offset-[6px] transition-colors',
+                        'fl-line block rounded-sm text-foreground decoration-primary/40 decoration-1 underline-offset-[6px] transition-colors',
                         'hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
                         isOpening
                           ? big

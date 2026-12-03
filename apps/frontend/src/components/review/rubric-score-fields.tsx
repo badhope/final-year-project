@@ -304,7 +304,7 @@ export function RubricScoreFields({
                   aria-label={`${dim.label}分数（0–100）`}
                   className="h-9 w-20 px-2 text-center text-sm tabular-nums"
                 />
-                <span className="text-[10px] text-muted-foreground">分</span>
+                <span className="text-xs text-muted-foreground">分</span>
               </div>
             </div>
             <p className="mt-1.5 rounded bg-muted/40 px-2 py-1.5 text-[11px] leading-5 text-muted-foreground">
