@@ -468,6 +468,7 @@ export function useCreateSubmission() {
         detail: `${body.type}:${data.id}`,
       })
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
     },
   })
 }
@@ -479,6 +480,7 @@ export function useCreateSubmissionsBatch() {
       (await api.post<SubmissionBatchResponse>('/submissions/batch', body)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
     },
   })
 }
@@ -784,6 +786,7 @@ export function useDeleteSubmission() {
     mutationFn: async (id) => (await api.delete<MessageResponse>(`/submissions/${id}`)).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
     },
   })
 }
@@ -933,6 +936,7 @@ export function useResubmitSubmission() {
     onSuccess: (data, { id }) => {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
       // 后端把重投快照成新版本，版本历史必须跟着失效，否则详情弹窗
       // 里的「版本历史」永远停在重投前。
       void qc.invalidateQueries({ queryKey: keys.submission.versions(id) })
@@ -949,6 +953,7 @@ export function useUpdateSubmission() {
     onSuccess: (data, { id }) => {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
     },
   })
 }
@@ -1031,6 +1036,7 @@ export function useWithdrawSubmission() {
       (await api.post<SubmissionResponse>(`/submissions/${id}/withdraw`, { reason })).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
       void qc.invalidateQueries({ queryKey: ['notifications'] })
     },
   })

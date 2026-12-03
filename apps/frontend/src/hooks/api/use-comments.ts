@@ -91,6 +91,7 @@ export function useRespondComment(resourceId: number) {
       (await api.post<CommentItem>(`/comments/${commentId}/response`, { body })).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['comments', 'list', resourceId] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
     },
   })
 }

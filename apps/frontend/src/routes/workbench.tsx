@@ -119,6 +119,7 @@ function WorkbenchPage() {
         />
         <WorkbenchCard
           to="/submissions"
+          search={{ status: 'needs_revision' }}
           icon={PenLine}
           label="待我修改"
           value={authorQ.data?.needs_action_count}
@@ -350,6 +351,7 @@ function WorkbenchCard({
     tab?: 'assignments' | 'creator'
     stage?: 'pipeline' | 'triage'
     submission?: number
+    status?: 'needs_revision'
   }
   icon: typeof FileText
   label: string
