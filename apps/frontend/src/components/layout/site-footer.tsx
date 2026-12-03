@@ -148,7 +148,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Rubbish · {en ? 'Public writing and discussion' : '公开写作与讨论'}</span>
+          <span>{`© ${new Date().getFullYear()} Rubbish · ${en ? 'Public writing and discussion' : '公开写作与讨论'}`}</span>
           <span>{en ? 'Write carefully. Absurdity allowed. Keep it in public.' : '认真写。允许荒诞。把话留在公开处。'}</span>
         </div>
       </div>
