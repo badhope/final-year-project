@@ -18,6 +18,7 @@ import { CommunityGuide } from '@/components/guide/community-guide'
 import { CommunityRules } from '@/components/guide/community-rules'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useLang } from '@/lib/i18n'
 
 export const Route = createFileRoute('/guide')({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -37,203 +38,311 @@ const STEPS = [
   {
     no: '01',
     icon: BookOpen,
-    title: '读什么',
-    body: '不必注册也能读。挑一篇被标出的，或按合集、分区慢慢翻；每篇都从一句开头开始。',
-    action: '去作品',
     to: '/catalog' as const,
+    zh: {
+      title: '读什么',
+      body: '不必注册也能读。挑一篇被标出的，或按合集、分区慢慢翻；每篇都从一句开头开始。',
+      action: '去作品',
+    },
+    en: {
+      title: 'What to read',
+      body: 'Reading needs no account. Pick a marked piece, or browse by collection or section; every piece begins with one opening line.',
+      action: 'Browse works',
+    },
   },
   {
     no: '02',
     icon: PenLine,
-    title: '怎么写',
-    body: '长文放进作品，短话留在主题论坛。登录即可发布，不收费用，也不必先攒经验。',
-    action: '写第一篇',
     to: '/submissions/new' as const,
+    zh: {
+      title: '怎么写',
+      body: '长文放进作品，短话留在主题论坛。登录即可发布，不收费用，也不必先攒经验。',
+      action: '写第一篇',
+    },
+    en: {
+      title: 'How to write',
+      body: 'Long pieces go to Works; short remarks stay in the Forum. Sign in to publish — no fee, and no experience required.',
+      action: 'Write the first piece',
+    },
   },
   {
     no: '03',
     icon: MessageSquare,
-    title: '怎么聊',
-    body: '读到想接的话，去主题论坛留一句；发问题、找同伴、约一场讨论，也在那里。',
-    action: '去论坛',
     to: '/forum' as const,
+    zh: {
+      title: '怎么聊',
+      body: '读到想接的话，去主题论坛留一句；发问题、找同伴、约一场讨论，也在那里。',
+      action: '去论坛',
+    },
+    en: {
+      title: 'How to talk',
+      body: 'When a line asks for a reply, take it to the Forum. Questions, companions, and planned discussions live there too.',
+      action: 'Open the Forum',
+    },
   },
 ]
 
 const BOUNDARIES = [
   {
     icon: Sparkles,
-    title: '虚构要标注',
-    body: '荒诞、讽刺、思想实验，在标题区或正文开头写清“虚构创作”。别让读者把设定当事实。',
-    link: '看完整边界',
     to: '/guide?tab=policies',
+    zh: {
+      title: '虚构要标注',
+      body: '荒诞、讽刺、思想实验，在标题区或正文开头写清“虚构创作”。别让读者把设定当事实。',
+      link: '看完整边界',
+    },
+    en: {
+      title: 'Mark fiction as fiction',
+      body: 'Absurdist, satirical, or thought-experiment writing must say “fiction” in the title area or at the top of the body. Do not let readers mistake a premise for fact.',
+      link: 'Read the full boundaries',
+    },
   },
   {
     icon: Lock,
-    title: '隐私留在门外',
-    body: '公开帖不写手机号、身份证、住址、病历和聊天记录。真实姓名与单位，都不是必填。',
-    link: '读隐私政策',
     to: '/privacy',
+    zh: {
+      title: '隐私留在门外',
+      body: '公开帖不写手机号、身份证、住址、病历和聊天记录。真实姓名与单位，都不是必填。',
+      link: '读隐私政策',
+    },
+    en: {
+      title: 'Keep private lives out',
+      body: 'Do not put phone numbers, ID numbers, home addresses, medical records, or chat logs in public posts. Real names and employers are never required.',
+      link: 'Read the privacy policy',
+    },
   },
   {
     icon: Flag,
-    title: '举报与申诉',
-    body: '主题帖、楼层和成员主页都有举报入口；被处理的内容，可以写信到 info@rubbishasci.cn 申诉一次。',
-    link: '去反馈墙',
     to: '/forum?view=feedback',
+    zh: {
+      title: '举报与申诉',
+      body: '主题帖、楼层和成员主页都有举报入口；被处理的内容，可以写信到 info@rubbishasci.cn 申诉一次。',
+      link: '去反馈墙',
+    },
+    en: {
+      title: 'Reports and appeals',
+      body: 'Threads, replies, and member profiles all have a report entry. If content is acted on, the author may appeal once by writing to info@rubbishasci.cn.',
+      link: 'Go to the feedback wall',
+    },
   },
   {
     icon: ShieldAlert,
-    title: '这里不做什么',
-    body: '不做学术评价，不出具职称、学分、学历或公开证明；站内编号只用于定位，不是正式凭证。',
-    link: '看站点边界',
     to: '/about',
+    zh: {
+      title: '这里不做什么',
+      body: '不做学术评价，不出具职称、学分、学历或公开证明；站内编号只用于定位，不是正式凭证。',
+      link: '看站点边界',
+    },
+    en: {
+      title: 'What this place does not do',
+      body: 'No academic evaluation; no titles, credits, degrees, or public certificates. Site numbers only locate things; they are not official credentials.',
+      link: 'Read the site boundaries',
+    },
   },
 ]
 
 const FAQ = [
   {
-    q: '发东西需要申请吗？',
-    a: '不用。注册并登录后就能写作品、发主题帖；审核只处理违规和明显风险，不是入门门槛。',
+    zh: {
+      q: '发东西需要申请吗？',
+      a: '不用。注册并登录后就能写作品、发主题帖；审核只处理违规和明显风险，不是入门门槛。',
+    },
+    en: {
+      q: 'Do I need to apply before posting?',
+      a: 'No. Once registered and signed in, you can write pieces and start threads. Review handles violations and clear risks only; it is not a gate.',
+    },
   },
   {
-    q: '不登录能看多少？',
-    a: '公开作品和主题帖可以直接读。收藏、关注、发帖与看自己的进度需要登录。',
+    zh: {
+      q: '不登录能看多少？',
+      a: '公开作品和主题帖可以直接读。收藏、关注、发帖与看自己的进度需要登录。',
+    },
+    en: {
+      q: 'How much can I read without signing in?',
+      a: 'Public works and forum threads are open. Bookmarks, follows, posting, and your own progress require signing in.',
+    },
   },
   {
-    q: '写完能改吗？',
-    a: '草稿随时改；已公开作品可以在稿件台提交修改。被退回的内容，按意见改完再交一次。',
+    zh: {
+      q: '写完能改吗？',
+      a: '草稿随时改；已公开作品可以在稿件台提交修改。被退回的内容，按意见改完再交一次。',
+    },
+    en: {
+      q: 'Can I edit a piece after publishing?',
+      a: 'Drafts can be changed at any time. Published works can be revised through the submissions desk. If a piece is returned, revise it and submit again.',
+    },
   },
   {
-    q: '为什么有些内容看不到？',
-    a: '审核中、已下架或仅作者与运营可见的内容不会出现在公开列表。遇到坏链，可以在反馈墙留一句。',
+    zh: {
+      q: '为什么有些内容看不到？',
+      a: '审核中、已下架或仅作者与运营可见的内容不会出现在公开列表。遇到坏链，可以在反馈墙留一句。',
+    },
+    en: {
+      q: 'Why can\'t I see some content?',
+      a: 'Items under review, removed, or visible only to the author and operators do not appear in public lists. If you hit a broken link, leave a note on the feedback wall.',
+    },
   },
 ]
 
 function GuidePage() {
   const { tab } = useSearch({ from: '/guide' })
+  const lang = useLang()
+  const en = lang === 'en'
+
   useEffect(() => {
+    const suffix = en ? 'Guide — Rubbish' : '怎么用 — Rubbish'
     document.title =
       tab === 'authors'
-        ? '写一篇 · 怎么用 — Rubbish'
+        ? en
+          ? `Writing · ${suffix}`
+          : `写一篇 · ${suffix}`
         : tab === 'help'
-          ? '说话 · 怎么用 — Rubbish'
+          ? en
+            ? `Speaking · ${suffix}`
+            : `说话 · ${suffix}`
           : tab === 'policies'
-            ? '边界与处理 · 怎么用 — Rubbish'
-            : '怎么用 — Rubbish'
-  }, [tab])
+            ? en
+              ? `Boundaries · ${suffix}`
+              : `边界与处理 · ${suffix}`
+            : suffix
+  }, [tab, en])
 
   const detail =
     tab === 'authors' ? (
-      <ResearchGuide />
+      <ResearchGuide lang={lang} />
     ) : tab === 'help' ? (
-      <CommunityGuide />
+      <CommunityGuide lang={lang} />
     ) : tab === 'policies' ? (
-      <CommunityRules />
+      <CommunityRules lang={lang} />
     ) : null
 
   return (
     <div className="guide-page">
       <div>
-          <PageHeader
-            title="指南"
-            description="第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。"
-          />
+        <PageHeader
+          title={en ? 'Guide' : '指南'}
+          description={
+            en
+              ? 'First visit? Walk the three paths once — read, write, talk. The rest of the rules can wait until you need them.'
+              : '第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。'
+          }
+        />
 
-        <section className="sheet" aria-label="三步上手">
+        <section className="sheet" aria-label={en ? 'Three steps to start' : '三步上手'}>
           <SectionHeading
-            title="先走这三步"
-            description="读、写、聊，各有一条最短路径；先走一遍，再决定从哪篇开始。"
+            title={en ? 'Start with three steps' : '先走这三步'}
+            description={
+              en
+                ? 'Reading, writing, and talking each have a shortest path. Walk them once, then decide where to begin.'
+                : '读、写、聊，各有一条最短路径；先走一遍，再决定从哪篇开始。'
+            }
           />
           <div className="mt-6 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
-          {STEPS.map(({ no, icon: Icon, title, body, action, to }, index) => (
-            <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
-                <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
-              </div>
-              <h2 className="mt-4 text-[1.35rem] tracking-tight">{title}</h2>
-              <p className="mt-2 flex-1 text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">{body}</p>
-              <Button variant="outline" size="sm" className="mt-5 self-start" asChild>
-                <Link to={to}>
-                  {action}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </Reveal>
-          ))}
+            {STEPS.map(({ no, icon: Icon, to, zh, en: copyEn }, index) => {
+              const copy = en ? copyEn : zh
+              return (
+                <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
+                    <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
+                  </div>
+                  <h2 className="mt-4 text-[1.35rem] tracking-tight">{copy.title}</h2>
+                  <p className="mt-2 flex-1 text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">{copy.body}</p>
+                  <Button variant="outline" size="sm" className="mt-5 self-start" asChild>
+                    <Link to={to}>
+                      {copy.action}
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </Button>
+                </Reveal>
+              )
+            })}
           </div>
         </section>
 
-        <section className="sheet" aria-label="写之前，先看四条边界">
+        <section className="sheet" aria-label={en ? 'Four boundaries before writing' : '写之前，先看四条边界'}>
           <SectionHeading
-            title="写之前，先看四条边界"
-            description="虚构、隐私、举报和站方边界，四件事先说清楚；遇到具体问题再回来查。"
+            title={en ? 'Before you write: four boundaries' : '写之前，先看四条边界'}
+            description={
+              en
+                ? 'Fiction, privacy, reporting, and the site\'s limits — four things settled up front. Come back when a real case appears.'
+                : '虚构、隐私、举报和站方边界，四件事先说清楚；遇到具体问题再回来查。'
+            }
           />
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {BOUNDARIES.map(({ icon: Icon, title, body, link, to }) => (
-              <div key={title} className="rounded-xl border bg-muted/15 p-4 sm:p-5">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-medium">
-                  <Icon className="h-4 w-4 text-primary" />
-                  {title}
-                </h3>
-                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{body}</p>
-                <a href={to} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
-                  {link}
-                  <ArrowRight className="h-3 w-3" />
-                </a>
-              </div>
-            ))}
+            {BOUNDARIES.map(({ icon: Icon, to, zh, en: copyEn }) => {
+              const copy = en ? copyEn : zh
+              return (
+                <div key={copy.title} className="rounded-xl border bg-muted/15 p-4 sm:p-5">
+                  <h3 className="flex items-center gap-1.5 text-[15px] font-medium">
+                    <Icon className="h-4 w-4 text-primary" />
+                    {copy.title}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{copy.body}</p>
+                  <a href={to} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
+                    {copy.link}
+                    <ArrowRight className="h-3 w-3" />
+                  </a>
+                </div>
+              )
+            })}
           </div>
         </section>
 
-        <section className="sheet" aria-label="常见问题">
+        <section className="sheet" aria-label={en ? 'Common questions' : '常见问题'}>
           <SectionHeading
-            title="常见问题"
-            description="进门之前最常被问到的四件事；答案短，够用。"
+            title={en ? 'Common questions' : '常见问题'}
+            description={
+              en
+                ? 'The four questions asked most often before entering. Short answers, enough to start.'
+                : '进门之前最常被问到的四件事；答案短，够用。'
+            }
           />
           <div className="mt-2 divide-y">
-            {FAQ.map((item) => (
-              <details key={item.q} className="group py-4">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-medium">
-                  {item.q}
-                  <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
-                </summary>
-                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{item.a}</p>
-              </details>
-            ))}
+            {FAQ.map(({ zh, en: copyEn }) => {
+              const copy = en ? copyEn : zh
+              return (
+                <details key={copy.q} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-medium">
+                    {copy.q}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                  </summary>
+                  <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{copy.a}</p>
+                </details>
+              )
+            })}
           </div>
         </section>
 
         <section className="tool flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">再走深一点</span>
+          <span className="font-medium text-foreground">{en ? 'Go deeper' : '再走深一点'}</span>
           <Link
             to="/guide"
             search={{ tab: 'authors' }}
             className={cn('hover:text-primary', tab === 'authors' && 'text-primary')}
           >
-            写一篇的流程
+            {en ? 'How to write a piece' : '写一篇的流程'}
           </Link>
           <Link
             to="/guide"
             search={{ tab: 'help' }}
             className={cn('hover:text-primary', tab === 'help' && 'text-primary')}
           >
-            说话的流程
+            {en ? 'How to speak' : '说话的流程'}
           </Link>
           <Link
             to="/guide"
             search={{ tab: 'policies' }}
             className={cn('hover:text-primary', tab === 'policies' && 'text-primary')}
           >
-            边界与处理
+            {en ? 'Boundaries and enforcement' : '边界与处理'}
           </Link>
         </section>
 
         {detail ? (
           <div className="mt-12 border-t pt-6">
             <Link to="/guide" search={{ tab: 'start' }} className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
-              ← 回到三步
+              {en ? '← Back to the three steps' : '← 回到三步'}
             </Link>
             {detail}
           </div>
