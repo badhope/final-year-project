@@ -14,7 +14,7 @@ function TopicLine({ topic, onShow }: { topic: MarginTopic; onShow?: () => void 
       <Link
         to="/forum/$topicId"
         params={{ topicId: String(topic.id) }}
-        className="group inline-flex max-w-full items-start gap-1.5 rounded-sm font-serif text-[17px] leading-snug text-foreground underline-offset-4 hover:text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+        className="group inline-flex max-w-full items-start gap-1.5 rounded-sm text-[17px] leading-snug text-foreground underline-offset-4 hover:text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
       >
         <span data-i18n-skip className="min-w-0 break-words">
           {topic.title}
@@ -139,7 +139,7 @@ export function MarginsSection({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 max-w-xl">
           <MarginLabel>页边</MarginLabel>
-          <h2 id="margins-title" className="mt-2 font-serif text-[1.6rem] leading-tight tracking-tight">
+          <h2 id="margins-title" className="mt-2 text-[1.6rem] leading-tight tracking-tight">
             读者在页边写下的问题
           </h2>
           <p className="mt-2 text-[14px] leading-6 text-muted-foreground">

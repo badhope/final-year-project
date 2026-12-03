@@ -39,8 +39,7 @@ export function MeReadingHistory() {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">READING</p>
-          <h2 className="mt-1 font-serif text-xl tracking-tight">最近阅读</h2>
+          <h2 className="mt-1 text-xl tracking-tight">最近阅读</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             只记你读到哪、读过几次，用于继续阅读和推荐；可以逐条移除。
           </p>

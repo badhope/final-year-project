@@ -20,23 +20,19 @@ import { MeAppeals } from './me-appeals'
 import { ForumCreditCard } from './forum-credit-card'
 import { MeCreator } from './me-creator'
 import { CountUp } from '@/components/motion/count-up'
-import { TypewriterText } from '@/components/motion/typewriter-text'
 import { Reveal } from '@/components/motion/reveal'
 
 function SectionHeading({
-  kicker,
   title,
   action,
 }: {
-  kicker: string
   title: string
   action?: ReactNode
 }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div>
-        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground"><TypewriterText text={kicker} speed={55} /></p>
-        <h2 className="mt-1 font-serif text-xl tracking-tight">{title}</h2>
+        <h2 className="mt-1 text-xl tracking-tight">{title}</h2>
       </div>
       {action}
     </div>
@@ -79,7 +75,7 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
         <Icon className="h-3.5 w-3.5" />
         {item.label}
       </span>
-      <span className="mt-2 block font-serif text-2xl leading-none tracking-tight"><CountUp value={value} /></span>
+      <span className="mt-2 block text-2xl leading-none tracking-tight"><CountUp value={value} /></span>
       <span className="mt-1 block text-[11px] text-muted-foreground">{item.hint}</span>
     </>
   )
@@ -138,7 +134,6 @@ export function MeOverview({
       <section className="grid min-w-0 gap-4 lg:grid-cols-12">
         <Reveal direction="left" className="min-w-0 overflow-hidden rounded-xl border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
-            kicker="CONTINUE"
             title="继续写"
             action={
               <Button variant="ghost" size="sm" asChild>
@@ -158,7 +153,7 @@ export function MeOverview({
               <PenLine className="h-4 w-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-serif text-lg leading-snug tracking-tight group-hover:text-primary">
+              <span className="block truncate text-lg leading-snug tracking-tight group-hover:text-primary">
                 {nextTitle}
               </span>
               <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">{nextHint}</span>
@@ -179,8 +174,7 @@ export function MeOverview({
           <Reveal direction="right" delay={110} className="rounded-xl border bg-card/70 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">READING</p>
-                <h2 className="mt-1 font-serif text-lg tracking-tight">最近在读</h2>
+                <h2 className="mt-1 text-lg tracking-tight">最近在读</h2>
               </div>
               <Link
                 to="/me"
@@ -228,7 +222,6 @@ export function MeOverview({
 
       <section>
         <SectionHeading
-          kicker="WRITING"
           title="创作进度"
         />
         <div className="grid grid-cols-2 border-y sm:grid-cols-4">
@@ -240,7 +233,6 @@ export function MeOverview({
 
       <section>
         <SectionHeading
-          kicker="RECENT"
           title="最近作品"
         />
         {recentWorks.isLoading ? (
@@ -312,7 +304,6 @@ export function MeOverview({
 
       <section>
         <SectionHeading
-          kicker="STANDING"
           title="社区信用"
           action={
             <Button variant="ghost" size="sm" asChild>

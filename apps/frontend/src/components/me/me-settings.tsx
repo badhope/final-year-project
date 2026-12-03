@@ -35,7 +35,7 @@ export function MeSettings({ username, initialSection }: { username: string; ini
   return (
     <section>
       <div className="border-b pb-3">
-        <h2 className="font-serif text-lg tracking-tight">账号设置</h2>
+        <h2 className="text-lg tracking-tight">账号设置</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           先看安全、通知与 AI 接入；要改主页资料，点上方头像，或切到「资料」。
         </p>

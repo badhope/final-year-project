@@ -1,6 +1,8 @@
 import { ReadingSheet } from '@/components/catalog/reading-sheet';
 import { ListTree } from "lucide-react";
 import { headingHash } from "@/components/common/manuscript-text";
+import { useLayoutEffect, useRef, useState } from "react";
+import { headingInView } from "@/lib/reading-jump";
 
 export const TOC_OPEN_EVENT = "rubbish:open-toc";
 
@@ -41,22 +43,29 @@ export function TocDrawer({
   onClose: () => void;
   onJump: (id: string) => void;
 }) {
+  const list = useRef<HTMLUListElement>(null);
+  const [current, setCurrent] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    setCurrent(headingInView(toc.map((item) => item.id)));
+    const frame = requestAnimationFrame(() =>
+      list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [open, toc]);
   return (
     <ReadingSheet open={open} onClose={onClose} title="文章目录">
-        <ul className="space-y-0.5">
+        <ul ref={list} className="toc-list">
           {toc.map((item) => (
             <li key={item.id}>
               <button
                 onClick={() => {
                   onClose();
-                  window.setTimeout(() => onJump(item.id), 120);
+                  // The sheet gives the page back in this frame; then the page can move.
+                  requestAnimationFrame(() => onJump(item.id));
                 }}
-                className={
-                  "block w-full truncate rounded px-2 py-2 text-left text-sm hover:bg-muted hover:text-primary " +
-                  (item.level === 3
-                    ? "pl-6 text-muted-foreground"
-                    : "font-medium")
-                }
+                data-level={item.level}
+                aria-current={item.id === current ? "true" : undefined}
               >
                 {item.text}
               </button>

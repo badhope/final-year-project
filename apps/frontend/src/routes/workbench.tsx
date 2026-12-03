@@ -208,10 +208,7 @@ function WorkbenchPage() {
         <section className="rounded-xl border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                QUICK LINKS
-              </p>
-              <h2 className="mt-1 font-serif text-xl tracking-tight">下一步</h2>
+              <h2 className="mt-1 text-xl tracking-tight">下一步</h2>
             </div>
             <LayoutDashboard className="h-5 w-5 text-muted-foreground" />
           </div>
@@ -270,7 +267,7 @@ function WorkbenchCard({
         </span>
       </div>
       <div className="mt-3">
-        <p className="font-serif text-3xl leading-none tabular-nums">
+        <p className="text-3xl leading-none tabular-nums">
           {value ?? '—'}
         </p>
         <div className="mt-2 flex items-end justify-between gap-2">
@@ -299,22 +296,14 @@ function WorkbenchPanel({
 }) {
   const hasChildren = Array.isArray(children) ? children.length > 0 : Boolean(children)
   return (
-    <details open className="group rounded-xl border bg-card">
+    <div className="relative">
+    <details open className="group rounded-lg border bg-card">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
         <h2 className="text-sm font-semibold">{title}</h2>
         {typeof count === 'number' ? (
           <Badge variant="secondary" className="tabular-nums">{count}</Badge>
         ) : null}
-        <Link
-          to={to}
-          search={search}
-          onClick={(event) => event.stopPropagation()}
-          className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
-        >
-          全部
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-        <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t">
         {hasChildren ? (
@@ -324,6 +313,16 @@ function WorkbenchPanel({
         )}
       </div>
     </details>
+    {/* Beside the summary, not inside it: a link in a summary cannot be reached reliably by keyboard or screen reader. */}
+    <Link
+      to={to}
+      search={search}
+      className="absolute right-11 top-2.5 inline-flex min-h-8 items-center gap-1 px-1 text-xs text-muted-foreground hover:text-primary"
+    >
+      全部
+      <ArrowRight className="h-3.5 w-3.5" />
+    </Link>
+    </div>
   )
 }
 

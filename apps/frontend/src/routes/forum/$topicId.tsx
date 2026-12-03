@@ -29,6 +29,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { Badge } from '@/components/ui/badge'
+import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -234,7 +235,7 @@ function ReplyCard({
       id={`reply-${reply.id}`}
       className={cn(
         'scroll-mt-24',
-        isRoot ? '' : 'ml-4 border-l-2 border-l-primary/20 sm:ml-8',
+        isRoot ? '' : 'reply-child',
       )}
     >
       <CardContent className="space-y-2 py-3">
@@ -293,7 +294,7 @@ function ReplyCard({
           )}
         </div>
 
-        <MarkdownContent text={reply.body} className="text-sm leading-relaxed" />
+        <MarkdownContent text={reply.body} className="text-[15px] leading-relaxed" />
 
         <div className="flex items-center gap-1 border-t pt-1.5">
           <ReactionBar
@@ -572,55 +573,11 @@ function ForumTopicPage() {
   const followersCount = followQ.data?.followers_count ?? 0
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <Link
-        to="/forum"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        返回主题列表
-      </Link>
-
-      <ModerationNotice topic={topic} canOperate={canOperate} />
-
-      <Card>
-        <CardContent className="space-y-3 py-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {topic.is_pinned && (
-              <Badge className="gap-1 bg-primary/15 text-primary">
-                <Pin className="h-3 w-3" />
-                置顶
-              </Badge>
-            )}
-            <Badge variant="outline">{topic.board_name ?? CATEGORY_LABEL[topic.category] ?? topic.category}</Badge>
-            {topic.moderation_status && topic.moderation_status !== 'published' ? (
-              <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
-            ) : null}
-            {topic.is_fictional ? (
-              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
-                虚构
-              </Badge>
-            ) : null}
-            {topic.board_path && topic.board_path !== topic.board_name ? (
-              <span className="text-[11px] text-muted-foreground">{topic.board_path}</span>
-            ) : null}
-            {topic.is_locked && (
-              <Badge variant="secondary" className="gap-1">
-                <Lock className="h-3 w-3" />
-                已锁定
-              </Badge>
-            )}
-          </div>
-          <TopicPassage
-            topicId={topic.id}
-            paperId={topic.paper_id}
-            passage={topic.passage}
-            hasPassage={!!topic.has_passage}
-            workTitle={relatedQ.data?.paper ? relatedQ.data.paper.short_title?.trim() || relatedQ.data.paper.title : null}
-            workAuthors={relatedQ.data?.paper?.authors}
-          />
-          <h1 className="min-w-0 break-words text-xl font-semibold leading-snug">{topic.title}</h1>
-          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+    <div className="topic-page">
+      <Masthead className="topic-board" title={topic.title}
+        back={<Link to="/forum" className="masthead-back"><ArrowLeft className="mr-1 h-4 w-4" />返回主题列表</Link>}>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
             {topic.author ? (
               <Link
                 to="/u/$username"
@@ -648,10 +605,50 @@ function ForumTopicPage() {
             <span aria-hidden>·</span>
             <span>发布于 {formatDateTime(topic.created_at)}</span>
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {topic.is_pinned && (
+              <Badge className="gap-1 bg-primary/15 text-primary">
+                <Pin className="h-3 w-3" />
+                置顶
+              </Badge>
+            )}
+            <Badge variant="outline">{topic.board_name ?? CATEGORY_LABEL[topic.category] ?? topic.category}</Badge>
+            {topic.moderation_status && topic.moderation_status !== 'published' ? (
+              <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
+            ) : null}
+            {topic.is_fictional ? (
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
+                虚构
+              </Badge>
+            ) : null}
+            {topic.board_path && topic.board_path !== topic.board_name ? (
+              <span className="text-[11px] text-muted-foreground">{topic.board_path}</span>
+            ) : null}
+            {topic.is_locked && (
+              <Badge variant="secondary" className="gap-1">
+                <Lock className="h-3 w-3" />
+                已锁定
+              </Badge>
+            )}
+          </div>
+        </div>
+      </Masthead>
+
+      <section className="sheet topic-text">
+        <ModerationNotice topic={topic} canOperate={canOperate} />
+        <div className="space-y-4">
+          <TopicPassage
+            topicId={topic.id}
+            paperId={topic.paper_id}
+            passage={topic.passage}
+            hasPassage={!!topic.has_passage}
+            workTitle={relatedQ.data?.paper ? relatedQ.data.paper.short_title?.trim() || relatedQ.data.paper.title : null}
+            workAuthors={relatedQ.data?.paper?.authors}
+          />
           {/* 话题正文按 Markdown 渲染；react-markdown 默认转义原始 HTML，XSS 面为零。
               页边讨论可以只有一个问题（引文就是上下文），此时不渲染空正文。 */}
           {topic.body.trim() ? (
-            <div className="forum-topic-body markdown-body text-sm leading-relaxed">
+            <div className="forum-topic-body markdown-body">
               <MarkdownContent text={topic.body} />
             </div>
           ) : null}
@@ -749,16 +746,11 @@ function ForumTopicPage() {
               </DropdownMenu>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <TopicRelated topicId={topic.id} />
-
-      <div className="space-y-2">
-        <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <MessageSquare className="h-4 w-4" />
-          {`楼层互动（${topic.reply_count}）`}
-        </p>
+      <section className="sheet topic-replies">
+        <h2>{`楼层互动（${topic.reply_count}）`}</h2>
         {repliesQ.isLoading ? (
           <Loading />
         ) : !repliesQ.data?.length ? (
@@ -801,8 +793,9 @@ function ForumTopicPage() {
             ))}
           </div>
         )}
-      </div>
+      </section>
 
+      <div className="tool tool-between topic-reply">
       {statusPending ? (
         <p className="rounded-md border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-sm text-muted-foreground">
           这条主题帖还在运营人工核验中，核验通过后会自动开放楼层互动。
@@ -864,6 +857,9 @@ function ForumTopicPage() {
           </CardContent>
         </Card>
       )}
+      </div>
+
+      <div className="sheet topic-more"><TopicRelated topicId={topic.id} /></div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent
@@ -871,7 +867,7 @@ function ForumTopicPage() {
           className="forum-writing-desk top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
         >
           <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
-            <DialogTitle className="font-serif text-xl tracking-tight">编辑主题帖</DialogTitle>
+            <DialogTitle className="text-xl tracking-tight">编辑主题帖</DialogTitle>
             <Button variant="ghost" size="sm" onClick={() => setEditOpen(false)}>
               关闭
             </Button>
@@ -883,7 +879,7 @@ function ForumTopicPage() {
               maxLength={200}
               placeholder="标题"
               aria-label="主题帖标题"
-              className="border-0 bg-transparent px-0 font-serif text-2xl shadow-none focus-visible:ring-0"
+              className="border-0 bg-transparent px-0 text-2xl shadow-none focus-visible:ring-0"
             />
             <div className="flex flex-wrap items-center gap-3">
               <select

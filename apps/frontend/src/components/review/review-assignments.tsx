@@ -333,10 +333,10 @@ export function ReviewAssignments() {
         <div className="mb-4 rounded-lg border border-primary/30 bg-primary/[0.035] p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+              <p className="text-[10px] text-muted-foreground">
                 通知里提到的作品
               </p>
-              <h2 className="mt-1 font-serif text-lg">
+              <h2 className="mt-1 text-lg">
                 {linkedAssignment.data.submission_title || `作品 #${linkedAssignment.data.submission_id}`}
               </h2>
               <p className="mt-1 text-xs text-muted-foreground">

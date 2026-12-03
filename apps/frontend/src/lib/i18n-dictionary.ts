@@ -720,6 +720,7 @@ export const TEXT_EN: Record<string, string> = {
   "文章目录": 'Contents',
   "目录": 'Contents',
   "索引": 'Index',
+  "列表": 'List',
   "检索": 'Search',
   "站内检索词": 'Site search term',
   "站内相似度": 'Site similarity',
@@ -782,6 +783,8 @@ export const TEXT_EN: Record<string, string> = {
   "增大字号": 'Larger text',
   "减小字号": 'Smaller text',
   "切换行距": 'Line spacing',
+  "后可以参与楼层互动。": 'to join the discussion.',
+  "这一页不在了。链接可能走岔了，或者这一页已经收起。回首页，或去内容库随便翻一篇。": "This page is not here. The link may be wrong, or the page has been put away. Go home, or pick something from the library.",
   "切换视图": 'Switch view',
   "阅读与互动": 'Read and respond',
   "图片与媒体": 'Images and media',
@@ -1527,14 +1530,14 @@ export const EXTRA_EN: Record<string, string> = {
   "作品正文与话题正文保留作者原文；站方只调整字体回退与标题层级。":
     "Author text and thread text stay as written; the site only adjusts font fallbacks and heading levels.",
   "颜色与对比": "Colour and contrast",
-  "正文与背景的对比按 4.5:1 以上控制；亮色、暗色和四套身份色都走同一组语义色。":
-    "Body text is kept above a 4.5:1 contrast ratio. Light, dark and four identity palettes all use the same semantic colours.",
+  "正文与背景的对比按 4.5:1 以上控制；亮色、暗色和五套配色都走同一组语义色。":
+    "Body text is kept above a 4.5:1 contrast ratio. Light, dark and all five styles use the same semantic colours.",
   "状态同时配有图标与文字（成功、警示、失败），不靠红绿单独传意。":
     "Status uses an icon and a word (success, warning, failure), never red or green alone.",
   "外观菜单可以切换亮色、暗色与跟随系统；设置留在本机。":
     "The appearance menu switches light, dark and system; the choice stays on your device.",
-  "正文使用系统无衬线字体栈，标题使用衬线回退；浏览器放大到 200% 时正文仍可换行阅读。":
-    "Body text uses a system sans-serif stack; headings fall back to serif. At 200% browser zoom the text still wraps and reads.",
+  "中文用系统无衬线字体，西文用 Archivo；阅读页可以换成衬线，也能调字号和行距。浏览器放大到 200% 时正文仍可换行阅读。":
+    "Chinese uses the system sans-serif and Latin text uses Archivo. The reader page can switch to serif and change text size and line spacing. At 200% browser zoom the text still wraps and reads.",
   "长标题、长链接和长用户名在窄屏折行，不会被截断或横向撑开页面。":
     "Long titles, links and usernames wrap on narrow screens instead of being cut off or stretching the page sideways.",
   "移动正文按 15–16px 渲染；辅助文字不小于 11px。":

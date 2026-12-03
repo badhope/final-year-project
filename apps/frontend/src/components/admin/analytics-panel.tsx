@@ -78,7 +78,7 @@ export function AdminAnalyticsPanel() {
                 <p className="text-xs text-muted-foreground">{label}</p>
                 <Icon className="h-4 w-4 text-primary" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-semibold tabular-nums">{value}</p>
+              <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{sub}</p>
             </CardContent>
           </Card>

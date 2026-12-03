@@ -784,7 +784,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                     <span className="ml-auto text-muted-foreground">{fmtTime(event.created_at)}</span>
                   </div>
                   <p className="mt-1 text-muted-foreground">{event.note || '无说明'}</p>
-                  <p className="mt-1 text-[10px] text-muted-foreground">操作人：{event.actor?.display_name || event.actor?.username || '系统/规则'}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">操作人：{event.actor?.display_name || event.actor?.username || '系统/规则'}</p>
                 </div>
               ))}
             </div>

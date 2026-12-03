@@ -40,7 +40,7 @@ export function ForumCreditCard() {
     <div className="border-y">
       <div className="flex flex-wrap items-end justify-between gap-3 py-4">
         <div className="flex items-end gap-3">
-          <span className="font-serif text-4xl leading-none tracking-tight">{data.score}</span>
+          <span className="text-4xl leading-none tracking-tight">{data.score}</span>
           <span className="pb-0.5 text-xs text-muted-foreground">/ {data.max_score}</span>
           <span className="mb-0.5 inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
             <ShieldCheck className="h-3 w-3" />

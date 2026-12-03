@@ -159,10 +159,7 @@ function AdminDashboard() {
       <section className="order-1 lg:order-none">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-              TO DO
-            </p>
-            <h2 className="mt-1 font-serif text-xl tracking-tight">待处理</h2>
+            <h2 className="mt-1 text-xl tracking-tight">待处理</h2>
           </div>
           <span className="font-mono text-xs text-muted-foreground">
             {pendingTotal > 0 ? `共 ${pendingTotal} 项待处理` : '暂无待处理'}
@@ -206,10 +203,7 @@ function AdminDashboard() {
 
       <section className="order-2 lg:order-none">
         <div className="mb-3">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-            DOMAINS
-          </p>
-          <h2 className="mt-1 font-serif text-xl tracking-tight">四个管理域</h2>
+          <h2 className="mt-1 text-xl tracking-tight">四个管理域</h2>
         </div>
         <div className="divide-y border-y">
           {DOMAINS.map((item) => (

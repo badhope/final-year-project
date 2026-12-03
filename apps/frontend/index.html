@@ -7,8 +7,8 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/brand/rubbish-r-512.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#FCFCFC" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0E0F12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#003F27" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#003F27" media="(prefers-color-scheme: dark)" />
     <link rel="alternate" type="application/rss+xml" title="Rubbish 最新公开内容" href="/feed.xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -39,13 +39,14 @@
         "publisher": { "@type": "Organization", "name": "Rubbish 社区" }
       }
     </script>
+    <link rel="preload" href="/src/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Loaded as an external script so it satisfies CSP script-src 'self'. -->
     <script src="/theme-bootstrap.js"></script>
     <style>
       /* The document and the router use the same opening while the page is unavailable. */
       body { margin: 0; }
       .page-opening {
-        --opening-paper: #fcfcfc; --opening-ink: #202226;
+        --opening-paper: #fbfdfc; --opening-ink: #0d1f17;
         display: grid; place-items: center; min-height: 76vh; min-height: 76svh;
         padding-inline: 24px; background: var(--background, var(--opening-paper));
         color: var(--foreground, var(--opening-ink)); font: 14px/1.5 system-ui, sans-serif;

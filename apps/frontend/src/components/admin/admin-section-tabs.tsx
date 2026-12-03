@@ -20,7 +20,7 @@ export function AdminSectionTabs<K extends string>({
   label = '当前业务域子段',
 }: AdminSectionTabsProps<K>) {
   return (
-    <nav aria-label={label} className="-mx-1 flex flex-wrap gap-1 border-b">
+    <nav aria-label={label} className="-mx-1 mb-6 flex flex-wrap gap-1 border-b">
       {items.map((item) => {
         const selected = item.key === active
         return (
@@ -30,7 +30,7 @@ export function AdminSectionTabs<K extends string>({
             aria-current={selected ? 'page' : undefined}
             onClick={() => onChange(item.key)}
             className={cn(
-              'relative inline-flex min-h-[40px] shrink-0 items-center px-2.5 text-[11px] transition-colors sm:text-xs',
+              'relative inline-flex min-h-[42px] shrink-0 items-center px-2.5 text-sm transition-colors',
               selected ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >

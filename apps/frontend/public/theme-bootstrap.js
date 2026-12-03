@@ -1,6 +1,7 @@
 // Anti-flash theme bootstrap, loaded as an external file because the
 // CSP script-src 'self' directive disallows inline scripts.
 (function () {
+  document.documentElement.setAttribute('data-palette', 'jade');
   try {
     var stored = localStorage.getItem('theme');
     // 默认亮色：只在用户显式选择 dark，或显式选择 system 且系统偏好暗色时
@@ -10,11 +11,12 @@
       (stored === 'system' &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
+    // 首次访问用绿；读者选过的配色（包括素白）原样保留。与 theme-provider.tsx 的 DEFAULT_PALETTE 一致。
     var palettes = ['plain', 'jade', 'ink', 'clay', 'celadon'];
     var palette = localStorage.getItem('palette');
     document.documentElement.setAttribute(
       'data-palette',
-      palettes.indexOf(palette) >= 0 ? palette : 'plain'
+      palettes.indexOf(palette) >= 0 ? palette : 'jade'
     );
   } catch (e) {}
 })();

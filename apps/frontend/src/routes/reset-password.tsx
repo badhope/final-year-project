@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-r
 import { toast } from 'sonner'
 import { useResetPassword } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extractError } from '@/lib/utils'
@@ -56,14 +56,8 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-      <Card className="w-full">
-        <h1 className="sr-only">重置密码</h1>
-        <CardHeader>
-          <CardTitle className="text-2xl">重置密码</CardTitle>
-          <CardDescription>输入邮件中的令牌和新密码。</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <AccountPage title="重置密码" note={<>输入邮件中的令牌和新密码。</>}>
+          <div>
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="token">重置令牌</Label>
@@ -120,8 +114,7 @@ function ResetPasswordPage() {
               返回登录
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

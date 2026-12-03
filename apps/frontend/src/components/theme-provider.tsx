@@ -26,12 +26,16 @@ export type Palette = 'plain' | 'jade' | 'ink' | 'clay' | 'celadon'
 const STORAGE_KEY = 'theme'
 const PALETTE_KEY = 'palette'
 
-export const PALETTES: { key: Palette; label: string; hint: string; swatch: string }[] = [
-  { key: 'plain', label: '素白', hint: '白纸与蓝黑墨色', swatch: '#f7f8fa' },
-  { key: 'jade', label: '苔绿', hint: '站点的身份色', swatch: '#2f5d46' },
-  { key: 'ink', label: '墨蓝', hint: '学术、克制', swatch: '#2b3f63' },
-  { key: 'clay', label: '赭石', hint: '纸感、人文', swatch: '#8a4b32' },
-  { key: 'celadon', label: '青瓷', hint: '冷灰、安静', swatch: '#33585a' },
+/** What a first visit gets. Only a choice made in the menu is ever stored, so changing this never overrides one. */
+export const DEFAULT_PALETTE: Palette = 'jade'
+
+/** Each swatch is the colour of that style's board. */
+export const PALETTES: { key: Palette; label: string; hint: string; en: string; enHint: string; swatch: string }[] = [
+  { key: 'jade', label: '绿', hint: '默认', en: 'Green', enHint: 'Default', swatch: '#003f27' },
+  { key: 'plain', label: '素白', hint: '白纸与石墨', en: 'Plain', enHint: 'White paper, graphite', swatch: '#1f2126' },
+  { key: 'ink', label: '墨蓝', hint: '深蓝', en: 'Ink blue', enHint: 'Deep blue', swatch: '#122d5f' },
+  { key: 'clay', label: '赭石', hint: '暖棕', en: 'Ochre', enHint: 'Warm brown', swatch: '#66301c' },
+  { key: 'celadon', label: '青瓷', hint: '灰青', en: 'Celadon', enHint: 'Grey green', swatch: '#173c46' },
 ]
 
 interface ThemeContextValue {
@@ -56,7 +60,7 @@ function getSystemTheme(): 'light' | 'dark' {
 }
 
 function paletteValue(value: string | null): Palette {
-  return PALETTES.find(({ key }) => key === value)?.key ?? 'plain'
+  return PALETTES.find(({ key }) => key === value)?.key ?? DEFAULT_PALETTE
 }
 
 function readStoredPalette(): Palette {
@@ -65,7 +69,7 @@ function readStoredPalette(): Palette {
   } catch {
     // 隐私模式：用默认配色
   }
-  return 'plain'
+  return DEFAULT_PALETTE
 }
 
 function readStoredTheme(): Theme {
@@ -90,6 +94,12 @@ function applyTheme(resolved: 'light' | 'dark'): void {
 
 function applyPalette(palette: Palette): void {
   document.documentElement.setAttribute('data-palette', palette)
+}
+
+/** The browser's own bar continues the site bar, whatever the style and light. */
+function applyBrowserColor(): void {
+  const board = getComputedStyle(document.documentElement).getPropertyValue('--board').trim()
+  if (board) document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', board))
 }
 
 // disableTransitionOnChange：切换瞬间全局禁用过渡，避免深浅色交叉淡化闪烁
@@ -144,11 +154,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyTheme(resolvedTheme)
-  }, [resolvedTheme])
-
-  useEffect(() => {
     applyPalette(palette)
-  }, [palette])
+    applyBrowserColor()
+  }, [resolvedTheme, palette])
 
   // 多标签同步：其他标签改主题后本标签跟随
   useEffect(() => {

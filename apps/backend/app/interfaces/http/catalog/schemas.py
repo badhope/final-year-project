@@ -493,6 +493,24 @@ class VolumeSummaryList(BaseModel):
     current_issue: str | None = None
 
 
+class StructureSection(BaseModel):
+    """One layer of a manuscript; block codes are listed in ``domain/catalog/structure.py``."""
+
+    title: str
+    role: Literal["front", "body", "back"]
+    parts: int = 1
+    blocks: list[list[int]]
+
+
+class WorkStructure(BaseModel):
+    minutes: int
+    sections: list[StructureSection]
+
+
+class StructureResponse(BaseModel):
+    data: dict[int, WorkStructure]
+
+
 class ResourceStats(BaseModel):
     total: int
     # 仅管理员总览使用：草稿数量单列，不混入 total 的“已公开”口径。
@@ -642,6 +660,9 @@ __all__ = [
     "ResourceType",
     "ResourceUpdate",
     "ResourceVersionItem",
+    "StructureResponse",
+    "StructureSection",
     "VolumeSummary",
     "VolumeSummaryList",
+    "WorkStructure",
 ]

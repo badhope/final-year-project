@@ -179,7 +179,7 @@ export default function AppealsPage({
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 font-serif text-xl">
+          <h2 className="flex items-center gap-2 text-xl">
             <Gavel className="h-5 w-5 text-primary" />
             作者申诉
           </h2>

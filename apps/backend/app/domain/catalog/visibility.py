@@ -64,9 +64,11 @@ def viewer_can_read_bodies(viewer: object | None) -> bool:
     threads. Margin quotes and discovery opening lines are body text, so every
     surface that shows them asks this one question.
     """
-    from app.core.config import settings
+    # The wall can be switched from the admin screen, so ask the same policy the
+    # wall itself asks; the environment value is only its default.
+    from app.core.site_settings import get_access_policy
 
-    return viewer is not None or not settings.auth_wall_enabled
+    return viewer is not None or not get_access_policy().auth_wall_enabled
 
 
 __all__ = ["as_aware", "is_public", "public_conditions", "viewer_can_read_bodies"]

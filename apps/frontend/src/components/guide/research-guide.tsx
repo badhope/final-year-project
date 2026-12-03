@@ -128,7 +128,7 @@ export function ResearchGuide() {
         </RevealSection>
 
         <RevealSection className="border-t pt-6">
-          <p className="font-serif text-xl">做不动的时候，先写一篇短文。</p>
+          <p className="text-xl">做不动的时候，先写一篇短文。</p>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             社区不要求一次写完。一个问题、一段过程、一次失败，都可以先放上来；
             有人接，再继续写。

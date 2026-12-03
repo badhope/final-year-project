@@ -74,9 +74,6 @@ export function ShareDialog({
             loading="lazy"
           />
           <div className="space-y-1.5 p-4">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-              Rubbish
-            </p>
             <p className="line-clamp-2 text-sm font-medium leading-snug">{title}</p>
             {description ? (
               <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">

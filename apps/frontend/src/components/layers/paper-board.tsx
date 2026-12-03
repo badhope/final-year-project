@@ -1,0 +1,106 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { ExplodedWork, LayersNote } from './exploded-work'
+import { LayerMark } from './layer-stack'
+import { Masthead } from '@/components/layout/masthead'
+import { useStructures } from '@/hooks/api/use-structures'
+import { useIsMobile } from '@/hooks/use-is-mobile'
+import { headingFor, layersSummary, type WorkStructure } from '@/lib/layers'
+import { useLang } from '@/lib/i18n'
+import { headingInView, jumpTo } from '@/lib/reading-jump'
+
+interface Heading { id: string; text: string; level: number }
+
+/** Where the reader is: the last heading above the middle of the screen, and the board it belongs to. */
+export function useReadingPlace(headings: Heading[], structure?: WorkStructure) {
+  const [current, setCurrent] = useState<string | null>(null)
+  useEffect(() => {
+    if (!headings.length) return
+    let frame = 0
+    const look = () => {
+      frame = 0
+      setCurrent(headingInView(headings.map((heading) => heading.id)))
+    }
+    // Phones scroll an inner element, so listen on the way down.
+    const onScroll = () => { frame ||= requestAnimationFrame(look) }
+    onScroll()
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    return () => { cancelAnimationFrame(frame); document.removeEventListener('scroll', onScroll, { capture: true }) }
+  }, [headings])
+  const lit = useMemo(() => {
+    if (!structure || !current) return undefined
+    const at = headings.findIndex((heading) => heading.id === current)
+    for (let index = at; index >= 0; index -= 1) {
+      const board = structure.sections.findIndex((section) => headingFor(section, [headings[index]]))
+      if (board >= 0) return board
+    }
+    return undefined
+  }, [structure, current, headings])
+  return { current, lit }
+}
+
+/** The element a board stands for: the summary, a heading of the text, or the references. */
+function placeOf(structure: WorkStructure, index: number, headings: Heading[]) {
+  const section = structure.sections[index]
+  if (!section) return null
+  const heading = headingFor(section, headings)
+  if (heading) return document.getElementById(heading.id)
+  const text = document.querySelector('#article .markdown-body')
+  if (section.role === 'front') return document.querySelector('.paper-summary') ?? text
+  if (section.role === 'back') return document.getElementById('refs') ?? text?.lastElementChild ?? null
+  return text
+}
+
+export function usePaperLayers(id: number) {
+  const { shapes, ready } = useStructures(id > 0 ? [id] : [])
+  return { structure: shapes[id] as WorkStructure | undefined, ready }
+}
+
+/** Opens a work: its title, and the work taken apart. A board takes the reader to its section. */
+export function PaperBoard({ structure, ready, headings, lit, back, children }: {
+  structure?: WorkStructure
+  /** False while the drawing may still arrive; its room is held until then. */
+  ready: boolean
+  headings: Heading[]
+  lit?: number
+  back: ReactNode
+  children: ReactNode
+}) {
+  const en = useLang() === 'en'
+  const small = useIsMobile()
+  const [open, setOpen] = useState(false)
+  const hash = useLocation({ select: (state) => state.hash })
+  const landed = useRef('')
+  const go = (index: number) => {
+    if (!structure) return
+    jumpTo(placeOf(structure, index, headings))
+  }
+
+  // A board on the home page links to its section here; wait until the text is on the page.
+  useEffect(() => {
+    const wanted = /^layer-(\d+)$/.exec(hash)?.[1]
+    if (!wanted || !structure || !headings.length || landed.current === hash) return
+    landed.current = hash
+    const timer = window.setTimeout(() => jumpTo(placeOf(structure, Number(wanted), headings)), 80)
+    return () => window.clearTimeout(timer)
+  }, [hash, structure, headings])
+
+  const exploded = structure && <ExplodedWork structure={structure} maxHeight={small ? 340 : 350} lit={lit}
+    label={(index, content) => <button type="button" onClick={() => go(index)}>{content}</button>} />
+  const note = structure && <p className="layers-note"><LayersNote structure={structure} /></p>
+
+  return (
+    <Masthead className="paper-board">
+      {back}
+      {children}
+      {!structure && !ready && <div className="paper-layers-wait" aria-hidden="true" />}
+      {structure && (small ? <div>
+        <button type="button" className="paper-closed" aria-expanded={open} onClick={() => setOpen((value) => !value)} data-i18n-skip>
+          <LayerMark structure={structure} />
+          <span><b>{open ? (en ? 'Close the layers' : '合上') : (en ? 'See how it is built' : '拆开看结构')}</b>{layersSummary(structure, en)}</span>
+        </button>
+        {open && <div className="paper-exploded">{exploded}{note}</div>}
+      </div> : <><div className="paper-exploded">{exploded}</div>{note}</>)}
+    </Masthead>
+  )
+}

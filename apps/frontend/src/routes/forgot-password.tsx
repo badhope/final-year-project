@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { useForgotPassword } from '@/hooks/api/use-auth'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -45,18 +45,12 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4rem)] w-full max-w-md items-start px-4 pb-12 pt-16 sm:items-center sm:px-0 sm:py-0">
-      <Card className="w-full">
-        <h1 className="sr-only">找回密码</h1>
-        <CardHeader>
-          <CardTitle className="text-2xl">找回密码</CardTitle>
-          <CardDescription>
+    <AccountPage title="找回密码" note={<>
             {noEmailService
               ? '当前站点没有接通邮件投递，自助重置暂时用不了。'
               : '输入注册邮箱，我们把重置链接发过去。'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </>}>
+          <div>
           {noEmailService ? (
             <div className="space-y-4 text-sm text-muted-foreground">
               <p className="leading-6">
@@ -120,8 +114,7 @@ function ForgotPasswordPage() {
               </p>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

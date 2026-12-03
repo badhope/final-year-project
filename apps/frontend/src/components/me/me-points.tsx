@@ -14,12 +14,10 @@ import { extractError } from '@/lib/utils'
 import { formatCoins, shortDateTime } from './format'
 
 function SectionTitle({
-  kicker,
   title,
   hint,
   action,
 }: {
-  kicker: string
   title: string
   hint?: string
   action?: ReactNode
@@ -27,8 +25,7 @@ function SectionTitle({
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">{kicker}</p>
-        <h2 className="mt-1 font-serif text-xl tracking-tight">{title}</h2>
+        <h2 className="mt-1 text-xl tracking-tight">{title}</h2>
         {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
       </div>
       {action}
@@ -85,13 +82,12 @@ export function MePoints() {
     <div className="space-y-9">
       <section>
         <SectionTitle
-          kicker="BALANCE"
           title="可用经验"
           hint="可消费经验：签到、阅读、发帖与互评后到账，用来兑换站内虚拟权益；无现金价值，不能充值或转让。它与等级页的累计活跃经验分账——那边只升级，这边才扣余额。"
         />
         <div className="grid gap-4 border-y py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div>
-            <p className="font-serif text-4xl leading-none tracking-tight text-primary">
+            <p className="text-4xl leading-none tracking-tight text-primary">
               {formatCoins(wallet.data?.balance)}
               <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">可用经验</span>
             </p>
@@ -128,7 +124,6 @@ export function MePoints() {
       {growth.data ? (
         <section>
           <SectionTitle
-            kicker="DRESS"
             title="身份装扮"
             hint="称号和头像框只改展示，不进权限判断。兑换过的款式可以随时换回来，不用再花经验。"
             action={
@@ -142,8 +137,8 @@ export function MePoints() {
           />
           <div className="grid gap-4 border-y py-5 sm:grid-cols-2">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">当前称号</p>
-              <p className="mt-1 font-serif text-xl">{currentTitle || titleText(growth.data.title_key)}</p>
+              <p className="text-xs text-muted-foreground">当前称号</p>
+              <p className="mt-1 text-xl">{currentTitle || titleText(growth.data.title_key)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {currentTitle ? '来自兑换或授予的自定义称号' : '按累计经验自动给的称号'}
               </p>
@@ -176,8 +171,8 @@ export function MePoints() {
               )}
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">当前头像框</p>
-              <p className="mt-1 font-serif text-xl">{frameText(currentFrame)}</p>
+              <p className="text-xs text-muted-foreground">当前头像框</p>
+              <p className="mt-1 text-xl">{frameText(currentFrame)}</p>
               <p className="mt-1 text-xs text-muted-foreground">只在身份卡和公开主页生效，不改变头像本身。</p>
               {ownedFrames.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
@@ -226,7 +221,6 @@ export function MePoints() {
 
       <section>
         <SectionTitle
-          kicker="SHOP"
           title="经验兑换"
           hint="只兑换站内虚拟权益，不涉及现金、充值和实物；自动权益即时生效，人工权益由站务在站内处理。"
           action={<span className="font-mono text-xs text-muted-foreground">{items.data?.length ?? 0} 件</span>}
@@ -310,7 +304,6 @@ export function MePoints() {
 
       <section>
         <SectionTitle
-          kicker="LEDGER"
           title="经验记录"
           hint="只展示最近记录；完整记录以服务端为准。"
           action={

@@ -21,6 +21,10 @@ import { toast } from 'sonner'
 import { useDisciplines } from '@/hooks/api/use-modules'
 import type { PublicProfile } from '@/hooks/api/use-profile'
 import { Badge } from '@/components/ui/badge'
+import { Masthead } from '@/components/layout/masthead'
+import { WorkLayers } from '@/components/layers/layer-stack'
+import { useStructures } from '@/hooks/api/use-structures'
+import { useTabSlide } from '@/hooks/use-tab-slide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -90,6 +94,8 @@ export function PublicProfileView({
   const [bannerFailed, setBannerFailed] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [tab, setTab] = useState<ProfileTab>('works')
+  const row = useTabSlide<HTMLElement>('profile')
+  const { shapes, ready } = useStructures(profile.works.map((work) => work.id))
   const [shared, setShared] = useState(false)
   const lastSpokeAt = profile.topics[0]?.created_at ?? null
   const disciplines = useDisciplines()
@@ -134,42 +140,19 @@ export function PublicProfileView({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4">
-      <Card className="overflow-hidden">
-        <div className="relative h-20 sm:h-40" style={{ backgroundColor: `${accent}18` }}>
+    <div className="space-y-4">
+      <Masthead className="profile-board">
           {user.banner_url && !bannerFailed ? (
             <img
               src={user.banner_url}
               alt=""
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover"
+              className="profile-banner"
               onError={() => setBannerFailed(true)}
             />
-          ) : (
-            <div
-              className="h-full w-full"
-              style={{
-                background: `radial-gradient(circle at 18% 20%, ${accent}55 0, transparent 38%), linear-gradient(120deg, ${accent}22, ${accent}55)`,
-              }}
-            />
-          )}
-          <div className="absolute right-3 top-3 flex flex-wrap items-center justify-end gap-2 sm:right-5 sm:top-5">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => void shareProfile()}
-              className="border-border/70 bg-background/85 shadow-sm backdrop-blur"
-            >
-              {shared ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-              <span>{shared ? '已复制' : '分享主页'}</span>
-            </Button>
-            {actions}
-          </div>
-        </div>
-
-        <CardContent className="relative px-4 pb-3 sm:px-6 sm:pb-5">
-          <div className="flex items-start gap-3 sm:gap-4">
+          ) : null}
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
             {user.avatar_url && !avatarFailed ? (
               <img
                 src={user.avatar_url}
@@ -177,7 +160,7 @@ export function PublicProfileView({
                 loading="lazy"
                 decoding="async"
                 className={cn(
-                  '-mt-8 h-16 w-16 shrink-0 rounded-full border-4 border-card object-cover shadow-sm sm:-mt-10 sm:h-20 sm:w-20',
+                  'h-16 w-16 shrink-0 rounded-full object-cover sm:h-20 sm:w-20',
                   frame ? `avatar-frame-${frame}` : '',
                 )}
                 onError={() => setAvatarFailed(true)}
@@ -185,7 +168,7 @@ export function PublicProfileView({
             ) : (
               <span
                 className={cn(
-                  '-mt-8 flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-card text-xl font-semibold text-white shadow-sm sm:-mt-10 sm:h-20 sm:w-20 sm:text-2xl',
+                  'flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-xl font-semibold text-white ring-1 ring-border sm:h-20 sm:w-20 sm:text-2xl',
                   frame ? `avatar-frame-${frame}` : '',
                 )}
                 style={{ backgroundColor: accent }}
@@ -193,9 +176,9 @@ export function PublicProfileView({
                 {name.slice(0, 1)}
               </span>
             )}
-            <div className="min-w-0 flex-1 pb-0.5 pt-1">
+            <div className="min-w-0 flex-[1_1_220px] pb-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="min-w-0 break-words text-xl font-semibold tracking-tight sm:text-2xl">
+                <h1>
                   {name}
                 </h1>
                 {profile.is_owner ? <Badge variant="outline">我的主页</Badge> : null}
@@ -241,6 +224,13 @@ export function PublicProfileView({
                   )}
                 </p>
               )}
+            </div>
+            <div className="masthead-actions">
+              <Button size="sm" variant="outline" onClick={() => void shareProfile()}>
+                {shared ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                <span>{shared ? '已复制' : '分享主页'}</span>
+              </Button>
+              {actions}
             </div>
           </div>
 
@@ -311,13 +301,7 @@ export function PublicProfileView({
               )
             })}
           </div>
-        </CardContent>
-      </Card>
-
-      {footer}
-
-      <div>
-        <nav aria-label="主页内容分类" className="flex items-center gap-1 overflow-x-auto border-b">
+        <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
           {TABS.map((key) => {
             const label = key === 'works' ? '作品' : key === 'topics' ? '主题帖' : '关于'
             const active = tab === key
@@ -328,22 +312,22 @@ export function PublicProfileView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setTab(key)}
-                className={cn(
-                  'relative inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-sm transition-colors',
-                  active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-                )}
               >
                 {label}
                 {key !== 'about' ? (
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{tabCounts[key]}</span>
+                  <span className="fig-n">{tabCounts[key]}</span>
                 ) : null}
-                {active ? <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 bg-primary" /> : null}
               </button>
             )
           })}
         </nav>
 
-        <div className="pt-4">
+      </Masthead>
+
+      {footer}
+
+      <div>
+        <div>
           {tab === 'works' ? (
             <Card>
               <CardContent className="pt-4 sm:pt-5">
@@ -382,9 +366,7 @@ export function PublicProfileView({
                             className="h-[72px] w-14 shrink-0 rounded-md object-cover"
                           />
                         ) : (
-                          <span className="flex h-[72px] w-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                            <BookOpen className="h-4 w-4" />
-                          </span>
+                          <span className="w-24 shrink-0 self-center"><WorkLayers id={work.id} structure={shapes[work.id]} ready={ready} /></span>
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 text-sm font-medium leading-5 group-hover:text-primary">

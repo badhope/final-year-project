@@ -63,6 +63,7 @@ import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
 import { extractError, parseListField } from '@/lib/utils'
 import { checkManuscript, type ManuscriptIssue } from '@/lib/manuscript-checks'
 import { Badge } from '@/components/ui/badge'
+import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -1081,22 +1082,15 @@ function SubmissionWizardPage() {
   // 渲染
   // -----------------------------------------------------------------------
   return (
-    <div className="mx-auto w-full max-w-6xl pb-24 sm:pb-10">
+    <div className="w-full pb-24 sm:pb-4">
       {/* 顶部：标题 + 草稿状态 */}
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            {editId !== undefined ? '修改作品' : '写一篇'}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            分三步：先给稿，再校对信息，最后预览确认。草稿会自动存在本机和登录账号里。
-            <HelpTip
-              className="ml-1"
-              text="研究长文与荒诞写作可以申请互评；自由创作不套固定格式，只做发布前的基础校对。"
-            />
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+      <Masthead title={editId !== undefined ? '修改作品' : '写一篇'}
+        note={<>分三步：先给稿，再校对信息，最后预览确认。草稿会自动存在本机和登录账号里。
+          <HelpTip
+            className="ml-1"
+            text="研究长文与荒诞写作可以申请互评；自由创作不套固定格式，只做发布前的基础校对。"
+          /></>}
+        actions={<div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           {savedAt && editId === undefined && (
             <span className="inline-flex items-center gap-1">
               <Save className="h-3.5 w-3.5" />
@@ -1127,8 +1121,7 @@ function SubmissionWizardPage() {
             <ChevronLeft className="h-4 w-4" />
             返回列表
           </Button>
-        </div>
-      </div>
+        </div>} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_400px]">
         {/* 左侧：步骤导航（桌面纵向；移动横向可滑动） */}

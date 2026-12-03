@@ -205,8 +205,7 @@ export function MeLibrary({ section }: { section?: string }) {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">LIBRARY</p>
-            <h2 className="mt-1 font-serif text-xl tracking-tight">阅读列表</h2>
+            <h2 className="mt-1 text-xl tracking-tight">阅读列表</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               共 {lists.data?.meta.total ?? 0} 个列表 · 可新建、编辑和删除；公开后别人也能连读
             </p>
@@ -302,9 +301,6 @@ export function MeLibrary({ section }: { section?: string }) {
           <div className="flex items-center gap-3">
             <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
             <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">
-                FOLLOWING
-              </p>
               <p className="mt-0.5 text-sm">
                 关注与订阅
                 <span className="ml-2 text-xs text-muted-foreground">

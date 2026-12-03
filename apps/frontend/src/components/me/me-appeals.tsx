@@ -48,8 +48,7 @@ export function MeAppeals({ highlightAppealId }: { highlightAppealId?: number })
     <section>
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">APPEALS</p>
-          <h2 className="mt-1 flex items-center gap-2 font-serif text-xl tracking-tight">
+          <h2 className="mt-1 flex items-center gap-2 text-xl tracking-tight">
             <Gavel className="h-4 w-4 text-primary" />
             我的申诉
           </h2>

@@ -6,8 +6,9 @@ import {
   Users,
   Wallet,
 } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
+import { useTabSlide } from '@/hooks/use-tab-slide'
+import { Masthead, NestedPage } from '@/components/layout/masthead'
 
 /** 后台统一壳：总览 + 四个业务域共用一条页签；旧刊期口径不再暴露为后台入口。 */
 const DOMAINS = [
@@ -42,6 +43,7 @@ function isActive(pathname: string, path: string) {
 
 export function AdminShell() {
   const pathname = useLocation({ select: (state) => state.pathname })
+  const row = useTabSlide<HTMLElement>('admin')
   const { user, isAdmin } = useAuth()
   const roles = user?.roles ?? []
   const isChief =
@@ -67,16 +69,8 @@ export function AdminShell() {
 
   return (
     <div className="w-full" data-admin-shell>
-      <header className="border-b bg-background/95">
-        <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-          <div className="flex items-center justify-between gap-4 pt-4">
-            <div className="font-serif text-lg tracking-tight sm:text-xl">管理后台</div>
-            <p className="hidden max-w-[260px] text-right text-[11px] leading-relaxed text-muted-foreground sm:block">
-              成员、内容、经验、系统，各管一摊。能在这里处理，不用来回跳页。
-            </p>
-          </div>
-
-          <nav aria-label="后台业务域" className="-mx-1 mt-3 flex flex-wrap gap-1">
+      <Masthead title="管理后台" note="成员、内容、经验、系统，各管一摊。能在这里处理，不用来回跳页。">
+          <nav ref={row} aria-label="后台业务域" className="page-tabs">
             {visibleDomains.map((domain) => {
               const Icon = domain.icon
               const active = domain.key === activeDomain?.key
@@ -85,22 +79,15 @@ export function AdminShell() {
                   key={domain.key}
                   to={domain.to}
                   data-active={active ? 'true' : 'false'}
-                  className={cn(
-                    'relative inline-flex min-h-[42px] shrink-0 items-center gap-1.5 px-2.5 text-xs transition-colors sm:px-3 sm:text-sm',
-                    active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-                  )}
                 >
-                  <Icon className="hidden h-3.5 w-3.5 sm:block" />
+                  <Icon className="hidden h-4 w-4 sm:block" />
                   {domain.key === 'system' && !isChief ? '访问设置' : domain.label}
-                  {active ? <span aria-hidden className="absolute inset-x-2 bottom-0 h-0.5 bg-primary" /> : null}
                 </Link>
               )
             })}
           </nav>
-
-        </div>
-      </header>
-      <Outlet />
+      </Masthead>
+      <NestedPage><Outlet /></NestedPage>
     </div>
   )
 }

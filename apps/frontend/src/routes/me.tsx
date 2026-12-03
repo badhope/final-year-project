@@ -4,6 +4,7 @@ import { getAuthState } from '@/lib/auth'
 import { useMeProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
 import { ErrorState, Loading } from '@/components/common/state'
+import { Masthead } from '@/components/layout/masthead'
 import { MeIdentityHeader } from '@/components/me/me-identity-header'
 import { MeTabNav } from '@/components/me/me-tab-nav'
 import { MeOverview } from '@/components/me/me-overview'
@@ -73,7 +74,6 @@ function MePage() {
   const data = profile.data
 
   const activeTab: MeTabKey = search.tab ?? 'creator'
-  const isCreator = activeTab === 'creator'
 
   const onTabChange = (tab: MeTabKey) => {
     void navigate({ to: '/me', search: { tab }, replace: true })
@@ -89,15 +89,15 @@ function MePage() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] space-y-5">
+    <div>
       {/* 头像就是资料入口；通知去顶栏，工作台去抽屉。这里只留“我是谁”和四个页签。 */}
-      <section className="public-module p-5 sm:p-7">
-        <MeIdentityHeader profile={data} account={account.data} compact={!isCreator} />
-      </section>
-
-      <section className="public-module p-5 sm:p-7">
+      <Masthead>
+        <MeIdentityHeader profile={data} account={account.data} />
         <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
-        <div className="pt-6 sm:pt-7">
+      </Masthead>
+
+      <section>
+        <div>
           {activeTab === 'creator' ? (
             <MeOverview
               highlightAppealId={search.appeal}

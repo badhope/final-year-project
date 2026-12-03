@@ -123,7 +123,7 @@ export function MarginComposer({
         <div className="flex items-start justify-between gap-3 border-b px-5 pt-4 pb-3 sm:px-6 sm:pt-6">
           <div className="min-w-0">
             <MarginLabel>页边</MarginLabel>
-            <DialogTitle className="mt-2 font-serif text-xl leading-snug tracking-tight">
+            <DialogTitle className="mt-2 text-xl leading-snug tracking-tight">
               在页边提问
             </DialogTitle>
             <DialogDescription className="mt-1 text-[13px] leading-5 text-muted-foreground">
@@ -260,7 +260,7 @@ export function MarginComposer({
                           <span
                             data-i18n-skip
                             lang={workLang}
-                            className="line-clamp-3 min-w-0 flex-1 font-serif text-[14px] leading-6"
+                            className="line-clamp-3 min-w-0 flex-1 text-[14px] leading-6"
                           >
                             {choice.passage.quote}
                             {choice.trimmed ? '…' : ''}
@@ -300,7 +300,7 @@ export function MarginComposer({
                 required
                 aria-invalid={error ? true : undefined}
                 placeholder={passage ? '关于这一段，你想问什么？' : '读完整篇，你想问什么？'}
-                className="block min-h-10 w-full resize-none border-0 border-b border-border bg-transparent px-0 pb-2 font-serif text-[19px] leading-8 outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground/70 focus:border-margin-ink"
+                className="block min-h-10 w-full resize-none border-0 border-b border-border bg-transparent px-0 pb-2 text-[19px] leading-8 outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground/70 focus:border-margin-ink"
               />
             </div>
 

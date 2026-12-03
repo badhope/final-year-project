@@ -56,7 +56,7 @@ function AboutPage() {
       <div className="space-y-10">
         <RevealSection className="max-w-3xl">
           <div>
-            <p className="font-serif text-lg leading-relaxed">
+            <p className="text-lg leading-relaxed">
               「认真到荒诞，公开到失败。」
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

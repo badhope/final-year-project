@@ -33,11 +33,14 @@ import { lastOpened, minutesLabel, readingMinutes, readingOrigin } from '@/lib/f
 import { useAuth } from '@/hooks/use-auth'
 import { useMinWidth } from '@/hooks/use-min-width'
 import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
-import { ManuscriptView } from '@/components/common/manuscript-view'
+import { ManuscriptView, type TocEntry } from '@/components/common/manuscript-view'
 import { Comments } from '@/components/common/comments'
 import { ReadingBack } from '@/components/catalog/reading-back'
-import { PaperBand } from '@/components/figures/paper-band'
-import { titlePhrases } from '@/lib/figures'
+import { LayerMark } from '@/components/layers/layer-stack'
+import { useLang } from '@/lib/i18n'
+import { jumpTo } from '@/lib/reading-jump'
+import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
+import { titlePhrases } from '@/lib/title'
 import { MarginLayer } from '@/components/margins/margin-layer'
 import { MarginComposer } from '@/components/margins/margin-composer'
 import { MarginsSection, MarginThreadsSheet } from '@/components/margins/margins-section'
@@ -123,6 +126,10 @@ export function FunArticle({
   }, [listed, deepQ.data, data.id])
   const grouped = useMemo(() => topicsByPassage(marginTopics), [marginTopics])
   const [articleEl, setArticleEl] = useState<HTMLElement | null>(null)
+  const [toc, setToc] = useState<TocEntry[]>([])
+  const { structure, ready: layersReady } = usePaperLayers(data.id)
+  const place = useReadingPlace(toc, structure)
+  const en = useLang() === 'en'
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null)
   const [located, setLocated] = useState<string[]>([])
   const [activeKey, setActiveKey] = useState<string | null>(null)
@@ -252,7 +259,7 @@ export function FunArticle({
 
       {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
           恢复）；直接打开的链接仍回内容库的自由创作。 */}
-      <PaperBand work={data} back={<div className="paper-back">{origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
+      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit} back={<div className="paper-back">{origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
             <button
               type="button"
               data-reading-back
@@ -278,8 +285,24 @@ export function FunArticle({
               <ChevronLeft className="mr-1 h-4 w-4" />
               自由创作
             </Link>
-          )}</div>} tools={
-          <div className="flex min-w-0 items-center gap-0.5">
+          )}</div>}>
+        <header className="paper-heading">
+          <span className="paper-record-number locator-id">{recordNumber(data.id)}</span>
+          <h1 lang={workLang} data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
+          <p className="paper-byline text-sm">
+            <span data-i18n-skip className="break-words font-medium">{byline}</span>
+            {affiliations ? <span data-i18n-skip> · {affiliations}</span> : null}
+          </p>
+          <p className="paper-meta">
+            <span>自由创作</span> · {data.content_genre && <><span>{essayGenreLabel(data.content_genre)}</span> · </>}<span>{data.year}</span>
+            {data.is_special_issue ? <> · <span>长文</span></> : null}
+            {data.reads != null ? <> · <span>阅读 {data.reads}</span></> : null}
+            {minutes ? <> · <span>{minutesLabel(minutes)}</span></> : null}
+          </p>
+        </header>
+      </PaperBoard>
+      <div className="tool paper-tools">
+          <div className="fun-tools flex min-w-0 items-center gap-0.5">
             <Button
               variant={saved ? 'secondary' : 'ghost'}
               size="sm"
@@ -441,23 +464,9 @@ export function FunArticle({
               </DropdownMenu>
             ) : null}
           </div>
-      }>
-        <header className="paper-heading">
-          <span className="paper-record-number locator-id">{recordNumber(data.id)}</span>
-          <h1 lang={workLang} data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
-          <p className="paper-byline text-sm">
-            <span data-i18n-skip className="break-words font-medium">{byline}</span>
-            {affiliations ? <span data-i18n-skip> · {affiliations}</span> : null}
-          </p>
-          <p className="paper-meta">
-            <span>自由创作</span> · {data.content_genre && <><span>{essayGenreLabel(data.content_genre)}</span> · </>}<span>{data.year}</span>
-            {data.is_special_issue ? <> · <span>长文</span></> : null}
-            {data.reads != null ? <> · <span>阅读 {data.reads}</span></> : null}
-            {minutes ? <> · <span>{minutesLabel(minutes)}</span></> : null}
-          </p>
-        </header>
-      </PaperBand>
+      </div>
 
+      <div className={cn(!showRail && 'fun-layout')}>
       <div className={cn('fun-body', showRail && 'fun-body-rail')}>
         <article id="article">
           {fatal ? (
@@ -498,6 +507,7 @@ export function FunArticle({
                 abstract={data.abstract}
                 title={data.title}
                 onFatalError={setFatal}
+                onTocReady={setToc}
                 onArticleElement={setArticleEl}
               />
               {bodyReady ? (
@@ -521,9 +531,18 @@ export function FunArticle({
             </div>
           )}
         </article>
+      </div>
+      {/* The same place as on a research paper. Signed-in readers have the margin notes there instead. */}
+      {!showRail && toc.length > 2 && <aside className="paper-rail" data-i18n-skip>
+        {structure && <LayerMark structure={structure} lit={place.lit} />}
+        <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
+          {toc.map((item) => <button key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined} onClick={() => jumpTo(document.getElementById(item.id))}>{item.text}</button>)}</nav>
+      </aside>}
+      </div>
 
+      <div className="tool tool-between fun-end">
         {(data.tags?.length ?? 0) > 0 ? (
-          <div className="mt-8 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {data.tags.map((tag) => (
               <span
                 key={tag}
@@ -566,10 +585,12 @@ export function FunArticle({
           </DialogContent>
         </Dialog>
 
-        <section className="mt-8 border-t pt-6">
-          <h2 className="mb-4 text-sm font-medium">回应</h2>
-          <Comments resourceId={data.id} title={data.title} />
-        </section>
+      </div>
+      <section className="sheet fun-end">
+        <h2>回应</h2>
+        <Comments resourceId={data.id} title={data.title} />
+      </section>
+      <div>
 
         <MarginComposer
           open={composer.open}

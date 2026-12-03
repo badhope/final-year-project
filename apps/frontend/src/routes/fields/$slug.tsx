@@ -55,7 +55,7 @@ function MemberCard({ row }: { row: SearchPersonCard }) {
           className="h-10 w-10 shrink-0 rounded-full object-cover"
         />
       ) : (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 font-serif text-base text-primary">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base text-primary">
           {(row.display_name || row.username).slice(0, 1)}
         </span>
       )}
@@ -144,19 +144,12 @@ function FieldPage() {
   }
   if (!area) {
     return (
-      <div className="mx-auto w-full max-w-xl py-12">
-        <Card>
-          <CardContent className="space-y-3 py-10 text-center">
-            <h1 className="font-serif text-xl font-semibold">这个词表里没有这个领域</h1>
-            <p className="text-sm text-muted-foreground">
-              链接可能是旧的，或者这个 slug 还没进受控词表。回发现页按现有方向找。
-            </p>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/explore">回发现页</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <>
+        <PageHeader title="这个词表里没有这个领域" description="链接可能是旧的，或者这个 slug 还没进受控词表。回发现页按现有方向找。" />
+        <Button asChild size="sm" variant="outline">
+          <Link to="/explore">回发现页</Link>
+        </Button>
+      </>
     )
   }
 

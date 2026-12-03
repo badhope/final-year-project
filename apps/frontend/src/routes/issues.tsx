@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, BookMarked, ChevronDown, Layers3, UserRound } from 'lucide-react'
 import { api } from '@/lib/api'
 import { PageHeader } from '@/components/common/page-header'
+import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { SectionHeading } from '@/components/common/section-heading'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
@@ -76,9 +77,10 @@ function CollectionsPage() {
   })
   const readerQ = usePublicReadingLists(page, 12)
 
-  if (collectionsQ.isLoading) return <Loading />
+  const title = en ? 'Collections' : '合集'
+  if (collectionsQ.isLoading) return <><PageHeader title={title} back={<BrowseHubTabs />} /><Loading /></>
   if (collectionsQ.isError) {
-    return <ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} />
+    return <><PageHeader title={title} back={<BrowseHubTabs />} /><ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} /></>
   }
 
   const volumes = (collectionsQ.data?.data ?? [])
@@ -117,11 +119,10 @@ function CollectionsPage() {
   }
 
   return (
-    <div className="public-flow mx-auto w-full max-w-5xl space-y-5 sm:space-y-7">
-      {/* 页标题与合集切换收在同一块入口纸面；下面两档列表各自成模块。 */}
-      <section className="public-module public-intro p-5 sm:p-7 lg:p-8">
+    <div>
         <PageHeader
-          title={en ? 'Collections' : '合集'}
+          title={title}
+          back={<BrowseHubTabs />}
           description={
             en
               ? 'Reading lines arranged by subject, plus lists readers keep in public. Enter anywhere; no ranking.'
@@ -135,43 +136,31 @@ function CollectionsPage() {
               </Link>
             </Button>
           }
-        />
-
-        <div className="mt-1 flex items-end gap-6 border-b" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
+          tabs={<div className="page-tabs" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'system'}
             onClick={() => setTab('system')}
-            className={
-              tab === 'system'
-                ? '-mb-px border-b-2 border-primary pb-3 text-[15px] font-medium text-foreground'
-                : '-mb-px border-b-2 border-transparent pb-3 text-[15px] text-muted-foreground hover:text-foreground'
-            }
           >
             {en ? 'Site collections' : '站方合集'}
-            <span className="ml-1.5 font-mono text-[12px] text-muted-foreground">{collections.length}</span>
+            <span className="fig-n">{collections.length}</span>
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={tab === 'reader'}
             onClick={() => setTab('reader')}
-            className={
-              tab === 'reader'
-                ? '-mb-px border-b-2 border-primary pb-3 text-[15px] font-medium text-foreground'
-                : '-mb-px border-b-2 border-transparent pb-3 text-[15px] text-muted-foreground hover:text-foreground'
-            }
           >
             {en ? 'Reader lists' : '读者书单'}
-            <span className="ml-1.5 font-mono text-[12px] text-muted-foreground">{readerTotal}</span>
+            <span className="fig-n">{readerTotal}</span>
           </button>
-        </div>
-      </section>
+        </div>}
+        />
 
       {tab === 'system' ? (
         collections.length === 0 ? (
-          <section className="public-module p-5 sm:p-7 lg:p-8">
+          <section className="sheet">
             <EmptyState
               title={en ? 'No collections yet' : '还没有合集'}
               description={
@@ -182,17 +171,14 @@ function CollectionsPage() {
             />
           </section>
         ) : (
-          <section className="public-module p-5 sm:p-7 lg:p-8">
+          <section className="sheet">
             <SectionHeading
-              index="01"
-              eyebrow={en ? 'CURRENT EDITION' : '当前一版'}
               title={en ? 'New work lands here first' : '新稿先落这里'}
               description={
                 en
                   ? 'Read the newest desk first, then follow a subject line. Old lines stay folded until you ask for them.'
                   : '先读当前一版，再按主题往下。旧线默认收着，想全看再展开。'
               }
-              actionAside
               action={
                 <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                   {collections.length}
@@ -217,7 +203,7 @@ function CollectionsPage() {
                   </span>
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-serif text-[1.45rem] font-semibold leading-snug tracking-tight sm:text-[1.6rem]">
+                  <span className="block text-[1.45rem] font-semibold leading-snug tracking-tight sm:text-[1.6rem]">
                     {issueTitle(latestCollection.issue, lang)}
                   </span>
                   <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
@@ -249,7 +235,7 @@ function CollectionsPage() {
                       {en ? 'Collection' : '合集'} {issueNo(item.issue)}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-serif text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">
+                      <span className="block text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">
                         {issueTitle(item.issue, lang)}
                       </span>
                       <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
@@ -294,17 +280,14 @@ function CollectionsPage() {
           </section>
         )
       ) : (
-        <section className="public-module p-5 sm:p-7 lg:p-8">
+        <section className="sheet">
           <SectionHeading
-            index="01"
-            eyebrow={en ? 'READER LISTS' : '读者书单'}
             title={en ? 'Lists people keep' : '别人攒的书单'}
             description={
               en
                 ? 'Public lists kept by readers, most recently arranged first. Read the contents before following one.'
                 : '读者自己攒的公开书单，按最近整理排序；先看目录，再决定跟不跟。'
             }
-            actionAside
             action={
               <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                 {readerTotal}
@@ -398,7 +381,7 @@ function ReaderLists({
               </span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-serif text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">{list.name}</span>
+                  <span className="text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">{list.name}</span>
                   <Badge variant="outline" className="border-primary/25 text-[10px] text-primary">
                     {en ? 'Public' : '公开'}
                   </Badge>

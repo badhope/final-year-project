@@ -6,7 +6,7 @@ import { clearRestoreToken, loadRestoreToken } from '@/lib/restore-token'
 import { useRestoreMyAccount } from '@/hooks/api/use-auth'
 import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -52,16 +52,10 @@ export function RestoreAccountPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] max-w-lg items-center px-4 py-10">
-      <Card className="w-full">
-        <h1 className="sr-only">恢复已注销账号</h1>
-        <CardHeader>
-          <CardTitle className="font-serif text-2xl">恢复已注销账号</CardTitle>
-          <CardDescription className="leading-relaxed">
+    <AccountPage title="恢复已注销账号" note={<>
             注销后的 30 天内可以撤销。恢复凭证只留在注销前的同一浏览器里，不会通过邮件发送；超过期限后账号会被永久删除。
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </>}>
+          <div>
           {!token ? (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
@@ -123,8 +117,7 @@ export function RestoreAccountPage() {
               </p>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+    </AccountPage>
   )
 }

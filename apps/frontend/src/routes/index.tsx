@@ -1,29 +1,22 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
 import { api } from '@/lib/api'
-import { useAuth } from '@/hooks/use-auth'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useEditorialPicks, useResources } from '@/hooks/api/use-modules'
 import { useFirstLines } from '@/hooks/api/use-first-lines'
+import { useStructures } from '@/hooks/api/use-structures'
 import { FirstLinesIndex } from '@/components/discovery/first-lines-index'
 import { CatalogQuery, RowPlaceholders, scopeSearch, type Scope } from '@/components/catalog/catalog-query'
 import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { ErrorState } from '@/components/common/state'
 import { PageOpening } from '@/components/common/page-opening'
-import { FigureHero, useTodaysFigures } from '@/components/figures/figure-hero'
-import { FigureShelf } from '@/components/figures/figure-shelf'
-import { navLabel, text, useLang } from '@/lib/i18n'
+import { HomeBoard } from '@/components/layers/home-board'
+import { WorkShelf } from '@/components/layers/work-shelf'
+import { translateText, useLang } from '@/lib/i18n'
+import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
-import { AppearanceMenu } from '@/components/appearance-menu'
-import { PublicAboutMenu } from '@/components/layout/public-about-menu'
 import { GuestCover } from '@/components/layout/guest-cover'
-import { SearchOverlay } from '@/components/layout/search-overlay'
-import { LanguageButton } from '@/components/language-button'
-import { WriteMenu } from '@/components/layout/write-menu'
-import { BrandMark } from '@/components/common/brand-mark'
-import { Button } from '@/components/ui/button'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -40,14 +33,6 @@ interface HomeTopic {
   author: { display_name?: string | null; username: string } | null
 }
 
-const PRIMARY_NAV = [
-  ['/', '首页'],
-  ['/catalog', '作品'],
-  ['/issues', '合集'],
-  ['/forum', '主题论坛'],
-  ['/me', '我的'],
-] as const
-
 function HomePage() {
   const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
 
@@ -58,17 +43,18 @@ function HomePage() {
 }
 
 function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
-  const [searchOpen, setSearchOpen] = useState(false)
   const lang = useLang()
-  const { isAuthenticated } = useAuth()
+  const en = lang === 'en'
   const notice = useAnnouncementPortal()
   const editorialQuery = useEditorialPicks(4)
   const navigate = useNavigate()
   const [recentOpen, setRecentOpen] = useState(false)
   const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
   const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 24 })
-  const works = useMemo(() => recent.data?.data ?? [], [recent.data])
-  const figures = useTodaysFigures(works, recent.isLoading)
+  // Three candidates, so a day whose work has no online text still has a drawing.
+  const candidates = useMemo(() => worksFromToday(recent.data?.data ?? [], 3), [recent.data])
+  const { shapes, ready } = useStructures([...candidates, ...(research.data?.data ?? [])].map((work) => work.id))
+  const work = candidates.find((item) => (shapes[item.id]?.sections.length ?? 0) > 2) ?? (ready ? candidates[0] : undefined)
   const absurdQ = useResources({ track: 'paper', paper_kind: 'absurd', sort: 'created_at', order: 'desc', page_size: 4 })
   const absurd = absurdQ.data?.data ?? []
   const firstLinesQ = useFirstLines(8)
@@ -91,7 +77,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const topics: HomeTopic[] = forumQ.data?.data ?? []
 
   return (
-    <div className="locator-home figure-home bg-background text-foreground">
+    <>
       {notice.announcement && (
         <AnnouncementDialog
           announcement={notice.announcement}
@@ -99,101 +85,36 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           onOpenChange={notice.onOpenChange}
         />
       )}
+      <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready}
+        notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
+        <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
+      </HomeBoard>
 
-      <header className="figure-header on-ground hidden md:block" data-family={figures.family}>
-        <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
-          <Link to="/" aria-label="Rubbish 首页" className="flex min-w-0 items-center gap-2">
-            <BrandMark decorative className="h-6 w-6" />
-            <span className="flex flex-col leading-none">
-              <span className="wordmark hidden sm:inline">Rubbish</span>
-              <span className="mt-0.5 hidden text-[9px] tracking-[0.18em] text-muted-foreground lg:block">
-                公开写作与讨论
-              </span>
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-3 text-sm md:flex" aria-label="主导航">
-            {PRIMARY_NAV.map(([to, label]) => (
-              <Link key={to} to={to} className="text-muted-foreground transition-colors hover:text-foreground">
-                {navLabel(to, label, lang)}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setSearchOpen(true)}
-              aria-label={text('搜索', lang)}
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-            <span className="hidden sm:inline-flex">
-              <AnnouncementChip
-                announcement={notice.announcement}
-                seen={notice.seen}
-                onOpen={() => notice.setOpen(true)}
-              />
-            </span>
-            <LanguageButton />
-            <AppearanceMenu />
-            <PublicAboutMenu />
-            {isAuthenticated ? (
-              <WriteMenu />
-            ) : (
-              <>
-                <Button asChild variant="ghost" size="sm" className="px-2 sm:hidden">
-                  <Link to="/login" search={{ redirect: '/' }} reloadDocument>
-                    登录
-                  </Link>
-                </Button>
-                <div className="hidden items-center gap-1.5 sm:flex">
-                  <Link to="/submissions/new" className="locator-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>
-                  <Button asChild variant="ghost" size="sm">
-                    <Link to="/login" search={{ redirect: '/' }} reloadDocument>
-                      登录
-                    </Link>
-                  </Button>
-                  <Button asChild size="sm">
-                    <Link to="/register" reloadDocument>
-                      注册
-                    </Link>
-                  </Button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <main>
-        <FigureHero figures={figures}>
-          <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
-        </FigureHero>
-        <div className="locator-page locator-entry">
-        {!recentOpen && <div className="locator-columns">
-          <section><h2>{lang === 'en' ? 'Newest research on the site' : '最近公开的研究'}</h2>
-            {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
-              : research.data?.data.length ? research.data.data.map((item) => <CatalogIndexRow resource={item} key={item.id} />)
-              : <p className="locator-missing">{lang === 'en' ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
-          </section>
-          {topics.length > 0 && <aside className="locator-topics"><h2>{lang === 'en' ? 'In discussion' : '正在讨论'}</h2>{topics.slice(0, 3).map((topic) =>
-            <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }} key={topic.id}><span className="locator-id">{String(topic.id).padStart(4, '0')}</span><span data-i18n-skip>{topic.title}</span></Link>)}</aside>}
-        </div>}
-        {absurd.length > 0 && <section className="figure-section"><h2>{lang === 'en' ? 'New absurd writing' : '最近的荒诞写作'}</h2>
-          <FigureShelf works={absurd} /></section>}
-        {openings.length > 0 && <section className="locator-below">
-          <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
-            totalWorks={firstLinesQ.data?.total_works ?? 0} showsOpenings={firstLinesQ.data?.shows_openings ?? false}
-            threadCount={forumQ.data?.meta?.total ?? topics.length} />
-        </section>}
-        {picks.length > 0 && <section className="locator-below"><h2>{lang === 'en' ? 'Editorial picks' : '编辑精选'}</h2>
-          {picks.map((item) => <CatalogIndexRow resource={item} key={item.id} />)}</section>}
-        </div>
-      </main>
-      <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
-    </div>
+      {!recentOpen && <section className="sheet">
+        <div className="sheet-head"><h2>{en ? 'Newest research on the site' : '最近公开的研究'}</h2>
+          <Link to="/catalog" search={scopeSearch('serious')}>{en ? 'All research' : '全部实证研究'} →</Link></div>
+        {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
+          : research.data?.data.length ? research.data.data.map((item) => <CatalogIndexRow resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)
+          : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
+      </section>}
+      {topics.length > 0 && <section className="sheet home-talk">
+        <div className="sheet-head"><h2>{en ? 'In discussion' : '正在讨论'}</h2><Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link></div>
+        <div className="home-talk-list">{topics.map((topic) => (
+          <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }} key={topic.id}>
+            <span data-i18n-skip>{topic.title}</span>
+            <small data-i18n-skip>{[topic.board_name && translateText(topic.board_name, lang), en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`].filter(Boolean).join(' · ')}</small>
+          </Link>))}</div>
+      </section>}
+      {absurd.length > 0 && <section className="sheet">
+        <div className="sheet-head"><h2>{en ? 'New absurd writing' : '最近的荒诞写作'}</h2><Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All absurd writing' : '全部荒诞写作'} →</Link></div>
+        <WorkShelf works={absurd} /></section>}
+      {openings.length > 0 && <section className="sheet home-openings">
+        <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
+          totalWorks={firstLinesQ.data?.total_works ?? 0} showsOpenings={firstLinesQ.data?.shows_openings ?? false}
+          threadCount={forumQ.data?.meta?.total ?? topics.length} />
+      </section>}
+      {picks.length > 0 && <section className="sheet"><h2>{en ? 'Editorial picks' : '编辑精选'}</h2>
+        {picks.map((item) => <CatalogIndexRow resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
+    </>
   )
 }

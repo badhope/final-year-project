@@ -65,7 +65,7 @@ function PublicProfilePage() {
       profile={data}
       actions={
         data.is_owner ? (
-          <Button asChild size="sm" variant="outline" className="bg-background/85 shadow-sm backdrop-blur">
+          <Button asChild size="sm" variant="outline">
             <Link to="/me" search={{ tab: 'settings', section: 'profile' }}>
               编辑我的主页
             </Link>
@@ -76,7 +76,6 @@ function PublicProfilePage() {
             variant={data.following ? 'outline' : 'default'}
             onClick={() => void toggle()}
             disabled={follow.isPending || unfollow.isPending}
-            className={data.following ? 'bg-background/85 shadow-sm backdrop-blur' : 'shadow-sm'}
           >
             {data.following ? <UserMinus className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {data.following ? '已关注' : '关注'}

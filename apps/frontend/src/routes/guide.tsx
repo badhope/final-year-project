@@ -134,18 +134,14 @@ function GuidePage() {
 
   return (
     <div className="guide-page">
-      <div className="public-flow mx-auto w-full max-w-[1100px] space-y-5 sm:space-y-7">
-        <section className="public-module public-intro p-5 sm:p-7">
+      <div>
           <PageHeader
             title="指南"
             description="第一次来，先把读、写、聊三条路走一遍；其余规则，遇到再看。"
           />
-        </section>
 
-        <section className="public-module p-5 sm:p-7" aria-label="三步上手">
+        <section className="sheet" aria-label="三步上手">
           <SectionHeading
-            index="01"
-            eyebrow="START HERE"
             title="先走这三步"
             description="读、写、聊，各有一条最短路径；先走一遍，再决定从哪篇开始。"
           />
@@ -153,10 +149,10 @@ function GuidePage() {
           {STEPS.map(({ no, icon: Icon, title, body, action, to }, index) => (
             <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
-                <span className="font-serif text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
+                <span className="text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
                 <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
               </div>
-              <h2 className="mt-4 font-serif text-[1.35rem] tracking-tight">{title}</h2>
+              <h2 className="mt-4 text-[1.35rem] tracking-tight">{title}</h2>
               <p className="mt-2 flex-1 text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">{body}</p>
               <Button variant="outline" size="sm" className="mt-5 self-start" asChild>
                 <Link to={to}>
@@ -169,10 +165,8 @@ function GuidePage() {
           </div>
         </section>
 
-        <section className="public-module p-5 sm:p-7" aria-label="写之前，先看四条边界">
+        <section className="sheet" aria-label="写之前，先看四条边界">
           <SectionHeading
-            index="02"
-            eyebrow="BOUNDARIES"
             title="写之前，先看四条边界"
             description="虚构、隐私、举报和站方边界，四件事先说清楚；遇到具体问题再回来查。"
           />
@@ -193,10 +187,8 @@ function GuidePage() {
           </div>
         </section>
 
-        <section className="public-module p-5 sm:p-7" aria-label="常见问题">
+        <section className="sheet" aria-label="常见问题">
           <SectionHeading
-            index="03"
-            eyebrow="FAQ"
             title="常见问题"
             description="进门之前最常被问到的四件事；答案短，够用。"
           />
@@ -213,7 +205,7 @@ function GuidePage() {
           </div>
         </section>
 
-        <section className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-[12px] text-muted-foreground">
+        <section className="tool flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
           <span className="font-medium text-foreground">再走深一点</span>
           <Link
             to="/guide"
