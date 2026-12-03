@@ -160,6 +160,7 @@ export const BRAND_EN: Record<string, string> = {
  * Keep entries short; sentence-length copy belongs in BRAND_EN below.
  */
 export const TEXT_EN: Record<string, string> = {
+  "帖": 'posts',
   "一级入口": 'Primary',
   "我的空间": 'My space',
   "工作台": 'Workspace',
