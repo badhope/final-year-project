@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useSearch } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation, useSearch } from '@tanstack/react-router'
 import { ClipboardCheck, Eye } from 'lucide-react'
 import { ReviewAssignments } from '@/components/review/review-assignments'
 import { ReviewBoard } from '@/components/review/review-board'
@@ -20,6 +20,7 @@ const REVIEWER_ROLES = ['reviewer', 'senior_reviewer', 'editor', 'editor_in_chie
 
 function ReviewHubPage() {
   const search = useSearch({ strict: false }) as ReviewHubSearch
+  const returnTo = useLocation({ select: (location) => location.href })
   const { isAuthenticated, isAdmin, user } = useAuth()
   const canReview =
     isAdmin || (user?.roles ?? []).some((role) => REVIEWER_ROLES.includes(role))
@@ -54,7 +55,7 @@ function ReviewHubPage() {
         <div className="mt-4 flex flex-wrap gap-2">
           {!isAuthenticated && (
             <Button asChild>
-              <Link to="/login" search={{ redirect: '/review?tab=assignments' }}>
+              <Link to="/login" search={{ redirect: returnTo }}>
                 去登录
               </Link>
             </Button>
