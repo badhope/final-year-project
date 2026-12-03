@@ -1100,18 +1100,27 @@ async def author_resubmit(
 
     仅作者本人可操作。body 可省略，兼容旧的无 body 调用。
     """
-    entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the submitter can resubmit",
-        )
+    entry = await _get_author_revision(db, submission_id, current_user.id)
+    version = await _finish_resubmission(db, entry, current_user.id, body.note if body else None)
+    await db.refresh(entry)
+    return _to_response(entry, {"latest_version": version})
+
+
+async def _get_author_revision(db: AsyncSession, submission_id: int, author_id: int) -> Submission:
+    entry = await _get_or_404(db, submission_id, lock=True)
+    if entry.submitted_by != author_id:
+        raise HTTPException(status_code=403, detail="Only the submitter can resubmit")
     if entry.status not in ("major_revision", "minor_revision", "rework_requested"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot resubmit in status '{entry.status}'",
         )
-    note = body.note if body else None
+    return entry
+
+
+async def _finish_resubmission(
+    db: AsyncSession, entry: Submission, author_id: int, note: str | None
+) -> int:
     entry.status = "under_review"
     entry.rework_due_at = None
     # 补材料后重投：回到基础检查队列，而不是直接进入已送互评状态。
@@ -1148,14 +1157,14 @@ async def author_resubmit(
             .values(status="cancelled")
         )
     # 快照与状态变更同事务：避免「状态翻了但没留版本」的历史空洞
-    snapshot = await _snapshot_submission(db, entry, created_by=current_user.id, note=note)
+    snapshot = await _snapshot_submission(db, entry, created_by=author_id, note=note)
     # commit 后 ORM 对象过期，异步会话下惰性刷新会炸；版本号在 commit 前取出
     version_no = snapshot.version
     # 通知所有在岗编辑：作者已重投（与状态变更同事务，遵循 S-3）。
     # 过去这里只查 ``editor``，分区整理 / 副主管 / 内容策展 / 总协调都收不到；
     # 统一走 editor_recipients，并把 active admin 一起带上。
     editors = await editor_recipients_for_tenant(db, entry.tenant_id)
-    notify_body = f"Submission #{entry.id}（v{version_no}）已进入 under_review，请处理。"
+    notify_body = f"Submission #{entry.id}（v{version_no}）已进入 {entry.status}，请处理。"
     if note:
         notify_body += f"\n作者修改说明：{note}"
     for editor in editors:
@@ -1178,5 +1187,4 @@ async def author_resubmit(
             status_code=status.HTTP_409_CONFLICT,
             detail="Concurrent resubmit detected, please retry",
         ) from exc
-    await db.refresh(entry)
-    return _to_response(entry)
+    return version_no

@@ -123,6 +123,7 @@ test.describe('登录后的社区壳', () => {
 
   test('移动端不再渲染底部固定导航，主入口收进左侧抽屉', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('**/api/notifications/unread-count', route => route.fulfill({ json: { unread: 2 } }))
     await page.goto('/forum')
     await expect(page.locator('.mobile-tab')).toHaveCount(0)
 
@@ -130,9 +131,12 @@ test.describe('登录后的社区壳', () => {
     const nav = page.getByRole('navigation', { name: '主导航' })
     await expect(nav).toBeVisible()
     await expect(nav.getByRole('link')).toHaveCount(4)
-    for (const label of ['首页', '作品', '论坛', '我的']) {
+    for (const label of ['首页', '作品', '论坛']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
+    const account = nav.getByRole('link', { name: /^我的\s*2$/ })
+    await expect(account).toBeVisible()
+    await expect(account).toHaveAttribute('href', '/me')
     await nav.getByRole('link', { name: '作品' }).click()
     await expect(page.getByRole('dialog', { name: '全部导航' })).toHaveCount(0)
     await page.getByRole('navigation', { name: '作品浏览层级' }).getByRole('link', { name: '合集' }).click()
