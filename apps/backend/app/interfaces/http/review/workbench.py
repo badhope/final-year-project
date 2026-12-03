@@ -336,29 +336,9 @@ async def editor_workbench(
     now = utcnow()
     tenant_id = require_tenant_id()
 
-    # 互评广场的申请意愿：只读审计日志，按作品聚合后带给主编工作台。
-    interest_rows = (
-        (
-            await db.execute(
-                select(AuditLog).where(
-                    AuditLog.tenant_id == tenant_id,
-                    AuditLog.action == "review.interest",
-                    AuditLog.target_type == "submission",
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    # 互评广场的申请意愿只对“在途作品”有意义；先留空，等稿件查出来
+    # 再按 submission_id 收窄审计日志，避免把多年历史审计整段读进内存。
     interest_by_sub: dict[int, list[str]] = {}
-    for row in interest_rows:
-        try:
-            submission_id = int(row.target_id or "")
-        except (TypeError, ValueError):
-            continue
-        payload = row.payload if isinstance(row.payload, dict) else {}
-        username = payload.get("reviewer_username") or f"#{row.actor_user_id}"
-        interest_by_sub.setdefault(submission_id, []).append(username)
 
     latest_versions: dict[int, int] = {}
 
@@ -425,6 +405,27 @@ async def editor_workbench(
         .all()
     )
     latest_versions.update(await _latest_version_map(db, tenant_id, [s.id for s in submissions]))
+
+    in_flight_ids = [str(s.id) for s in submissions]
+    if in_flight_ids:
+        interest_rows = (
+            await db.execute(
+                select(AuditLog.target_id, AuditLog.payload, AuditLog.actor_user_id).where(
+                    AuditLog.tenant_id == tenant_id,
+                    AuditLog.action == "review.interest",
+                    AuditLog.target_type == "submission",
+                    AuditLog.target_id.in_(in_flight_ids),
+                )
+            )
+        ).all()
+        for row in interest_rows:
+            try:
+                submission_id = int(row.target_id or "")
+            except (TypeError, ValueError):
+                continue
+            payload = row.payload if isinstance(row.payload, dict) else {}
+            username = payload.get("reviewer_username") or f"#{row.actor_user_id}"
+            interest_by_sub.setdefault(submission_id, []).append(username)
 
     to_assign: list[dict[str, Any]] = []
     in_review: list[dict[str, Any]] = []
