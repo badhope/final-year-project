@@ -34,7 +34,7 @@ test('连续失败时通知深链可用，个人资料可在原页手动重试',
     return route.continue()
   })
   await page.route('**/api/me/profile', (route) =>
-    ++attempts <= 2
+    ++attempts <= 3
       ? route.fulfill({ status: 503, json: { detail: 'service unavailable' } })
       : route.continue(),
   )
@@ -42,6 +42,7 @@ test('连续失败时通知深链可用，个人资料可在原页手动重试',
   await expect(page.getByRole('dialog', { name: '通知', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByText('个人资料暂时无法加载。')).toBeVisible()
+  expect(attempts).toBe(3)
   await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
   await expect(page.getByText('还没有开始写', { exact: true })).toHaveCount(0)
   expect(analyticsRequests).toBe(0)
@@ -49,7 +50,7 @@ test('连续失败时通知深链可用，个人资料可在原页手动重试',
   await expect.poll(() => analyticsRequests).toBe(1)
   await page.getByRole('button', { name: '重试加载资料' }).click()
   await expect(page.getByRole('button', { name: '查看个人资料卡' })).toBeVisible()
-  expect(attempts).toBe(3)
+  expect(attempts).toBe(4)
 })
 
 test('资料后台刷新失败后保留当前账号的资料卡', async ({ page }) => {

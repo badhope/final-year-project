@@ -7,6 +7,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     handleErrorInForm?: boolean
     inlineTransientErrors?: boolean
+    /** One timeout per GET sent, including rate-limit and session replays. */
+    readAttemptTimeouts?: readonly number[]
   }
 }
 
@@ -29,6 +31,11 @@ export const api = axios.create({
 
 // Inject access_token from the zustand store (read directly, no React coupling).
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (config.method === 'get' && config.readAttemptTimeouts?.length) {
+    const [timeout, ...remaining] = config.readAttemptTimeouts
+    config.timeout = timeout
+    config.readAttemptTimeouts = remaining
+  }
   const token = useAuthStore.getState().token
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -63,15 +70,33 @@ function retryAfterSeconds(error: AxiosError): number | null {
   return Math.min(60, Math.max(1, Math.ceil(seconds)))
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
+function waitForRetry(ms: number, signal?: InternalAxiosRequestConfig['signal']): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new axios.CanceledError())
+      return
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener?.('abort', cancel)
+      resolve()
+    }, ms)
+    function cancel() {
+      clearTimeout(timer)
+      reject(new axios.CanceledError())
+    }
+    signal?.addEventListener?.('abort', cancel, { once: true })
+  })
+}
+
+function isTransientStatus(status: number | undefined): boolean {
+  return status === undefined || status === 408 || status >= 500
 }
 
 function reportApiProblem(error: AxiosError, title?: string): void {
   if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return
   const status = error.response?.status
   if (error.config?.handleErrorInForm && status !== 401 && status !== 403) return
-  if (error.config?.inlineTransientErrors && (status === undefined || status === 408 || status >= 500)) return
+  if (error.config?.inlineTransientErrors && isTransientStatus(status)) return
   const rawUrl = error.config?.url ?? ''
   const data = error.response?.data as { detail?: unknown } | undefined
   // The route guard shows the guest cover for this response. A modal would block its links.
@@ -213,6 +238,15 @@ api.interceptors.response.use(
       _retried?: boolean
       _rateLimitRetried?: boolean
     }) | undefined
+    const remaining = original?.readAttemptTimeouts
+    const canReplay = remaining === undefined || remaining.length > 0
+    const status = error.response?.status
+
+    if (original?.method === 'get' && remaining?.length && isTransientStatus(status) &&
+        !original.signal?.aborted && !axios.isCancel(error)) {
+      await waitForRetry(1000, original.signal)
+      return api(original)
+    }
 
     // One bounded retry for idempotent GETs. The backend now returns an
     // exact Retry-After (time until the oldest hit expires), so the common
@@ -220,20 +254,21 @@ api.interceptors.response.use(
     // Writes never auto-retry: a duplicate submission is worse than a 429.
     if (
       original &&
-      error.response?.status === 429 &&
+      canReplay &&
+      status === 429 &&
       (original.method ?? 'get').toLowerCase() === 'get' &&
       !original._rateLimitRetried
     ) {
       const waitSeconds = retryAfterSeconds(error)
       if (waitSeconds !== null && waitSeconds <= MAX_GET_RATE_LIMIT_RETRY_SECONDS) {
         original._rateLimitRetried = true
-        await sleep(waitSeconds * 1000)
+        await waitForRetry(waitSeconds * 1000, original.signal)
         return api(original)
       }
     }
 
     // Non-401 or already retried: rethrow.
-    if (error.response?.status !== 401 || original?._retried) {
+    if (status !== 401 || original?._retried) {
       reportApiProblem(error, original?._retried ? '登录后重试仍然失败' : undefined)
       return Promise.reject(error)
     }
@@ -296,6 +331,10 @@ api.interceptors.response.use(
         window.location.assign(`/login?redirect=${encodeURIComponent(next)}`)
       }
       return Promise.reject(refreshError)
+    }
+    if (!canReplay) {
+      reportApiProblem(error)
+      return Promise.reject(error)
     }
     original._retried = true
     return api(original)
