@@ -45,7 +45,7 @@ export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
           <Palette className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="w-56" data-i18n-skip>
+      <DropdownMenuContent align={align} className="z-[70] w-56" data-i18n-skip>
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
           {en ? 'Style' : '配色'}
         </DropdownMenuLabel>
