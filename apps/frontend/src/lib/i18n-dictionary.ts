@@ -1054,12 +1054,16 @@ export const TEXT_EN: Record<string, string> = {
   "登录没有完成": 'Sign-in did not complete',
   "登录状态已失效": 'Session expired',
   "登录状态已失效，需要重新登录": 'Session expired. Please sign in again.',
-  "请求超时，服务没有在预期时间内响应。":
-    'The request timed out before the service answered.',
+  "请求超时，浏览器在等待时间内没有收到完整响应。":
+    'The browser timed out waiting for a complete response.',
   "无法连接到服务，请检查网络后重试。":
     'Could not reach the service. Check your network and try again.',
-  "请求没有到达服务器，通常是网络中断、代理超时或服务暂时不可达。":
-    'The request never reached the server. Usually a dropped network, proxy timeout, or the service being briefly unreachable.',
+  "浏览器没有收到完整响应，可能与网络、代理或服务响应时间有关。":
+    'The browser did not receive a complete response. The network, proxy, or service may have been slow or unavailable.',
+  "正在加载个人资料…": 'Loading your profile…',
+  "个人资料暂时无法加载。": 'Your profile could not be loaded.',
+  "个人资料暂未更新，正在显示上次加载的资料。": 'Your profile could not be refreshed. Showing the last loaded details.',
+  "重试加载资料": 'Retry loading profile',
   "提交内容或当前状态不满足操作条件，后端没有接受这次请求。":
     'The submitted content or current state did not meet the conditions, so the server refused it.',
   "登录状态已失效，或这次提交的凭据不正确。":

@@ -6,6 +6,7 @@ import { translateBackendError } from './utils'
 declare module 'axios' {
   interface AxiosRequestConfig {
     handleErrorInForm?: boolean
+    inlineTransientErrors?: boolean
   }
 }
 
@@ -70,6 +71,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
   if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return
   const status = error.response?.status
   if (error.config?.handleErrorInForm && status !== 401 && status !== 403) return
+  if (error.config?.inlineTransientErrors && (status === undefined || status === 408 || status >= 500)) return
   const rawUrl = error.config?.url ?? ''
   const data = error.response?.data as { detail?: unknown } | undefined
   // The route guard shows the guest cover for this response. A modal would block its links.
@@ -113,7 +115,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
     if (typeof detail.message === 'string') message = detail.message
   }
   if (!message) {
-    if (error.code === 'ECONNABORTED') message = '请求超时，服务没有在预期时间内响应。'
+    if (error.code === 'ECONNABORTED') message = '请求超时，浏览器在等待时间内没有收到完整响应。'
     else if (!status) message = '无法连接到服务，请检查网络后重试。'
     else if (status >= 500) message = `服务端返回 ${status}，这次请求没有完成。`
     else message = `请求没有完成（HTTP ${status}）。`

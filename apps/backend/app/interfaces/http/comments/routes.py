@@ -109,10 +109,7 @@ async def list_comments(
     resource = await _require_published_resource(db, resource_id, tenant_id)
     can_respond = bool(
         current_user
-        and (
-            current_user.is_admin
-            or (getattr(resource, "owner_id", None) == current_user.id)
-        )
+        and (current_user.is_admin or (getattr(resource, "owner_id", None) == current_user.id))
     )
     # 前台口径：过滤掉被拒绝的评论。新评论写入 pending，但仍按正常评论
     # 展示（事后审核，避免用户发完看不到自己的发言）；只有 editor 及以上

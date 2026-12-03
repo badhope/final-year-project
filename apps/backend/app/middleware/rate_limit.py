@@ -140,9 +140,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 bucket_key=bucket_key,
                 window_seconds=_RATE_WINDOW_SECONDS,
             )
-            retry_after_header = max(
-                1, min(math.ceil(retry_after), int(_RATE_WINDOW_SECONDS))
-            )
+            retry_after_header = max(1, min(math.ceil(retry_after), int(_RATE_WINDOW_SECONDS)))
             inc_rate_limit_rejection(path)
             return JSONResponse(
                 status_code=429,

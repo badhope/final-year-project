@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth'
 import { downloadBlob, extractError } from '@/lib/utils'
 import { trackProductEvent } from '@/lib/product-events'
 import { toast } from 'sonner'
@@ -2213,10 +2214,12 @@ export interface MeProfile {
   work_stats?: MeWorkStats
 }
 
-export function useMeProfile() {
+export function useMeProfile({ inlineTransientErrors = false } = {}) {
+  const userId = useAuthStore((state) => state.user?.id)
   return useQuery<MeProfile>({
-    queryKey: ['me', 'profile'],
-    queryFn: async () => (await api.get<MeProfile>('/me/profile')).data,
+    queryKey: ['me', 'profile', userId],
+    queryFn: async ({ signal }) =>
+      (await api.get<MeProfile>('/me/profile', { signal, inlineTransientErrors })).data,
     staleTime: 60_000,
   })
 }
