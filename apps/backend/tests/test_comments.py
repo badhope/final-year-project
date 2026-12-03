@@ -424,8 +424,6 @@ async def test_resource_owner_can_answer_once(
     assert again.status_code == 409
 
     listing = (
-        await client.get(
-            f"/api/comments?resource_id={rid}", headers=auth_headers(admin_user)
-        )
+        await client.get(f"/api/comments?resource_id={rid}", headers=auth_headers(admin_user))
     ).json()
     assert listing["data"][0]["author_response"].startswith("样本确实小")
