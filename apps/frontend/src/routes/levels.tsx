@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, Award, Gauge, LockKeyhole, Sparkles } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
@@ -20,29 +21,37 @@ export const Route = createFileRoute('/levels')({
 
 const IDENTITY_ROWS = [
   {
-    label: '站点管理组',
-    who: '总协调 / 站务组',
-    body: '管站点设置、审计、权限分配与侵权申诉，也参与内容整理。',
+    label: { zh: '站点管理组', en: 'Site group' },
+    who: { zh: '总协调 / 站务组', en: 'Coordination / site operations' },
+    body: {
+      zh: '管站点设置、审计、权限分配与侵权申诉，也参与内容整理。',
+      en: 'Handles site settings, audit, access assignment, and infringement appeals; also takes part in editing.',
+    },
   },
   {
-    label: '内容工作组',
-    who: '内容整理 / 互评成员 / 资深互评成员',
-    body: '做基础整理、互评和内容核对；不碰站点设置、审计与权限分配。',
+    label: { zh: '内容工作组', en: 'Content group' },
+    who: { zh: '内容整理 / 互评成员 / 资深互评成员', en: 'Editors / peer reviewers / senior peer reviewers' },
+    body: {
+      zh: '做基础整理、互评和内容核对；不碰站点设置、审计与权限分配。',
+      en: 'Does basic editing, peer review, and content checks; does not touch site settings, audit, or access assignment.',
+    },
   },
   {
-    label: '成员组',
-    who: '作者 / 成员',
-    body: '能读、能说话、能回应、能写一篇；所有公开内容都开放阅读。',
+    label: { zh: '成员组', en: 'Member group' },
+    who: { zh: '作者 / 成员', en: 'Authors / members' },
+    body: {
+      zh: '能读、能说话、能回应、能写一篇；所有公开内容都开放阅读。',
+      en: 'Can read, speak, reply, and write a piece; all public content is open to read.',
+    },
   },
 ]
 
 const XP_SOURCES = [
-  '注册、补全资料、确认写作规范',
-  '说话、回应、每日签到',
-  '发布作品、作品公开、参与互评',
-  '内容整理与社区治理',
+  { zh: '注册、补全资料、确认写作规范', en: 'Registering, completing your profile, confirming the writing rules' },
+  { zh: '说话、回应、每日签到', en: 'Speaking, replying, daily check-in' },
+  { zh: '发布作品、作品公开、参与互评', en: 'Publishing a piece, making it public, taking part in peer review' },
+  { zh: '内容整理与社区治理', en: 'Editing and community stewardship' },
 ]
-
 function LevelsPage() {
   const lang = useLang()
   const en = lang === 'en'
@@ -63,6 +72,12 @@ function LevelsPage() {
   const displayTitle = customTitle || titleText(titleKey, lang)
   const badgeCount = profile.data?.unlocked_count ?? 0
   const totalBadges = profile.data?.total_badges ?? 0
+
+  useEffect(() => {
+    document.title = en
+      ? 'Growth record · Titles, medals and XP — Rubbish'
+      : '成长记录 · 称号、勋章与经验'
+  }, [en])
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -96,7 +111,7 @@ function LevelsPage() {
                     {en ? 'Your title' : '你现在的称号'}
                   </p>
                   <h2 className="mt-1 text-2xl tracking-tight">{displayTitle}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{titleLine(titleKey)}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">{titleLine(titleKey, lang)}</p>
                 </div>
                 <div className="text-right text-sm text-muted-foreground">
                   <p>
@@ -181,7 +196,7 @@ function LevelsPage() {
                   <p className="font-mono text-[10px] text-muted-foreground">{band.floor}+</p>
                 </div>
                 <p className="mt-2 text-sm">{titleText(row.key, lang)}</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{row.short}</p>
+                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{en ? row.shortEn : row.short}</p>
                 {active ? (
                   <Badge variant="outline" className="mt-2 border-primary/30 text-[9px] text-primary">
                     {en ? 'You are here' : '你在这里'}
@@ -261,9 +276,9 @@ function LevelsPage() {
         </h2>
         <div className="mt-3 grid gap-2 border-y py-4 sm:grid-cols-2">
           {XP_SOURCES.map((source) => (
-            <p key={source} className="flex items-start gap-2 text-sm text-muted-foreground">
+            <p key={source.zh} className="flex items-start gap-2 text-sm text-muted-foreground">
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary/60" />
-              {source}
+              {en ? source.en : source.zh}
             </p>
           ))}
         </div>
@@ -277,14 +292,14 @@ function LevelsPage() {
         <div className="mt-4 space-y-2">
           {IDENTITY_ROWS.map((row, index) => (
             <div
-              key={row.label}
+              key={row.label.zh}
               className="grid gap-2 border bg-card p-4 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-start"
               style={{ marginLeft: `${index * 12}px` }}
             >
-              <p className="font-medium">{row.label}</p>
+              <p className="font-medium">{en ? row.label.en : row.label.zh}</p>
               <div>
-                <p className="text-xs text-muted-foreground">{row.who}</p>
-                <p className="mt-1 text-sm leading-6">{row.body}</p>
+                <p className="text-xs text-muted-foreground">{en ? row.who.en : row.who.zh}</p>
+                <p className="mt-1 text-sm leading-6">{en ? row.body.en : row.body.zh}</p>
               </div>
             </div>
           ))}
