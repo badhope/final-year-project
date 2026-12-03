@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -67,7 +67,11 @@ const STATUS_LABEL: Record<string, string> = {
 
 const REVISION_STATUSES = new Set(['major_revision', 'minor_revision', 'rework_requested'])
 
-function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number]; value: number; index: number }) {
+function WorkCount({ value }: { value?: number }) {
+  return value === undefined ? <>—</> : <CountUp value={value} />
+}
+
+function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number]; value?: number; index: number }) {
   const Icon = item.icon
   const inner = (
     <>
@@ -75,7 +79,7 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
         <Icon className="h-3.5 w-3.5" />
         {item.label}
       </span>
-      <span className="mt-2 block text-2xl leading-none tracking-tight"><CountUp value={value} /></span>
+      <span className="mt-2 block text-2xl leading-none tracking-tight"><WorkCount value={value} /></span>
       <span className="mt-1 block text-[11px] text-muted-foreground">{item.hint}</span>
     </>
   )
@@ -112,22 +116,23 @@ export function MeOverview({
 }) {
   const recentWorks = useMySubmissions(undefined, 1, 4)
   const history = useReadingHistory(1, 3)
+  const [hasOpenedAnalytics, setHasOpenedAnalytics] = useState(false)
 
-  const stats = workStats ?? { total: 0, draft: 0, under_review: 0, revision: 0, published: 0 }
   const works = recentWorks.data?.data ?? []
   const nextWork =
     works.find((work) => REVISION_STATUSES.has(work.status)) ??
     works.find((work) => !['accepted', 'approved', 'rejected', 'withdrawn'].includes(work.status)) ??
     works[0]
-  const nextTitle = nextWork?.title ?? (stats.draft > 0 ? `你有 ${stats.draft} 份草稿` : '还没有开始写')
+  const draftCount = workStats?.draft
+  const nextTitle = nextWork?.title ?? (draftCount ? `你有 ${draftCount} 份草稿` : '还没有开始写')
   const nextHint = nextWork
     ? `${STATUS_LABEL[nextWork.status] ?? nextWork.status}${
         nextWork.latest_version ? ` · v${nextWork.latest_version}` : ''
       } · ${shortDate(nextWork.submitted_at)}`
-    : stats.draft > 0
+    : draftCount
       ? '从上次停下的地方接着写，草稿不会因为换设备消失。'
       : '先写一篇，或者去论坛聊两句，都算开始。'
-  const nextAction = nextWork ? '接着处理' : stats.draft > 0 ? '继续写' : '开始写'
+  const nextAction = nextWork ? '接着处理' : draftCount ? '继续写' : '开始写'
 
   return (
     <div className="space-y-8">
@@ -144,29 +149,31 @@ export function MeOverview({
               </Button>
             }
           />
-          <Link
-            to={nextWork ? '/submissions' : '/submissions/new'}
-            search={nextWork ? { submission: nextWork.id } : undefined}
-            className="group flex min-w-0 items-start gap-3 rounded-lg border bg-background/70 p-4 transition-colors hover:border-primary/40"
-          >
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <PenLine className="h-4 w-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-lg leading-snug tracking-tight group-hover:text-primary">
-                {nextTitle}
+          {(nextWork || (recentWorks.isSuccess && workStats)) && (
+            <Link
+              to={nextWork ? '/submissions' : '/submissions/new'}
+              search={nextWork ? { submission: nextWork.id } : undefined}
+              className="group flex min-w-0 items-start gap-3 rounded-lg border bg-background/70 p-4 transition-colors hover:border-primary/40"
+            >
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <PenLine className="h-4 w-4" />
               </span>
-              <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">{nextHint}</span>
-            </span>
-            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
-              {nextAction}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </Link>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg leading-snug tracking-tight group-hover:text-primary">
+                  {nextTitle}
+                </span>
+                <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">{nextHint}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+                {nextAction}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          )}
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span>草稿 <CountUp value={stats.draft} /></span>
-            <span>待修改 <CountUp value={stats.revision} /></span>
-            <span>审核中 <CountUp value={stats.under_review} /></span>
+            <span>草稿 <WorkCount value={workStats?.draft} /></span>
+            <span>待修改 <WorkCount value={workStats?.revision} /></span>
+            <span>审核中 <WorkCount value={workStats?.under_review} /></span>
           </div>
         </Reveal>
 
@@ -226,7 +233,7 @@ export function MeOverview({
         />
         <div className="grid grid-cols-2 border-y sm:grid-cols-4">
           {WORK_STATS.map((item, index) => (
-            <WorkStatCard key={item.key} item={item} value={stats[item.key]} index={index} />
+            <WorkStatCard key={item.key} item={item} value={workStats?.[item.key]} index={index} />
           ))}
         </div>
       </section>
@@ -283,7 +290,10 @@ export function MeOverview({
         )}
       </section>
 
-      <details className="group rounded-xl border bg-card/40">
+      <details
+        className="group rounded-xl border bg-card/40"
+        onToggle={(event) => { if (event.currentTarget.open) setHasOpenedAnalytics(true) }}
+      >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm">
           <span>
             <span className="block font-medium">创作数据</span>
@@ -298,7 +308,7 @@ export function MeOverview({
           <span className="hidden text-[11px] text-muted-foreground group-open:inline">收起</span>
         </summary>
         <div className="border-t px-4 py-5">
-          <MeCreator />
+          {hasOpenedAnalytics && <MeCreator />}
         </div>
       </details>
 

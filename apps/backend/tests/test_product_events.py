@@ -32,15 +32,15 @@ async def test_product_events_are_counted_by_distinct_session(
     # 同一会话只算一次漏斗步骤；另一会话只到阅读就停了。
     await _event(client, event="visit", session_id="sess_alpha_0001", path="/")
     await _event(client, event="read_work", session_id="sess_alpha_0001")
-    await _event(client, event="submit_start", session_id="sess_alpha_0001", path="/submissions/new")
+    await _event(
+        client, event="submit_start", session_id="sess_alpha_0001", path="/submissions/new"
+    )
     await _event(client, event="visit", session_id="sess_beta_0002", path="/")
     await _event(client, event="read_work", session_id="sess_beta_0002")
     # 未登记事件不写入，也不出现在漏斗里。
     await _event(client, event="not_a_real_event", session_id="sess_gamma_0003")
 
-    r = await client.get(
-        "/api/admin/analytics/summary?days=7", headers=auth_headers(admin_user)
-    )
+    r = await client.get("/api/admin/analytics/summary?days=7", headers=auth_headers(admin_user))
     assert r.status_code == 200
     funnel = r.json()["funnel"]
     by_key = {row["key"]: row for row in funnel}
@@ -57,9 +57,7 @@ async def test_product_event_rejects_offsite_path_and_bad_session(
     await _event(client, event="visit", session_id="sess_delta_0004", path="https://evil.test/")
     await _event(client, event="read_work", session_id="bad session!", path="/catalog/1")
 
-    r = await client.get(
-        "/api/admin/analytics/summary?days=7", headers=auth_headers(admin_user)
-    )
+    r = await client.get("/api/admin/analytics/summary?days=7", headers=auth_headers(admin_user))
     funnel = r.json()["funnel"]
     by_key = {row["key"]: row for row in funnel}
     assert by_key["visit"]["total"] == 0

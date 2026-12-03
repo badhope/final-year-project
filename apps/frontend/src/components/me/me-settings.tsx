@@ -22,7 +22,7 @@ const SUB_TABS = [
 
 type SettingsSubTab = (typeof SUB_TABS)[number]['key']
 
-export function MeSettings({ username, initialSection }: { username: string; initialSection?: string }) {
+export function MeSettings({ username, initialSection }: { username?: string; initialSection?: string }) {
   const resolvedInitial = SUB_TABS.find((item) => item.key === initialSection)?.key ?? 'security'
   const [tab, setTab] = useState<SettingsSubTab>(resolvedInitial)
   const { data: me } = useMe()
@@ -66,7 +66,7 @@ export function MeSettings({ username, initialSection }: { username: string; ini
               <div className="flex min-w-0 items-start gap-3">
                 <Settings2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 break-words text-xs leading-relaxed text-muted-foreground">
-                  当前账号 <span className="font-medium text-foreground">@{username}</span>
+                  当前账号 <span className="font-medium text-foreground">{username ? `@${username}` : '—'}</span>
                   {me?.email ? ` · ${me.email}` : ''}
                   {me?.is_email_verified ? ' · 邮箱已验证' : ' · 邮箱未验证'}
                 </div>
@@ -118,7 +118,7 @@ export function MeSettings({ username, initialSection }: { username: string; ini
               <TwoFactorSection />
               <ChangePasswordCard />
             </div>
-            <AccountDataCard username={username} />
+            {username && <AccountDataCard username={username} />}
           </div>
         ) : null}
         {tab === 'notifications' ? <NotificationPrefsCard /> : null}

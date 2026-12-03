@@ -76,17 +76,12 @@ async def test_memory_retry_after_tracks_oldest_hit(memory_store):
         bucket_key="ip1|slow", limit=3, window_seconds=1.0
     )
     assert allowed is False
-    wait = await memory_store.retry_after_seconds(
-        bucket_key="ip1|slow", window_seconds=1.0
-    )
+    wait = await memory_store.retry_after_seconds(bucket_key="ip1|slow", window_seconds=1.0)
     assert 0.7 <= wait <= 0.95
 
 
 async def test_retry_after_empty_bucket_is_zero(memory_store):
-    assert (
-        await memory_store.retry_after_seconds(bucket_key="missing", window_seconds=60.0)
-        == 0.0
-    )
+    assert await memory_store.retry_after_seconds(bucket_key="missing", window_seconds=60.0) == 0.0
 
 
 async def test_window_recovery(memory_store):
@@ -299,9 +294,7 @@ async def test_redis_store_retry_after_tracks_oldest(monkeypatch):
     for _ in range(3):
         await store.hit_and_check(bucket_key="ip8|slow", limit=3, window_seconds=1.0)
     await asyncio.sleep(0.2)
-    allowed, _ = await store.hit_and_check(
-        bucket_key="ip8|slow", limit=3, window_seconds=1.0
-    )
+    allowed, _ = await store.hit_and_check(bucket_key="ip8|slow", limit=3, window_seconds=1.0)
     assert allowed is False
     wait = await store.retry_after_seconds(bucket_key="ip8|slow", window_seconds=1.0)
     assert 0.7 <= wait <= 0.95
