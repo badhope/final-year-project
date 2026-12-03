@@ -16,15 +16,17 @@ import re
 import tempfile
 import time
 import zlib
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, File, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import RedirectResponse, StreamingResponse
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -38,9 +40,11 @@ from app.core.rate_limit_store import get_rate_limiter_store
 from app.core.storage import get_storage
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission._helpers import _try_delete_storage
+from app.domain.submission.manuscript import markdown_storage_key, needs_docx_storage_key
+from app.domain.submission.models import Submission, SubmissionVersion
 from app.interfaces.http.submission.responses import _get_or_404, _to_response
 from app.interfaces.http.submission.routes import router
-from app.interfaces.http.submission.schemas import SubmissionResponse
+from app.interfaces.http.submission.schemas import FormatReport, SubmissionResponse
 from app.models import AuditLog, User
 
 # 扩展名白名单：字母数字加点，最多 12 字符（``.markdown`` 9 个）。
@@ -495,44 +499,65 @@ async def preview_uploaded_source(
     )
 
 
-@router.post(
-    "/{submission_id}/files",
-    response_model=SubmissionResponse,
-)
-async def upload_submission_file(
-    submission_id: int,
-    file: UploadFile = File(...),
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> SubmissionResponse:
-    """作者上传作品 PDF（替换式：重复上传会覆盖 file_path）。
+async def _latest_snapshot(db: AsyncSession, entry: Submission) -> SubmissionVersion | None:
+    return await db.scalar(
+        select(SubmissionVersion)
+        .where(
+            SubmissionVersion.submission_id == entry.id,
+            SubmissionVersion.tenant_id == entry.tenant_id,
+        )
+        .order_by(SubmissionVersion.version.desc())
+        .limit(1)
+    )
 
-    限制：
-    - 仅作者本人
-    - submission 必须处于 pending / under_review / major_revision / minor_revision / rework_requested
-      （under_review 允许是为了让编辑要求作者替换作品时仍能上传；rework_requested 是作者待修改状态）
-    - accepted / rejected 终态下不可上传
-    - MIME 必须在白名单内
-    - 大小 ≤ 50 MB
-    - 文件名经过 path 安全检查（防 ../ 穿越）
-    """
-    entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by != current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the submitter can upload files",
+
+async def _convert_uploaded_manuscript(
+    entry: Submission, contents: bytes, original_filename: str, rel_path: str
+) -> tuple[str | None, list[str]]:
+    from app.domain.submission.clc import parse_clc
+    from app.domain.submission.manuscript import convert_manuscript_async
+
+    result = await convert_manuscript_async(contents, original_filename)
+    warnings: list[str] = []
+    if result.extension_mismatch:
+        warnings.append("扩展名与实际格式不一致（已按文件头识别）")
+    if result.needs_docx or not result.markdown:
+        entry.markdown_path = None
+        reason = result.reason or "无法在线阅读，请下载原件"
+        # 把具体原因落侧car，阅读端点据此明确告知"不可在线阅读 + 可下载原件"。
+        await get_storage().save(
+            needs_docx_storage_key(rel_path),
+            reason.encode("utf-8"),
+            content_type="text/plain; charset=utf-8",
         )
-    if entry.status not in (
-        "pending",
-        "under_review",
-        "major_revision",
-        "minor_revision",
-        "rework_requested",
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Cannot upload files in status '{entry.status}'",
+        if result.reason:
+            warnings.append(result.reason)
+    else:
+        md_key = markdown_storage_key(rel_path)
+        await get_storage().save(
+            md_key, result.markdown.encode("utf-8"), content_type="text/markdown"
         )
+        entry.markdown_path = md_key
+        # 从正文 front-matter 解析中图分类号；非法值原样保留并标待校正。
+        clc = parse_clc(result.markdown)
+        if clc.code:
+            entry.clc_code = clc.code
+            entry.clc_label = clc.label
+            if clc.status == "needs_correction":
+                warnings.append(f"中图分类号 {clc.code} 格式待校正")
+    return result.markdown, warnings
+
+
+@asynccontextmanager
+async def _stage_manuscript(
+    db: AsyncSession,
+    entry: Submission,
+    current_user: User,
+    file: UploadFile,
+    *,
+    original_only: bool = False,
+) -> AsyncIterator[tuple[str | None, list[str]]]:
+    """Keep new objects only if the caller commits the manuscript and its version."""
     # MIME 白名单 + 扩展名兜底：浏览器对 .md/.tex/.csv/.ipynb 报的
     # content-type 千奇百怪（从 application/octet-stream 到空串都有），
     # 只认 MIME 会把合法作品拒之门外。扩展名命中即放行。
@@ -550,22 +575,18 @@ async def upload_submission_file(
             ),
         )
 
-    # 流式读 + 大小校验，避免一次性 OOM
-    contents = b""
-    while True:
-        chunk = await file.read(64 * 1024)
-        if not chunk:
-            break
-        contents += chunk
-        if len(contents) > _MAX_UPLOAD_BYTES:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=(
-                    f"File exceeds the {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
-                    "Put large datasets or repositories on a hosting service and paste "
-                    "the link into the submission form instead."
-                ),
-            )
+    contents = await file.read(_MAX_UPLOAD_BYTES + 1)
+    if not contents:
+        raise HTTPException(status_code=400, detail="The selected file is empty")
+    if len(contents) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=(
+                f"File exceeds the {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
+                "Put large datasets or repositories on a hosting service and paste "
+                "the link into the submission form instead."
+            ),
+        )
 
     await _enforce_upload_quota(db, current_user, len(contents))
 
@@ -584,105 +605,153 @@ async def upload_submission_file(
         setattr(entry, field, value)
     entry.file_scan_attempts = 1
 
-    # 存储 key：{tenant_id}/{submission_id}/{uuid}{ext}
-    # 用 uuid 防文件名碰撞 + 路径穿越；本地/S3 后端共用同一 key 形状，
-    # 切换后端无需迁移数据库。
-    #
-    # 扩展名必须严格白名单化，不能只截长度：
-    # ``os.path.splitext('paper.pdf"\r\nX-Injected: 1')`` 得到
-    # ``.pdf"\r\nX-Injected: 1``（20 字符，恰好躲过下面的截断），于是
-    # CRLF 与控制字符会进入存储 key，并在下载时被原样拼进
-    # ``Content-Disposition``——轻则响应头注入（响应拆分），重则 h11 抛
-    # LocalProtocolError 让该文件永久 500。同一仓库的
-    # ``catalog._download_name`` 早就做了字符白名单，这里对齐它。
-    original_filename = file.filename or "upload"
-    ext = _safe_extension(original_filename)
-    safe_name = f"{uuid4().hex}{ext}"
-    rel_path = f"{entry.tenant_id}/{entry.id}/{safe_name}"
-    old_path = entry.file_path  # 可能为 None（首次上传）
-    if old_path == rel_path:  # uuid 碰撞极不可能，但保险起见跳过自删
-        old_path = None
-    # 浏览器常常不带 content-type（.md/.tex），此时按扩展名回填一份，
-    # 否则存储层会把它标成二进制，之后下载头也猜不出正确类型。
+    rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}{_safe_extension(upload_name)}"
     stored_type = (
-        file.content_type
-        or mimetypes.guess_type(original_filename)[0]
-        or "application/octet-stream"
+        file.content_type or mimetypes.guess_type(upload_name)[0] or "application/octet-stream"
     )
-    await get_storage().save(rel_path, contents, content_type=stored_type)
-    entry.file_path = rel_path
-
-    # 在线阅读用 Markdown：按文件头识别格式，质量闸门不达标则标 needs_docx
-    # （写侧car 原因），不再静默回退 PDF 视图。
-    from app.domain.submission.clc import parse_clc
-    from app.domain.submission.manuscript import (
-        convert_manuscript_async,
-        markdown_storage_key,
-        needs_docx_storage_key,
-    )
-
-    old_md = entry.markdown_path
-    old_sidecar = needs_docx_storage_key(rel_path)
-    # 转换放到工作线程并带硬超时：pymupdf4llm 解析一份 50MB PDF 是数秒
-    # 到数分钟的纯 CPU 工作，直接 await 会把整个事件循环（所有租户、
-    # 所有请求，含 /health）一起卡死。
-    result = await convert_manuscript_async(contents, original_filename)
-    warnings: list[str] = []
-    if result.extension_mismatch:
-        warnings.append("扩展名与实际格式不一致（已按文件头识别）")
-    if result.needs_docx or not result.markdown:
-        entry.markdown_path = None
-        reason = result.reason or "无法在线阅读，请下载原件"
-        # 把具体原因落侧car，阅读端点据此明确告知"不可在线阅读 + 可下载原件"。
-        await get_storage().save(
-            old_sidecar,
-            reason.encode("utf-8"),
-            content_type="text/plain; charset=utf-8",
+    old_files = {key for key in (entry.file_path, entry.markdown_path) if key}
+    if original_only:
+        old_files.clear()
+    if old_files:
+        # A version keeps the exact original, including after a later replacement.
+        archived = await db.scalars(
+            select(SubmissionVersion.file_path).where(
+                SubmissionVersion.submission_id == entry.id,
+                SubmissionVersion.file_path.in_(old_files),
+            )
         )
-        if result.reason:
-            warnings.append(result.reason)
-    else:
-        md_key = markdown_storage_key(rel_path)
-        await get_storage().save(
-            md_key, result.markdown.encode("utf-8"), content_type="text/markdown"
+        old_files.difference_update(archived)
+        if entry.file_path and entry.file_path in old_files:
+            old_files.add(needs_docx_storage_key(entry.file_path))
+    try:
+        await get_storage().save(rel_path, contents, content_type=stored_type)
+        entry.file_path = rel_path
+        report: tuple[str | None, list[str]] = (None, [])
+        if not original_only:
+            report = await _convert_uploaded_manuscript(entry, contents, upload_name, rel_path)
+        db.add(
+            AuditLog(
+                tenant_id=entry.tenant_id,
+                actor_user_id=current_user.id,
+                action="submission.file_upload",
+                target_type="submission",
+                target_id=str(entry.id),
+                payload={"bytes": len(contents), "filename": upload_name},
+            )
         )
-        entry.markdown_path = md_key
-        # 清除可能存在的旧 needs_docx 侧car（重新上传成功）。
-        await _try_delete_storage(old_sidecar)
-        # 从正文 front-matter 解析中图分类号；非法值原样保留并标待校正。
-        clc = parse_clc(result.markdown)
-        if clc.code:
-            entry.clc_code = clc.code
-            entry.clc_label = clc.label
-            if clc.status == "needs_correction":
-                warnings.append(f"中图分类号 {clc.code} 格式待校正")
+        yield report
+    except BaseException:
+        for key in (rel_path, markdown_storage_key(rel_path), needs_docx_storage_key(rel_path)):
+            await _try_delete_storage(key)
+        raise
+    for key in old_files:
+        await _try_delete_storage(key)
 
-    db.add(
-        AuditLog(
-            tenant_id=entry.tenant_id,
-            actor_user_id=current_user.id,
-            action="submission.file_upload",
-            target_type="submission",
-            target_id=str(entry.id),
-            payload={"bytes": len(contents), "filename": original_filename},
-        )
-    )
-    await db.commit()
-    await db.refresh(entry)
-    # 替换式上传会覆盖 file_path，被替换的旧文件（及旧 md/侧car）若不清会变成孤儿对象。
-    await _try_delete_storage(old_path)
-    await _try_delete_storage(old_md)
 
-    resp = _to_response(entry)
-    # 结构报告：作者上传后立刻知道"离《写作规范》还差什么"，而不是等
-    # 编辑部初审退修。转换失败（无 md）就不报——没有内容可分析。
-    if result.markdown:
+def _upload_response(
+    entry: Submission, version: int, report: tuple[str | None, list[str]]
+) -> SubmissionResponse:
+    resp = _to_response(entry, {"latest_version": version})
+    markdown, warnings = report
+    if markdown:
         from app.domain.submission.markdown_clean import analyze_structure
 
-        resp.format_report = analyze_structure(result.markdown)  # type: ignore[assignment]
+        resp.format_report = FormatReport.model_validate(analyze_structure(markdown))
     if warnings:
         resp.upload_warnings = warnings
     return resp
+
+
+@router.post("/{submission_id}/files", response_model=SubmissionResponse)
+async def upload_submission_file(
+    submission_id: int,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubmissionResponse:
+    entry = await _get_or_404(db, submission_id, lock=True)
+    if entry.submitted_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the submitter can upload files")
+    if entry.status not in (
+        "pending",
+        "under_review",
+        "major_revision",
+        "minor_revision",
+        "rework_requested",
+    ):
+        raise HTTPException(
+            status_code=400, detail=f"Cannot upload files in status '{entry.status}'"
+        )
+    latest = await _latest_snapshot(db, entry)
+    version = latest.version if latest else 1
+    async with _stage_manuscript(db, entry, current_user, file) as report:
+        await db.commit()
+    await db.refresh(entry)
+    return _upload_response(entry, version, report)
+
+
+@router.post("/{submission_id}/resubmit-with-file", response_model=SubmissionResponse)
+async def resubmit_with_file(
+    submission_id: int,
+    file: UploadFile = File(...),
+    note: str | None = Form(None, max_length=5000),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubmissionResponse:
+    from app.interfaces.http.submission.routes import _finish_resubmission, _get_author_revision
+
+    entry = await _get_author_revision(db, submission_id, current_user.id)
+    async with _stage_manuscript(db, entry, current_user, file) as report:
+        version = await _finish_resubmission(db, entry, current_user.id, note)
+    await db.refresh(entry)
+    return _upload_response(entry, version, report)
+
+
+@router.put("/{submission_id}/versions/{version}/file", response_model=SubmissionResponse)
+async def attach_missing_revision_file(
+    submission_id: int,
+    version: int,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubmissionResponse:
+    """Fill a missing revision original without changing its text, reviews or version number."""
+    entry = await _get_or_404(db, submission_id, lock=True)
+    if entry.submitted_by != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the submitter can upload files")
+    latest = await _latest_snapshot(db, entry)
+    if (
+        entry.status not in ("under_review", "resubmitted")
+        or entry.file_path
+        or version < 2
+        or latest is None
+        or latest.version != version
+        or latest.file_path
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Only the missing original of the current revision can be attached",
+        )
+    async with _stage_manuscript(db, entry, current_user, file, original_only=True):
+        attached = await db.scalar(
+            update(SubmissionVersion)
+            .where(SubmissionVersion.id == latest.id, SubmissionVersion.file_path.is_(None))
+            .values(
+                file_path=entry.file_path,
+                file_scan_status=entry.file_scan_status,
+                file_scan_engine=entry.file_scan_engine,
+                file_scan_signature=entry.file_scan_signature,
+                file_scan_at=entry.file_scan_at,
+                file_sha256=entry.file_sha256,
+                file_scan_attempts=entry.file_scan_attempts,
+            )
+            .returning(SubmissionVersion.id)
+        )
+        if attached is None:
+            raise HTTPException(status_code=409, detail="This version already has an original")
+        await db.commit()
+    await db.refresh(entry)
+    return _to_response(entry, {"latest_version": version})
 
 
 @router.post("/{submission_id}/cover", response_model=SubmissionResponse)

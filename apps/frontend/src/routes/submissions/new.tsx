@@ -20,6 +20,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import { useLang } from '@/lib/i18n'
 import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
 import { HelpTip } from '@/components/common/help-tip'
@@ -601,6 +602,7 @@ function saveLastSubmissionConfig(config: LastSubmissionConfig) {
 }
 
 function SubmissionWizardPage() {
+  const en = useLang() === 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as WizardSearch
   const editId = typeof search.edit === 'number' ? search.edit : undefined
@@ -980,7 +982,11 @@ function SubmissionWizardPage() {
           try {
             await uploadMut.mutateAsync({ id: editId, file: form.file })
           } catch (err) {
-            toast.warning(extractError(err, '文件上传失败，已保留在线正文'))
+            toast.error(en ? 'Attachment upload failed. Your file is still selected. Retry saving here.'
+              : '附件上传失败。已保留所选文件，请在本页重试保存。', {
+              description: extractError(err, ''),
+            })
+            return
           }
         }
         if (form.body.trim() !== '') {
