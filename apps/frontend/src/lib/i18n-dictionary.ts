@@ -1081,6 +1081,8 @@ export const TEXT_EN: Record<string, string> = {
     'Sign in again before retrying. If you just changed your password, use the new one.',
   "等待 1–2 分钟再试；不要连续点击提交。":
     'Wait 1–2 minutes and retry. Do not keep clicking submit.',
+  "请稍等片刻再试；不要连续点击提交。":
+    'Wait a moment and retry. Do not keep clicking submit.',
   "按提示逐项修正字段后再提交。":
     'Correct the flagged fields one by one, then submit again.',
   "检查网络；若其他页面正常，可到状态页确认服务是否在线。":

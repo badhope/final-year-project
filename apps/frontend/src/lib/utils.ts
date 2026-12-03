@@ -56,6 +56,7 @@ export function formatDateTime(iso: string | null | undefined, fallback = '—')
 // 看到 "Invalid credentials" 这类原文。此处集中映射常见认证/权限/校验错误，
 // 未命中的 detail 原样返回（新增后端错误时可在下表补充）。
 const BACKEND_ERROR_ZH: Record<string, string> = {
+  'Too many requests. Please slow down.': '操作太频繁，触发了限流；稍等片刻再试。',
   'Invalid credentials': '用户名或密码不正确',
   'User account is disabled': '账号已被停用，请联系社区管理员',
   'Invalid or expired two-factor session; log in again': '验证会话已过期，请重新登录',

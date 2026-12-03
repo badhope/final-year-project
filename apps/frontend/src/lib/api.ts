@@ -41,6 +41,25 @@ export function csrfHeaders(): Record<string, string> {
 
 let refreshing: Promise<void> | null = null
 
+// A rate-limited GET is safe to retry once. Keep the wait bounded: if the
+// server asks for a long cool-down (a freshly filled 60s bucket), retrying in
+// the background would leave the page on a skeleton for a minute. In that
+// case we surface the existing diagnostic card instead and let the reader
+// decide when to try again.
+const MAX_GET_RATE_LIMIT_RETRY_SECONDS = 10
+
+function retryAfterSeconds(error: AxiosError): number | null {
+  const raw = error.response?.headers?.['retry-after']
+  if (raw === undefined || raw === null || raw === '') return null
+  const seconds = Number(raw)
+  if (!Number.isFinite(seconds) || seconds < 0) return null
+  return Math.min(60, Math.max(1, Math.ceil(seconds)))
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 function reportApiProblem(error: AxiosError, title?: string): void {
   if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return
   const status = error.response?.status
@@ -51,11 +70,14 @@ function reportApiProblem(error: AxiosError, title?: string): void {
     rawUrl === '/auth/me' && status === 403 &&
     data?.detail === 'region_restricted' && !useAuthStore.getState().user
   ) return
-  // The manuscript reader keeps its retry, summary and record controls available during an outage.
+  // The manuscript reader keeps its retry, summary and record controls
+  // available during an outage. 429 is excluded: that is not "content is
+  // gone", it is a rate-limit state the reader must be told about.
   if (error.config?.method === 'get' && /^\/catalog\/\d+\/manuscript(?:\?|$)/.test(rawUrl) &&
-    (status === undefined || status === 429 || status >= 500)) return
-  // Drawings are an addition to a page. Without them it shows blank boards and works as usual.
-  if (rawUrl === '/catalog/structure') return
+    (status === undefined || status >= 500)) return
+  // Drawings are an addition to a page. Without them it shows blank boards
+  // and works as usual — but a 429 still needs the unified rate-limit card.
+  if (rawUrl === '/catalog/structure' && status !== 429) return
   // 文章页把 /manuscript 的 404/409 当作“没有在线正文”处理，会自己退化到
   // PDF/下载视图；正文 404 后，history / claim-status / 阅读记录也不该再
   // 弹全局诊断。这些请求失败属于“内容不在了”的正常退化，页面自己会说明。
@@ -104,7 +126,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
       status === 401
         ? '重新登录后再操作；如果刚改过密码，请用新密码登录。'
         : status === 429
-          ? '等待 1–2 分钟再试；不要连续点击提交。'
+          ? '请稍等片刻再试；不要连续点击提交。'
           : status === 422
             ? '按提示逐项修正字段后再提交。'
             : status && status >= 500
@@ -178,13 +200,36 @@ export async function bootstrapSession(): Promise<boolean> {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const original = error.config as InternalAxiosRequestConfig & {
+    const original = error.config as (InternalAxiosRequestConfig & {
       _retried?: boolean
+      _rateLimitRetried?: boolean
+    }) | undefined
+
+    // One bounded retry for idempotent GETs. The backend now returns an
+    // exact Retry-After (time until the oldest hit expires), so the common
+    // burst case recovers in a few seconds instead of a full minute.
+    // Writes never auto-retry: a duplicate submission is worse than a 429.
+    if (
+      original &&
+      error.response?.status === 429 &&
+      (original.method ?? 'get').toLowerCase() === 'get' &&
+      !original._rateLimitRetried
+    ) {
+      const waitSeconds = retryAfterSeconds(error)
+      if (waitSeconds !== null && waitSeconds <= MAX_GET_RATE_LIMIT_RETRY_SECONDS) {
+        original._rateLimitRetried = true
+        await sleep(waitSeconds * 1000)
+        return api(original)
+      }
     }
 
     // Non-401 or already retried: rethrow.
-    if (error.response?.status !== 401 || original._retried) {
-      reportApiProblem(error, original._retried ? '登录后重试仍然失败' : undefined)
+    if (error.response?.status !== 401 || original?._retried) {
+      reportApiProblem(error, original?._retried ? '登录后重试仍然失败' : undefined)
+      return Promise.reject(error)
+    }
+    if (!original) {
+      reportApiProblem(error)
       return Promise.reject(error)
     }
 

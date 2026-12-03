@@ -1,4 +1,5 @@
 import { StrictMode } from 'react'
+import { isAxiosError } from 'axios'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
@@ -32,7 +33,10 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: 1,
+      // One retry for transient failures, but never for 429: the API
+      // interceptor already does a bounded GET retry, and a second
+      // query-level retry would hammer a bucket that is still full.
+      retry: (failures, error) => failures < 1 && !(isAxiosError(error) && error.response?.status === 429),
       // 切回标签页/网络恢复时刷新：站点内容会更新（新发布文章、评论），
       // 关闭聚焦刷新会让用户看到过期目录（此前 5 分钟内看不到新发表）。
       refetchOnWindowFocus: true,

@@ -29,17 +29,22 @@ function makeResponse<T>(
   }
 }
 
-function makeError(status: number, config: InternalAxiosRequestConfig) {
+function makeError(
+  status: number,
+  config: InternalAxiosRequestConfig,
+  headers: Record<string, string> = {},
+  detail = 'nope',
+) {
   return new AxiosError(
     `Request failed with status code ${status}`,
     status === 401 ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_BAD_RESPONSE,
     config,
     undefined,
     {
-      data: { detail: 'nope' },
+      data: { detail },
       status,
       statusText: status === 401 ? 'Unauthorized' : 'Server Error',
-      headers: new AxiosHeaders(),
+      headers: new AxiosHeaders(headers),
       config,
     },
   )
@@ -277,6 +282,53 @@ describe('api 401 刷新拦截器', () => {
 
     await expect(api.get('/library')).rejects.toMatchObject({ response: { status: 500 } })
     expect(refreshCalls).toBe(0)
+  })
+
+  it('429 GET 在短 Retry-After 内自动重试一次', async () => {
+    let calls = 0
+    business = async (config) => {
+      calls += 1
+      if (calls === 1) {
+        throw makeError(429, config, { 'retry-after': '1' })
+      }
+      return makeResponse(config, { ok: true })
+    }
+    const notifications: string[] = []
+    const unsubscribe = subscribeProblems((problem) => notifications.push(problem.message))
+    try {
+      await expect(api.get('/library')).resolves.toMatchObject({ data: { ok: true } })
+      expect(calls).toBe(2)
+      expect(notifications).toHaveLength(0)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('429 GET 等待超过 10 秒时不自动重试，并给中文限流提示', async () => {
+    let calls = 0
+    business = async (config) => {
+      calls += 1
+      throw makeError(429, config, { 'retry-after': '60' }, 'Too many requests. Please slow down.')
+    }
+    const notifications: string[] = []
+    const unsubscribe = subscribeProblems((problem) => notifications.push(problem.message))
+    try {
+      await expect(api.get('/library')).rejects.toMatchObject({ response: { status: 429 } })
+      expect(calls).toBe(1)
+      expect(notifications.some((message) => message.includes('操作太频繁'))).toBe(true)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('429 写请求不自动重试', async () => {
+    let calls = 0
+    business = async (config) => {
+      calls += 1
+      throw makeError(429, config, { 'retry-after': '1' })
+    }
+    await expect(api.post('/comments', {})).rejects.toMatchObject({ response: { status: 429 } })
+    expect(calls).toBe(1)
   })
 })
 
