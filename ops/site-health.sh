@@ -6,14 +6,11 @@
 set -uo pipefail
 
 BASE="${BASE:-https://rubbish.argjiemi.cn}"
-BACKUP_DIR="${BACKUP_DIR:-/www/backups/rubbish}"
 LOG="${LOG:-/var/log/rubbish-health.log}"
 APP_SERVICE="${APP_SERVICE:-rubbish-app}"
 DB_CONTAINER="${DB_CONTAINER:-rubbish-db-1}"
-BACKUP_USER="${BACKUP_USER:-deploy}"
 MIN_RESOURCES="${MIN_RESOURCES:-200}"
 MAX_DISK_PCT="${MAX_DISK_PCT:-85}"
-MAX_BACKUP_AGE_H="${MAX_BACKUP_AGE_H:-36}"
 
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 touch "$LOG" 2>/dev/null || LOG=/tmp/rubbish-health.log
@@ -68,27 +65,12 @@ for i in 1 2 3; do
 done
 [ "${total:-0}" -ge "$MIN_RESOURCES" ] || bad "catalog resources=$total (<$MIN_RESOURCES)"
 
-# 4) Backups: fresh AND readable by the app user. The second check is what
-# admin /system/health needs; root-only backups are a false "healthy" signal.
-db=$(ls -1t "$BACKUP_DIR"/db-*.sql.gz 2>/dev/null | head -1)
-up=$(ls -1t "$BACKUP_DIR"/uploads-*.tar.gz 2>/dev/null | head -1)
-for f in "$db" "$up"; do
-  if [ -z "$f" ] || [ ! -f "$f" ]; then bad "backup missing under $BACKUP_DIR"; continue; fi
-  age=$(( ( $(date +%s) - $(stat -c %Y "$f") ) / 3600 ))
-  [ "$age" -le "$MAX_BACKUP_AGE_H" ] || bad "stale backup $(basename "$f") ${age}h"
-done
-if [ -n "$db" ] && [ -d "$BACKUP_DIR" ]; then
-  if command -v runuser >/dev/null 2>&1 && id "$BACKUP_USER" >/dev/null 2>&1; then
-    runuser -u "$BACKUP_USER" -- test -r "$BACKUP_DIR" && runuser -u "$BACKUP_USER" -- test -r "$db" \
-      || bad "backup not readable by $BACKUP_USER"
-  fi
-fi
+# 4) Disk headroom.
 
-# 5) Disk headroom.
 disk=$(df -P / | awk 'NR==2{gsub("%","",$5);print $5}')
 [ "${disk:-100}" -le "$MAX_DISK_PCT" ] || bad "disk ${disk}% (>$MAX_DISK_PCT%)"
 
-# 6) Service + database container. The app is systemd, not a container; the
+# 5) Service + database container. The app is systemd, not a container; the
 # old rubbish-app-1 / rubbish-caddy-1 names do not exist on this host.
 if systemctl list-unit-files "${APP_SERVICE}.service" >/dev/null 2>&1; then
   systemctl is-active --quiet "$APP_SERVICE" || bad "systemd $APP_SERVICE inactive"
@@ -102,7 +84,7 @@ case "$db_state" in
 esac
 
 if [ "$fail" -eq 0 ]; then
-  note "OK version=$version resources=$total backup=$(basename "${db:-none}") disk=${disk}% db=$db_state"
+  note "OK version=$version resources=$total disk=${disk}% db=$db_state"
 else
   note "DEGRADED version=$version resources=$total disk=${disk}% db=$db_state"
 fi

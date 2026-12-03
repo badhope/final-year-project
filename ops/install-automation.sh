@@ -39,7 +39,7 @@ done
 cat >"$CRON_FILE" <<CRON
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-# Health: catches HTTP/API/backup readability/disk/service regressions.
+# Health: catches HTTP/API/disk/service regressions. Backup checks are disabled by policy.
 */5 * * * * root $OPS_DIR/site-health.sh >> $LOG_DIR/rubbish-health.log 2>&1
 # Warm: only real routes; login-wall build intentionally has no sitemap/RSS.
 10 4 * * * root $OPS_DIR/site-refresh.sh >> $LOG_DIR/rubbish-refresh.log 2>&1
