@@ -55,7 +55,7 @@ function pickTitle(tone: ProblemTone): string {
 
 export function describeHttpCause(status?: number): string | undefined {
   if (!status) {
-    return '请求没有到达服务器，通常是网络中断、代理超时或服务暂时不可达。'
+    return '浏览器没有收到完整响应，可能与网络、代理或服务响应时间有关。'
   }
   if (status === 400) return '提交内容或当前状态不满足操作条件，后端没有接受这次请求。'
   if (status === 401) return '登录状态已失效，或这次提交的凭据不正确。'

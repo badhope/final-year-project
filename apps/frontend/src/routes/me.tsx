@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
-import { getAuthState } from '@/lib/auth'
+import { getAuthState, useAuthStore } from '@/lib/auth'
 import { useMeProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
-import { ErrorState, Loading } from '@/components/common/state'
+import { ErrorState } from '@/components/common/state'
 import { Masthead } from '@/components/layout/masthead'
 import { MeIdentityHeader } from '@/components/me/me-identity-header'
 import { MeTabNav } from '@/components/me/me-tab-nav'
@@ -46,7 +47,8 @@ export const Route = createFileRoute('/me')({
 function MePage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
-  const profile = useMeProfile()
+  const user = useAuthStore((state) => state.user)
+  const profile = useMeProfile({ inlineTransientErrors: true })
   const account = useMe()
   const [notificationsOpen, setNotificationsOpen] = useState(Boolean(search.notifications))
 
@@ -66,12 +68,15 @@ function MePage() {
     }
   }
 
-  if (profile.isLoading) return <Loading />
-  if (profile.isError || !profile.data) {
-    return <ErrorState message="加载我的空间失败" onRetry={() => profile.refetch()} />
+  const status = isAxiosError(profile.error) ? profile.error.response?.status : undefined
+  if (status === 401 || status === 403) {
+    return <ErrorState message="加载我的空间失败" onRetry={() => void profile.refetch()} />
   }
 
   const data = profile.data
+  const accountId = user?.id ?? data?.user_id
+  const currentAccount = account.data?.id === accountId ? account.data : undefined
+  const username = data?.username ?? user?.username ?? currentAccount?.username
 
   const activeTab: MeTabKey = search.tab ?? 'creator'
 
@@ -92,7 +97,28 @@ function MePage() {
     <div>
       {/* 头像是资料入口；这里只留身份信息和四个页签。 */}
       <Masthead>
-        <MeIdentityHeader profile={data} account={account.data} />
+        {data ? (
+          <MeIdentityHeader profile={data} account={currentAccount} />
+        ) : (
+          <h1 className="text-2xl tracking-tight sm:text-3xl">{currentAccount?.display_name || username || '我的空间'}</h1>
+        )}
+        {profile.isError ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span role="status">
+              {data ? '个人资料暂未更新，正在显示上次加载的资料。' : '个人资料暂时无法加载。'}
+            </span>
+            <button
+              type="button"
+              className="min-h-11 underline underline-offset-4"
+              disabled={profile.isFetching}
+              onClick={() => void profile.refetch()}
+            >
+              重试加载资料
+            </button>
+          </div>
+        ) : !data ? (
+          <p className="masthead-note" role="status">正在加载个人资料…</p>
+        ) : null}
         <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
       </Masthead>
 
@@ -101,12 +127,12 @@ function MePage() {
           {activeTab === 'creator' ? (
             <MeOverview
               highlightAppealId={search.appeal}
-              workStats={data.work_stats}
+              workStats={data?.work_stats}
             />
           ) : null}
           {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}
           {activeTab === 'points' ? <MePoints /> : null}
-          {activeTab === 'settings' ? <MeSettings username={data.username} initialSection={search.section} /> : null}
+          {activeTab === 'settings' ? <MeSettings username={username} initialSection={search.section} /> : null}
         </div>
       </section>
 
