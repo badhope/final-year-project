@@ -98,7 +98,7 @@
 .browse-aside { font-size: 14px; padding-top: 22px; }
 .topic-list { margin-bottom: 32px; }
 .topic-list h2 { font: 600 15px/1.5 var(--font-sans); margin-bottom: 6px; }
-.topic-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 36px; }
+.topic-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-height: 36px; }
 .topic-list a.topic-clear { display: inline-flex; gap: 6px; text-decoration: underline; text-underline-offset: .25em; }
 .topic-list .fig-n { font-size: 12px; color: var(--muted-foreground); }
 .topic-list a:hover > span:not(.fig-n) { text-decoration: underline; text-underline-offset: .25em; }

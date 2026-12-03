@@ -293,7 +293,7 @@ function SearchPage() {
           type="search" enterKeyHint="search"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={lang === 'en' ? 'Work, editorial note, DOI, discussion or member' : '作品、编辑按语、DOI、讨论或成员'}
+          placeholder={lang === 'en' ? 'Work, DOI, tag or member' : '作品、DOI、标签或成员'}
           ref={inputRef}
           aria-label="站内检索词"
         />

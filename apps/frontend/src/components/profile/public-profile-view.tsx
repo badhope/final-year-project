@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
+import { useLang } from '@/lib/i18n'
 import { titleText } from '@/lib/growth'
 
 function fmtDate(value: string | null): string {
@@ -66,11 +67,11 @@ const TOPIC_CATEGORY_LABELS: Record<string, string> = {
 }
 
 const STAT_ITEMS = [
-  { key: 'works', label: '作品', icon: BookOpen },
-  { key: 'forum_topics', label: '主题帖', icon: MessageSquareText },
-  { key: 'forum_replies', label: '回应', icon: MessageSquare },
-  { key: 'followers', label: '关注者', icon: Users },
-  { key: 'following', label: '关注', icon: UserPlus },
+  { key: 'works', zh: '作品', en: 'Works', icon: BookOpen },
+  { key: 'forum_topics', zh: '主题帖', en: 'Threads', icon: MessageSquareText },
+  { key: 'forum_replies', zh: '回应', en: 'Replies', icon: MessageSquare },
+  { key: 'followers', zh: '关注者', en: 'Followers', icon: Users },
+  { key: 'following', zh: '关注', en: 'Following', icon: UserPlus },
 ] as const
 
 const TABS = ['works', 'topics', 'about'] as const
@@ -86,6 +87,7 @@ export function PublicProfileView({
   footer?: ReactNode
 }) {
   const user = profile.user
+  const en = useLang() === 'en'
   const accent = user.accent_color || '#2f5d46'
   const name = user.display_name || user.username
   const title = user.custom_title?.trim() || titleText(user.title_key)
@@ -296,14 +298,16 @@ export function PublicProfileView({
                   <span className="text-lg font-semibold tabular-nums leading-none sm:text-xl">
                     <CountUp value={profile.stats[item.key]} />
                   </span>
-                  <span className="text-[11px] text-muted-foreground sm:text-xs">{item.label}</span>
+                  <span className="text-[11px] text-muted-foreground sm:text-xs" data-i18n-skip>{en ? item.en : item.zh}</span>
                 </div>
               )
             })}
           </div>
         <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
           {TABS.map((key) => {
-            const label = key === 'works' ? '作品' : key === 'topics' ? '主题帖' : '关于'
+            const label = en
+              ? key === 'works' ? 'Works' : key === 'topics' ? 'Threads' : 'About'
+              : key === 'works' ? '作品' : key === 'topics' ? '主题帖' : '关于'
             const active = tab === key
             return (
               <button
