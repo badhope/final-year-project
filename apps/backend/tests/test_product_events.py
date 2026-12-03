@@ -74,9 +74,7 @@ async def test_editor_brief_is_copyable_and_admin_only(
     anonymous = await client.get("/api/admin/editor-brief")
     assert anonymous.status_code in (401, 403)
 
-    r = await client.get(
-        "/api/admin/editor-brief?days=7", headers=auth_headers(admin_user)
-    )
+    r = await client.get("/api/admin/editor-brief?days=7", headers=auth_headers(admin_user))
     assert r.status_code == 200
     body = r.json()
     assert body["period"]["end"]
@@ -85,4 +83,3 @@ async def test_editor_brief_is_copyable_and_admin_only(
     assert body["actions"]
     assert "# 本周编辑简报" in body["summary_markdown"]
     assert "访问：1" in body["summary_markdown"]
-
