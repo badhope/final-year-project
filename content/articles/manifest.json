@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-01T11:40:00Z",
-  "source": "production PostgreSQL / tenant ba9a864d-d300-48eb-94da-38e82840aa47",
+  "generated_at_utc": "2026-12-03T09:07:48Z",
+  "source": "production PostgreSQL / public catalog",
   "public_fields": [
     "title",
     "authors",
@@ -8,12 +8,12 @@
     "article text"
   ],
   "counts": {
-    "resources": 276,
-    "submissions": 317,
-    "published": 276,
-    "drafts": 13,
-    "duplicate_records": 15,
-    "records": 304
+    "resources": 279,
+    "submissions": 318,
+    "published": 279,
+    "drafts": 0,
+    "duplicate_records": 0,
+    "records": 279
   },
   "records": [
     {
@@ -3726,8 +3726,8 @@
       ],
       "role": "published",
       "path": "published/317.md",
-      "bytes": 16186,
-      "sha256": "3f0ac2642e8a7e65e669afb0014b0a3b0283dd9c8413d271394f4634b28b5d5e"
+      "bytes": 16184,
+      "sha256": "4158dc03707c12b08ce2c140dd1de3acb35dc48e4e3817463f94094b2190d9d9"
     },
     {
       "submission_id": 355,
@@ -3887,433 +3887,43 @@
       "sha256": "0eb9ba7a144a2c9cdc4b5058ea96e818a83a69854d5e41648af72a37bd312eea"
     },
     {
-      "submission_id": 328,
-      "resource_id": null,
-      "status": "minor_revision",
-      "title": "网络创作者公共形象与公益参与的形成机制——以兔娘相关公开叙事为例",
+      "submission_id": 396,
+      "resource_id": 329,
+      "status": "accepted",
+      "title": "赛博薪火_抖音续火花背后的粘性收割与青年空虚",
       "authors": [
-        "Mcx"
+        "图灵"
       ],
-      "role": "draft",
-      "path": "drafts/328.md",
-      "bytes": 270392,
-      "sha256": "dc4dfc3a72a782210de4938148bcdfac776cb04ce03ee13b50ed06b0e44d85b7"
-    },
-    {
-      "submission_id": 347,
-      "resource_id": null,
-      "status": "minor_revision",
-      "title": "越穷越嗨？——基于BillboardHot100歌词的“经济情绪声呐”探测",
-      "authors": [
-        "alltoowell"
-      ],
-      "role": "draft",
-      "path": "drafts/347.md",
-      "bytes": 643630,
-      "sha256": "74f6d9230f023bb34176d6f973d3a9a0264d810a6decdb90951532a90cc6844d"
-    },
-    {
-      "submission_id": 348,
-      "resource_id": null,
-      "status": "minor_revision",
-      "title": "我很想你，但是我不想见你",
-      "authors": [
-        "月如钩，秋山半"
-      ],
-      "role": "draft",
-      "path": "drafts/348.md",
-      "bytes": 257220,
-      "sha256": "de63bfefc825f38e78ebfe46d747c1e1e97807b363fd83847433426c16be19a1"
-    },
-    {
-      "submission_id": 354,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "前后端一体 Web 托管微服务架构",
-      "authors": [
-        "Qing Song"
-      ],
-      "role": "draft",
-      "path": "drafts/354.md",
-      "bytes": 34799,
-      "sha256": "4e68cccf81a554e3d63e755bc89e043ae1aaa2b76f9f0a32118e5a87f56933ed"
-    },
-    {
-      "submission_id": 362,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "抽象分子的全合成综述",
-      "authors": [
-        "YH Strong"
-      ],
-      "role": "draft",
-      "path": "drafts/362.md",
-      "bytes": 3317324,
-      "sha256": "3a3a692c1ddd7454386818ad03d1561365b4dd55a7431fe18d23a501ea6580e7"
-    },
-    {
-      "submission_id": 366,
-      "resource_id": null,
-      "status": "major_revision",
-      "title": "友谊关系浓度的随时间变化过程：人际选择、边界与生命周期",
-      "authors": [
-        "Super handsome"
-      ],
-      "role": "draft",
-      "path": "drafts/366.md",
-      "bytes": 117254,
-      "sha256": "1a06955a4b4deb5d9d353f3455196761ff1ec64ff24071a8fce5be53984a8940"
-    },
-    {
-      "submission_id": 369,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "人格叙事与信念重构：基于ISTJ与土象特质的决策心理学分析",
-      "authors": [
-        "Super handsome"
-      ],
-      "role": "draft",
-      "path": "drafts/369.md",
-      "bytes": 164893,
-      "sha256": "40fdc3ac75100b3121b219fd35d6639dead84b2afe63ab2a1edf9df7f8b94f1b"
-    },
-    {
-      "submission_id": 370,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "傲慢认知的时间局限：固化判断的形成机制与适配性评价",
-      "authors": [
-        "Super handsome"
-      ],
-      "role": "draft",
-      "path": "drafts/370.md",
-      "bytes": 75796,
-      "sha256": "dbdd26aee502a5a004950fd8f44efce2971ea65391f75854cf5c36c22a2d126f"
-    },
-    {
-      "submission_id": 371,
-      "resource_id": null,
-      "status": "minor_revision",
-      "title": "努力叙事与天赋遮蔽：成就路径的多变量结构与适配性评价",
-      "authors": [
-        "Super handsome"
-      ],
-      "role": "draft",
-      "path": "drafts/371.md",
-      "bytes": 142447,
-      "sha256": "ff997e67195e18c81bac0c5665604350c5f7ac82cc94b3a97339eeccd757453b"
-    },
-    {
-      "submission_id": 373,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "东亚家庭中回避的“自我消失错觉”与孝道脚本：心理控制如何通过主观自主性丧失塑造代际回避",
-      "authors": [
-        "Super handsome"
-      ],
-      "role": "draft",
-      "path": "drafts/373.md",
-      "bytes": 68490,
-      "sha256": "efc1a9afc0e4b2d76d1da4c41dc543f4716aac8d9e497abd1ac827715194b0aa"
-    },
-    {
-      "submission_id": 389,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "Unifying Mass Defects via Instantaneous Mass in Curved Spacetime: An Analytic Relation Among Outputs of Numerical Relativity",
-      "authors": [
-        "Chaojie Shi"
-      ],
-      "role": "draft",
-      "path": "drafts/389.md",
-      "bytes": 57404,
-      "sha256": "e4c71bc9b548ec13539df35cc87ac1f69079421fff4c38cf6dd6ef0ac546e56d"
-    },
-    {
-      "submission_id": 390,
-      "resource_id": null,
-      "status": "under_review",
-      "title": "半监督去中心化研究评估模型",
-      "authors": [
-        "WYH"
-      ],
-      "role": "draft",
-      "path": "drafts/390.md",
-      "bytes": 218063,
-      "sha256": "f557fcad81546484f9e5f640c0ff45cd1b00c45262b0675968af84727a8c3155"
+      "role": "published",
+      "path": "published/329.md",
+      "bytes": 13887,
+      "sha256": "a90892309ba74b2d530526e16be77080c9ef9f37bac2f45ca9c20736cb464cc6"
     },
     {
       "submission_id": 391,
-      "resource_id": null,
-      "status": "under_review",
+      "resource_id": 330,
+      "status": "accepted",
       "title": "从“学术糟粕平台”到去中心化研究评估",
       "authors": [
         "WYH"
       ],
-      "role": "draft",
-      "path": "drafts/391.md",
-      "bytes": 161983,
-      "sha256": "a45baa21b423be5bb53bcb9848a0c29beb98da74f8d98adda15e11b43376ba0f"
+      "role": "published",
+      "path": "published/330.md",
+      "bytes": 216753,
+      "sha256": "85b6098f719e6378665befd5b4eb6d4d8f1a01a6910ee31e58c8d0ad1ec152fd"
     },
     {
-      "submission_id": 379,
-      "resource_id": 25,
+      "submission_id": 390,
+      "resource_id": 331,
       "status": "accepted",
-      "title": "从时间到空间：〈文明VI〉与〈原神〉游戏音乐的文明书写与世界建构",
+      "title": "半监督去中心化研究评估模型",
       "authors": [
-        "吃瓜群众老刘"
+        "WYH"
       ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/379.md",
-      "bytes": 582,
-      "sha256": "6d1dae94464c348b84dc81626ca485ac38f42ff1e3a3d2f06ae7398448a0cbbd"
-    },
-    {
-      "submission_id": 377,
-      "resource_id": 34,
-      "status": "accepted",
-      "title": "大厂Offer速成——硕博送外卖指南",
-      "authors": [
-        "Jerry"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/377.md",
-      "bytes": 486,
-      "sha256": "46b93fc3de2a7da760dc86e617439c9b6192278794eb1a49b6f7649ed31c6f48"
-    },
-    {
-      "submission_id": 376,
-      "resource_id": 41,
-      "status": "accepted",
-      "title": "一个考察王者荣耀玩家是否处于高端局的数学模型与算法",
-      "authors": [
-        "橙子.dyjb",
-        "SLZ",
-        "Marry a Sunset",
-        "Experiment in Prison",
-        "Big Full Stick"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/376.md",
-      "bytes": 548,
-      "sha256": "cf37d040b72ccd0395829293791509b64f822ff476edc0e9e079e3ff1f66fd5b"
-    },
-    {
-      "submission_id": 378,
-      "resource_id": 55,
-      "status": "accepted",
-      "title": "清醒的枷锁：哈姆雷特与芙宁娜形象及现代结构性悲剧内核对比",
-      "authors": [
-        "吃瓜群众老刘"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/378.md",
-      "bytes": 566,
-      "sha256": "0d619cd4a415dd0845d995aaacbb1fbd2da6489f9b1445b45d232059ebef9679"
-    },
-    {
-      "submission_id": 382,
-      "resource_id": 61,
-      "status": "accepted",
-      "title": "白月光与赛博赝品——大语言模型对话中的情感投射与“成瘾”话语",
-      "authors": [
-        "安雅"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/382.md",
-      "bytes": 578,
-      "sha256": "a05ba79269dab69969d8184cdf565a6d970c9c0a22b51d7a45271285d01dc0e3"
-    },
-    {
-      "submission_id": 343,
-      "resource_id": 74,
-      "status": "accepted",
-      "title": "关于人粪便滤液用于肠道菌群中难培养微生物培养的研究",
-      "authors": [
-        "Songzi",
-        "Yueyue",
-        "David Wu"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/343.md",
-      "bytes": 548,
-      "sha256": "a4ffeddbca830202b94c20d2eaec606f69bbdb37d721be6eb9f496079a984d54"
-    },
-    {
-      "submission_id": 375,
-      "resource_id": 94,
-      "status": "accepted",
-      "title": "隔音棚之后：DOTA2 数字嘲讽的媒介迁徙与战术进化",
-      "authors": [
-        "王山东"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/375.md",
-      "bytes": 530,
-      "sha256": "56e0eedf18f959d5b149b8d0eb634d78b02b8446ff44adffae54a351f3c2d02c"
-    },
-    {
-      "submission_id": 381,
-      "resource_id": 112,
-      "status": "accepted",
-      "title": "细胞、人、巨灵：一个关于层级嵌套的存在论模型",
-      "authors": [
-        "安雅"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/381.md",
-      "bytes": 531,
-      "sha256": "9b3d5f9d85ffd3c08e842035059f6aadbd772d7318b7a4e54b8ef45be8d81548"
-    },
-    {
-      "submission_id": 345,
-      "resource_id": 114,
-      "status": "accepted",
-      "title": "为什么洗碗海绵具有能动性——以海绵宝宝为例",
-      "authors": [
-        "鱿鱼干"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/345.md",
-      "bytes": 525,
-      "sha256": "408db148019f8dae8431d1594b80092308fb2c167bcd5ab704991ab44271cacc"
-    },
-    {
-      "submission_id": 384,
-      "resource_id": 116,
-      "status": "accepted",
-      "title": "华妃真的死于欢宜香吗？——麝香、堕胎与皇权政治的多重因果",
-      "authors": [
-        "FlowerFate_Hera"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/384.md",
-      "bytes": 567,
-      "sha256": "aa9fcc1d2fc43eceaf73863f8b32a9806edb654787b686be7c817663fd8e9eb2"
-    },
-    {
-      "submission_id": 344,
-      "resource_id": 118,
-      "status": "accepted",
-      "title": "博士培养的“旮旯给木化”——一个 48 月生存模拟器的设计与示例运行",
-      "authors": [
-        "Si Shi(時肆)",
-        "Zhabaonidie(炸爆匿碟)",
-        "Zaizai Niu(牛在在)"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/344.md",
-      "bytes": 587,
-      "sha256": "b874475b78cc8c7365aa61ca58d427842d34d367a69a299ea624d537d56bbd5d"
-    },
-    {
-      "submission_id": 374,
-      "resource_id": 126,
-      "status": "accepted",
-      "title": "隔音棚失语症(SBA)：技术隔离对嘲讽型选手的“声学阉割” ——基于对DOTA 职业选手的观察",
-      "authors": [
-        "王山东"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/374.md",
-      "bytes": 637,
-      "sha256": "d81170a0deaf57fe856ce1cd2dc8fdadac05fc69aaa34fb473f7daa654546813"
-    },
-    {
-      "submission_id": 380,
-      "resource_id": 139,
-      "status": "accepted",
-      "title": "基于 POI 数据的桂林市桂林米粉店空间可视化分析",
-      "authors": [
-        "Zabwerk",
-        "Otto Paglus"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/380.md",
-      "bytes": 529,
-      "sha256": "b697382a4c534256c1c3a3748399266f5c56516278039248764e0cbb11104bed"
-    },
-    {
-      "submission_id": 346,
-      "resource_id": 184,
-      "status": "accepted",
-      "title": "如何通过精度判定调整音游流速 ——以《BanG Dream!》为例",
-      "authors": [
-        "新手工作人员",
-        "凑友希那",
-        "冰川纱夜",
-        "今井莉莎",
-        "宇田川亚子",
-        "白金燐子"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/346.md",
-      "bytes": 549,
-      "sha256": "391e7c0720bcfc196357d854caff757e2fd89611740b9f47d0d2b054877fb02b"
-    },
-    {
-      "submission_id": 383,
-      "resource_id": 201,
-      "status": "accepted",
-      "title": "生命因何而沉睡——论睡前听书如何更加连贯",
-      "authors": [
-        "安雅"
-      ],
-      "role": "duplicate-record",
-      "path": "duplicate-records/383.md",
-      "bytes": 519,
-      "sha256": "64f29158edf57ad215c33c3d3858fd13b9d787895d1924edc2204364a4180ae1"
+      "role": "published",
+      "path": "published/331.md",
+      "bytes": 218064,
+      "sha256": "87ba80f8ce459179757e5f3f3fd47c4ae969c30a881372f139366ce3436344f0"
     }
-  ],
-  "audit": {
-    "action": "archive_notices",
-    "archived_at_utc": "2026-11-22T18:24:09Z",
-    "archived_at_local": "2026-11-23T02:24:09+08:00",
-    "operator": "内容线",
-    "reason": "11 篇站务/编辑部口径文本（作者为 Rubbish 编辑部）非研究作品，自文章库下架并归档到 content/editorial/notices/；对外口径由后台 announcements 公告机制承载，正文原样留档未改写。",
-    "archived_resource_ids": [
-      305,
-      306,
-      307,
-      308,
-      309,
-      310,
-      311,
-      312,
-      313,
-      314,
-      315
-    ],
-    "archived_submission_ids": [
-      331,
-      332,
-      333,
-      334,
-      336,
-      337,
-      338,
-      339,
-      340,
-      341,
-      342
-    ],
-    "archive_dir": "content/editorial/notices/",
-    "mapping_file": "content/editorial/notices/mapping.json",
-    "counts_before": {
-      "resources": 274,
-      "published": 274,
-      "submissions": 310,
-      "records": 310,
-      "drafts": 21,
-      "duplicate_records": 15
-    },
-    "counts_after": {
-      "resources": 263,
-      "published": 263,
-      "submissions": 299,
-      "records": 299,
-      "drafts": 21,
-      "duplicate_records": 15
-    }
-  }
+  ]
 }

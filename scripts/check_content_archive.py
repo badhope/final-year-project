@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "content" / "articles"
-EXPECTED = {"published": 276, "draft": 13, "duplicate-record": 15}
-EXPECTED_RECORDS = 304
+EXPECTED = {"published": 279}
+EXPECTED_RECORDS = 279
 
 
 def main() -> None:
@@ -25,12 +25,12 @@ def main() -> None:
     if len(records) != EXPECTED_RECORDS or dict(roles) != EXPECTED:
         raise SystemExit(f"archive counts mismatch: records={len(records)} roles={dict(roles)}")
     expected_counts = {
-        "resources": 276,
-        "submissions": 317,
-        "published": 276,
-        "drafts": 13,
-        "duplicate_records": 15,
-        "records": 304,
+        "resources": 279,
+        "submissions": 318,
+        "published": 279,
+        "drafts": 0,
+        "duplicate_records": 0,
+        "records": 279,
     }
     if manifest.get("counts") != expected_counts:
         raise SystemExit(f"manifest counts mismatch: {manifest.get('counts')}")
@@ -48,8 +48,7 @@ def main() -> None:
             raise SystemExit(f"sha256 mismatch: {record['path']}")
     print(
         "CONTENT_ARCHIVE_OK: "
-        f"{len(published)} published / {roles['draft']} drafts / "
-        f"{roles['duplicate-record']} duplicates / {len(records)} records"
+        f"{len(published)} published / {len(records)} records"
     )
 
 

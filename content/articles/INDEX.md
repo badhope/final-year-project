@@ -1,5 +1,7 @@
 # 文章索引
 
+共 279 篇已发表公开文章。
+
 | 角色 | 资源 ID | 投稿 ID | 状态 | 标题 | 作者 | 路径 |
 |---|---:|---:|---|---|---|---|
 | published | 24 | 27 | accepted | AI 能否在未来科研流程中取代导师 ——从导师职能分解到组织化替代的分析 | Rui Tang, Ying Cai | `published/24.md` |
@@ -278,31 +280,6 @@
 | published | 326 | 392 | accepted | 宏大的世界不能稀释痛苦，但宏大的世界观可以 | 乐事薯片, 图灵 | `published/326.md` |
 | published | 327 | 404 | accepted | 峰哥问诊实录：万物皆可“性压抑”背后的青年困局 | 佳禾1, 图灵1* | `published/327.md` |
 | published | 328 | 401 | accepted | 从纳征到行情：中国彩礼功能变异的历史演变（西周—2026） | bigbad | `published/328.md` |
-| draft | - | 328 | minor_revision | 网络创作者公共形象与公益参与的形成机制——以兔娘相关公开叙事为例 | Mcx | `drafts/328.md` |
-| draft | - | 347 | minor_revision | 越穷越嗨？——基于BillboardHot100歌词的“经济情绪声呐”探测 | alltoowell | `drafts/347.md` |
-| draft | - | 348 | minor_revision | 我很想你，但是我不想见你 | 月如钩，秋山半 | `drafts/348.md` |
-| draft | - | 354 | under_review | 前后端一体 Web 托管微服务架构 | Qing Song | `drafts/354.md` |
-| draft | - | 362 | under_review | 抽象分子的全合成综述 | YH Strong | `drafts/362.md` |
-| draft | - | 366 | major_revision | 友谊关系浓度的随时间变化过程：人际选择、边界与生命周期 | Super handsome | `drafts/366.md` |
-| draft | - | 369 | under_review | 人格叙事与信念重构：基于ISTJ与土象特质的决策心理学分析 | Super handsome | `drafts/369.md` |
-| draft | - | 370 | under_review | 傲慢认知的时间局限：固化判断的形成机制与适配性评价 | Super handsome | `drafts/370.md` |
-| draft | - | 371 | minor_revision | 努力叙事与天赋遮蔽：成就路径的多变量结构与适配性评价 | Super handsome | `drafts/371.md` |
-| draft | - | 373 | under_review | 东亚家庭中回避的“自我消失错觉”与孝道脚本：心理控制如何通过主观自主性丧失塑造代际回避 | Super handsome | `drafts/373.md` |
-| draft | - | 389 | under_review | Unifying Mass Defects via Instantaneous Mass in Curved Spacetime: An Analytic Relation Among Outputs of Numerical Relativity | Chaojie Shi | `drafts/389.md` |
-| draft | - | 390 | under_review | 半监督去中心化研究评估模型 | WYH | `drafts/390.md` |
-| draft | - | 391 | under_review | 从“学术糟粕平台”到去中心化研究评估 | WYH | `drafts/391.md` |
-| duplicate-record | 25 | 379 | accepted | 从时间到空间：〈文明VI〉与〈原神〉游戏音乐的文明书写与世界建构 | 吃瓜群众老刘 | `duplicate-records/379.md` |
-| duplicate-record | 34 | 377 | accepted | 大厂Offer速成——硕博送外卖指南 | Jerry | `duplicate-records/377.md` |
-| duplicate-record | 41 | 376 | accepted | 一个考察王者荣耀玩家是否处于高端局的数学模型与算法 | 橙子.dyjb, SLZ, Marry a Sunset, Experiment in Prison, Big Full Stick | `duplicate-records/376.md` |
-| duplicate-record | 55 | 378 | accepted | 清醒的枷锁：哈姆雷特与芙宁娜形象及现代结构性悲剧内核对比 | 吃瓜群众老刘 | `duplicate-records/378.md` |
-| duplicate-record | 61 | 382 | accepted | 白月光与赛博赝品——大语言模型对话中的情感投射与“成瘾”话语 | 安雅 | `duplicate-records/382.md` |
-| duplicate-record | 74 | 343 | accepted | 关于人粪便滤液用于肠道菌群中难培养微生物培养的研究 | Songzi, Yueyue, David Wu | `duplicate-records/343.md` |
-| duplicate-record | 94 | 375 | accepted | 隔音棚之后：DOTA2 数字嘲讽的媒介迁徙与战术进化 | 王山东 | `duplicate-records/375.md` |
-| duplicate-record | 112 | 381 | accepted | 细胞、人、巨灵：一个关于层级嵌套的存在论模型 | 安雅 | `duplicate-records/381.md` |
-| duplicate-record | 114 | 345 | accepted | 为什么洗碗海绵具有能动性——以海绵宝宝为例 | 鱿鱼干 | `duplicate-records/345.md` |
-| duplicate-record | 116 | 384 | accepted | 华妃真的死于欢宜香吗？——麝香、堕胎与皇权政治的多重因果 | FlowerFate_Hera | `duplicate-records/384.md` |
-| duplicate-record | 118 | 344 | accepted | 博士培养的“旮旯给木化”——一个 48 月生存模拟器的设计与示例运行 | Si Shi(時肆), Zhabaonidie(炸爆匿碟), Zaizai Niu(牛在在) | `duplicate-records/344.md` |
-| duplicate-record | 126 | 374 | accepted | 隔音棚失语症(SBA)：技术隔离对嘲讽型选手的“声学阉割” ——基于对DOTA 职业选手的观察 | 王山东 | `duplicate-records/374.md` |
-| duplicate-record | 139 | 380 | accepted | 基于 POI 数据的桂林市桂林米粉店空间可视化分析 | Zabwerk, Otto Paglus | `duplicate-records/380.md` |
-| duplicate-record | 184 | 346 | accepted | 如何通过精度判定调整音游流速 ——以《BanG Dream!》为例 | 新手工作人员, 凑友希那, 冰川纱夜, 今井莉莎, 宇田川亚子, 白金燐子 | `duplicate-records/346.md` |
-| duplicate-record | 201 | 383 | accepted | 生命因何而沉睡——论睡前听书如何更加连贯 | 安雅 | `duplicate-records/383.md` |
+| published | 329 | 396 | accepted | 赛博薪火_抖音续火花背后的粘性收割与青年空虚 | 图灵 | `published/329.md` |
+| published | 330 | 391 | accepted | 从“学术糟粕平台”到去中心化研究评估 | WYH | `published/330.md` |
+| published | 331 | 390 | accepted | 半监督去中心化研究评估模型 | WYH | `published/331.md` |
