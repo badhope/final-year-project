@@ -14,10 +14,10 @@
   --font-sans: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", ui-serif, Georgia, serif;
   /* 标题无衬线：走系统无衬线栈，不额外加载字体（中文字体包体代价高） */
-  --font-heading: "Noto Sans SC", "Source Han Sans SC",
+  --font-heading: "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC",
     ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Playfair Display Variable", "Songti SC", Georgia,
-    "DejaVu Serif", serif;
+  --font-display: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC",
+    "Noto Serif SC", Georgia, serif;
   --font-mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --default-mono-font-family: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
 }
@@ -39,14 +39,14 @@
   --secondary: oklch(0.955 0.014 165);
   --secondary-foreground: oklch(0.29 0.045 165);
   --muted: oklch(0.962 0.010 165);
-  --muted-foreground: oklch(0.46 0.022 165);
+  --muted-foreground: oklch(0.44 0.022 165);
   --accent: oklch(0.938 0.032 163);
   --accent-foreground: oklch(0.31 0.065 163);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.54 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.89 0.012 165);
-  --input: oklch(0.84 0.016 165);
-  --ring: oklch(0.52 0.095 163);
+  --border: oklch(0.86 0.012 165);
+  --input: oklch(0.80 0.016 165);
+  --ring: oklch(0.48 0.095 163);
   /* 朱砂只做荒诞/警示的单点色，不参与主色体系 */
   --absurd: oklch(0.55 0.16 35);
   --absurd-soft: oklch(0.94 0.035 35);
@@ -61,8 +61,8 @@
   --sidebar-primary-foreground: oklch(0.985 0.01 150);
   --sidebar-accent: oklch(0.938 0.032 163);
   --sidebar-accent-foreground: oklch(0.31 0.065 163);
-  --sidebar-border: oklch(0.89 0.012 145);
-  --sidebar-ring: oklch(0.58 0.08 155);
+  --sidebar-border: oklch(0.86 0.012 145);
+  --sidebar-ring: oklch(0.50 0.08 155);
 }
 
 .dark {
@@ -78,14 +78,14 @@
   --secondary: oklch(0.27 0.02 155);
   --secondary-foreground: oklch(0.90 0.02 150);
   --muted: oklch(0.27 0.018 150);
-  --muted-foreground: oklch(0.74 0.016 150);
+  --muted-foreground: oklch(0.76 0.016 150);
   --accent: oklch(0.29 0.045 150);
   --accent-foreground: oklch(0.87 0.09 148);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.168 0.012 150);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.60 0.09 152);
+  --border: oklch(1 0 0 / 14%);
+  --input: oklch(1 0 0 / 20%);
+  --ring: oklch(0.64 0.09 152);
   --absurd: oklch(0.72 0.12 35);
   --absurd-soft: oklch(0.27 0.035 35);
   --chart-1: oklch(0.55 0.10 155);
@@ -99,8 +99,8 @@
   --sidebar-primary-foreground: oklch(0.18 0.03 155);
   --sidebar-accent: oklch(0.29 0.045 150);
   --sidebar-accent-foreground: oklch(0.87 0.09 148);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.60 0.09 152);
+  --sidebar-border: oklch(1 0 0 / 14%);
+  --sidebar-ring: oklch(0.64 0.09 152);
 }
 
 
@@ -207,7 +207,9 @@
 
   body {
     background-color: var(--background);
+    background-image: radial-gradient(120% 72% at 50% -12%, color-mix(in oklab, var(--primary) 4%, transparent), transparent 62%);
     color: var(--foreground);
+    transition: background-color 220ms ease, color 220ms ease;
     overflow-x: clip;
     /* 桌面端才预留滚动条槽；移动端预留会让左右留白不对称 */
     scrollbar-gutter: stable;

@@ -163,11 +163,11 @@ body { --page-ink: var(--foreground); }
 .sheet, .tool { position: relative; isolation: isolate; }
 .sheet::before, .tool::before { content: ''; position: absolute; z-index: -1; inset: 0 -100vw; pointer-events: none; }
 /* A new sheet starts tinted and clears as it goes, and a blank board lies across the join. */
-.sheet::before { background: linear-gradient(var(--wash), transparent 190px); }
+.sheet::before { background: linear-gradient(180deg, var(--wash) 0%, color-mix(in oklab, var(--wash) 62%, transparent) 92px, color-mix(in oklab, var(--wash) 24%, transparent) 148px, transparent 190px); }
 .sheet::after, .tool-between::after { content: ''; position: absolute; top: -27px; right: 4px; width: 156px; height: 54px; pointer-events: none; background: var(--shape); clip-path: polygon(38% 0, 100% 41%, 62% 100%, 0 59%); }
 .masthead-slot + * > .sheet:first-of-type::after, .masthead-slot + * > * > .sheet:first-child::after { content: none; }
-.tool::before { background: linear-gradient(var(--tool) calc(100% - 30px), transparent); }
-.tool-between::before { background: linear-gradient(transparent, var(--tool) 34px calc(100% - 34px), transparent); }
+.tool::before { background: linear-gradient(180deg, var(--tool) 0%, color-mix(in oklab, var(--tool) 50%, transparent) calc(100% - 10px), transparent); }
+.tool-between::before { background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--tool) 70%, transparent) 20px, var(--tool) 34px calc(100% - 34px), color-mix(in oklab, var(--tool) 70%, transparent) calc(100% - 20px), transparent); }
 .sheet { padding: 36px 0 44px; }
 .tool { padding: 14px 0 24px; }
 .tool + .sheet::before, .tool + * > .sheet:first-child::before { content: none; }
