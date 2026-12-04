@@ -54,3 +54,16 @@
     line-height: 1.6;
   }
 }
+
+/* 手机顶部的“先看三步”是无底色的文字入口，外观不变，但把可点区域补到 44px */
+.home-board .home-deck-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* 论坛筛选、排序、发起讨论等按钮同样按 44px 处理 */
+.forum-page button,
+.forum-page [role='button'] {
+  min-height: 44px;
+}
