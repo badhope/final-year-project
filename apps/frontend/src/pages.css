@@ -161,6 +161,11 @@
 .paper-rail h2 { font-family: var(--font-sans); }
 .paper-rail .layer-mark { width: 148px; margin-bottom: 18px; }
 .paper-rail button[data-lit] { color: var(--foreground); font-weight: 650; }
+.paper-progress { margin: 0 0 22px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.paper-progress-head { display: flex; align-items: baseline; justify-content: space-between; color: var(--muted-foreground); font: 600 10px/1.3 var(--font-figure); letter-spacing: .08em; text-transform: uppercase; }
+.paper-progress-head span:last-child { color: var(--foreground); font-size: 12px; letter-spacing: 0; }
+.paper-progress-track { height: 3px; margin-top: 7px; overflow: hidden; background: var(--border); }
+.paper-progress-fill { height: 100%; background: var(--pad); transition: width .15s linear; }
 .paper-tail { margin-top: 44px; padding-top: 8px; }
 /* The text controls share the line of the first heading instead of taking one of their own. */
 :is(.locator-paper, .fun-paper) .text-controls:has(+ .markdown-body > :is(h2, h3):first-child) { height: 0; margin: 0; align-items: flex-start; }

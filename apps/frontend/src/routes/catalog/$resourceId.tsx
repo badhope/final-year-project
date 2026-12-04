@@ -304,7 +304,9 @@ function CatalogDetailPage() {
   return (
     <div className="locator-paper">
       {/* 顶栏阅读进度：读者随时知道还剩多少，不占正文空间 */}
-      <div className="fixed left-0 top-0 z-50 h-[2px] w-full bg-transparent">
+      <div className="fixed left-0 top-0 z-50 h-[2px] w-full bg-transparent"
+        role="progressbar" aria-label={en ? 'Reading progress' : '阅读进度'}
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
         <div
           className="reading-progress h-full transition-[width] duration-150"
           style={{ width: `${progress}%` }}
@@ -381,6 +383,10 @@ function CatalogDetailPage() {
         </div>
 
         <aside className="paper-rail">
+          <div className="paper-progress" aria-hidden="true">
+            <div className="paper-progress-head"><span>{en ? 'Read' : '已读'}</span><span>{Math.round(progress)}%</span></div>
+            <div className="paper-progress-track"><div className="paper-progress-fill" style={{ width: `${progress}%` }} /></div>
+          </div>
           {structure && <LayerMark structure={structure} lit={place.lit} />}
           {toc.length > 2 && <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
             {toc.map((item) => <button key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined} onClick={() => jumpTo(document.getElementById(item.id))}>{item.text}</button>)}</nav>}
