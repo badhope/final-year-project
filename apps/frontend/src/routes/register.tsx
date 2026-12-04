@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { RegistrationConsent, agreementKey } from '@/components/auth/registration-agreement'
 import { AxiosError } from 'axios'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -14,10 +16,68 @@ import { Label } from '@/components/ui/label'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const Route = createFileRoute('/register')({
-  component: RegisterPage,
+  validateSearch: (search: Record<string, unknown>): { oidc?: string } =>
+    typeof search.oidc === 'string' && /^[\w.-]{1,64}$/.test(search.oidc) ? { oidc: search.oidc } : {},
+  component: RegisterRoute,
 })
 
+function RegisterRoute() {
+  const { oidc } = Route.useSearch()
+  return oidc ? <OidcRegistration provider={oidc} /> : <RegisterPage />
+}
+
+function useAgreementConsent() {
+  const [version, setAcceptedVersion] = useState<string | null>(null)
+  const [updated, setUpdated] = useState(false)
+  function setVersion(value: string | null) {
+    setAcceptedVersion(value)
+    setUpdated(false)
+  }
+  const client = useQueryClient()
+  function handleVersionError(error: unknown) {
+    if (error instanceof AxiosError && error.response?.status === 428) {
+      setAcceptedVersion(null)
+      setUpdated(true)
+      void client.invalidateQueries({ queryKey: agreementKey })
+      return true
+    }
+    return false
+  }
+  return { version, updated, setVersion, handleVersionError }
+}
+
+function OidcRegistration({ provider }: { provider: string }) {
+  const consent = useAgreementConsent()
+  const [pending, setPending] = useState(false)
+  async function proceed() {
+    if (!consent.version || pending) return
+    setPending(true)
+    try {
+      const { data } = await api.post<{ authorize_url: string }>(
+        `/auth/oidc/${encodeURIComponent(provider)}/registration`,
+        { accepted_agreement_version: consent.version },
+        { handleErrorInForm: true },
+      )
+      window.location.assign(data.authorize_url)
+    } catch (error) {
+      setPending(false)
+      if (consent.handleVersionError(error)) return
+      toast.error(error instanceof AxiosError && typeof error.response?.data?.detail === 'string'
+        ? error.response.data.detail : '暂时无法继续注册，请重试。')
+    }
+  }
+  return (
+    <AccountPage title="创建第三方登录账号">
+      <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
+      <Button className="mt-4 w-full" type="button" disabled={!consent.version || pending} onClick={() => void proceed()}>
+        继续第三方注册
+      </Button>
+    </AccountPage>
+  )
+}
+
 export function RegisterPage() {
+  const consent = useAgreementConsent()
   const navigate = useNavigate()
   const registerMut = useRegister()
   const capabilities = useCapabilities()
@@ -148,7 +208,7 @@ export function RegisterPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setAttempted(true)
-    if (!formValid) return
+    if (!formValid || !consent.version) return
     try {
       if (captchaRequired && !captcha) {
         toast.error('验证码还没加载好，请稍等或刷新页面')
@@ -158,6 +218,7 @@ export function RegisterPage() {
         email,
         username,
         password,
+        accepted_agreement_version: consent.version,
         captcha_token: captchaRequired ? captcha?.token : undefined,
         captcha_answer: captchaRequired ? captchaAnswer.trim() : undefined,
         email_code: emailCodeRequired ? emailCode.trim() : undefined,
@@ -189,6 +250,7 @@ export function RegisterPage() {
         void navigate({ to: '/me' })
       }
     } catch (err) {
+      if (consent.handleVersionError(err)) return
       const msg =
         err instanceof AxiosError
           ? (err.response?.data as { detail?: string })?.detail ?? '注册失败'
@@ -369,20 +431,15 @@ export function RegisterPage() {
                 <p className="text-xs text-muted-foreground">一道自建的算术题：不接第三方验证，也不产生费用。</p>
               </div>
             )}
+            <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
             <Button
               type="submit"
               className="w-full"
-              disabled={registerMut.isPending || !formValid}
+              disabled={registerMut.isPending || !formValid || !consent.version}
             >
               {registerMut.isPending ? '注册中…' : '注册'}
             </Button>
           </form>
-          <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
-            注册即表示你已阅读并同意{' '}
-            <Link to="/guide" search={{ tab: 'policies' }} className="mx-1 text-primary hover:underline">边界与处理</Link>{' '}
-            和{' '}
-            <Link to="/privacy" className="mx-1 text-primary hover:underline">隐私政策</Link>。
-          </p>
           <p className="mt-3 text-center text-sm text-muted-foreground">
             已有账号？{' '}
             <Link to="/login" className="text-primary hover:underline">

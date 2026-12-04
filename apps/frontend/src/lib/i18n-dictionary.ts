@@ -160,6 +160,27 @@ export const BRAND_EN: Record<string, string> = {
  * Keep entries short; sentence-length copy belongs in BRAND_EN below.
  */
 export const TEXT_EN: Record<string, string> = {
+  "协议目录": "Agreement contents",
+  "用户服务协议": "Terms of Service",
+  "正在加载协议全文…": "Loading the agreements…",
+  "协议全文加载失败，请重试。": "The agreements could not be loaded. Please try again.",
+  "重新加载协议": "Retry loading",
+  "打开纯文字版": "Open the text version",
+  "隐私政策及用户服务协议": "Privacy Policy and Terms of Service",
+  "本站数据处理说明": "Site data practices",
+  "已同意隐私政策和用户服务协议。": "You have accepted the Privacy Policy and Terms of Service.",
+  "注册前，请阅读并确认以下两份协议。": "Please read and accept both agreements before creating an account.",
+  "协议已更新，请重新阅读并确认两份协议。": "The agreements have changed. Please read and confirm the updated documents.",
+  "重新阅读协议": "Read the agreements again",
+  "阅读隐私政策和用户服务协议": "Read the Privacy Policy and Terms of Service",
+  "请阅读全文，在文末确认后返回注册。": "Read both documents and confirm at the end to return to registration.",
+  "我已阅读并同意以上两份协议": "I have read and agree to both documents",
+  "撤销同意": "Withdraw acceptance",
+  "创建第三方登录账号": "Create a single sign-on account",
+  "继续第三方注册": "Continue single sign-on registration",
+  "暂时无法继续注册，请重试。": "Registration could not continue. Please try again.",
+  "请阅读并同意当前版本的《隐私政策》和《用户服务协议》后再注册。": "Read and accept the current Privacy Policy and Terms of Service before registering.",
+
   "帖": 'posts',
   "一级入口": 'Primary',
   "我的空间": 'My space',

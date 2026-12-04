@@ -6,6 +6,8 @@ import pytest
 from conftest import FakeEmailSender, auth_headers
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
+
 
 @pytest.fixture(autouse=True)
 def _clear_outbox(fake_email_sender: FakeEmailSender) -> None:
@@ -97,6 +99,7 @@ async def test_update_duplicate_email_conflicts(client: AsyncClient, test_user: 
     register = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "occupied@example.com",
             "username": "occupied",
             "password": "password123",

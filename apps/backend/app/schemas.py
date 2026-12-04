@@ -16,7 +16,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, mo
 
 
 # --- Auth ---
-class UserCreate(BaseModel):
+class RegistrationAgreementAcceptance(BaseModel):
+    # A missing version from an older client gets an actionable 428.
+    accepted_agreement_version: str | None = Field(default=None, max_length=64)
+
+
+class UserCreate(RegistrationAgreementAcceptance):
     email: EmailStr
     username: str = Field(min_length=3, max_length=100)
     password: str = Field(min_length=8, max_length=128)

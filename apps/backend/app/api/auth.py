@@ -29,6 +29,10 @@ from app.api.deps import (
     require_tenant_id,
     user_role_names,
 )
+from app.application.registration_agreement import (
+    commit_new_registration,
+    require_current_agreement,
+)
 from app.core.captcha import issue_captcha, verify_captcha_token
 from app.core.config import settings
 from app.core.db import get_db
@@ -221,6 +225,7 @@ async def register(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Tenant context not resolved",
         )
+    require_current_agreement(payload.accepted_agreement_version)
     # CAPTCHA policy is tenant-editable (admin settings), with the process
     # default as the fallback. Read it before validating the token.
     from app.core.site_settings import get_site_flag
@@ -263,7 +268,7 @@ async def register(
     )
     db.add(user)
     try:
-        await db.commit()
+        await commit_new_registration(db, user)
     except IntegrityError:
         # Duplicate email or username — identical 201 body to the success
         # path. No token is issued (anti-takeover) and no second user is

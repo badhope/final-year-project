@@ -8,6 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.registration_agreement import AGREEMENT_VERSION
 from app.models import AuditLog
 
 
@@ -121,6 +122,7 @@ async def test_list_users_search_filters_before_pagination(
         await client.post(
             "/api/auth/register",
             json={
+                "accepted_agreement_version": AGREEMENT_VERSION,
                 "email": f"page{i}@example.com",
                 "username": f"pageuser{i}",
                 "password": "password123",
@@ -201,6 +203,7 @@ async def test_admin_access_settings_gate_registration(
     denied = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "no-invite@example.com",
             "username": "noinvite",
             "password": "password123",
@@ -211,6 +214,7 @@ async def test_admin_access_settings_gate_registration(
     allowed = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "with-invite@example.com",
             "username": "withinvite",
             "password": "password123",

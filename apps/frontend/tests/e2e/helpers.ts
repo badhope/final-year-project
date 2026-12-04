@@ -343,6 +343,7 @@ export async function registerAndVerifyViaUi(
   await page.getByLabel('密码', { exact: true }).fill(user.password)
   await page.getByLabel('确认密码').fill(user.password)
   await fillCaptcha(page)
+  await acceptRegistrationAgreement(page)
   await page.getByRole('button', { name: '注册' }).click()
   // 注册成功后 toast 显示 "注册成功，请查收邮件完成验证"，跳 /verify-email?email=...
   await page.waitForURL(/\/verify-email/, { timeout: 10_000 })
@@ -376,4 +377,11 @@ export function captureRequests(page: Page, urlPattern: RegExp): Request[] {
     if (urlPattern.test(req.url())) captured.push(req)
   })
   return captured
+}
+
+export async function acceptRegistrationAgreement(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '阅读隐私政策和用户服务协议' }).click()
+  const agreement = page.getByRole('dialog')
+  await expect(agreement.getByRole('heading', { name: /Privacy Policy/ })).toBeVisible()
+  await agreement.getByRole('button', { name: '我已阅读并同意以上两份协议' }).click()
 }
