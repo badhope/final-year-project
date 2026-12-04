@@ -10,7 +10,7 @@ import type { ResourceResponse } from '@/lib/types'
 // 内容卡片上的真实封面，叠一层从下往上的暗色渐层保证标题可读。
 
 interface ArticleCoverProps {
-  resource: Pick<ResourceResponse, 'title' | 'discipline' | 'cover_image' | 'cover_theme'>
+  resource: Pick<ResourceResponse, 'title' | 'cover_image' | 'cover_theme'> & { discipline?: string | null }
   className?: string
   /** 是否显示左下角学科标签（卡片与详情页可不同） */
   showDiscipline?: boolean

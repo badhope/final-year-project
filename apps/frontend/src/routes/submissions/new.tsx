@@ -38,12 +38,14 @@ import {
   useSubmissionMarkdown,
   useUpdateSubmission,
   useUploadSubmissionFile,
+  useSelectSubmissionCover,
   useConvertSubmissionPreview,
   useMeProfile,
   previewUploadedSourcePages,
 } from '@/hooks/api/use-modules'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { PaperProof } from '@/components/submission/paper-proof'
+import { CoverPicker } from '@/components/submission/cover-picker'
 import { ExpertiseCoverage } from '@/components/submission/expertise-coverage'
 import { uploadMediaImage } from '@/lib/media'
 import { api } from '@/lib/api'
@@ -128,6 +130,8 @@ interface WizardForm {
   correspondingAuthorEmail: string
   body: string
   file: File | null
+  /** 站内图库路径；空串 = 发布时按学科自动配图。 */
+  coverImage: string
   venue: string
   doi: string
   externalUrl: string
@@ -164,6 +168,7 @@ const EMPTY_FORM: WizardForm = {
   correspondingAuthorEmail: '',
   body: '',
   file: null,
+  coverImage: '',
   venue: '',
   doi: '',
   externalUrl: '',
@@ -193,6 +198,7 @@ const DRAFT_STRING_FIELDS = [
   'authors',
   'affiliations',
   'correspondingAuthorEmail',
+  'coverImage',
   'venue',
   'doi',
   'externalUrl',
@@ -272,6 +278,7 @@ function submissionToForm(
     affiliations: (s.author_affiliations ?? []).join(', '),
     correspondingAuthorEmail: s.corresponding_author_email ?? '',
     body,
+    coverImage: s.cover_image ?? '',
     venue: s.venue ?? '',
     doi: s.doi ?? '',
     externalUrl: s.external_url ?? '',
@@ -778,6 +785,7 @@ function SubmissionWizardPage() {
   const deleteDraftMut = useDeleteSubmissionDraft()
   const saveDraft = saveDraftMut.mutate
   const uploadMut = useUploadSubmissionFile()
+  const coverMut = useSelectSubmissionCover()
 
   // --- 服务端草稿自动保存（防抖 1.5s）；编辑模式不写 ---
   useEffect(() => {
@@ -1023,6 +1031,26 @@ function SubmissionWizardPage() {
         void deleteDraftMut.mutate()
         toast.success('已提交，等待内容整理处理')
       }
+
+      // 图库封面只在作者明确选择/清空时写；不改动历史自定义上传封面。
+      // 新建时若未选，由物化阶段按学科确定性回填默认图。
+      const initialCover = editId !== undefined ? (editSubQ.data?.cover_image ?? '') : ''
+      const chosenCover = form.coverImage.trim()
+      if (
+        (chosenCover === '' || chosenCover.startsWith('/covers/')) &&
+        chosenCover !== initialCover
+      ) {
+        try {
+          await coverMut.mutateAsync({
+            id: created.id,
+            coverImage: chosenCover || null,
+          })
+        } catch (err) {
+          toast.warning(
+            extractError(err, '封面保存失败，可稍后在作品详情里重新选择'),
+          )
+        }
+      }
       saveLastSubmissionConfig({
         authors: form.authors,
         affiliations: form.affiliations,
@@ -1234,6 +1262,7 @@ function SubmissionWizardPage() {
                 warnings={warnings}
                 firstBlockerRef={firstBlockerRef}
                 uploadMaxMb={uploadMaxMb}
+                onCoverChange={(value) => set('coverImage', value)}
               />
             )}
 
@@ -2230,6 +2259,7 @@ function StepReview({
   warnings,
   firstBlockerRef,
   uploadMaxMb,
+  onCoverChange,
 }: {
   form: WizardForm
   missing: { key: string; label: string }[]
@@ -2238,6 +2268,7 @@ function StepReview({
   warnings: ManuscriptIssue[]
   firstBlockerRef: React.RefObject<HTMLLIElement | null>
   uploadMaxMb: number
+  onCoverChange: (value: string) => void
 }) {
   const authors = parseListField(form.authors)
   const keywords = parseListField(form.keywords)
@@ -2254,6 +2285,12 @@ function StepReview({
           通读无误后点击下方按钮完成。内容整理会先做基础检查，不用重复发送。
         </p>
       </div>
+
+      <CoverPicker
+        value={form.coverImage}
+        discipline={form.discipline}
+        onChange={onCoverChange}
+      />
 
       <ManuscriptCheck
         issues={issues}
