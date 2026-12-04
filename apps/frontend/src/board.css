@@ -163,7 +163,8 @@
 .paper-edge-board[data-small] { right: 8px; bottom: -12px; width: 140px; height: 70px; }
 /* Home has a free ground at the lower right; keep this board out of the content-heavy narrow layout. */
 .home-edge-board { width: 168px; height: 92px; right: max(18px, calc(50% - var(--page) / 2 - 18px)); bottom: -14px; z-index: 3; }
-@media (max-width: 1023px) { .home-edge-board { display: none; } }
+.tags-edge-board { width: 168px; height: 92px; right: max(18px, calc(50% - var(--page) / 2 - 18px)); bottom: -14px; z-index: 3; }
+@media (max-width: 1023px) { .home-edge-board, .tags-edge-board { display: none; } }
 /* What the first block under the masthead is made of, so an open tab can be cut from it. */
 .masthead-slot { --under: var(--wash); }
 .masthead-slot:has(+ div > .tool, + div > * > .tool:first-of-type) { --under: var(--tool); }

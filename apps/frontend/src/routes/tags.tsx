@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { useDisciplines, useCatalogStats } from '@/hooks/api/use-modules'
+import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
@@ -10,6 +10,9 @@ import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, Loading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
+import { EdgeBoard } from '@/components/layers/paper-board'
+import { useStructures } from '@/hooks/api/use-structures'
+import { useIsMobile } from '@/hooks/use-is-mobile'
 
 export const Route = createFileRoute('/tags')({
   component: TagsPage,
@@ -62,6 +65,10 @@ function TagsPage() {
   })
   const disciplines = useDisciplines()
   const stats = useCatalogStats()
+  const latest = useResources({ page: 1, page_size: 1, sort: 'created_at', order: 'desc' })
+  const first = latest.data?.data[0]
+  const small = useIsMobile()
+  const { shapes } = useStructures(first && !small ? [first.id] : [])
   const [showAllTags, setShowAllTags] = useState(false)
   const sortedTags = useMemo(
     () =>
@@ -88,6 +95,7 @@ function TagsPage() {
         title="标签与归档"
         description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
         back={<BrowseHubTabs />}
+        tabs={first && !small && shapes[first.id] ? <EdgeBoard structure={shapes[first.id]} small={false} className="tags-edge-board" /> : undefined}
       />
 
       <section className="sheet">
