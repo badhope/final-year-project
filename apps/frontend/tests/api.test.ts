@@ -136,6 +136,7 @@ describe('个人页资料的逐次请求时限', () => {
       throw makeError(503, config)
     }
     const { result } = openProfile()
+    await waitFor(() => expect(refreshCalls).toBe(1), { timeout: 8000 })
     await waitFor(() => expect(result.current.isError).toBe(true), { timeout: 8000 })
     expect(refreshCalls).toBe(1)
     expect(timeouts).toEqual([20_000, 40_000, 60_000])
