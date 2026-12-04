@@ -241,17 +241,17 @@ function GuidePage() {
             {STEPS.map(({ no, icon: Icon, to, zh, en: copyEn }, index) => {
               const copy = en ? copyEn : zh
               return (
-                <Reveal key={no} index={index} className="flex flex-col bg-card p-5 sm:p-6">
+                <Reveal key={no} index={index} data-motion="guide-step" className="flex flex-col bg-card p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
+                    <span className="guide-step-no text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
                     <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
                   </div>
                   <h2 className="mt-4 text-[1.35rem] tracking-tight">{copy.title}</h2>
                   <p className="mt-2 flex-1 text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">{copy.body}</p>
-                  <Button variant="outline" size="sm" className="mt-5 self-start" asChild>
+                  <Button variant="outline" size="sm" className="mt-5 self-start" asChild data-motion="cta-arrow">
                     <Link to={to}>
                       {copy.action}
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="guide-step-arrow h-3.5 w-3.5" />
                     </Link>
                   </Button>
                 </Reveal>

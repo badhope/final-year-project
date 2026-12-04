@@ -88,7 +88,7 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
       onClick={(event) => {
         if (!origin || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         rememberOpened(resource.id, origin, null, { href, query: query ?? '', total, windowY: window.scrollY, innerY: link.current?.closest('main')?.scrollTop ?? 0 })
-      }} className="locator-row locator-row-work" data-record={resource.id}>
+      }} className="locator-row locator-row-work motion-reveal" data-reveal="up" data-record={resource.id} data-motion="work-row">
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>
         <MatchWindow className="locator-row-title" text={title} query={query} revealMatch={containsTerm(title, terms)} />

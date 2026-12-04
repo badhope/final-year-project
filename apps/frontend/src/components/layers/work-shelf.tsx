@@ -13,7 +13,7 @@ export function WorkShelf({ works }: { works: Array<TypedWork & { id: number; ti
     <ul className="work-shelf">
       {works.map((work) => (
         <li key={work.id}>
-          <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }}>
+          <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }} data-motion="work-shelf">
             <span className="work-shelf-stand"><WorkLayers id={work.id} structure={shapes[work.id]} ready={ready} /></span>
             <span className="locator-id">{recordNumber(work.id)}</span>
             <span className="work-shelf-title" data-i18n-skip>{work.title}</span>

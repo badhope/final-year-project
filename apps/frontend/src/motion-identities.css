@@ -1,0 +1,255 @@
+/* ---------------------------------------------------------------------------
+ * Motion identities
+ *
+ * 全站统一的是版面和色彩，不是动作。每个主要区域有自己的“手势”：
+ * 作品 = 纸层轻抬；论坛 = 左边注线；指南 = 编号落印；后台 = 仪表顶线；
+ * 我的 = 档案底线。只改变形变、颜色、线条，不改变宽高与阅读位置。
+ * 所有效果在 prefers-reduced-motion 下归零。
+ * ------------------------------------------------------------------------- */
+
+[data-motion] {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-fast: 180ms;
+  --motion-mid: 260ms;
+  --motion-slow: 340ms;
+}
+
+/* 作品索引 / 首页最新研究：纸层被轻轻抽出 */
+[data-motion='work-row'] {
+  position: relative;
+  isolation: isolate;
+  transition: background-color var(--motion-mid) var(--motion-ease);
+}
+[data-motion='work-row']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--primary), transparent 72%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+[data-motion='work-row'] .locator-id,
+[data-motion='work-row'] .locator-row-title {
+  transition: color var(--motion-fast) ease, transform var(--motion-fast) var(--motion-ease);
+}
+[data-motion='work-row'] .work-layers {
+  transform-origin: 50% 60%;
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+[data-motion='work-row']:is(:hover, :focus-visible) {
+  background-color: color-mix(in oklab, var(--primary) 3.5%, transparent);
+}
+[data-motion='work-row']:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+[data-motion='work-row']:is(:hover, :focus-visible) .locator-id {
+  color: var(--primary);
+}
+[data-motion='work-row']:is(:hover, :focus-visible) .locator-row-title {
+  color: var(--primary);
+  transform: translateX(2px);
+}
+[data-motion='work-row']:is(:hover, :focus-visible) .work-layers {
+  transform: translateY(-1px) scale(1.012);
+}
+
+/* 作品书架：同一套纸层，但动作是“从书架上抽出” */
+[data-motion='work-shelf'] {
+  transition: color var(--motion-fast) ease;
+}
+[data-motion='work-shelf'] .work-shelf-stand {
+  transform-origin: 50% 70%;
+  transition: transform var(--motion-slow) var(--motion-ease);
+}
+[data-motion='work-shelf'] .work-shelf-title {
+  transition: color var(--motion-fast) ease;
+}
+[data-motion='work-shelf']:is(:hover, :focus-visible) .work-shelf-stand {
+  transform: translateY(-2px) rotate(-0.35deg);
+}
+[data-motion='work-shelf']:is(:hover, :focus-visible) .work-shelf-title {
+  color: var(--primary);
+}
+
+/* 论坛行：左侧边注线先落下来，标题再变墨绿 */
+[data-motion='forum-row'] {
+  position: relative;
+  transition: background-color var(--motion-mid) var(--motion-ease);
+}
+[data-motion='forum-row']::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 2px;
+  background: var(--primary);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--motion-mid) var(--motion-ease);
+  pointer-events: none;
+}
+[data-motion='forum-row'] .forum-row-title {
+  transition: color var(--motion-fast) ease;
+}
+[data-motion='forum-row']:is(:hover, :focus-within) {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 3%, transparent), transparent 54%);
+}
+[data-motion='forum-row']:is(:hover, :focus-within)::before {
+  transform: scaleY(1);
+}
+[data-motion='forum-row']:is(:hover, :focus-within) .forum-row-title {
+  color: var(--primary);
+}
+
+/* 指南步骤：编号像印章一样轻轻落下，CTA 箭头让出半步 */
+[data-motion='guide-step'] {
+  position: relative;
+  transition: background-color var(--motion-mid) var(--motion-ease);
+}
+[data-motion='guide-step']::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), transparent 68%);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+[data-motion='guide-step'] .guide-step-no {
+  transition: color var(--motion-fast) ease, transform var(--motion-slow) var(--motion-ease);
+}
+[data-motion='guide-step'] .guide-step-arrow {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+[data-motion='guide-step']:is(:hover, :focus-within) {
+  background-color: color-mix(in oklab, var(--primary) 2.5%, var(--card));
+}
+[data-motion='guide-step']:is(:hover, :focus-within)::after {
+  transform: scaleX(1);
+}
+[data-motion='guide-step']:is(:hover, :focus-within) .guide-step-no {
+  color: var(--primary);
+  transform: translateY(-2px) scale(1.025);
+}
+[data-motion='guide-step']:is(:hover, :focus-within) .guide-step-arrow {
+  transform: translateX(4px);
+}
+
+/* 后台统计卡：仪表顶线从左到右扫过；数字本身不跳 */
+[data-motion='admin-stat'] {
+  position: relative;
+  overflow: hidden;
+  transition: border-color var(--motion-mid) ease;
+}
+[data-motion='admin-stat']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+[data-motion='admin-stat'] [data-slot='card-content'] svg {
+  transition: transform var(--motion-mid) var(--motion-ease);
+}
+[data-motion='admin-stat']:hover {
+  border-color: color-mix(in oklab, var(--primary) 38%, var(--border));
+}
+[data-motion='admin-stat']:hover::before {
+  transform: scaleX(1);
+}
+[data-motion='admin-stat']:hover [data-slot='card-content'] svg {
+  transform: translateY(-1px) rotate(-4deg);
+}
+
+/* 个人中心统计：档案卡的底线轻轻划开 */
+[data-motion='me-stat'] {
+  position: relative;
+  transition: background-color var(--motion-mid) var(--motion-ease);
+}
+[data-motion='me-stat']::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 0;
+  left: 16px;
+  height: 1px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease);
+  pointer-events: none;
+}
+[data-motion='me-stat']:is(:hover, :focus-within) {
+  background-color: color-mix(in oklab, var(--primary) 2.5%, transparent);
+}
+[data-motion='me-stat']:is(:hover, :focus-within)::after {
+  transform: scaleX(1);
+}
+
+/* 指南与其他 CTA：箭头只挪半步，不给整页做位移动画 */
+[data-motion='cta-arrow'] svg {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+[data-motion='cta-arrow']:hover svg {
+  transform: translateX(3px);
+}
+
+@media (hover: none) {
+  [data-motion='work-row']:active,
+  [data-motion='work-shelf']:active,
+  [data-motion='forum-row']:active,
+  [data-motion='guide-step']:active {
+    background-color: color-mix(in oklab, var(--primary) 4%, transparent);
+  }
+  [data-motion='work-row']:active::after,
+  [data-motion='guide-step']:active::after {
+    transform: scaleX(1);
+  }
+  [data-motion='forum-row']:active::before {
+    transform: scaleY(1);
+  }
+  [data-motion='forum-row']:active .forum-row-title {
+    color: var(--primary);
+  }
+  [data-motion='guide-step']:active .guide-step-no {
+    color: var(--primary);
+    transform: translateY(-2px) scale(1.025);
+  }
+  [data-motion='cta-arrow']:active svg {
+    transform: translateX(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-motion],
+  [data-motion] *,
+  [data-motion]::before,
+  [data-motion]::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  [data-motion='work-row']:is(:hover, :focus-visible) .work-layers,
+  [data-motion='work-shelf']:is(:hover, :focus-visible) .work-shelf-stand,
+  [data-motion='guide-step']:is(:hover, :focus-within) .guide-step-no,
+  [data-motion='guide-step']:is(:hover, :focus-within) .guide-step-arrow,
+  [data-motion='admin-stat']:hover [data-slot='card-content'] svg,
+  [data-motion='cta-arrow']:hover svg {
+    transform: none !important;
+  }
+}

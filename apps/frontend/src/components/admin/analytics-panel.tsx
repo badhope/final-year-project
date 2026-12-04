@@ -104,7 +104,7 @@ export function AdminAnalyticsPanel() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map(({ label, value, sub, icon: Icon }) => (
-          <Card key={label}>
+          <Card key={label} data-motion="admin-stat">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <p className="text-xs text-muted-foreground">{label}</p>

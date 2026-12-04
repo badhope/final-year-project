@@ -87,13 +87,13 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
     'group block border-r border-b p-4 transition-colors last:border-r-0 hover:bg-primary/[0.03] sm:border-b-0'
   if (item.key === 'draft') {
     return (
-      <Reveal index={index} step={60} className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
+      <Reveal index={index} step={60} data-motion="me-stat" className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
         {inner}
       </Reveal>
     )
   }
   return (
-    <Reveal asChild index={index} step={60}>
+    <Reveal asChild index={index} step={60} data-motion="me-stat">
       {item.key === 'published' ? (
         <Link to="/me" search={{ tab: 'creator' }} className={cls}>{inner}</Link>
       ) : (

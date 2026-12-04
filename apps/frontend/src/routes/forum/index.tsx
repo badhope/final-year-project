@@ -982,6 +982,7 @@ function ForumListPage() {
                 return (
                   <Reveal asChild key={t.id} index={topicIndex} step={55}>
                     <article
+                      data-motion="forum-row"
                       className={cn(
                         'group relative flex min-w-0 items-start gap-2.5 py-4 sm:py-5',
                         (t.category === 'notice' || t.category === 'announcements') &&
@@ -1008,7 +1009,7 @@ function ForumListPage() {
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(t.id) }}
-                          className="line-clamp-2 min-w-0 text-[17px] font-semibold leading-snug hover:underline sm:text-[18px]"
+                          className="forum-row-title line-clamp-2 min-w-0 text-[17px] font-semibold leading-snug hover:underline sm:text-[18px]"
                         >
                           {t.title}
                         </Link>
