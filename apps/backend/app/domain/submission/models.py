@@ -220,6 +220,11 @@ class Submission(Base, TenantScopedMixin):
     # 物化到 catalog.resources.cover_image 时原样带过去。
     # 空 = 未上传，前端回退到按学科自动分配的默认封面。
     cover_image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 封面图在移动端整幅卡片上的不透明度：0.55–1.0，默认 0.90。
+    # 只作用于「图片作为背景」的展示层；文章页 hero 仍按原图显示。
+    cover_opacity: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.9, server_default="0.9"
+    )
     file_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # 上传安全扫描：clean / infected / error / legacy / unscanned。
     # 新上传必须 clean 才会写入 file_path；历史文件由调度器分批补扫。

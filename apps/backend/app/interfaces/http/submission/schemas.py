@@ -360,6 +360,8 @@ class SubmissionResponse(BaseModel):
     similarity_score: float | None = None
     similarity_matches: list[dict[str, Any]] = Field(default_factory=list)
     cover_image: str | None = None
+    # 移动端整幅卡片上的图片不透明度（0.55–1.0，默认 0.9）。
+    cover_opacity: float = 0.9
     file_path: str | None = None
     # 在线阅读用 Markdown 作品的存储 key（可空 = 回退 PDF 视图）。
     markdown_path: str | None = None
@@ -493,13 +495,16 @@ class AuthorResponseUpdate(BaseModel):
 
 
 class SubmissionCoverSelection(BaseModel):
-    """Body for PUT /submissions/{id}/cover — pick a cover from the site library.
+    """Body for PUT /submissions/{id}/cover — pick a cover and tune its opacity.
 
-    ``None`` or an empty string clears the author's choice, so materialisation
-    falls back to the deterministic discipline default.
+    ``cover_image`` omitted means "leave the current cover alone"; explicit
+    ``null``/empty clears the author's choice so materialisation falls back to
+    the deterministic discipline default.  ``opacity`` is the image opacity
+    used by the mobile cover card, not a text or overlay opacity.
     """
 
     cover_image: str | None = Field(default=None, max_length=500)
+    opacity: float | None = Field(default=None, ge=0.55, le=1.0)
 
 
 class SubmissionUpdate(BaseModel):

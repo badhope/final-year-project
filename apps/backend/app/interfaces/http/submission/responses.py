@@ -89,6 +89,7 @@ def _to_response(
         similarity_score=getattr(entry, "similarity_score", None),
         similarity_matches=getattr(entry, "similarity_matches", None) or [],
         cover_image=entry.cover_image,
+        cover_opacity=float(getattr(entry, "cover_opacity", 0.9) or 0.9),
         file_path=entry.file_path,
         markdown_path=entry.markdown_path,
         source=getattr(entry, "source", "human"),

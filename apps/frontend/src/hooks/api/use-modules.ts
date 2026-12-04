@@ -2476,20 +2476,20 @@ export function useUploadSubmissionCover() {
   })
 }
 
-/** 作者从站内图库选封面；传 null 恢复按学科自动配图。 */
+/** 作者从站内图库选封面/调图片不透明度；coverImage 传 null 恢复按学科自动配图。 */
 export function useSelectSubmissionCover() {
   const qc = useQueryClient()
   return useMutation<
     SubmissionResponse,
     Error,
-    { id: number; coverImage: string | null }
+    { id: number; coverImage?: string | null; opacity?: number }
   >({
-    mutationFn: async ({ id, coverImage }) =>
-      (
-        await api.put<SubmissionResponse>(`/submissions/${id}/cover`, {
-          cover_image: coverImage,
-        })
-      ).data,
+    mutationFn: async ({ id, coverImage, opacity }) => {
+      const body: { cover_image?: string | null; opacity?: number } = {}
+      if (coverImage !== undefined) body.cover_image = coverImage
+      if (opacity !== undefined) body.opacity = opacity
+      return (await api.put<SubmissionResponse>(`/submissions/${id}/cover`, body)).data
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
     },

@@ -288,13 +288,14 @@ main:has(.paper-board) { overflow-x: clip; }
     aspect-ratio: auto;
     margin: 0;
     z-index: 0;
+    background: #091a13;
   }
   .locator-row-work:has(> .locator-row-cover) > .locator-row-cover img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: center 55%;
-    opacity: .90;
+    opacity: var(--cover-opacity, .90);
   }
   .locator-row-work:has(> .locator-row-cover) .locator-row-body {
     position: relative;

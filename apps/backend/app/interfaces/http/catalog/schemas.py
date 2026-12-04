@@ -227,6 +227,8 @@ class ResourceBase(BaseModel):
     absurdity_index: float | None = Field(default=None, ge=0, le=10)
     # 封面：主题图相对路径（/assets/covers/xxx.jpg）；为空时前端用生成式封面。
     cover_image: str | None = Field(default=None, max_length=500)
+    # 封面临时卡片的图片不透明度（0.55–1.0）；作者在发表前预览里可调。
+    cover_opacity: float | None = Field(default=None, ge=0.55, le=1.0)
     cover_theme: str | None = Field(default=None, max_length=50)
     # 定时发布：published + 未来时间 = 已排期未上线（公开面不可见）。
     publish_at: datetime | None = None

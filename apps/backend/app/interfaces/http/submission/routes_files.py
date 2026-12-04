@@ -56,7 +56,7 @@ from app.models import AuditLog, User
 # 任何引号、分号、CR/LF 都会在那里变成注入面。
 _EXT_PATTERN = re.compile(r"^\.[A-Za-z0-9]{1,12}$")
 
-# 图库封面只接受站内自带的 30 张（10 门类 × 3 张）。路径直接写进
+# 图库封面只接受站内自带的 60 张（10 门类 × 6 张）。路径直接写进
 # Submission.cover_image，物化时原样复制给 Resource，因此不能让作者
 # 传任意 URL 或跨目录路径。
 _LIBRARY_COVER_PATTERN = re.compile(
@@ -839,11 +839,12 @@ async def select_submission_cover(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionResponse:
-    """作者从站内图库选封面，或清空选择回到学科默认图。
+    """作者从站内图库选封面、调整图片不透明度，或清空选择回到学科默认图。
 
-    只允许 ``/covers/<slug>-<1..3>.jpg`` 这 30 张站内图；上传接口仍走
-    ``POST /{id}/cover``。清空（null / 空串）不立即写默认图，而是让
-    物化时按学科和资源 id 确定性回填，这样同一篇不会因再次保存而换图。
+    只允许 ``/covers/<slug>-<1..6>.jpg`` 站内图；上传接口仍走
+    ``POST /{id}/cover``。只传 ``opacity`` 时保留当前封面，仅改图片
+    不透明度；显式传 ``cover_image: null`` 才会清空。清空后不立即写
+    默认图，物化时按学科和资源 id 确定性回填。
     """
     entry = await _get_or_404(db, submission_id)
     if entry.submitted_by != current_user.id:
@@ -857,18 +858,27 @@ async def select_submission_cover(
             detail=f"Cannot change cover in status '{entry.status}'",
         )
 
-    selected = (payload.cover_image or "").strip()
-    if selected and not _LIBRARY_COVER_PATTERN.match(selected):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="封面只能从站内图库选择",
-        )
-
     old = entry.cover_image
-    entry.cover_image = selected or None
+    cover_was_provided = "cover_image" in payload.model_fields_set
+    if cover_was_provided:
+        selected = (payload.cover_image or "").strip()
+        if selected and not _LIBRARY_COVER_PATTERN.match(selected):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="封面只能从站内图库选择",
+            )
+        entry.cover_image = selected or None
+    if payload.opacity is not None:
+        entry.cover_opacity = round(float(payload.opacity), 2)
+
     await db.commit()
     await db.refresh(entry)
-    if old and old != entry.cover_image and not old.startswith("/covers/"):
+    if (
+        cover_was_provided
+        and old
+        and old != entry.cover_image
+        and not old.startswith("/covers/")
+    ):
         await _try_delete_storage(old)
     return _to_response(entry)
 

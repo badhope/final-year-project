@@ -132,6 +132,8 @@ interface WizardForm {
   file: File | null
   /** 站内图库路径；空串 = 发布时按学科自动配图。 */
   coverImage: string
+  /** 封面图在移动端卡片上的不透明度（0.55–1.0，默认 0.90）。 */
+  coverOpacity: number
   venue: string
   doi: string
   externalUrl: string
@@ -169,6 +171,7 @@ const EMPTY_FORM: WizardForm = {
   body: '',
   file: null,
   coverImage: '',
+  coverOpacity: 0.9,
   venue: '',
   doi: '',
   externalUrl: '',
@@ -247,6 +250,9 @@ function draftPayloadToForm(
   if (payload.paperKind === 'serious' || payload.paperKind === 'absurd') {
     next.paperKind = payload.paperKind
   }
+  if (typeof payload.coverOpacity === 'number' && Number.isFinite(payload.coverOpacity)) {
+    next.coverOpacity = Math.min(1, Math.max(0.55, payload.coverOpacity))
+  }
   return next
 }
 
@@ -279,6 +285,7 @@ function submissionToForm(
     correspondingAuthorEmail: s.corresponding_author_email ?? '',
     body,
     coverImage: s.cover_image ?? '',
+    coverOpacity: s.cover_opacity ?? 0.9,
     venue: s.venue ?? '',
     doi: s.doi ?? '',
     externalUrl: s.external_url ?? '',
@@ -1032,18 +1039,23 @@ function SubmissionWizardPage() {
         toast.success('已提交，等待内容整理处理')
       }
 
-      // 图库封面只在作者明确选择/清空时写；不改动历史自定义上传封面。
+      // 封面选择只在作者明确改过时写；不改动历史自定义上传封面。
+      // 此时只提交 opacity 也能单独保存，不会清掉当前封面。
       // 新建时若未选，由物化阶段按学科确定性回填默认图。
       const initialCover = editId !== undefined ? (editSubQ.data?.cover_image ?? '') : ''
+      const initialOpacity = editId !== undefined ? (editSubQ.data?.cover_opacity ?? 0.9) : 0.9
       const chosenCover = form.coverImage.trim()
+      const coverChanged = chosenCover !== initialCover
+      const opacityChanged = Math.abs(form.coverOpacity - initialOpacity) > 0.001
       if (
-        (chosenCover === '' || chosenCover.startsWith('/covers/')) &&
-        chosenCover !== initialCover
+        opacityChanged ||
+        (coverChanged && (chosenCover === '' || chosenCover.startsWith('/covers/')))
       ) {
         try {
           await coverMut.mutateAsync({
             id: created.id,
-            coverImage: chosenCover || null,
+            ...(coverChanged ? { coverImage: chosenCover || null } : {}),
+            ...(opacityChanged ? { opacity: form.coverOpacity } : {}),
           })
         } catch (err) {
           toast.warning(
@@ -1263,6 +1275,7 @@ function SubmissionWizardPage() {
                 firstBlockerRef={firstBlockerRef}
                 uploadMaxMb={uploadMaxMb}
                 onCoverChange={(value) => set('coverImage', value)}
+                onCoverOpacityChange={(value) => set('coverOpacity', value)}
               />
             )}
 
@@ -2260,6 +2273,7 @@ function StepReview({
   firstBlockerRef,
   uploadMaxMb,
   onCoverChange,
+  onCoverOpacityChange,
 }: {
   form: WizardForm
   missing: { key: string; label: string }[]
@@ -2269,6 +2283,7 @@ function StepReview({
   firstBlockerRef: React.RefObject<HTMLLIElement | null>
   uploadMaxMb: number
   onCoverChange: (value: string) => void
+  onCoverOpacityChange: (value: number) => void
 }) {
   const authors = parseListField(form.authors)
   const keywords = parseListField(form.keywords)
@@ -2289,6 +2304,11 @@ function StepReview({
       <CoverPicker
         value={form.coverImage}
         discipline={form.discipline}
+        title={form.title}
+        abstract={form.abstract}
+        meta={[form.discipline, authors[0]].filter(Boolean).join(' · ')}
+        opacity={form.coverOpacity}
+        onOpacityChange={onCoverOpacityChange}
         onChange={onCoverChange}
       />
 

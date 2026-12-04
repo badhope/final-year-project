@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import type { ResourceResponse } from '@/lib/types'
 
@@ -20,6 +21,8 @@ interface ArticleCoverProps {
   /** 叠加暗色渐层：只有「文字压在图上」的场景才需要；
    *  列表缩略图里开会把照片下半截压成灰块，看起来像加载失败。 */
   overlay?: boolean
+  /** 图片不透明度；只写进 --cover-opacity，由使用方决定是否消费。 */
+  opacity?: number
 }
 
 export function ArticleCover({
@@ -29,12 +32,17 @@ export function ArticleCover({
   priority = false,
   overlay = false,
   aspect = '',
+  opacity,
 }: ArticleCoverProps) {
   const [broken, setBroken] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const hasImage = Boolean(resource.cover_image) && !broken
+  const coverStyle = opacity === undefined
+    ? undefined
+    : ({ ['--cover-opacity']: String(Math.min(1, Math.max(0.55, opacity))) } as CSSProperties)
   return (
     <div
+      style={coverStyle}
       className={cn(
         'relative isolate overflow-hidden bg-muted w-full',
         // 比例由调用方显式传入：同一元素上同时存在两个 aspect-* 时，

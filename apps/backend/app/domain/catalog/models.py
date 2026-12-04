@@ -28,6 +28,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -146,6 +147,11 @@ class Resource(Base, TenantScopedMixin):
     # 封面：主题图本地化的相对路径（/assets/covers/xxx.jpg）。
     # 为空时前端回退到生成的纸面卡（CoverArt），不会出现破图。
     cover_image: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 封面在移动端整幅卡片上的不透明度（0.55–1.0，默认 0.9）。
+    # 与 cover_image 一起从投稿物化；作者在发表前预览里可调。
+    cover_opacity: Mapped[float] = mapped_column(
+        Float, nullable=False, default=0.9, server_default="0.9"
+    )
     # 持久预览资产（1.20.37）：每篇刊出文章在存储里至少留一份规范化
     # DOCX 和一份 PDF，不再只靠请求时临时生成。路径是 storage 相对 key，
     # 由 preview_assets 服务写入；旧数据由回填任务补齐。

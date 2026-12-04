@@ -42,11 +42,29 @@ async def test_author_can_select_and_clear_library_cover(
     headers = {"Authorization": f"Bearer {test_user['token']}"}
     chosen = await client.put(
         f"/api/submissions/{submission.id}/cover",
-        json={"cover_image": "/covers/humanities-2.jpg"},
+        json={"cover_image": "/covers/humanities-2.jpg", "opacity": 0.75},
         headers=headers,
     )
     assert chosen.status_code == 200, chosen.text
     assert chosen.json()["cover_image"] == "/covers/humanities-2.jpg"
+    assert chosen.json()["cover_opacity"] == 0.75
+
+    # 只传 opacity 时保留当前封面，只改图片不透明度。
+    opacity_only = await client.put(
+        f"/api/submissions/{submission.id}/cover",
+        json={"opacity": 0.6},
+        headers=headers,
+    )
+    assert opacity_only.status_code == 200, opacity_only.text
+    assert opacity_only.json()["cover_image"] == "/covers/humanities-2.jpg"
+    assert opacity_only.json()["cover_opacity"] == 0.6
+
+    below_range = await client.put(
+        f"/api/submissions/{submission.id}/cover",
+        json={"opacity": 0.4},
+        headers=headers,
+    )
+    assert below_range.status_code == 422, below_range.text
 
     # 任意 URL / 跨目录路径都不能写进 Resource.cover_image。
     rejected = await client.put(

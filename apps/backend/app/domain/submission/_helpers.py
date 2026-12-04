@@ -145,6 +145,7 @@ async def _materialize_resource_from_submission(
             submission.discipline,
             seed=sum(ord(c) for c in (submission.title or "x")),
         ),
+        cover_opacity=min(1.0, max(0.55, float(getattr(submission, "cover_opacity", 0.9) or 0.9))),
     )
     # 内容赛道（唯一权威）：以 submission.content_track 为准（缺省 paper），
     # content_category 由 track 推导——paper→academic，essay→fun。

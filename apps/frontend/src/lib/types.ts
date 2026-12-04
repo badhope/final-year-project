@@ -343,6 +343,8 @@ export interface ResourceBase {
   quality_breakdown?: Record<string, { label: string; score: number; max: number }> | null
   /** 主题封面图（/covers/xx.jpg）；为空时回退生成式封面 */
   cover_image?: string | null
+  /** 移动端整幅卡片上的图片不透明度（0.55–1.0） */
+  cover_opacity?: number | null
   cover_theme?: string | null
 }
 
@@ -721,6 +723,8 @@ export interface SubmissionResponse {
   author_affiliations?: string[]
   /** 封面：站内图库 `/covers/...`、作者上传存储 key，或 null（发布时按学科默认） */
   cover_image?: string | null
+  /** 移动端封面卡片的图片不透明度（0.55–1.0） */
+  cover_opacity?: number | null
   year: number
   venue?: string | null
   discipline: string

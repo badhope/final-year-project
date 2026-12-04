@@ -20,6 +20,7 @@ interface RowRecord {
   tags?: string[]
   discipline?: string | null
   cover_image?: string | null
+  cover_opacity?: number | null
   cover_theme?: string | null
   year?: number | null
   content_category?: string | null
@@ -99,7 +100,7 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
         <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
       {resource.cover_image
-        ? <ArticleCover resource={resource} aspect="aspect-[16/9]" showDiscipline={false} className="locator-row-cover" />
+        ? <ArticleCover resource={resource} aspect="aspect-[16/9]" showDiscipline={false} opacity={resource.cover_opacity ?? 0.9} className="locator-row-cover" />
         : <WorkLayers id={resource.id} structure={structure} ready={ready} />}
     </Link>
   )
