@@ -50,7 +50,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const navigate = useNavigate()
   const [recentOpen, setRecentOpen] = useState(false)
   const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
-  const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 24 })
+  const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 8 })
   // Three candidates, so a day whose work has no online text still has a drawing.
   const candidates = useMemo(() => worksFromToday(recent.data?.data ?? [], 3), [recent.data])
   const { shapes, ready } = useStructures([...candidates, ...(research.data?.data ?? [])].map((work) => work.id))

@@ -102,7 +102,7 @@ export function ResearchGuide({ lang }: { lang: Lang }) {
         className="mb-4 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowLeft className="mr-1 h-4 w-4" />
-        {en ? 'Back to Works' : '返回内容库'}
+        {en ? 'Back to Works' : '返回作品库'}
       </Link>
 
       <PageHeader

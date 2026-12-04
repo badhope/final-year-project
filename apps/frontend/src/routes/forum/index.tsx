@@ -1025,12 +1025,12 @@ function ForumListPage() {
                         />
                       ) : null}
                       {t.body.trim() ? (
-                        <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
+                        <p className="forum-row-summary mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
                           {plainExcerpt(t.body)}
                         </p>
                       ) : null}
 
-                      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
+                      <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
                         <span className="max-w-full truncate text-foreground/70 sm:max-w-[9rem]">
                           {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
                         </span>

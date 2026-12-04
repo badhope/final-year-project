@@ -48,6 +48,8 @@
 .home-board h1.home-en { font: 600 clamp(38px, 4.6vw, 66px)/1.06 var(--font-figure); letter-spacing: -.045em; }
 .home-board .home-search { grid-column: 1; }
 .home-board .locator-scopes { margin-top: 10px; }
+.home-deck { grid-column: 1; max-width: 34rem; margin: -10px 0 24px; color: var(--board-dim); font-size: 15px; line-height: 1.55; }
+.home-deck-link { display: inline-block; margin-top: 6px; color: var(--board-ink); font-size: 13px; text-decoration: underline; text-underline-offset: .2em; }
 .home-notice { grid-column: 1; align-self: end; padding-bottom: 20px; }
 .home-work { grid-column: 2; grid-row: 1 / -1; display: flex; flex-direction: column; gap: 26px; padding-bottom: 24px; min-width: 0; }
 .home-work { min-height: 500px; }

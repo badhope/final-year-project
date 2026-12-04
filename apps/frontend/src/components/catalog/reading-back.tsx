@@ -11,5 +11,5 @@ export function ReadingBack({ id, origin }: { id: number; origin: unknown }) {
     const label = results.query ? (en ? `${results.total} results for “${results.query}”` : `“${results.query}”的 ${results.total} 条结果`) : en ? 'Results' : '检索结果'
     return <button type="button" data-reading-back className="locator-back" onClick={() => router.history.back()}>← {label}</button>
   }
-  return <Link to="/catalog" className="locator-back">← {en ? 'Back to the Library' : '返回内容库'}</Link>
+  return <Link to="/catalog" className="locator-back">← {en ? 'Back to Works' : '返回作品库'}</Link>
 }

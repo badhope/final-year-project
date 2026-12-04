@@ -1,0 +1,56 @@
+/* Mobile usability pass: keep the desktop rhythm, but give touch and reading
+   the space they need on a phone. All rules are scoped to <=767px. */
+
+@media (max-width: 767px) {
+  /* Search scopes are a short list, not an endless carousel. Wrap the five
+     labels instead of clipping "Discussions" at the right edge. */
+  .masthead .locator-scopes {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+  }
+
+  .home-deck {
+    margin: 2px 0 12px;
+    max-width: none;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .home-deck-link {
+    margin-top: 4px;
+    font-size: 12.5px;
+  }
+
+  /* Header: icon and compact text buttons need a 44px finger target. */
+  .site-search,
+  .site-tools > button,
+  .site-tools > a,
+  .site-tools > [data-slot='button'] {
+    min-height: 44px;
+  }
+
+  /* Search submit and guide CTA are primary actions, not decorative links. */
+  .locator-query form button,
+  [data-motion='cta-arrow'] {
+    min-height: 44px;
+  }
+
+  /* Cookie decisions appear once, but still need a full tap target. */
+  .reader-cookie [data-slot='button'] {
+    min-height: 44px;
+  }
+
+  /* Keep small type for true captions; bump the two dense public reading rows. */
+  .locator-row-meta {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .forum-row-meta {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .forum-row-summary {
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}

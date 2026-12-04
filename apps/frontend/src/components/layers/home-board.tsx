@@ -24,6 +24,12 @@ export function HomeBoard({ work, structure, ready, notice, children }: {
       <h1 className={en ? 'home-en' : undefined} data-i18n-skip>
         {en ? <>Start with <span>one word</span></> : <><span>从一个词</span><span>找起</span></>}
       </h1>
+      <p className="home-deck">
+        {en ? 'Long pieces become works; short thoughts stay in the Forum; collections hold them together.' : '长文写成作品，短话留在论坛，合集把作品连起来。'}
+        <Link to="/guide" search={{ tab: 'start' }} className="home-deck-link">
+          {en ? 'New here? Start with three steps →' : '第一次来？先看三步 →'}
+        </Link>
+      </p>
       <div className="home-search">{children}</div>
       {notice && <div className="home-notice">{notice}</div>}
       <div className="home-work" aria-busy={!work || !ready || undefined}>

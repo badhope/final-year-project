@@ -334,7 +334,7 @@ export const TEXT_EN: Record<string, string> = {
   "返回": 'Back',
   "返回首页": 'Back home',
   "返回列表": 'Back to list',
-  "返回内容库": 'Back to the Library',
+  "返回作品库": 'Back to Works',
   "返回讨论": 'Back to the Forum',
   "返回主题论坛": 'Back to the Forum',
   "返回登录": 'Back to sign in',
@@ -362,7 +362,7 @@ export const TEXT_EN: Record<string, string> = {
   "内容库": 'Library',
   "去内容库": 'Browse the Library',
   "直接去内容库": 'Go to the Library',
-  "回内容库浏览": 'Back to the Library',
+  "回作品库浏览": 'Back to Works',
   "主题论坛": 'Forum',
   "去主题论坛": 'Go to the Forum',
   "回主题论坛": 'Back to the Forum',
@@ -1944,7 +1944,7 @@ export const EXTRA_EN: Record<string, string> = {
  * controls, labels and site statements around it.
  */
 const READING_EN: Record<string, string> = {
-  "返回内容库": "Back to the Library",
+  "返回作品库": "Back to Works",
   "自由创作": "Free writing",
   "社区热度：阅读、下载、收藏的站内加权，只反映社区关注度。":
     "Community heat: the site's weighting of reads, downloads and bookmarks. Attention, not evaluation.",
