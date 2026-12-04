@@ -651,12 +651,12 @@ function ForumListPage() {
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="搜索标题或正文"
                   aria-label="搜索主题帖"
-                  className="h-9 pl-8 pr-8 text-[13px]"
+                  className="h-9 max-sm:h-11 pl-8 pr-8 text-[13px]"
                 />
                 {queryInput ? (
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground max-sm:h-11 max-sm:w-11"
                     onClick={() => {
                       setQueryInput('')
                       updateSearch({ q: undefined, page: 1 })

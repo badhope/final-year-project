@@ -9,6 +9,7 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .paper-record-number { position: absolute; left: -72px; top: .5em; }
 .paper-meta { color: var(--muted-foreground); font: 400 13px/1.6 var(--font-mono); margin: 9px 0; overflow-wrap: anywhere; }
 .locator-back { color: var(--muted-foreground); font-size: 14px; display: inline-flex; align-items: center; min-height: 38px; }
+@media (max-width: 767px) { .locator-back { min-height: 44px; } }
 .paper-back-desktop { margin: 0 0 12px 72px; }
 .paper-desktop-actions,.paper-tablet-links { display: flex; gap: 8px; flex-wrap: wrap; }
 .paper-desktop-actions > *, .paper-copy,.paper-unavailable button,.paper-tablet-links > * { border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; font-size: 13px; }
@@ -109,7 +110,6 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .locator-row-meta,.locator-missing { display: block; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
 .locator-missing { margin-block: 7px; }
 .search-match { background: none; padding: 0; color: inherit; text-decoration: underline 2px var(--margin-ink); text-underline-offset: .15em; }
-.locator-submit { font-weight: 550; font-size: 14px; padding: 8px; white-space: nowrap; }
 .locator-recent button,.locator-empty button { color: var(--margin-ink); padding: 8px 12px 8px 0; }
 .locator-empty { padding: 24px 0; border-top: 1px solid var(--border); }
 .locator-placeholder i { display: block; width: 70%; height: 12px; background: var(--muted); margin: 6px 0; }

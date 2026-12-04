@@ -166,7 +166,6 @@
 .paper-progress-head span:last-child { color: var(--foreground); font-size: 12px; letter-spacing: 0; }
 .paper-progress-track { height: 3px; margin-top: 7px; overflow: hidden; background: var(--border); }
 .paper-progress-fill { height: 100%; background: var(--pad); transition: width .15s linear; }
-.paper-tail { margin-top: 44px; padding-top: 8px; }
 /* The text controls share the line of the first heading instead of taking one of their own. */
 :is(.locator-paper, .fun-paper) .text-controls:has(+ .markdown-body > :is(h2, h3):first-child) { height: 0; margin: 0; align-items: flex-start; }
 @media (min-width: 1024px) {

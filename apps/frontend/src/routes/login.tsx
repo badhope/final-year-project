@@ -224,7 +224,7 @@ function LoginPage() {
                 aria-selected={mode === t.key}
                 onClick={() => setMode(t.key)}
                 className={cn(
-                  'rounded-md py-1.5 text-sm font-medium transition-colors',
+                  'rounded-md py-1.5 text-sm font-medium transition-colors max-sm:min-h-11',
                   mode === t.key
                     ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -246,6 +246,7 @@ function LoginPage() {
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
                   required
+                  className="max-sm:h-11"
                 />
               </div>
               <div className="space-y-2">
@@ -265,11 +266,12 @@ function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
+                  className="max-sm:h-11"
                 />
               </div>
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full max-sm:h-11"
                 disabled={loginMut.isPending || !username.trim() || !password}
               >
                 {loginMut.isPending ? '登录中…' : '登录'}
@@ -288,13 +290,14 @@ function LoginPage() {
                     placeholder="you@example.com"
                     autoComplete="email"
                     required
+                    className="max-sm:h-11"
                   />
                   <Button
                     type="button"
                     variant="outline"
                     onClick={onSendCode}
                     disabled={sendCodeMut.isPending || resendIn > 0 || !emailValid}
-                    className="shrink-0"
+                    className="shrink-0 max-sm:h-11"
                   >
                     {resendIn > 0
                       ? `${resendIn}s 后重发`
@@ -317,11 +320,12 @@ function LoginPage() {
                   placeholder="123456"
                   maxLength={6}
                   required
+                  className="max-sm:h-11"
                 />
               </div>
               <Button
                 type="submit"
-                className="w-full"
+                className="w-full max-sm:h-11"
                 disabled={verifyCodeMut.isPending || !codeSent || !emailValid || code.length < 6}
               >
                 {verifyCodeMut.isPending ? '验证中…' : codeSent ? '验证并登录' : '请先获取验证码'}
@@ -339,7 +343,7 @@ function LoginPage() {
                 或
                 <Separator className="flex-1" />
               </div>
-              <Button variant="outline" className="w-full" onClick={onOidcLogin}>
+              <Button variant="outline" className="w-full max-sm:h-11" onClick={onOidcLogin}>
                 使用 SSO 登录
               </Button>
             </>
