@@ -16,6 +16,8 @@ import re
 from conftest import auth_headers
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
+
 # Extracts the token query param from a deep-link URL.
 _TOKEN_RE = re.compile(r"token=([\w\-.]+)")
 
@@ -30,6 +32,7 @@ async def test_register_sends_verification_email(client: AsyncClient, fake_email
     response = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify@example.com",
             "username": "verify_user",
             "password": "password123",
@@ -48,6 +51,7 @@ async def test_verify_email_succeeds(client: AsyncClient, fake_email_sender) -> 
     await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify2@example.com",
             "username": "verify2_user",
             "password": "password123",
@@ -73,6 +77,7 @@ async def test_verify_email_already_verified(client: AsyncClient, fake_email_sen
     await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify3@example.com",
             "username": "verify3_user",
             "password": "password123",
@@ -96,6 +101,7 @@ async def test_resend_verification(client: AsyncClient, fake_email_sender) -> No
     await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "resend@example.com",
             "username": "resend_user",
             "password": "password123",

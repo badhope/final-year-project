@@ -26,6 +26,10 @@ vi.mock('@/hooks/use-capabilities', () => ({
  }),
 }))
 
+function mockAgreementAndCaptcha() {
+  vi.spyOn(api, 'get').mockImplementation(async (path) => ({ data: path.includes('/privacy/') ? { version: 'test-edition', markdown: '## 一、隐私政策（Privacy Policy）\n\n## 二、用户服务协议（Terms of Service）' } : { token: 'cap', question: '1 + 1 =' } }))
+}
+
 describe('registration response', () => {
  beforeEach(() => {
   vi.restoreAllMocks()
@@ -36,7 +40,7 @@ describe('registration response', () => {
  })
 
  it('does not authenticate or claim automatic login for a message response', async () => {
-  vi.spyOn(api, 'get').mockResolvedValue({ data: { token: 'cap', question: '1 + 1 =' } })
+  mockAgreementAndCaptcha()
   vi.spyOn(api, 'post').mockResolvedValue({ data: { message: 'generic response' } })
   render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
   const user = userEvent.setup()
@@ -45,8 +49,11 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
+  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   await user.click(screen.getByRole('button', { name: '注册' }))
   await waitFor(() => expect(success).toHaveBeenCalled())
+  expect(api.post).toHaveBeenCalledWith('/auth/register', expect.objectContaining({ accepted_agreement_version: 'test-edition' }))
   expect(success).not.toHaveBeenCalledWith('注册成功，已自动登录')
   expect(navigate).not.toHaveBeenCalledWith({ to: '/dashboard' })
   expect(navigate).toHaveBeenCalledWith({ to: '/login' })
@@ -54,9 +61,53 @@ describe('registration response', () => {
   expect(useAuthStore.getState().user).toBeNull()
  })
 
+ it('requires a positive decision, retains the form on dismissal and supports withdrawing it', async () => {
+  mockAgreementAndCaptcha()
+  const post = vi.spyOn(api, 'post')
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('邮箱'), 'reader@example.com')
+  await user.type(screen.getByLabelText('用户名'), 'reader')
+  await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
+  await user.type(screen.getByLabelText('确认密码'), 'password123')
+  await user.type(screen.getByLabelText(/验证码/), '2')
+  const submit = screen.getByRole('button', { name: '注册' })
+  const read = screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' })
+  expect(submit).toBeDisabled()
+  await user.click(read)
+  expect(await screen.findByRole('heading', { name: /Terms of Service/ })).toBeVisible()
+  await user.keyboard('{Escape}')
+  expect(screen.getByLabelText('用户名')).toHaveValue('reader')
+  expect(submit).toBeDisabled()
+  await user.click(read)
+  await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
+  expect(submit).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: '撤销同意' }))
+  expect(submit).toBeDisabled()
+  expect(post).not.toHaveBeenCalled()
+ })
+
+ it('keeps acceptance unavailable when the documents cannot load, and lets the reader retry', async () => {
+  let loaded = false
+  vi.spyOn(api, 'get').mockImplementation(async (path) => {
+   if (!path.includes('/privacy/')) return { data: { token: 'cap', question: '1 + 1 =' } }
+   if (!loaded) throw new Error('offline')
+   return { data: { version: 'restored', markdown: '## 一、隐私政策\n\n## 二、用户服务协议' } }
+  })
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('协议全文加载失败')
+  expect(screen.queryByRole('button', { name: '我已阅读并同意以上两份协议' })).toBeNull()
+  loaded = true
+  await user.click(screen.getByRole('button', { name: '重新加载协议' }))
+  await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
+  expect(screen.getByText('已同意隐私政策和用户服务协议。')).toBeInTheDocument()
+ })
+
  it('sends the user to email verification when delivery is configured', async () => {
   capabilities.emailDelivery = true
-  vi.spyOn(api, 'get').mockResolvedValue({ data: { token: 'cap', question: '1 + 1 =' } })
+  mockAgreementAndCaptcha()
   vi.spyOn(api, 'post').mockResolvedValue({ data: { message: 'generic response' } })
   render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
   const user = userEvent.setup()
@@ -65,6 +116,8 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
+  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   await user.click(screen.getByRole('button', { name: '注册' }))
   await waitFor(() =>
    expect(navigate).toHaveBeenCalledWith({
@@ -76,7 +129,7 @@ describe('registration response', () => {
  })
 
  it('authenticates and navigates when a token is returned', async () => {
-  vi.spyOn(api, 'get').mockResolvedValue({ data: { token: 'cap', question: '1 + 1 =' } })
+  mockAgreementAndCaptcha()
   vi.spyOn(api, 'post').mockResolvedValue({ data: { access_token: 'token', user_id:1, username: 'testuser', is_admin: false, roles: [] } })
   render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
   const user = userEvent.setup()
@@ -85,6 +138,8 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
+  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   await user.click(screen.getByRole('button', { name: '注册' }))
   await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/me' }))
   expect(useAuthStore.getState().token).toBe('token')

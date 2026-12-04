@@ -6,6 +6,7 @@ import captcha_probe
 import pytest
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
 from app.core import captcha
 from app.core.captcha import _FunctionVerifier, _is_verifier, _resolve_verifier
 from app.core.config import settings
@@ -90,6 +91,7 @@ async def test_register_rejected_when_verifier_fails(
     r = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "captcha-fail@example.com",
             "username": "captchafail",
             "password": "Sup3rSecret!",

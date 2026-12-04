@@ -45,6 +45,7 @@ PUBLIC_API_PATHS = frozenset(
         "/api/search",
         "/api/review/public-expertise",
         "/api/privacy",
+        "/api/privacy/registration-agreement",
         "/api/telemetry/pageview",
     }
 )

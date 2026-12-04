@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
+
 
 async def test_register_success_and_duplicates_are_observably_identical(
     client: AsyncClient, test_user: dict
@@ -16,6 +18,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
     created = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "fresh-register@example.com",
             "username": "fresh_register",
             "password": "password123",
@@ -24,6 +27,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
     duplicate_email = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "user@example.com",
             "username": "fresh_register_2",
             "password": "password123",
@@ -32,6 +36,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
     duplicate_username = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "fresh-register-2@example.com",
             "username": "testuser",
             "password": "password123",
@@ -57,6 +62,7 @@ async def test_registered_user_can_log_in_with_the_credentials(
     register = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "login-after-register@example.com",
             "username": "login_after_register",
             "password": "password123",
@@ -83,6 +89,7 @@ async def test_duplicate_registration_does_not_change_existing_credentials(
     attempt = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "user@example.com",
             "username": "attacker_username",
             "password": "attackerpass123",

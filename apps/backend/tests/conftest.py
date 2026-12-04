@@ -46,6 +46,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import StaticPool
 
+from app.application.registration_agreement import AGREEMENT_VERSION
 from app.core import db as db_module
 from app.core.db import get_db
 from app.core.tenant import TenantContextMiddleware
@@ -230,7 +231,12 @@ async def register_user(
     """
     register = await client.post(
         "/api/auth/register",
-        json={"email": email, "username": username, "password": password},
+        json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
+            "email": email,
+            "username": username,
+            "password": password,
+        },
     )
     register.raise_for_status()
     login = await client.post(

@@ -252,3 +252,56 @@ async def test_pkce_can_be_disabled_for_legacy_idp(
         assert "oidc_pkce=" not in set_cookie
     finally:
         settings.oidc_pkce_required = True
+
+
+async def test_first_oidc_signup_needs_consent_but_returning_user_can_log_in(
+    oidc_enabled_client, monkeypatch, db_session
+) -> None:
+    from urllib.parse import parse_qs, urlsplit
+
+    from sqlalchemy import select
+
+    from app.api import oidc
+    from app.application.registration_agreement import AGREEMENT_VERSION
+    from app.models import AuditLog, User
+
+    client = oidc_enabled_client
+
+    async def userinfo(code, verifier):
+        return {"email": "oidc-reader@example.com", "email_verified": True, "name": "oidc-reader"}
+
+    monkeypatch.setattr(oidc, "_exchange_code_for_userinfo", userinfo)
+    provider = "/api/auth/oidc/google"
+
+    async def callback(authorize_url):
+        state = parse_qs(urlsplit(authorize_url).query)["state"][0]
+        return await client.get(
+            provider + "/callback", params={"state": state, "code": "local"}, follow_redirects=False
+        )
+
+    initial = await client.get(provider + "/login", follow_redirects=False)
+    deferred = await callback(initial.headers["location"])
+    assert deferred.headers["location"] == "http://localhost:5173/register?oidc=google"
+    assert "rubbish_refresh" not in deferred.cookies
+    lookup = select(User).where(User.email == "oidc-reader@example.com")
+    assert await db_session.scalar(lookup) is None
+
+    stale = await client.post(
+        provider + "/registration", json={"accepted_agreement_version": "old"}
+    )
+    assert stale.status_code == 428
+    start = await client.post(
+        provider + "/registration", json={"accepted_agreement_version": AGREEMENT_VERSION}
+    )
+    assert start.status_code == 200
+    result = await callback(start.json()["authorize_url"])
+    assert "#access_token=" in result.headers["location"]
+    user = (await db_session.scalars(lookup)).one()
+    returning = await client.get(provider + "/login", follow_redirects=False)
+    assert "#access_token=" in (await callback(returning.headers["location"])).headers["location"]
+    records = await db_session.scalars(
+        select(AuditLog).where(
+            AuditLog.actor_user_id == user.id, AuditLog.action == "registration.agreement.accepted"
+        )
+    )
+    assert records.one().payload == {"version": AGREEMENT_VERSION}

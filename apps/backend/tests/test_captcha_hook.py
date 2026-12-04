@@ -7,12 +7,14 @@ from typing import Any
 import pytest
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
 from app.core.captcha import _load_verifier
 from app.core.config import settings
 
 
 def _payload(email: str = "captcha1@example.com", username: str = "captcha1") -> dict[str, Any]:
     return {
+        "accepted_agreement_version": AGREEMENT_VERSION,
         "email": email,
         "username": username,
         "password": "Sup3rSecret!",
@@ -24,6 +26,7 @@ def _payload_no_token(
     email: str = "captcha1@example.com", username: str = "captcha1"
 ) -> dict[str, Any]:
     return {
+        "accepted_agreement_version": AGREEMENT_VERSION,
         "email": email,
         "username": username,
         "password": "Sup3rSecret!",
@@ -70,6 +73,7 @@ async def test_register_accepts_captcha_token_when_policy_on(
     r = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             **_payload(email="captcha3@example.com", username="captcha3"),
             "captcha_token": challenge["token"],
             "captcha_answer": answer,

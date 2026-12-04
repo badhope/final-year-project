@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, fillCaptcha, forceVerifyEmail, loginViaUi, nextTestUser, primeCookieConsent } from './helpers'
+import { ADMIN, acceptRegistrationAgreement, fillCaptcha, forceVerifyEmail, loginViaUi, nextTestUser, primeCookieConsent } from './helpers'
 
 test('返修附件失败后可原地重试，已送审的缺件版本可补传', async ({ page }) => {
   test.slow()
@@ -15,6 +15,7 @@ test('返修附件失败后可原地重试，已送审的缺件版本可补传',
   if (capabilities.captcha_required_for_registration) await fillCaptcha(page)
   const registration = page.waitForResponse(response =>
     response.url().endsWith('/api/auth/register') && response.request().method() === 'POST')
+  await acceptRegistrationAgreement(page)
   await page.getByRole('button', { name: '注册' }).click()
   expect((await registration).ok()).toBeTruthy()
   await page.waitForURL(/\/verify-email/)
