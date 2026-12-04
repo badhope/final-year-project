@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import { ExplodedWork, LayersNote } from './exploded-work'
-import { LayerMark } from './layer-stack'
+import { Board, LayerMark } from './layer-stack'
 import { Masthead } from '@/components/layout/masthead'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
-import { headingFor, layersSummary, type WorkStructure } from '@/lib/layers'
+import { headingFor, layers, layersSummary, stackBox, VIEW, type WorkStructure } from '@/lib/layers'
 import { useLang } from '@/lib/i18n'
 import { headingInView, jumpTo } from '@/lib/reading-jump'
 
@@ -56,6 +56,22 @@ export function usePaperLayers(id: number) {
   return { structure: shapes[id] as WorkStructure | undefined, ready }
 }
 
+/** One board breaking the hero/paper seam: the same geometry in both themes, a different material. */
+function EdgeBoard({ structure, small }: { structure: WorkStructure; small: boolean }) {
+  const stack = useMemo(() => layers(structure, 34), [structure])
+  const edge = useMemo(() => (stack.length ? stack.reduce((a, b) => (a.depth > b.depth ? a : b)) : undefined), [stack])
+  const view = useMemo(() => ({ ...VIEW, gap: 0, scale: small ? 0.40 : 0.62 }), [small])
+  const box = useMemo(() => (edge ? stackBox([edge], view) : null), [edge, view])
+  if (!edge || !box) return null
+  return (
+    <div className="paper-edge-board" aria-hidden="true" data-small={small || undefined}>
+      <svg viewBox={`${box.left} ${box.top} ${box.width} ${box.height}`} preserveAspectRatio="xMaxYMax meet" focusable="false">
+        <Board layer={edge} index={0} view={view} />
+      </svg>
+    </div>
+  )
+}
+
 /** Opens a work: its title, and the work taken apart. A board takes the reader to its section. */
 export function PaperBoard({ structure, ready, headings, lit, back, children }: {
   structure?: WorkStructure
@@ -101,6 +117,7 @@ export function PaperBoard({ structure, ready, headings, lit, back, children }: 
         </button>
         {open && <div className="paper-exploded">{exploded}{note}</div>}
       </div> : <><div className="paper-exploded">{exploded}</div>{note}</>)}
+      {structure && <EdgeBoard structure={structure} small={small} />}
     </Masthead>
   )
 }
