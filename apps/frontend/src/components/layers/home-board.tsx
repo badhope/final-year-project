@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { EdgeBoard } from './paper-board'
 import { ExplodedWork, LayersNote } from './exploded-work'
 import { WorkLayers } from './layer-stack'
 import { Masthead } from '@/components/layout/masthead'
@@ -62,6 +63,7 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], children
             : ready && <WorkLayers id={work.id} className="max-w-[320px]" />}
         </>}
       </div>
+      {structure && <EdgeBoard structure={structure} small={small} className="home-edge-board" />}
     </Masthead>
   )
 }

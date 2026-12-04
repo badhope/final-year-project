@@ -57,14 +57,14 @@ export function usePaperLayers(id: number) {
 }
 
 /** One board breaking the hero/paper seam: the same geometry in both themes, a different material. */
-function EdgeBoard({ structure, small }: { structure: WorkStructure; small: boolean }) {
+export function EdgeBoard({ structure, small, className }: { structure: WorkStructure; small: boolean; className?: string }) {
   const stack = useMemo(() => layers(structure, 34), [structure])
   const edge = useMemo(() => (stack.length ? stack.reduce((a, b) => (a.depth > b.depth ? a : b)) : undefined), [stack])
   const view = useMemo(() => ({ ...VIEW, gap: 0, scale: small ? 0.40 : 0.62 }), [small])
   const box = useMemo(() => (edge ? stackBox([edge], view) : null), [edge, view])
   if (!edge || !box) return null
   return (
-    <div className="paper-edge-board" aria-hidden="true" data-small={small || undefined}>
+    <div className={`paper-edge-board ${className ?? ''}`.trim()} aria-hidden="true" data-small={small || undefined}>
       <svg viewBox={`${box.left} ${box.top} ${box.width} ${box.height}`} preserveAspectRatio="xMaxYMax meet" focusable="false">
         <Board layer={edge} index={0} view={view} />
       </svg>
