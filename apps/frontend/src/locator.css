@@ -76,7 +76,6 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
   .locator-tools { bottom: calc(60px + env(safe-area-inset-bottom)); }
   .paper-phone-bar { display: flex; position: fixed; z-index: 40; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--border); background: var(--background); }
   .paper-phone-bar > * { flex: 1; min-height: 55px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
-  body:has(.locator-paper) .reader-cookie { bottom: calc(58px + env(safe-area-inset-bottom)); }
   .cookie-notice-text p:nth-child(2) { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   body:has(input:focus,textarea:focus,[contenteditable=true]:focus) .paper-phone-bar { display: none; }
 }
