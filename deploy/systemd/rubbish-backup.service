@@ -1,0 +1,13 @@
+[Unit]
+Description=Rubbish production database and uploads backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Environment=RUBBISH_BACKUP_DIR=/www/backups/rubbish
+Environment=RUBBISH_BACKUP_UPLOADS_DIR=/www/wwwroot/rubbish.argjiemi.cn/uploads
+ExecStart=/usr/local/bin/rubbish-backup
+Nice=10
+IOSchedulingClass=idle

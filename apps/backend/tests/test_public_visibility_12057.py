@@ -126,3 +126,40 @@ async def test_public_reading_list_hides_scheduled_issue_item(
         headers=auth_headers(test_user),
     )
     assert r.status_code == 404, r.text
+
+
+async def test_archived_issue_stays_public_history(
+    client: AsyncClient,
+    admin_user: dict,
+    db_session: AsyncSession,
+) -> None:
+    r = await client.post(
+        "/api/catalog",
+        json={**_SAMPLE, "title": "归档期号历史回归"},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert r.status_code == 201, r.text
+    resource_id = int(r.json()["id"])
+
+    resource = await db_session.get(Resource, resource_id)
+    assert resource is not None
+    volume = Volume(tenant_id=resource.tenant_id, number="A1")
+    db_session.add(volume)
+    await db_session.flush()
+    issue = Issue(
+        tenant_id=resource.tenant_id,
+        volume_id=volume.id,
+        number="1",
+        status="archived",
+        publish_at=datetime.now(UTC) - timedelta(days=2),
+    )
+    db_session.add(issue)
+    await db_session.flush()
+    resource.issue_id = issue.id
+    await db_session.commit()
+
+    assert (await client.get(f"/api/catalog/{resource_id}")).status_code == 200
+    assert (await client.get(f"/api/comments?resource_id={resource_id}")).status_code == 200
+    listing = await client.get("/api/catalog?limit=100")
+    assert listing.status_code == 200, listing.text
+    assert any(item["id"] == resource_id for item in listing.json()["data"])

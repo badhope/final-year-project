@@ -25,6 +25,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.time import utcnow
 from app.domain.catalog.models import Issue, Resource
 
+# An archived issue is closed to new work but remains part of the public
+# historical record. Draft and scheduled issues stay private.
+PUBLIC_ISSUE_STATUSES = ("live", "archived")
+
 
 def as_aware(value: datetime | None) -> datetime | None:
     """Normalise a stored timestamp to UTC-aware.
@@ -54,7 +58,7 @@ def public_conditions(now: datetime | None = None) -> list[ColumnElement[bool]]:
     moment = now or utcnow()
     live_issues = select(Issue.id).where(
         Issue.tenant_id == Resource.tenant_id,
-        Issue.status == "live",
+        Issue.status.in_(PUBLIC_ISSUE_STATUSES),
         or_(Issue.publish_at.is_(None), Issue.publish_at <= moment),
     )
     return [
@@ -75,7 +79,7 @@ def in_public_issue(tenant_id: UUID, now: datetime | None = None) -> ColumnEleme
     moment = now or utcnow()
     live_issues = select(Issue.id).where(
         Issue.tenant_id == tenant_id,
-        Issue.status == "live",
+        Issue.status.in_(PUBLIC_ISSUE_STATUSES),
         or_(Issue.publish_at.is_(None), Issue.publish_at <= moment),
     )
     return or_(Resource.issue_id.is_(None), Resource.issue_id.in_(live_issues))
@@ -117,7 +121,7 @@ async def visible_issue_ids(
                 select(Issue.id).where(
                     Issue.tenant_id == tenant_id,
                     Issue.id.in_(issue_ids),
-                    Issue.status == "live",
+                    Issue.status.in_(PUBLIC_ISSUE_STATUSES),
                     or_(Issue.publish_at.is_(None), Issue.publish_at <= moment),
                 )
             )
