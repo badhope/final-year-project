@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.20.74（2026-12-05）
+> 版本：1.20.75（2026-12-05）
 > 更新：2026-12-05
 > 仓库：`badhope/rubbish`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
@@ -17,7 +17,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 | 项目 | 状态 |
 |---|---|
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.74`；1.20.74 已部署 |
+| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.75`；1.20.75 已部署 |
 | 应用目录 | `/opt/rubbish-app` |
 | 静态目录 | `/opt/rubbish-app/static` |
 | 数据库 | Docker 容器 `rubbish-db-1`，库名 `rubbish`；迁移已到 `083_cover_opacity`（封面透明度；前置 `082_product_events` 与 `081_comment_reader_response`） |
@@ -58,19 +58,20 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 论坛审核迁移：`070_forum_moderation_pipeline`。
 - 基础设施迁移：`073_infra_hardening`（扫描字段、发布 digest 两张表与 RLS、索引）。
 - 公开评审迁移：`074_public_reviews`（`review_reports.is_anonymous`，默认 true 保留历史匿名）。
-- 1.19.60–1.19.61 的审评与互评修补已在后续 1.20.x 发布中上线，不再处于“本地未部署”状态；当前以 1.20.74 的生产验收为准。
+- 1.19.60–1.19.61 的审评与互评修补已在后续 1.20.x 发布中上线，不再处于“本地未部署”状态；当前以 1.20.75 的生产验收为准。
 - 调度器：release / workflow 各持一条 PostgreSQL advisory lock 选主；后台健康显示 leader、竞选次数与等待选主状态。
 - 限流：生产 Redis 7.0.15 共享桶；Redis 不可用时进程内计数兜底，健康页标 warn。
 - 上传安全：ClamAV 1.5.4，`clamdscan` 守护进程扫描；历史文件由 `virus_scan` job 每轮 5+5 回填，早期转档后已删除原件的记录标 `missing` 并停止重试，感染文件下载统一 451。
 - 发布邮件：`publication_digest` job 每日 09:00 后汇总，一人一天一封，独立于站内通知开关。
 - 下载：文章 PDF / Word / 原件统一经 axios blob 鉴权下载，避免浏览器直链不带 Bearer 被区域访问或 AuthWall 拦截；PDF 版式预览的页数与页图同样走鉴权请求。投稿文件与审稿附件的手机端/微信端原生直链带 `ticket` 参数，中间件只放行该签名下载路径，票据权限仍由端点复核。
 - 论坛回归：`tests/test_forum.py` 20 项、`tests/test_forum_moderation.py` 8 项、50 条批量压力回归 1 项；1.19.56 新增 `tests/test_infra_11956.py` 5 项。
-- 后端全量 `1137 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 71 个文件 / 373 项全部通过（1.20.74；约 11 分 13 秒）。
+- 后端全量 `1139 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 71 个文件 / 373 项全部通过（1.20.75；约 10 分 37 秒）。
 - 1.20.43 收口：管理端作者 ORCID、资源作者编辑器、存量认领身份回填、`scripts` ruff 清零、入口命名统一、图片懒加载与预取缓存、测试门槛见 `docs/QUALITY_GATE_12043.zh-CN.md`。
 - 1.20.48 收口：第三版 `2/03` 默认收稿与迁移、GitHub Star 服务端核验、27 枚勋章墙、十档称号、头像框/称号兑换、重复购买与查询失效修复；质量门见 `docs/QUALITY_GATE_12048.zh-CN.md`。
 - 1.20.70–1.20.72 收口：作者封面预览与透明度（`083_cover_opacity`）、22 张板块题图、亮/暗色可读性修复；1.20.72 生产静态资源与健康接口均已核对。
 - 1.20.73 维护收口：sitemap 补回 tags/explore/accessibility，RSS self 地址改为 `/rss.xml`，旧 `/collections`、`/account`、`/reader` 统一 301；生产健康接口与页面元信息已复核。
 - 1.20.74 抓取收口：`robots.txt` 禁止 `/editor`、`/submissions`、`/workbench`，私有工作台与登录/注册/投稿页 `noindex`；公开 `/review` 保持可索引。
+- 1.20.75 维护收口：补齐 `/issues` 与 `MePoints` 的英文空状态，新增迁移 `080` 回归测试（源码约束 + SQLite 可移植执行），`cross-spawn` 升到 `7.1.2`；生产健康接口、首页、`/issues`、`/levels` 与静态资源已复核。
 
 ## 二、已交付功能清单
 
@@ -128,7 +129,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 ### P0：上线与稳定性
 
 - [x] 生产执行 `070_forum_moderation_pipeline`，保留迁移前数据库备份与回滚路径。
-- [x] 部署后端与前端静态资源，健康接口确认版本 `1.20.74`（该清单从 `1.19.59` 初次部署延续，后续版本均按同一流程验收）。
+- [x] 部署后端与前端静态资源，健康接口确认版本 `1.20.75`（该清单从 `1.19.59` 初次部署延续，后续版本均按同一流程验收）。
 - [x] 生产验收：自动公开、人工队列、批量处置、作者通知、作者编辑重审、前台状态提示、运营快捷面板。
 - [x] 生产压力与故障演练：1.20.19 完成生产只读前门 60 请求/10 并发 0 错误（P50 791ms、P95 1672ms）；隔离库 50 条连续提交 + 批量处置通过；通知失败演练仍落库；生产重启后健康恢复。
 

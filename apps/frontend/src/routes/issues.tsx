@@ -215,6 +215,13 @@ function CollectionsPage() {
                       ? ` · ${yearRange(latestCollection.first_year, latestCollection.last_year)}`
                       : ''}
                   </span>
+                  {latestCollection.article_count === 0 ? (
+                    <span className="mt-1.5 block text-[12px] leading-5 text-primary">
+                      {en
+                        ? 'No public work in this collection yet. The first piece will land here by itself.'
+                        : '这一版还没有公开作品；第一篇公开后，它会自己落进这里。'}
+                    </span>
+                  ) : null}
                 </span>
                 <span className="inline-flex items-center gap-1 text-[14px] font-medium text-primary sm:pt-1">
                   {en ? 'Start here' : '从这一版读起'}
