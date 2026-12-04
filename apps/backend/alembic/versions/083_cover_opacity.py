@@ -21,6 +21,15 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # Production may already have the columns if the DDL was applied ahead of
+    # the code deploy; keep the migration idempotent on PostgreSQL.
+    if op.get_bind().dialect.name == "postgresql":
+        for table in ("submissions", "resources"):
+            op.execute(
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS "
+                "cover_opacity double precision NOT NULL DEFAULT 0.9"
+            )
+        return
     op.add_column(
         "submissions",
         sa.Column("cover_opacity", sa.Float(), nullable=False, server_default="0.9"),
