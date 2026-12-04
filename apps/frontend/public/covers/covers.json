@@ -14,6 +14,21 @@
    "file": "/covers/computer-science-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1581092918056-0c4c3acd3789"
+  },
+  {
+   "file": "/covers/computer-science-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "fw3wYprSAY"
+  },
+  {
+   "file": "/covers/computer-science-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "Vbhie3n4Ln"
+  },
+  {
+   "file": "/covers/computer-science-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "ZusPiF2X9c"
   }
  ],
  "information-science": [
@@ -31,6 +46,21 @@
    "file": "/covers/information-science-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1512820790803-83ca734da794"
+  },
+  {
+   "file": "/covers/information-science-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "oyAnYVaK3s"
+  },
+  {
+   "file": "/covers/information-science-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "FtgEdL2V2u"
+  },
+  {
+   "file": "/covers/information-science-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "5FhrZhYO4E"
   }
  ],
  "management": [
@@ -48,6 +78,21 @@
    "file": "/covers/management-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1552664730-d307ca884978"
+  },
+  {
+   "file": "/covers/management-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "IKG3CSTchb"
+  },
+  {
+   "file": "/covers/management-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "x3Ifw44xht"
+  },
+  {
+   "file": "/covers/management-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "vjQZqzzu3g"
   }
  ],
  "psychology": [
@@ -65,6 +110,21 @@
    "file": "/covers/psychology-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1475113548554-5a36f1f523d6"
+  },
+  {
+   "file": "/covers/psychology-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "1UrkvHUY1A"
+  },
+  {
+   "file": "/covers/psychology-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "sAvLMmk7xU"
+  },
+  {
+   "file": "/covers/psychology-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "ybxrpU9UiH"
   }
  ],
  "life-science": [
@@ -82,6 +142,21 @@
    "file": "/covers/life-science-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1581091226825-a6a2a5aee158"
+  },
+  {
+   "file": "/covers/life-science-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "qXpHRS7L9g"
+  },
+  {
+   "file": "/covers/life-science-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "4WkqWQaKA1"
+  },
+  {
+   "file": "/covers/life-science-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "11O92UJAVQ"
   }
  ],
  "physics": [
@@ -99,6 +174,21 @@
    "file": "/covers/physics-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1534796636912-3b95b3ab5986"
+  },
+  {
+   "file": "/covers/physics-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "bv3djUGxZv"
+  },
+  {
+   "file": "/covers/physics-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "ksRX4cHGBi"
+  },
+  {
+   "file": "/covers/physics-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "RNqpjFIrU0"
   }
  ],
  "mathematics": [
@@ -116,6 +206,21 @@
    "file": "/covers/mathematics-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1454165804606-c3d57bc86b40"
+  },
+  {
+   "file": "/covers/mathematics-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "DlTrbKli5B"
+  },
+  {
+   "file": "/covers/mathematics-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "Z1jUVSVrAi"
+  },
+  {
+   "file": "/covers/mathematics-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "QNdQKrwKZD"
   }
  ],
  "humanities": [
@@ -133,6 +238,21 @@
    "file": "/covers/humanities-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1493711662062-fa541adb3fc8"
+  },
+  {
+   "file": "/covers/humanities-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "7GlaSlQOzu"
+  },
+  {
+   "file": "/covers/humanities-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "3qzpzmI9NT"
+  },
+  {
+   "file": "/covers/humanities-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "UMGI4loipB"
   }
  ],
  "ecology": [
@@ -150,6 +270,21 @@
    "file": "/covers/ecology-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1501785888041-af3ef285b470"
+  },
+  {
+   "file": "/covers/ecology-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "R6NgxhSnrJ"
+  },
+  {
+   "file": "/covers/ecology-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "annW3pRdE3"
+  },
+  {
+   "file": "/covers/ecology-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "on5KirTOmg"
   }
  ],
  "social-science": [
@@ -167,6 +302,21 @@
    "file": "/covers/social-science-3.jpg",
    "credit": "Unsplash",
    "photo_id": "1541339907198-e08756dedf3f"
+  },
+  {
+   "file": "/covers/social-science-4.jpg",
+   "credit": "AI generated",
+   "photo_id": "rhA2yVB9Ie"
+  },
+  {
+   "file": "/covers/social-science-5.jpg",
+   "credit": "AI generated",
+   "photo_id": "GLOMsRJXWt"
+  },
+  {
+   "file": "/covers/social-science-6.jpg",
+   "credit": "AI generated",
+   "photo_id": "0pd12FKNAw"
   }
  ]
 }

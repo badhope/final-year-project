@@ -3,8 +3,8 @@
 设定（v1.11 生态规范）：已发布内容必须有封面。历史上有 275 篇通过即公开
 的作品没走封面环节就直接上线了。本模块把「无封面」变成不可能态：
 - 学科 → 封面主题的映射表（覆盖 106 个一级学科的 13 个门类）；
-- 每个主题 3 张候选图（public/covers/，与前端 covers.json 同源）；
-- 按资源 id 确定性选图（同一资源永远同一张默认封面，避免刷新跳变）。
+- 每个主题 6 张候选图（public/covers/，与前端 covers.json 同源）；
+- 按资源 id 确定性选图（同一资源永远同一张默认封面，避免刷新跳变）；6 张轮转，降低同门类相邻重复。
 """
 
 from __future__ import annotations
@@ -38,5 +38,5 @@ def cover_slug_for_discipline(discipline: str | None) -> str:
 def default_cover_for(discipline: str | None, *, seed: int) -> str:
     """按学科给一个确定性默认封面路径（1–3 号图轮转）。"""
     slug = cover_slug_for_discipline(discipline)
-    n = (seed % 3) + 1
+    n = (seed % 6) + 1
     return f"/covers/{slug}-{n}.jpg"

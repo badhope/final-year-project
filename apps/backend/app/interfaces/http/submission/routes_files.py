@@ -63,7 +63,7 @@ _LIBRARY_COVER_PATTERN = re.compile(
     r"^/covers/(?:"
     r"computer-science|information-science|management|psychology|life-science|"
     r"physics|mathematics|humanities|ecology|social-science"
-    r")-[1-3]\.jpg$"
+    r")-[1-6]\.jpg$"
 )
 
 
