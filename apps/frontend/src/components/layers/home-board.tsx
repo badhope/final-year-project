@@ -9,11 +9,12 @@ import { useLang } from '@/lib/i18n'
 import type { WorkStructure } from '@/lib/layers'
 
 /** The entry: a search field, and one work taken apart. Every board is a link to that section. */
-export function HomeBoard({ work, structure, ready, notice, children }: {
+export function HomeBoard({ work, structure, ready, notice, picks = [], children }: {
   work?: { id: number; title: string }
   structure?: WorkStructure
   ready: boolean
   notice?: ReactNode
+  picks?: Array<{ id: number; title: string }>
   children: ReactNode
 }) {
   const en = useLang() === 'en'
@@ -26,11 +27,27 @@ export function HomeBoard({ work, structure, ready, notice, children }: {
       </h1>
       <p className="home-deck">
         {en ? 'Long pieces become works; short thoughts stay in the Forum; collections hold them together.' : '长文写成作品，短话留在论坛，合集把作品连起来。'}
-        <Link to="/guide" search={{ tab: 'start' }} className="home-deck-link">
-          {en ? 'New here? Start with three steps →' : '第一次来？先看三步 →'}
-        </Link>
       </p>
-      <div className="home-search">{children}</div>
+      <div className="home-search">
+        {children}
+        <div className="home-pinned" aria-label={en ? 'Start here and editorial pick' : '上手入口与编辑精选'}>
+          <Link to="/guide" search={{ tab: 'start' }} className="home-pinned-card home-pinned-start">
+            <span className="home-pinned-kicker">{en ? 'Start here' : '先从这里开始'}</span>
+            <span className="home-pinned-title">
+              {en ? 'Read, write, talk in three steps' : '先看三步：怎么读、怎么写、怎么聊'}
+              <span className="home-pinned-arrow" aria-hidden="true">→</span>
+            </span>
+          </Link>
+          {picks[0] && (
+            <Link to="/catalog/$resourceId" params={{ resourceId: String(picks[0].id) }} className="home-pinned-card home-pinned-pick">
+              <span className="home-pinned-kicker">{en ? "Editor's pick" : '编辑精选'}</span>
+              <span className="home-pinned-title" data-i18n-skip>
+                <span className="fig-n">{recordNumber(picks[0].id)}</span>{picks[0].title}
+              </span>
+            </Link>
+          )}
+        </div>
+      </div>
       {notice && <div className="home-notice">{notice}</div>}
       <div className="home-work" aria-busy={!work || !ready || undefined}>
         {work && <>

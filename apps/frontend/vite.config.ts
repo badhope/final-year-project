@@ -75,6 +75,8 @@ export default defineConfig({
     },
   },
   build: {
+    // 投稿预览的 pagedjs 是惰性块（约 510KB），不进入任何首屏；只给这个已知懒块留余量。
+    chunkSizeWarningLimit: 520,
     rollupOptions: {
       output: {
         // 用函数式而非对象式：node_modules 中可能不存在的包不会触发拼写错误
@@ -89,9 +91,11 @@ export default defineConfig({
             return 'react-vendor'
           }
           if (id.includes('@tanstack')) return 'tanstack-vendor'
-          if (id.includes('@radix-ui')) return 'radix-vendor'
-          if (id.includes('lucide-react')) return 'lucide-vendor'
+          // Radix 和 Lucide 不再打成一个全局 vendor：
+          // 让页面用到的组件/图标跟随路由入块，首屏不再预载全量。
           if (id.includes('/node_modules/sonner/')) return 'sonner-vendor'
+          // pagedjs 只在投稿预览里动态加载；它自带 css-tree，单独命名便于按懒块预算。
+          if (id.includes('/node_modules/pagedjs/')) return 'pagedjs-vendor'
         },
       },
     },

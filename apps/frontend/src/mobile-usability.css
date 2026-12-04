@@ -11,15 +11,22 @@
   }
 
   .home-deck {
-    margin: 2px 0 12px;
+    margin: 2px 0 10px;
     max-width: none;
     font-size: 13.5px;
     line-height: 1.55;
   }
-  .home-deck-link {
-    margin-top: 4px;
-    font-size: 12.5px;
+  .home-pinned {
+    max-width: none;
+    margin-top: 10px;
+    gap: 8px;
   }
+  .home-pinned-card {
+    min-height: 76px;
+    padding: 8px 10px 9px;
+  }
+  .home-pinned-kicker { font-size: 10px; }
+  .home-pinned-title { font-size: 13px; }
 
   /* Header: icon and compact text buttons need a 44px finger target. */
   .site-search,
@@ -55,12 +62,6 @@
   }
 }
 
-/* 手机顶部的“先看三步”是无底色的文字入口，外观不变，但把可点区域补到 44px */
-.home-board .home-deck-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 
 /* 论坛筛选、排序、发起讨论等按钮同样按 44px 处理 */
 .forum-tools button,

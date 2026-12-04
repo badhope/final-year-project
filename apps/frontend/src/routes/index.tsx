@@ -85,7 +85,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           onOpenChange={notice.onOpenChange}
         />
       )}
-      <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready}
+      <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
@@ -113,8 +113,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           totalWorks={firstLinesQ.data?.total_works ?? 0} showsOpenings={firstLinesQ.data?.shows_openings ?? false}
           threadCount={forumQ.data?.meta?.total ?? topics.length} />
       </section>}
-      {picks.length > 0 && <section className="sheet"><h2>{en ? 'Editorial picks' : '编辑精选'}</h2>
-        {picks.map((item) => <CatalogIndexRow resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
+      {picks.length > 1 && <section className="sheet"><h2>{en ? 'More editorial picks' : '更多编辑精选'}</h2>
+        {picks.slice(1).map((item) => <CatalogIndexRow resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
     </>
   )
 }
