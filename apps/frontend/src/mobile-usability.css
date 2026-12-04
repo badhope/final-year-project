@@ -63,7 +63,11 @@
 }
 
 /* 论坛筛选、排序、发起讨论等按钮同样按 44px 处理 */
+.forum-tools button,
+.forum-tools [role='button'],
 .forum-page button,
-.forum-page [role='button'] {
+.forum-page [role='button'],
+.masthead-actions button,
+.masthead-actions [data-slot='button'] {
   min-height: 44px;
 }
