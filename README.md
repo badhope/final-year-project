@@ -36,7 +36,7 @@ The name is self-deprecating, not an editorial standard.
   Why getting out of bed in winter is hard: a mixed thermodynamic and kinetic model of blankets, warmth, hunger, and deadlines.
 
 - [《导师为什么总转发公众号？——一次转发日志的描述性研究》](https://rubbish.argjiemi.cn/catalog/151)  
-  Why advisors keep forwarding WeChat articles: 214 forwards logged over 60 days, sorted by time, source, and anxiety.
+  Why advisors keep forwarding WeChat articles: 214 forwards logged over 60 days, sorted by time, source, and topic — without diagnosing the advisor.
 
 - [《谁杀死了〈明末〉：切片舆论下的劣币驱逐良币》](https://rubbish.argjiemi.cn/catalog/335)  
   Who killed *Mingmo*: how sliced public opinion, a later reputation rebound, and an industry's incentives ended with a team dissolved.
