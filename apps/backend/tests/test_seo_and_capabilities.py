@@ -157,6 +157,41 @@ async def test_sitemap_has_lastmod(client: AsyncClient, admin_user: dict) -> Non
     assert any(e.tag.endswith("lastmod") for e in root.iter())
 
 
+async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
+    """Tags/explore/accessibility are public pages; they must not fall out of the map."""
+    root = ET.fromstring((await client.get("/sitemap.xml")).text)
+    locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
+    for path in ("/tags", "/explore", "/accessibility"):
+        assert any(loc.endswith(path) for loc in locs), path
+    # Search and member-only pages stay out of the sitemap.
+    assert not any(loc.endswith("/search") for loc in locs)
+    assert not any(loc.endswith("/submissions") for loc in locs)
+
+
+async def test_rss_advertises_its_canonical_url(client: AsyncClient) -> None:
+    """The RSS self link must point at /rss.xml, not the /feed.xml compatibility alias."""
+    r = await client.get("/rss.xml")
+    assert r.status_code == 200
+    assert '<atom:link href="' in r.text
+    assert '/rss.xml" rel="self" type="application/rss+xml"' in r.text
+    assert '/feed.xml" rel="self"' not in r.text
+
+
+async def test_public_page_metadata_covers_accessibility_and_status(
+    client: AsyncClient, db_session
+) -> None:
+    index_html = "<html><head><title>Rubbish</title></head><body></body></html>"
+    for path, needle in (
+        ("accessibility", "可访问性"),
+        ("status", "站点状态"),
+        ("more", "更多"),
+    ):
+        body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
+        assert status == "200"
+        assert f"<title>{needle}" in body
+
+
+
 async def test_llms_txt_lists_public_entries(client: AsyncClient, admin_user: dict) -> None:
     rid = await _create(client, admin_user)
     r = await client.get("/llms.txt")

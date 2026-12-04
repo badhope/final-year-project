@@ -12,6 +12,10 @@ location = /authors { return 301 /catalog; }
 location = /journal-metrics { return 301 /about; }
 location = /shop { return 301 /me?tab=points; }
 location = /feedback { return 301 /forum?view=feedback; }
+location ~ ^/collections/?$ { return 301 /issues; }
+location = /account { return 301 /me; }
+location ^~ /account/ { return 301 /me?tab=settings; }
+location ~ ^/reader/?$ { return 301 /library; }
 location = /notifications { return 301 /me; }
 location = /settings { return 301 /me?tab=settings; }
 location = /profile { return 301 /me; }

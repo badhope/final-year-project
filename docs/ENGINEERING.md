@@ -34,9 +34,9 @@ Do not create a second router for the same resource. Do not put business rules i
 
 ## Versioning and release
 
-- Versions are three-part `1.19.x`. A small fix or UI iteration bumps only the last digit; do not spend `1.20` on a patch.
+- Versions are three-part `MAJOR.MINOR.PATCH`; the current line is `1.20.x`. A small fix or UI iteration bumps only the last digit; do not spend `1.20` on a patch.
 - Update `VERSION`, `apps/backend/pyproject.toml`, `apps/backend/app/__init__.py`, `apps/backend/uv.lock`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, and `CHANGELOG.md` in the same commit.
-- Keep `main` deployable. Feature work lands through a pull request or a single release commit; the five mirrors (`ghbad`, `ghms`, `ghx`, `gitcode`, `gitee`) all point at `main` and no long-lived branches are kept.
+- Keep `main` deployable. Feature work lands through a pull request or a single release commit; the three release mirrors (`origin` GitHub `badhope`, `gitee`, `gitcode`) all point at `main` and no long-lived branches are kept.
 - A release note must state what changed for a user, what was removed or redirected, and what was verified. "Refactor" alone is not a release note.
 
 ### Release gate

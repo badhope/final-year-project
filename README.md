@@ -26,7 +26,7 @@ Most writing platforms optimize for reach. This one optimizes for a **readable p
 
 The current issue is **Third Edition · Everyday Observations** (`2/03`). New work lands there by default; older themed collections stay as separate reading lines instead of being flattened into an infinite feed.
 
-![Third edition, growth record and Star entry](docs/screenshots/third-edition-1.20.48.png)
+![Third edition, growth record and Star entry (1.20.48 baseline)](docs/screenshots/third-edition-1.20.48.png)
 
 ## Ways to help
 
@@ -125,12 +125,13 @@ The queue screenshot uses a temporary demo topic; it was deleted right after cap
 
 The current server texts and author names are in [`content/articles`](content/articles/README.md): the public entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
 
-## What changed in 1.20.48
+## The last three releases
 
-- New work now lands in **2/03 (第三版 · 日常观察)** by default; the 14 pieces that had been parked in `1/07` were moved into the same edition.
-- A GitHub Star card sits in the site footer. A star is verified server-side against the repository's stargazers; one account, one reward, no front-end shortcut.
-- The growth page is no longer a row of empty slots: ten named bands, a full medal wall with progress, automatic titles, and a small counter for frames and titles bought with participation.
-- Repository metadata and this README now explain what the project is, who it is for, and how to take a first task.
+- **1.20.73**: maintenance pass — the sitemap again lists tags, explore and accessibility, RSS advertises `/rss.xml`, and old `/collections`, `/account` and `/reader` URLs 301 to the live pages.
+- **1.20.72**: mobile search categories stay on one line, the tag cloud no longer overlaps, guide step numbers regain their primary colour in dark mode, and secondary text is clearer in both themes.
+- **1.20.71**: twenty-two section images — one for each of the three writing tracks and one for each of the nineteen topics with published work; two columns on phones, four on desktop.
+
+Earlier releases and every changelog line live in [CHANGELOG.md](CHANGELOG.md).
 
 ## Docs
 

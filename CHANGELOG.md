@@ -1,3 +1,11 @@
+## [1.20.73] — 2026-12-05
+
+- 维护审计：`sitemap.xml` 补回公开的 `/tags`、`/explore` 与 `/accessibility`，并补上 `/accessibility`、`/status` 的页面标题与描述，避免公开页被搜索引擎当成无标题首页。
+- RSS 的 `atom:link rel="self"` 改回规范地址 `/rss.xml`；`/feed.xml` 继续保留为兼容别名。
+- 旧公开地址 `/collections`、`/account`、`/account/*`、`/reader` 统一 301 到 `/issues`、`/me` 与 `/library`，不再落到 200 的空白壳。
+- 文档口径更新到当前生产：工程版本规则改为 `1.20.x`、发布镜像收敛为 GitHub badhope / Gitee / GitCode；项目基线更新到 1.20.73、283 篇作品与 `083_cover_opacity`；README 的版本段改为最近三个版本；1.20.48 质量门标记为历史归档。
+- 复核运营手册流程未变，仅补记复核日期。
+
 ## [1.20.72] — 2026-12-05
 
 - 手机端搜索页五个分类改为同一行：不再换行落到浅色页面上，浅色模式下「标签」等末尾分类不再变成白字看不见。

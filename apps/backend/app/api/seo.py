@@ -91,6 +91,18 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "书单 · 把想读的放在一起",
         "成员整理的书单：一组主题、一条读法，慢慢往下读。",
     ),
+    "accessibility": (
+        "可访问性 · 键盘、对比与阅读",
+        "键盘操作、读屏语义、颜色对比、字号与窄屏排版的公开说明；发现障碍可以直接反馈。",
+    ),
+    "status": (
+        "站点状态 · 当前可用性",
+        "数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。",
+    ),
+    "more": (
+        "更多 · 站内入口",
+        "手机上集中查看作品、主题论坛、书单与账号入口；桌面端可从主导航进入同一组页面。",
+    ),
     "privacy": (
         "隐私政策",
         "只取社区运转所需之物，不做广告追踪，也不出售数据。",
@@ -222,12 +234,15 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     urls: list[tuple[str, str, str, str | None]] = [
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
+        (f"{root}/tags", "daily", "0.7", None),
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
+        (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/library", "daily", "0.7", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
+        (f"{root}/accessibility", "yearly", "0.3", None),
         (f"{root}/privacy", "yearly", "0.3", None),
     ]
     rows = await _published_resources(db)
@@ -349,7 +364,7 @@ async def rss_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"<link>{html.escape(root)}</link>"
         f"<description>{site} · 公开写作与讨论社区 · 最新公开内容</description>"
         "<language>zh-cn</language>"
-        f'<atom:link href="{html.escape(root)}/feed.xml" rel="self" type="application/rss+xml"/>'
+        f'<atom:link href="{html.escape(root)}/rss.xml" rel="self" type="application/rss+xml"/>'
         + (f"<lastBuildDate>{format_datetime(latest)}</lastBuildDate>" if latest else "")
         + "".join(items)
         + "</channel></rss>"
