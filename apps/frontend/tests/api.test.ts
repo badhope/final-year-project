@@ -100,6 +100,19 @@ beforeEach(() => {
   axios.defaults.adapter = (config) => refreshImpl(config)
 })
 
+it('returns a stale registration agreement to the form without covering the reader', async () => {
+  business = async config => { throw makeError(428, config) }
+  const notices: string[] = []
+  const unsubscribe = subscribeProblems(problem => notices.push(problem.title))
+  try {
+    await expect(api.post('/auth/register', { accepted_agreement_version: 'old' }))
+      .rejects.toMatchObject({ response: { status: 428 } })
+    expect(notices).toEqual([])
+  } finally {
+    unsubscribe()
+  }
+})
+
 describe('个人页资料的逐次请求时限', () => {
   function openProfile() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })

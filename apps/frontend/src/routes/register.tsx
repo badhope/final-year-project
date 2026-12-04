@@ -27,15 +27,23 @@ function RegisterRoute() {
 }
 
 function useAgreementConsent() {
-  const [version, setVersion] = useState<string | null>(null)
+  const [version, setAcceptedVersion] = useState<string | null>(null)
+  const [updated, setUpdated] = useState(false)
+  function setVersion(value: string | null) {
+    setAcceptedVersion(value)
+    setUpdated(false)
+  }
   const client = useQueryClient()
   function handleVersionError(error: unknown) {
     if (error instanceof AxiosError && error.response?.status === 428) {
-      setVersion(null)
+      setAcceptedVersion(null)
+      setUpdated(true)
       void client.invalidateQueries({ queryKey: agreementKey })
+      return true
     }
+    return false
   }
-  return { version, setVersion, handleVersionError }
+  return { version, updated, setVersion, handleVersionError }
 }
 
 function OidcRegistration({ provider }: { provider: string }) {
@@ -52,15 +60,15 @@ function OidcRegistration({ provider }: { provider: string }) {
       )
       window.location.assign(data.authorize_url)
     } catch (error) {
-      consent.handleVersionError(error)
       setPending(false)
+      if (consent.handleVersionError(error)) return
       toast.error(error instanceof AxiosError && typeof error.response?.data?.detail === 'string'
         ? error.response.data.detail : '暂时无法继续注册，请重试。')
     }
   }
   return (
     <AccountPage title="创建第三方登录账号">
-      <RegistrationConsent version={consent.version} onChange={consent.setVersion} />
+      <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
       <Button className="mt-4 w-full" type="button" disabled={!consent.version || pending} onClick={() => void proceed()}>
         继续第三方注册
       </Button>
@@ -242,7 +250,7 @@ export function RegisterPage() {
         void navigate({ to: '/me' })
       }
     } catch (err) {
-      consent.handleVersionError(err)
+      if (consent.handleVersionError(err)) return
       const msg =
         err instanceof AxiosError
           ? (err.response?.data as { detail?: string })?.detail ?? '注册失败'
@@ -423,7 +431,7 @@ export function RegisterPage() {
                 <p className="text-xs text-muted-foreground">一道自建的算术题：不接第三方验证，也不产生费用。</p>
               </div>
             )}
-            <RegistrationConsent version={consent.version} onChange={consent.setVersion} />
+            <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
             <Button
               type="submit"
               className="w-full"

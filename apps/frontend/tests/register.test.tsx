@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { AxiosError } from 'axios'
+import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
@@ -103,6 +105,37 @@ describe('registration response', () => {
   await user.click(screen.getByRole('button', { name: '重新加载协议' }))
   await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   expect(screen.getByText('已同意隐私政策和用户服务协议。')).toBeInTheDocument()
+ })
+
+ it('asks for fresh consent inline if the displayed edition expires during signup', async () => {
+  let version = 'first-edition'
+  vi.spyOn(api, 'get').mockImplementation(async path => ({
+   data: path.includes('/privacy/') ? { version, markdown: '## 一、隐私政策\n\n## 二、用户服务协议' } : { token: 'cap', question: '1 + 1 =' },
+  }))
+  const expired = Object.assign(new AxiosError('Outdated agreement'), { response: { status: 428 } })
+  const post = vi.spyOn(api, 'post').mockRejectedValueOnce(expired).mockResolvedValue({ data: { message: 'ok' } })
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('邮箱'), 'reader@example.com')
+  await user.type(screen.getByLabelText('用户名'), 'reader')
+  await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
+  await user.type(screen.getByLabelText('确认密码'), 'password123')
+  await user.type(screen.getByLabelText(/验证码/), '2')
+  const submit = screen.getByRole('button', { name: '注册' })
+  async function accept() {
+   await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+   await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
+  }
+  await accept()
+  version = 'second-edition'
+  await user.click(submit)
+  expect(await screen.findByText('协议已更新，请重新阅读并确认两份协议。')).toBeVisible()
+  expect(submit).toBeDisabled()
+  expect(toast.error).not.toHaveBeenCalled()
+  expect(screen.getByLabelText('用户名')).toHaveValue('reader')
+  await accept()
+  await user.click(submit)
+  await waitFor(() => expect(post).toHaveBeenLastCalledWith('/auth/register', expect.objectContaining({ accepted_agreement_version: version })))
  })
 
  it('sends the user to email verification when delivery is configured', async () => {

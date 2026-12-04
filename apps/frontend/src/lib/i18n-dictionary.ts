@@ -170,6 +170,7 @@ export const TEXT_EN: Record<string, string> = {
   "本站数据处理说明": "Site data practices",
   "已同意隐私政策和用户服务协议。": "You have accepted the Privacy Policy and Terms of Service.",
   "注册前，请阅读并确认以下两份协议。": "Please read and accept both agreements before creating an account.",
+  "协议已更新，请重新阅读并确认两份协议。": "The agreements have changed. Please read and confirm the updated documents.",
   "重新阅读协议": "Read the agreements again",
   "阅读隐私政策和用户服务协议": "Read the Privacy Policy and Terms of Service",
   "请阅读全文，在文末确认后返回注册。": "Read both documents and confirm at the end to return to registration.",

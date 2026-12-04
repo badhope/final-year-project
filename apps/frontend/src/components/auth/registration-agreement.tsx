@@ -62,15 +62,20 @@ function AgreementReader({ confirm }: { confirm?: (version: string) => ReactNode
 
 export { AgreementReader }
 
-export function RegistrationConsent({ version, onChange }: {
+export function RegistrationConsent({ version, updated, onChange }: {
   version: string | null
+  updated: boolean
   onChange: (value: string | null) => void
 }) {
   const [open, setOpen] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   return (
     <div className="space-y-2 border-t pt-4">
-      <p className="text-sm" role="status">{version ? '已同意隐私政策和用户服务协议。' : '注册前，请阅读并确认以下两份协议。'}</p>
+      <p className="text-sm" role="status">
+        {version ? '已同意隐私政策和用户服务协议。'
+          : updated ? '协议已更新，请重新阅读并确认两份协议。'
+          : '注册前，请阅读并确认以下两份协议。'}
+      </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
