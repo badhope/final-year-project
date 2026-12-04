@@ -4,164 +4,65 @@
 
 # Rubbish
 
-**A self-hostable public writing and discussion community — open a question, keep the process, say the thing plainly.**
+**Finishing the questions that are not useful enough to justify a grant.**
 
-**English · [简体中文](README.zh-CN.md)**
+[Read the site](https://rubbish.argjiemi.cn/?lang=en) · [简体中文](README.zh-CN.md) · [What changed](CHANGELOG.md)
 
 [![CI](https://github.com/badhope/rubbish/actions/workflows/ci.yml/badge.svg)](https://github.com/badhope/rubbish/actions/workflows/ci.yml)
-[![GitHub stars](https://img.shields.io/github/stars/badhope/rubbish?style=social)](https://github.com/badhope/rubbish/stargazers)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-orange.svg)](LICENSE)
 
 </div>
 
-Rubbish does not ask for a particular format. A long piece can be a careful investigation, a short story, or an essay; a short thread can be a stuck point or an argument. Finished work goes into the library, unfinished thoughts stay in the forum, and readers can reply or just read.
+Some questions do not deserve a research proposal, but they do deserve to be written down: why the other checkout queue always moves faster; how many layers of resistance stand between you and getting out of bed; whether operant conditioning is enough if your advisor is an animal that needs to be raised.
 
-It is one FastAPI service, one React app, and PostgreSQL. You can run the whole thing on a single small server.
+Rubbish is a public desk for those questions. A long investigation, a failed experiment, a half-finished novel, or very serious nonsense all have a place here. Readers can push back properly, or just leave a note saying, “this can be written?”
 
-> **If this is worth another issue, [give it a star](https://github.com/badhope/rubbish).** A star helps the next reader find the repo. On the site, a signed-in reader can register the GitHub account that starred it; the server checks the stargazers list and adds 25 XP once. No star, no pressure — reading is already participation.
+The name is self-deprecating, not an editorial standard.
 
-## Why this exists
+> My advisor forwarded a paper to the group and told us to take a look. Three months earlier, the student had presented the original at group meeting. The same advisor, that day, told him to skip the method and go straight to the conclusion.
 
-Most writing platforms optimize for reach. This one optimizes for a **readable public record**: a question, the material behind it, the version history, and the comments that made it sharper. Fiction is labelled. Drafts are labelled. Review rules are visible. The interface is quiet on purpose.
+— from [“How a clinical medicine graduate student survives under an old-school advisor in the age of AI”](https://rubbish.argjiemi.cn/catalog/321), translated from the Chinese original
 
-The current issue is **Third Edition · Everyday Observations** (`2/03`). New work lands there by default; older themed collections stay as separate reading lines instead of being flattened into an infinite feed.
+![Rubbish home](docs/screenshots/home-2026.png)
 
-![Third edition, growth record and Star entry (1.20.48 baseline)](docs/screenshots/third-edition-1.20.48.png)
+*The home page as it is. No leaderboard, and nothing deciding the next thing you should read.*
 
-## Ways to help
+## On the desk
 
-- **Read and argue.** Open an issue with a real question, a source you checked, or a claim that did not survive your reading.
-- **Write one piece.** The submission flow accepts long-form work, field notes, fiction with a visible label, and public failures.
-- **Take a small engineering task.** Browse the [`good first issue`](https://github.com/badhope/rubbish/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) label; migrations, tests, and the MCP client are all in this repo.
-- **Translate the interface.** English is a hand-written editorial layer, not a machine pass. A better sentence is always welcome.
-- **Report a break.** A page that fails on mobile, a wrong count, or a dangling link is a real bug; include the URL and what you expected to see.
+- [《当“吃不死”成为最高标准：高校食堂外包制度的讨论》](https://rubbish.argjiemi.cn/catalog/322)  
+  “As long as it doesn't kill anyone” as the highest standard: university cafeterias, outsourcing, and the gap between “public” and “cheap”.
 
-## Interface language
+- [《冬天起床为什么这么难？——一个热力学与动力学混合模型》](https://rubbish.argjiemi.cn/catalog/232)  
+  Why getting out of bed in winter is hard: a mixed thermodynamic and kinetic model of blankets, warmth, hunger, and deadlines.
 
-The interface switches between Chinese (source) and English (a hand-written editorial layer) from the top-right button, or by opening a page with `?lang=en`. English browsers land on the English edition; the choice is remembered. Author titles, bodies, comments and names are never run through the translation layer — the English edition does not pretend a machine translation is the author's voice.
+- [《导师为什么总转发公众号？——一次转发日志的描述性研究》](https://rubbish.argjiemi.cn/catalog/151)  
+  Why advisors keep forwarding WeChat articles: 214 forwards logged over 60 days, sorted by time, source, and anxiety.
 
-![English home](docs/screenshots/i18n-home-en.png)
+- [《谁杀死了〈明末〉：切片舆论下的劣币驱逐良币》](https://rubbish.argjiemi.cn/catalog/335)  
+  Who killed *Mingmo*: how sliced public opinion, a later reputation rebound, and an industry's incentives ended with a team dissolved.
+
+These are not “topics”. Someone actually checked the sources, kept the notes, and left the process behind.
+
+## Not quite a journal
+
+It is serious here, but seriousness does not require a uniform.
+
+- **Long pieces have versions.** A piece can change; every revision and its date stays visible. Publishing is not the end of the file.
+- **Fiction is marked.** Novels, jokes, and imagined experiments are welcome, as long as readers know what they are reading.
+- **No impact factor, school, or title queue.** First, does it say the thing clearly?
+- **Reading needs no account.** Read first; register only when you want to write. No infinite feed engineered for time-on-site.
+- **Rules are written down.** Moderation, reports, and audit records exist. The boundaries are stated, not hidden.
 
 ## What you can do
 
-- **Talk in the sections.** Writing methods, retrospectives, team-finding, creative life, and site feedback each have their own place.
-- **Publish a piece.** A longer piece gets a stable page with a body, revision history, downloads, comments, and related work.
-- **Mark fiction as fiction.** Stories, jokes, and invented situations can carry a visible fiction label, so readers are not misled.
-- **Follow what matters.** Bookmarks, reading progress, author follows, notifications, and topic subscriptions work across devices.
-- **Keep moderation practical.** Reports, section management, announcements, audit logs, and a small admin area are built in. Topic posts go through an explainable rule pass first; borderline items land in a manual review queue with an SLA, audit trail and author notification.
-- **Read it in Chinese or English.** The interface has a visible language switch and a shareable `?lang=en` link. English is a hand-written editorial layer, not a machine pass; author-written titles and bodies stay in their original language.
-- **Bring your own AI.** Personal API tokens let an MCP client submit, revise, review and make editorial decisions through the same role gates and audit trail as the web UI; see [`tools/rubbish-mcp`](tools/rubbish-mcp/README.md).
-- **Run it yourself.** Docker Compose, automatic HTTPS through Caddy, Alembic migrations, and PostgreSQL row-level security are already wired up.
+Read without signing up. If you want to write, register and submit: long work gets a stable page, short work stays in the forum. If an argument does not hold, reply under the piece or in the forum. You do not have to pick a side first.
 
-## Quick start
+If you want to run your own: it is a FastAPI service, a React front end, and PostgreSQL. Docker Compose and Caddy are in the repo; one small server is enough. See [DEPLOY.md](DEPLOY.md).
 
-```bash
-git clone https://github.com/badhope/rubbish.git
-cd rubbish
-cp .env.example .env
-# Set SITE_DOMAIN, POSTGRES_PASSWORD, RUBBISH_SECRET_KEY, RUBBISH_FERNET_KEY, RUBBISH_ADMIN_PASSWORD
-docker compose up -d --build
-```
+## About
 
-Open `https://<your-domain>` and check `https://<your-domain>/api/health`. The first startup runs the database migrations.
+This is a personal project. No ads, no paywall, and no ambition to become a content platform. It runs on one small server; the code is mirrored on GitHub, Gitee, and GitCode. If something breaks, I fix it.
 
-For local development without Docker:
+If this place reminds you of a question you have been carrying around, go finish it. If you think the place should keep existing, a star is enough — no need to forward it or advertise it for me.
 
-```bash
-# backend
-cd apps/backend
-uv sync
-uv run alembic upgrade head
-uv run python e2e_run_server.py
-
-# frontend, in another terminal
-cd apps/frontend
-npm ci
-npm run dev
-```
-
-The frontend runs on `http://localhost:5173`; the API runs on `http://localhost:8000`.
-
-## Product screenshots
-
-| Theme forum | Three-step composer with local autosave |
-|---|---|
-| ![Theme forum](docs/screenshots/forum-list.png) | ![Composer](docs/screenshots/forum-composer.png) |
-| **Manual review queue** | **Rule settings** |
-| ![Moderation queue](docs/screenshots/moderation-queue.png) | ![Rule settings](docs/screenshots/moderation-rules.png) |
-
-Admin data semantics: published articles and drafts are shown separately; the content desk distinguishes submission records from unique works.
-
-| Admin overview | Content desk |
-|---|---|
-| ![Admin overview](docs/screenshots/admin-overview.png) | ![Content desk](docs/screenshots/content-desk.png) |
-
-A draft work is labelled "approved · draft", never "published":
-
-![Draft status](docs/screenshots/content-desk-draft.png)
-
-Operator quick panel on a topic detail, jumping straight to the review record for that topic:
-
-![Operator quick panel](docs/screenshots/operator-panel.png)
-
-Mobile theme forum, same data and actions:
-
-![Mobile theme forum](docs/screenshots/forum-mobile.png)
-
-The queue screenshot uses a temporary demo topic; it was deleted right after capture. The rest are live production UI from the current release.
-
-## Project layout
-
-| Path | Purpose |
-|---|---|
-| `apps/backend` | FastAPI app, domain modules, Alembic migrations, tests |
-| `apps/frontend` | React + TypeScript SPA, section UI, reader, admin shell |
-| `infra/` | Docker, Caddy, and deployment helpers |
-| `ops/` | Server maintenance and release scripts |
-| `content/articles` | Public article texts and author names, including drafts and duplicate records |
-| `docs/` | Product notes, architecture, deployment, and screenshots |
-
-## Published work
-
-The current server texts and author names are in [`content/articles`](content/articles/README.md): the public entries, with bodies, titles, categories, image credits and source notes checked. This is public work only. Scores, review notes, account details, and server secrets are not stored here.
-
-## The last three releases
-
-- **1.20.74**: sign-in, submission, editor and admin workbenches are kept out of search results, and `robots.txt` now disallows `/editor`, `/submissions` and `/workbench`; the public review square stays indexable.
-- **1.20.73**: maintenance pass — the sitemap again lists tags, explore and accessibility, RSS advertises `/rss.xml`, and old `/collections`, `/account` and `/reader` URLs 301 to the live pages.
-- **1.20.72**: mobile search categories stay on one line, the tag cloud no longer overlaps, guide step numbers regain their primary colour in dark mode, and secondary text is clearer in both themes.
-
-Earlier releases and every changelog line live in [CHANGELOG.md](CHANGELOG.md).
-
-## Docs
-
-| Document | English | 中文 |
-|---|---|---|
-| Product and vocabulary | [docs/POSITIONING.md](docs/POSITIONING.md) | [docs/POSITIONING.zh-CN.md](docs/POSITIONING.zh-CN.md) |
-| Architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md) |
-| Deployment | [DEPLOY.md](DEPLOY.md) | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) |
-| Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) | [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) |
-| Security | [SECURITY.md](SECURITY.md) | [SECURITY.zh-CN.md](SECURITY.zh-CN.md) |
-| Project baseline | — | [docs/PROJECT_BASELINE.zh-CN.md](docs/PROJECT_BASELINE.zh-CN.md) |
-| Operations manual | — | [docs/OPERATIONS_MANUAL.zh-CN.md](docs/OPERATIONS_MANUAL.zh-CN.md) |
-| Moderation rules | — | [docs/AUTOMATION_RULES.zh-CN.md](docs/AUTOMATION_RULES.zh-CN.md) |
-| Competitor matrix | — | [docs/COMPETITOR_MATRIX.zh-CN.md](docs/COMPETITOR_MATRIX.zh-CN.md) |
-
-## Checks
-
-```bash
-cd apps/backend
-uv run ruff check .
-uv run mypy app --exclude 'app/domain/submission' --exclude 'app/domain/ingest' \
-  --exclude 'app/interfaces/http/submission' --exclude 'app/interfaces/http/review'
-uv run pytest -q
-
-cd ../frontend
-npm run lint
-npm run typecheck
-npm run build
-```
-
-## License
-
-Source code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use needs a separate agreement.
+Technical notes live in [`docs/`](docs/). Source is under the [PolyForm Noncommercial License 1.0.0](LICENSE); commercial use needs a separate license.
