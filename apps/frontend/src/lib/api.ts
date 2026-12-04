@@ -98,6 +98,8 @@ function reportApiProblem(error: AxiosError, title?: string): void {
   if (error.config?.handleErrorInForm && status !== 401 && status !== 403) return
   if (error.config?.inlineTransientErrors && isTransientStatus(status)) return
   const rawUrl = error.config?.url ?? ''
+  // The registration form clears stale consent and keeps the reader available.
+  if (status === 428 && rawUrl === '/auth/register') return
   const data = error.response?.data as { detail?: unknown } | undefined
   // The route guard shows the guest cover for this response. A modal would block its links.
   if (

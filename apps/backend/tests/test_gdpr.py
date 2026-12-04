@@ -21,6 +21,8 @@ import pytest
 import pytest_asyncio
 from httpx import AsyncClient
 
+from app.application.registration_agreement import AGREEMENT_VERSION
+
 pytestmark = pytest.mark.asyncio
 
 
@@ -45,6 +47,7 @@ async def auth_client(client: AsyncClient, db_session):
     reg = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "username": username,
             "email": email,
             "password": password,

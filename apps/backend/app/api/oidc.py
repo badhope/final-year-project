@@ -38,21 +38,27 @@ from __future__ import annotations
 
 import secrets
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urljoin
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_tenant_id
+from app.application.registration_agreement import (
+    AGREEMENT_VERSION,
+    commit_new_registration,
+    require_current_agreement,
+)
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.security import create_access_token, create_refresh_token, hash_password
 from app.models import User
+from app.schemas import RegistrationAgreementAcceptance
 
 
 class OIDCProviderInfo(BaseModel):
@@ -141,7 +147,7 @@ def _make_pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-def _make_state(provider: str) -> tuple[str, str]:
+def _make_state(provider: str, accepted_version: str | None = None) -> tuple[str, str]:
     """Build a signed state token + its CSRF nonce.
 
     Returns ``(state_jwt, nonce)``. The nonce is echoed back via a short-lived
@@ -159,32 +165,30 @@ def _make_state(provider: str) -> tuple[str, str]:
         "provider": provider,
         "exp": datetime.now(UTC) + timedelta(minutes=10),
         "type": "oidc_state",
+        "accepted_agreement_version": accepted_version,
     }
     return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm), nonce
 
 
-def _verify_state(state: str, provider: str, cookie_nonce: str | None) -> bool:
-    """Return True iff state JWT is valid AND its nonce matches the cookie.
-
-    The cookie nonce is the login-CSRF defense: an attacker who tricks a
-    victim into a forced OIDC callback cannot forge the victim's httpOnly
-    cookie, so the nonce comparison fails.
-    """
+def _verified_state(state: str, provider: str, cookie_nonce: str | None) -> dict[str, Any] | None:
+    """Return claims only after validating the signature, provider and browser nonce."""
     import jwt
 
     if not cookie_nonce:
-        return False
+        return None
     try:
         payload: dict[str, Any] = jwt.decode(
             state, settings.secret_key, algorithms=[settings.algorithm]
         )
     except jwt.PyJWTError:
-        return False
-    if payload.get("type") != "oidc_state":
-        return False
-    if payload.get("provider") != provider:
-        return False
-    return secrets.compare_digest(str(payload.get("nonce", "")), cookie_nonce)
+        return None
+    if (
+        payload.get("type") != "oidc_state"
+        or payload.get("provider") != provider
+        or not secrets.compare_digest(str(payload.get("nonce", "")), cookie_nonce)
+    ):
+        return None
+    return payload
 
 
 def _set_state_cookie(response: Response, nonce: str) -> None:
@@ -282,7 +286,9 @@ async def _exchange_code_for_userinfo(code: str, code_verifier: str | None) -> d
         return result
 
 
-async def _upsert_oidc_user(db: AsyncSession, userinfo: dict[str, Any]) -> User:
+async def _upsert_oidc_user(
+    db: AsyncSession, userinfo: dict[str, Any], accepted_version: str | None
+) -> User | None:
     """Find or create the local user for an OIDC userinfo payload.
 
     Binding rule (login-CSRF / account-takeover defense): only bind the
@@ -339,6 +345,9 @@ async def _upsert_oidc_user(db: AsyncSession, userinfo: dict[str, Any]) -> User:
             await db.refresh(user)
         return user
 
+    if accepted_version != AGREEMENT_VERSION:
+        return None
+
     # New OIDC user  - random password; they login via OIDC. They can later
     # use /auth/forgot-password to set a password if they want.
     random_password = secrets.token_urlsafe(32)
@@ -352,7 +361,7 @@ async def _upsert_oidc_user(db: AsyncSession, userinfo: dict[str, Any]) -> User:
     )
     db.add(user)
     try:
-        await db.commit()
+        await commit_new_registration(db, user)
     except IntegrityError:
         # Username collision within the tenant  - append a random suffix
         # and retry once. If it still fails, surface a 409.
@@ -360,7 +369,7 @@ async def _upsert_oidc_user(db: AsyncSession, userinfo: dict[str, Any]) -> User:
         user.username = f"{username[:90]}-{secrets.token_hex(4)}"
         db.add(user)
         try:
-            await db.commit()
+            await commit_new_registration(db, user)
         except IntegrityError as exc2:
             await db.rollback()
             raise HTTPException(
@@ -407,8 +416,7 @@ async def list_oidc_providers() -> OIDCProvidersResponse:
     )
 
 
-@router.get("/{provider}/login")
-async def oidc_login(provider: str) -> RedirectResponse:
+def _start_oidc(provider: str, accepted_version: str | None = None) -> tuple[str, str, str | None]:
     """Redirect to the provider's authorize URL with a signed state token.
 
     The ``{provider}`` path parameter exists so the API is shape-ready for
@@ -431,15 +439,37 @@ async def oidc_login(provider: str) -> RedirectResponse:
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"OIDC provider {provider!r} is not configured",
         )
-    state, nonce = _make_state(provider)
+    state, nonce = _make_state(provider, accepted_version)
     code_challenge: str | None = None
     pkce_verifier: str | None = None
     if settings.oidc_pkce_required:
         pkce_verifier, code_challenge = _make_pkce_pair()
-    response = RedirectResponse(_build_authorize_url(state, code_challenge))
+    return _build_authorize_url(state, code_challenge), nonce, pkce_verifier
+
+
+def _attach_login_cookies(response: Response, nonce: str, pkce_verifier: str | None) -> None:
     _set_state_cookie(response, nonce)
     if pkce_verifier is not None:
         _set_pkce_cookie(response, pkce_verifier)
+
+
+@router.get("/{provider}/login")
+async def oidc_login(provider: str) -> RedirectResponse:
+    url, nonce, verifier = _start_oidc(provider)
+    response = RedirectResponse(url)
+    _attach_login_cookies(response, nonce, verifier)
+    return response
+
+
+@router.post("/{provider}/registration")
+async def oidc_registration(
+    provider: str, payload: RegistrationAgreementAcceptance
+) -> JSONResponse:
+    """Carry consent from the registration form in the signed OIDC round trip."""
+    require_current_agreement(payload.accepted_agreement_version)
+    url, nonce, verifier = _start_oidc(provider, payload.accepted_agreement_version)
+    response = JSONResponse({"authorize_url": url}, headers={"Cache-Control": "no-store"})
+    _attach_login_cookies(response, nonce, verifier)
     return response
 
 
@@ -470,7 +500,8 @@ async def oidc_callback(
             detail=f"OIDC provider {provider!r} is not configured",
         )
     cookie_nonce = request.cookies.get(STATE_COOKIE_NAME)
-    if not _verify_state(state, provider, cookie_nonce):
+    claims_from_state = _verified_state(state, provider, cookie_nonce)
+    if claims_from_state is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid or expired OIDC state",
@@ -489,7 +520,16 @@ async def oidc_callback(
         code_verifier = cookie_verifier
 
     userinfo = await _exchange_code_for_userinfo(code, code_verifier)
-    user = await _upsert_oidc_user(db, userinfo)
+    user = await _upsert_oidc_user(
+        db, userinfo, claims_from_state.get("accepted_agreement_version")
+    )
+    if user is None:
+        # First SSO signup only. Never put the identity or a token in this URL.
+        path = "/register?" + urlencode({"oidc": provider})
+        response = RedirectResponse(urljoin(settings.oidc_redirect_url, path))
+        _clear_state_cookie(response)
+        _clear_pkce_cookie(response)
+        return response
 
     claims = {
         "sub": str(user.id),

@@ -8,6 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.application.registration_agreement import AGREEMENT_VERSION
 from app.core.config import settings
 from app.core.email_code import hash_code
 from app.models import EmailLoginCode, Tenant
@@ -30,6 +31,7 @@ async def test_registration_requires_invite_and_email_code(
     wrong = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
             "password": "password123",
@@ -42,6 +44,7 @@ async def test_registration_requires_invite_and_email_code(
     missing_code = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
             "password": "password123",
@@ -66,6 +69,7 @@ async def test_registration_requires_invite_and_email_code(
     created = await client.post(
         "/api/auth/register",
         json={
+            "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
             "password": "password123",

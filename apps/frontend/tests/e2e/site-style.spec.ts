@@ -7,22 +7,41 @@ test.beforeEach(async ({ page }) => {
 
 const style = () => document.documentElement.dataset.palette
 
-test('site style · a first visit is green, a choice is kept on return', async ({ page }) => {
+test('site style · green is the default and the chosen brightness persists', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/catalog?lang=zh')
-  expect(await page.evaluate(style)).toBe('jade')
-  expect(await page.evaluate(() => localStorage.getItem('palette'))).toBeNull()
-  await page.getByRole('button', { name: /^外观设置/ }).click()
-  await page.getByRole('menuitem', { name: /素白/ }).click()
-  await expect.poll(() => page.evaluate(style)).toBe('plain')
-  await page.goto('/forum')
-  expect(await page.evaluate(style)).toBe('plain')
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-palette', 'jade')
+  await expect(html).not.toHaveClass(/\bdark\b/)
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBeNull()
+  const appearance = page.getByRole('button', { name: /^外观设置/ })
+  await appearance.click()
+  await page.getByRole('menuitem', { name: '暗色' }).click()
+  await expect(html).toHaveClass(/\bdark\b/)
+  await page.goto('/forum?lang=zh')
+  await expect(html).toHaveAttribute('data-palette', 'jade')
+  await expect(html).toHaveClass(/\bdark\b/)
+  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('dark')
+  await appearance.click()
+  await page.getByRole('menuitem', { name: '跟随系统' }).click()
+  await expect(html).not.toHaveClass(/\bdark\b/)
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(html).toHaveClass(/\bdark\b/)
+  await appearance.click()
+  await page.getByRole('menuitem', { name: '亮色' }).click()
+  await expect(html).not.toHaveClass(/\bdark\b/)
 })
 
-test('site style · a stored plain style is honoured before the page starts', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('palette', 'plain'))
+test('site style · boot restores the saved brightness and clears a retired palette', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('palette', 'plain')
+    localStorage.setItem('theme', 'dark')
+  })
   await page.route('**/src/main.tsx*', (route) => route.abort())
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  expect(await page.evaluate(style)).toBe('plain')
+  expect(await page.evaluate(style)).toBe('jade')
+  await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+  expect(await page.evaluate(() => localStorage.getItem('palette'))).toBeNull()
 })
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {

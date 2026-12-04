@@ -135,6 +135,7 @@ export interface AdminUserCreateResponse {
 }
 
 export interface UserCreate {
+  accepted_agreement_version: string
   email: string
   username: string
   password: string

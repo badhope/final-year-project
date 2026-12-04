@@ -13,6 +13,8 @@
 #                       path when registration is blocked (captcha/closed).
 #                       Env fallback: SMOKE_ADMIN_USER
 #   --admin-pass PASS   Env fallback: SMOKE_ADMIN_PASSWORD
+#   SMOKE_ACCEPT_AGREEMENT_VERSION can be set to the edition the operator has read
+#   and accepted for a synthetic smoke account. Without it a 428 is expected.
 #   -h, --help          Show this help.
 #
 # Dependencies: curl, grep, sed — no jq (tokens are extracted with sed).
@@ -124,9 +126,13 @@ head_ "Auth roundtrip"
 # JWT signing, or tenant bootstrap. SKIP is reserved for policy blocks
 # (captcha enabled, registration closed, 2FA) — those are config, not bugs.
 REG_USER="smoke_$$_$(date +%s)"
-REG_EMAIL="$REG_USER@smoke.example"
+REG_EMAIL="$REG_USER@example.com"
 REG_PASS="SmokeTest12345!"
 _payload="{\"email\":\"$REG_EMAIL\",\"username\":\"$REG_USER\",\"password\":\"$REG_PASS\"}"
+if [[ -n "${SMOKE_ACCEPT_AGREEMENT_VERSION:-}" ]]; then
+    [[ "$SMOKE_ACCEPT_AGREEMENT_VERSION" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Invalid agreement version"; exit 2; }
+    _payload="${_payload%?},\"accepted_agreement_version\":\"$SMOKE_ACCEPT_AGREEMENT_VERSION\"}"
+fi
 http POST /api/auth/register -H 'Content-Type: application/json' -d "$_payload"
 REG_CODE="$CODE"   # snapshot: auth_via_login below overwrites $CODE
 
@@ -165,7 +171,7 @@ if [ "$CODE" = "201" ]; then
     else
         bad "login for freshly registered user -> $CODE — auth pipeline broken (JWT config / tenant bootstrap)"
     fi
-elif [ "$CODE" = "400" ] || [ "$CODE" = "403" ] || [ "$CODE" = "422" ] || [ "$CODE" = "429" ]; then
+elif { [ "$CODE" = "428" ] && [ -z "${SMOKE_ACCEPT_AGREEMENT_VERSION:-}" ]; } || [ "$CODE" = "400" ] || [ "$CODE" = "403" ] || [ "$CODE" = "422" ] || [ "$CODE" = "429" ]; then
     # Captcha required (422), registration closed (403), rate limited (429):
     # deployment policy, not an outage. Fall back to admin login if given.
     if [ -n "$ADMIN_USER" ] && [ -n "$ADMIN_PASS" ]; then

@@ -13,19 +13,21 @@ code cannot drift apart silently.
 
 from __future__ import annotations
 
-import html
+from functools import cache
 
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
+from markdown_it import MarkdownIt
 
+from app.application.registration_agreement import AGREEMENT_VERSION, agreement_markdown
 from app.core.retention import AUDIT_LOG_RETENTION_DAYS, USER_DELETION_GRACE_DAYS
 
 router = APIRouter(tags=["public"])
 
-CONTACT_EMAIL = "info@rubbishasci.cn"
+CONTACT_EMAIL = "2716195082@qq.com"
 
 PRIVACY_POLICY_MD = f"""\
-# Rubbish 隐私政策
+## 本站数据处理说明
 
 _最后更新：2026-11-20_
 
@@ -90,51 +92,16 @@ Rubbish（rubbish.argjiemi.cn）是一个公开写作与讨论社区。你在这
 """
 
 
-def _inline(text: str) -> str:
-    """Escape, then turn ``code`` spans and paired ``**`` into markup."""
-    escaped = html.escape(text)
-    parts = escaped.split("`")
-    for i in range(1, len(parts), 2):
-        parts[i] = f"<code>{parts[i]}</code>"
-    escaped = "".join(parts)
-    chunks = escaped.split("**")
-    return "".join(
-        f"<strong>{chunk}</strong>" if i % 2 else chunk for i, chunk in enumerate(chunks)
-    )
+@router.get("/privacy/registration-agreement")
+async def get_registration_agreement() -> dict[str, str]:
+    return {"version": AGREEMENT_VERSION, "markdown": agreement_markdown()}
 
 
-def _render_html(markdown_text: str) -> str:
-    """Render the policy as a minimal, dependency-free HTML page.
-
-    The document is a fixed constant (no user input), so a hand-rolled
-    heading/paragraph renderer is sufficient and keeps this route free of
-    a markdown dependency.
-    """
-    body: list[str] = []
-    in_list = False
-    for raw in markdown_text.splitlines():
-        line = raw.rstrip()
-        if line.startswith("- "):
-            if not in_list:
-                body.append("<ul>")
-                in_list = True
-            body.append(f"<li>{_inline(line[2:])}</li>")
-            continue
-        if in_list:
-            body.append("</ul>")
-            in_list = False
-        if not line:
-            continue
-        if line.startswith("## "):
-            body.append(f"<h2>{_inline(line[3:])}</h2>")
-        elif line.startswith("# "):
-            body.append(f"<h1>{_inline(line[2:])}</h1>")
-        elif line.startswith("_") and line.endswith("_"):
-            body.append(f'<p class="muted">{_inline(line.strip("_"))}</p>')
-        else:
-            body.append(f"<p>{_inline(line)}</p>")
-    if in_list:
-        body.append("</ul>")
+@cache
+def _render_html() -> str:
+    renderer = MarkdownIt("commonmark", {"html": False})
+    agreement = renderer.render(agreement_markdown())
+    details = renderer.render(PRIVACY_POLICY_MD)
 
     return f"""<!doctype html>
 <html lang="zh-CN">
@@ -168,7 +135,10 @@ def _render_html(markdown_text: str) -> str:
 </head>
 <body>
 <main>
-{chr(10).join(body)}
+<h1>隐私政策及用户服务协议</h1>
+{agreement}
+<details id="site-details"><summary>本站数据处理说明</summary>
+{details}</details>
 <footer>© 2026 Rubbish · 公开写作与讨论社区 · <a href="/">返回首页</a></footer>
 </main>
 </body>
@@ -178,4 +148,4 @@ def _render_html(markdown_text: str) -> str:
 @router.get("/privacy", response_class=HTMLResponse, include_in_schema=False)
 async def get_privacy_policy() -> HTMLResponse:
     """Return the privacy policy as a standalone HTML page."""
-    return HTMLResponse(_render_html(PRIVACY_POLICY_MD))
+    return HTMLResponse(_render_html())

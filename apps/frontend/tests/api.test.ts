@@ -100,6 +100,30 @@ beforeEach(() => {
   axios.defaults.adapter = (config) => refreshImpl(config)
 })
 
+it('receives a logout broadcast from another tab of the same simulated browser', async () => {
+  useAuthStore.getState().setAuth('test-session', { id: 1, username: 'reader', is_admin: false })
+  const peer = new BroadcastChannel('rubbish-auth')
+  try {
+    peer.postMessage({ type: 'logout' })
+    await waitFor(() => expect(useAuthStore.getState().token).toBeNull())
+  } finally {
+    peer.close()
+  }
+})
+
+it('returns a stale registration agreement to the form without covering the reader', async () => {
+  business = async config => { throw makeError(428, config) }
+  const notices: string[] = []
+  const unsubscribe = subscribeProblems(problem => notices.push(problem.title))
+  try {
+    await expect(api.post('/auth/register', { accepted_agreement_version: 'old' }))
+      .rejects.toMatchObject({ response: { status: 428 } })
+    expect(notices).toEqual([])
+  } finally {
+    unsubscribe()
+  }
+})
+
 describe('个人页资料的逐次请求时限', () => {
   function openProfile() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
