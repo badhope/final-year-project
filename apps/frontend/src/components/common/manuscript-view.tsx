@@ -414,7 +414,7 @@ export function ManuscriptView({
               aria-label="阅读设置"
               aria-expanded={prefsOpen}
               onClick={() => setPrefsOpen((v) => !v)}
-              className="mr-1 grid h-8 w-8 place-items-center rounded-full border bg-background/90 text-xs shadow-sm backdrop-blur lg:hidden"
+              className="mr-1 grid h-8 w-8 place-items-center rounded-full border bg-background/90 text-xs shadow-sm backdrop-blur lg:hidden max-sm:h-11 max-sm:w-11"
             >
               Aa
             </button>
@@ -423,7 +423,7 @@ export function ManuscriptView({
             >
               <button
                 aria-label="减小字号"
-                className="grid h-7 w-7 place-items-center rounded-full text-xs hover:bg-muted"
+                className="grid h-7 w-7 place-items-center rounded-full text-xs hover:bg-muted max-sm:h-11 max-sm:w-11"
                 onClick={() =>
                   updatePrefs({
                     fontScale: Math.max(0.85, prefs.fontScale - 0.08),
@@ -434,7 +434,7 @@ export function ManuscriptView({
               </button>
               <button
                 aria-label="增大字号"
-                className="grid h-7 w-7 place-items-center rounded-full text-base hover:bg-muted"
+                className="grid h-7 w-7 place-items-center rounded-full text-base hover:bg-muted max-sm:h-11 max-sm:w-11"
                 onClick={() =>
                   updatePrefs({
                     fontScale: Math.min(1.5, prefs.fontScale + 0.08),
