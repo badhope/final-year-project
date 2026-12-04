@@ -60,7 +60,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
   }
 
   return (
-    <section className="rounded-xl border bg-card" aria-label="关联与延伸">
+    <section className="rounded-lg border bg-card" aria-label="关联与延伸">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-base font-semibold tracking-tight">关联与延伸</h2>
         <span className="text-[11px] text-muted-foreground">从这条讨论继续读</span>

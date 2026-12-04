@@ -472,7 +472,7 @@ export function EditorPipeline() {
 
       {/* 批量指派条放在顶部：待指派列表可能很长，按钮不能沉到列表底部。 */}
       {columns && columns.to_assign.count > 0 && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3">
           <span className="text-sm text-muted-foreground">
             待指派 {columns.to_assign.count} 篇 · 已勾选{' '}
             <span className="font-semibold text-foreground">{checked.size}</span> 篇

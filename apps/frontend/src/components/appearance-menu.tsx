@@ -7,7 +7,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
@@ -28,11 +27,10 @@ const THEME_ICON: Record<Theme, typeof Sun> = {
  * 拆成两个按钮会让顶栏在移动端更挤，也让用户以为两者互不相干。
  */
 export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
-  const { theme, setTheme, themes, palette, setPalette, palettes, resolvedTheme } = useTheme()
+  const { theme, setTheme, themes, resolvedTheme } = useTheme()
   const lang = useLang()
   const en = lang === 'en'
-  const current = palettes.find((item) => item.key === palette) ?? palettes[0]
-  const ariaLabel = en ? `Appearance: ${current.en} · ${THEME_LABEL[resolvedTheme].en}` : `外观设置：${current.label} · ${THEME_LABEL[resolvedTheme].zh}`
+  const ariaLabel = en ? `Appearance: ${THEME_LABEL[resolvedTheme].en}` : `外观设置：${THEME_LABEL[resolvedTheme].zh}`
 
   return (
     <DropdownMenu>
@@ -46,28 +44,6 @@ export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align} className="z-[70] w-56" data-i18n-skip>
-        <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
-          {en ? 'Style' : '配色'}
-        </DropdownMenuLabel>
-        {palettes.map((item) => (
-          <DropdownMenuItem
-            key={item.key}
-            onSelect={() => setPalette(item.key)}
-            className="gap-3"
-          >
-            <span
-              className="h-3.5 w-3.5 shrink-0 rounded-full ring-1 ring-border"
-              style={{ backgroundColor: item.swatch }}
-              aria-hidden
-            />
-            <span className="flex flex-1 flex-col leading-tight">
-              <span className="text-sm">{en ? item.en : item.label}</span>
-              <span className="text-xs text-muted-foreground">{en ? item.enHint : item.hint}</span>
-            </span>
-            {palette === item.key && <Check className="h-3.5 w-3.5 text-primary" />}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
           {en ? 'Light and dark' : '明暗'}
         </DropdownMenuLabel>

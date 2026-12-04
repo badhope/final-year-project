@@ -237,7 +237,7 @@ function GuidePage() {
                 : '读、写、聊，各有一条最短路径；先走一遍，再决定从哪篇开始。'
             }
           />
-          <div className="mt-6 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+          <div className="mt-6 grid gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
             {STEPS.map(({ no, icon: Icon, to, zh, en: copyEn }, index) => {
               const copy = en ? copyEn : zh
               return (
@@ -273,7 +273,7 @@ function GuidePage() {
             {BOUNDARIES.map(({ icon: Icon, to, zh, en: copyEn }) => {
               const copy = en ? copyEn : zh
               return (
-                <div key={copy.title} className="rounded-xl border bg-muted/15 p-4 sm:p-5">
+                <div key={copy.title} className="rounded-lg border bg-muted/15 p-4 sm:p-5">
                   <h3 className="flex items-center gap-1.5 text-[15px] font-medium">
                     <Icon className="h-4 w-4 text-primary" />
                     {copy.title}

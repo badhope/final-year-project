@@ -44,7 +44,7 @@ function MemberCard({ row }: { row: SearchPersonCard }) {
     <Link
       to="/u/$username"
       params={{ username: row.username }}
-      className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group flex items-start gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
         <img
@@ -220,7 +220,7 @@ function FieldPage() {
         <span>{`订阅 ${subscriberCount ?? '—'} 人`}</span>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl border bg-card p-1 text-xs lg:hidden">
+      <div className="grid grid-cols-3 gap-1 rounded-lg border bg-card p-1 text-xs lg:hidden">
         {[
           { key: 'works' as const, label: '最近作品' },
           { key: 'people' as const, label: '同领域成员' },

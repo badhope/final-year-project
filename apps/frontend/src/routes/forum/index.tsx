@@ -1156,7 +1156,7 @@ function ForumListPage() {
 
           <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-[780px] space-y-5 py-2">
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl border bg-muted/25 p-2 text-[11px] text-muted-foreground">
+              <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
                 {['1 写主题帖', '2 预览确认', '3 自动流转'].map((label, index) => (
                   <div key={label} className="flex items-center gap-1.5 rounded-lg bg-background px-2 py-1.5">
                     <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">{index + 1}</span>

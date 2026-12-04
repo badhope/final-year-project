@@ -355,7 +355,7 @@ export function PublicProfileView({
                     {profile.works.map((work, index) => (
                       <Reveal asChild key={work.id} index={index} step={80}>
                         <Link
-                          className="group flex gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
+                          className="group flex gap-3 rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
                           to="/catalog/$resourceId"
                           params={{ resourceId: String(work.id) }}
                         >

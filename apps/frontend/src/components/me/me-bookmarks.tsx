@@ -68,7 +68,7 @@ export function MeBookmarks() {
           <Button size="sm" variant="outline" asChild><Link to="/forum">找一条想回看的讨论</Link></Button>
         </div>
       ) : (
-        <div className="divide-y rounded-xl border bg-card">
+        <div className="divide-y rounded-lg border bg-card">
           {rows.map((topic) => (
             <article key={topic.id} className="group flex gap-3 px-4 py-4 transition-colors hover:bg-muted/20">
               <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">

@@ -100,7 +100,7 @@ export function MeCreator() {
           </Button>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
           {metrics.map(({ label, value, Icon }) => (
             <div key={label} className="bg-card p-4">
               <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">

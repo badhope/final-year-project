@@ -124,7 +124,7 @@ function AdminContentPage() {
               key={entry.title}
               to={entry.to}
               search={entry.search as never}
-              className="group rounded-xl border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]"
+              className="group rounded-lg border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]"
             >
               <div className="flex items-start gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

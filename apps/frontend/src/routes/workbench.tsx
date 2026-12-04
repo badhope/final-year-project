@@ -216,7 +216,7 @@ function WorkbenchPage() {
           </WorkbenchPanel>
         ) : null}
 
-        <section className="rounded-xl border bg-card p-4 lg:col-span-2">
+        <section className="rounded-lg border bg-card p-4 lg:col-span-2">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-semibold">我的待办</h2>
@@ -296,7 +296,7 @@ function WorkbenchPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border bg-card p-4">
+        <section className="rounded-lg border bg-card p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="mt-1 text-xl tracking-tight">下一步</h2>
@@ -363,7 +363,7 @@ function WorkbenchCard({
     <Link
       to={to}
       search={search}
-      className="group flex min-h-[132px] flex-col justify-between rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group flex min-h-[132px] flex-col justify-between rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-medium text-muted-foreground">{label}</span>

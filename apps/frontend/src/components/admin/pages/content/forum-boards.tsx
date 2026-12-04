@@ -337,7 +337,7 @@ export default function AdminForumBoardsPage() {
               </div>
             </div>
           ) : null}
-          <div className="rounded-xl border bg-muted/20 p-3">
+          <div className="rounded-lg border bg-muted/20 p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium">保存前检查</p>

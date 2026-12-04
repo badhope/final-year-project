@@ -141,7 +141,7 @@ function PersonResult({
       <Link
       to="/u/$username"
       params={{ username: row.username }}
-      className="group flex items-start gap-3 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+      className="group flex items-start gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
     >
       {row.avatar_url ? (
         <img
@@ -505,7 +505,7 @@ function NoKindResult({
   fallbackLabel: string
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-5 text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-5 text-sm text-muted-foreground">
       <span>
         {q ? `没有与「${q}」匹配的${kind}。` : `这个条件下暂时没有${kind}。`}
       </span>

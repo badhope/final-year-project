@@ -11,12 +11,7 @@
       (stored === 'system' &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
-    // 首次访问用绿；读者选过的配色（包括素白）原样保留。与 theme-provider.tsx 的 DEFAULT_PALETTE 一致。
-    var palettes = ['plain', 'jade', 'ink', 'clay', 'celadon'];
-    var palette = localStorage.getItem('palette');
-    document.documentElement.setAttribute(
-      'data-palette',
-      palettes.indexOf(palette) >= 0 ? palette : 'jade'
-    );
+    // 全站只有一套品牌配色；旧的本地配色值一律归一到绿。
+    try { localStorage.removeItem('palette'); } catch (e) {}
   } catch (e) {}
 })();

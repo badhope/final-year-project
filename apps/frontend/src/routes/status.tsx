@@ -35,7 +35,7 @@ function ProbeCard({
   const tone =
     state === 'ok' ? 'text-emerald-600' : state === 'fail' ? 'text-destructive' : 'text-muted-foreground'
   return (
-    <div className={`rounded-xl border p-4 ${border}`}>
+    <div className={`rounded-lg border p-4 ${border}`}>
       <div className="flex items-center gap-2">
         <Icon className={`h-4 w-4 shrink-0 ${tone}`} />
         <p className="text-sm font-medium">{label}</p>

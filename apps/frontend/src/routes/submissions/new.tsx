@@ -1706,7 +1706,7 @@ function StepUpload({
       </div>
 
       {/* 1. 上传优先：人的动作是“先给稿，再校对”，不是先面对一个空编辑器。 */}
-      <section className="rounded-xl border bg-card p-4 sm:p-5">
+      <section className="rounded-lg border bg-card p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -1819,7 +1819,7 @@ function StepUpload({
       </section>
 
       {/* 2. 正文：上传后自动回填到这里，校对/修改都在这一块完成。 */}
-      <section className="rounded-xl border bg-card p-4 sm:p-5">
+      <section className="rounded-lg border bg-card p-4 sm:p-5">
         <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">

@@ -42,7 +42,7 @@ export function ModerationNotice({
   return (
     <div
       className={cn(
-        'mb-4 rounded-xl border px-4 py-3 text-sm',
+        'mb-4 rounded-lg border px-4 py-3 text-sm',
         pending
           ? 'border-amber-500/25 bg-amber-500/5'
           : 'border-sky-500/25 bg-sky-500/5',

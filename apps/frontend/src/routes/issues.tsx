@@ -418,7 +418,7 @@ function ReaderLists({
         })}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-dashed bg-muted/20 px-4 py-4">
+      <div className="mt-8 flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-muted/20 px-4 py-4">
         <BookMarked className="h-5 w-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium">{en ? 'Keep a list of your own' : '自己攒一条书单'}</p>

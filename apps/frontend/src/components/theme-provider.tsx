@@ -21,7 +21,7 @@ import {
 
 export type Theme = 'light' | 'dark' | 'system'
 /** 配色方案：同一套语义 token，换的是品牌色相与纸面底色。 */
-export type Palette = 'plain' | 'jade' | 'ink' | 'clay' | 'celadon'
+export type Palette = 'jade'
 
 const STORAGE_KEY = 'theme'
 const PALETTE_KEY = 'palette'
@@ -29,13 +29,9 @@ const PALETTE_KEY = 'palette'
 /** What a first visit gets. Only a choice made in the menu is ever stored, so changing this never overrides one. */
 export const DEFAULT_PALETTE: Palette = 'jade'
 
-/** Each swatch is the colour of that style's board. */
+/** One brand palette. Light/dark remains the only reader-facing appearance choice. */
 export const PALETTES: { key: Palette; label: string; hint: string; en: string; enHint: string; swatch: string }[] = [
   { key: 'jade', label: '绿', hint: '默认', en: 'Green', enHint: 'Default', swatch: '#003f27' },
-  { key: 'plain', label: '素白', hint: '白纸与石墨', en: 'Plain', enHint: 'White paper, graphite', swatch: '#1f2126' },
-  { key: 'ink', label: '墨蓝', hint: '深蓝', en: 'Ink blue', enHint: 'Deep blue', swatch: '#122d5f' },
-  { key: 'clay', label: '赭石', hint: '暖棕', en: 'Ochre', enHint: 'Warm brown', swatch: '#66301c' },
-  { key: 'celadon', label: '青瓷', hint: '灰青', en: 'Celadon', enHint: 'Grey green', swatch: '#173c46' },
 ]
 
 interface ThemeContextValue {

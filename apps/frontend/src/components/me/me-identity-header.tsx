@@ -216,7 +216,7 @@ function ProfileDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
-          <div className="flex items-start gap-4 rounded-xl border bg-muted/20 p-4">
+          <div className="flex items-start gap-4 rounded-lg border bg-muted/20 p-4">
             <Avatar className="h-16 w-16 shrink-0 border bg-background">
               <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
               <AvatarFallback className="text-xl">{initials}</AvatarFallback>

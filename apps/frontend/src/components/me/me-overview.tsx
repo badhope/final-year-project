@@ -139,7 +139,7 @@ export function MeOverview({
   return (
     <div className="space-y-8">
       <section className="grid min-w-0 gap-4 lg:grid-cols-12">
-        <Reveal direction="left" className="min-w-0 overflow-hidden rounded-xl border bg-card/70 p-4 lg:col-span-7">
+        <Reveal direction="left" className="min-w-0 overflow-hidden rounded-lg border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
             title="继续写"
             action={
@@ -180,7 +180,7 @@ export function MeOverview({
         </Reveal>
 
         <div className="min-w-0 space-y-4 lg:col-span-5">
-          <Reveal direction="right" delay={110} className="rounded-xl border bg-card/70 p-4">
+          <Reveal direction="right" delay={110} className="rounded-lg border bg-card/70 p-4">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="mt-1 text-lg tracking-tight">最近在读</h2>
@@ -293,7 +293,7 @@ export function MeOverview({
       </section>
 
       <details
-        className="group rounded-xl border bg-card/40"
+        className="group rounded-lg border bg-card/40"
         onToggle={(event) => { if (event.currentTarget.open) setHasOpenedAnalytics(true) }}
       >
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm">

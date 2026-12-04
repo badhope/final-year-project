@@ -251,7 +251,7 @@ function IssuePlanPage() {
                     key={item}
                     type="button"
                     onClick={() => chooseVolume(item)}
-                    className="rounded-xl border bg-card p-4 text-left shadow-sm transition-shadow hover:shadow-md"
+                    className="rounded-lg border bg-card p-4 text-left transition-shadow hover:shadow-md"
                   >
                     <p className="text-sm font-medium">Vol. {item}</p>
                     <p className="mt-1 text-xs text-muted-foreground">

@@ -486,7 +486,7 @@ function ExplorePage() {
             { label: '成员', value: stats.members },
             { label: '标签', value: stats.tags },
           ].map((item) => (
-            <div key={item.label} className="rounded-xl border border-border/70 bg-muted/15 px-4 py-3">
+            <div key={item.label} className="rounded-lg border border-border/70 bg-muted/15 px-4 py-3">
               <p className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                 {compact(item.value)}
               </p>

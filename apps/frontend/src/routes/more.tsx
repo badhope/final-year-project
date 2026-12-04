@@ -80,7 +80,7 @@ function MorePage() {
                         key={`${item.to}-${item.label}`}
                         to={item.to}
                         search={item.search}
-                        className="flex min-h-[64px] items-center gap-2.5 rounded-xl border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
+                        className="flex min-h-[64px] items-center gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="line-clamp-2">{item.label}</span>

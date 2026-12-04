@@ -261,7 +261,7 @@ export function MobileAppShell() {
               })}
             </nav>
 
-            <section className="mt-5 rounded-2xl border border-border/80 bg-muted/25 p-3">
+            <section className="mt-5 rounded-lg border border-border/80 bg-muted/25 p-3">
               <p className="px-1 text-[10px] font-medium text-muted-foreground">
                 {text('写点什么', lang)}
               </p>

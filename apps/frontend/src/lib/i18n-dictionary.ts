@@ -1549,7 +1549,7 @@ export const EXTRA_EN: Record<string, string> = {
   "作品正文与话题正文保留作者原文；站方只调整字体回退与标题层级。":
     "Author text and thread text stay as written; the site only adjusts font fallbacks and heading levels.",
   "颜色与对比": "Colour and contrast",
-  "正文与背景的对比按 4.5:1 以上控制；亮色、暗色和五套配色都走同一组语义色。":
+  "正文与背景的对比按 4.5:1 以上控制；亮色、暗色与跟随系统都走同一组语义色。":
     "Body text is kept above a 4.5:1 contrast ratio. Light, dark and all five styles use the same semantic colours.",
   "状态同时配有图标与文字（成功、警示、失败），不靠红绿单独传意。":
     "Status uses an icon and a word (success, warning, failure), never red or green alone.",

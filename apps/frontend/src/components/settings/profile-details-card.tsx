@@ -175,7 +175,7 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="overflow-hidden rounded-2xl border bg-card">
+        <div className="overflow-hidden rounded-lg border bg-card">
           <div
             className="relative h-28 sm:h-36"
             style={{

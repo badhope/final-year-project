@@ -217,7 +217,7 @@ export function AdminAnalyticsPanel() {
       <button
         type="button"
         onClick={() => setShowCharts((value) => !value)}
-        className="flex w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm text-muted-foreground lg:hidden"
+        className="flex w-full items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground lg:hidden"
       >
         <span>{showCharts ? '收起趋势与来源' : '展开趋势与来源'}</span>
         <ChevronDown className={cn('h-4 w-4 transition-transform', showCharts && 'rotate-180')} />
