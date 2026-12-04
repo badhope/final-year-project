@@ -6,6 +6,7 @@ import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber,
 import { translateText, useLang } from '@/lib/i18n'
 import { workTypeLabel } from '@/lib/work-type'
 import { WorkLayers } from '@/components/layers/layer-stack'
+import { ArticleCover } from '@/components/common/article-cover'
 import type { WorkStructure } from '@/lib/layers'
 
 interface RowRecord {
@@ -18,6 +19,8 @@ interface RowRecord {
   venue?: string | null
   tags?: string[]
   discipline?: string | null
+  cover_image?: string | null
+  cover_theme?: string | null
   year?: number | null
   content_category?: string | null
   content_track?: string | null
@@ -95,7 +98,9 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
         {sentence ? <span className="locator-quote"><MatchWindow className="locator-quote-window" text={sentence} query={query} revealMatch={!containsTerm(title, terms) && !containsTerm(meta, terms)} /></span> : <span className="locator-missing">{lang === 'en' ? 'No summary from the author' : '作者未提供概要'}</span>}
         <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
-      <WorkLayers id={resource.id} structure={structure} ready={ready} />
+      {resource.cover_image
+        ? <ArticleCover resource={resource} aspect="aspect-[16/9]" showDiscipline={false} className="locator-row-cover" />
+        : <WorkLayers id={resource.id} structure={structure} ready={ready} />}
     </Link>
   )
 }

@@ -718,6 +718,8 @@ export interface SubmissionResponse {
   track: Track
   authors: string[]
   author_affiliations?: string[]
+  /** 封面：站内图库 `/covers/...`、作者上传存储 key，或 null（发布时按学科默认） */
+  cover_image?: string | null
   year: number
   venue?: string | null
   discipline: string

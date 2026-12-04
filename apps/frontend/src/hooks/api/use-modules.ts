@@ -2476,6 +2476,26 @@ export function useUploadSubmissionCover() {
   })
 }
 
+/** 作者从站内图库选封面；传 null 恢复按学科自动配图。 */
+export function useSelectSubmissionCover() {
+  const qc = useQueryClient()
+  return useMutation<
+    SubmissionResponse,
+    Error,
+    { id: number; coverImage: string | null }
+  >({
+    mutationFn: async ({ id, coverImage }) =>
+      (
+        await api.put<SubmissionResponse>(`/submissions/${id}/cover`, {
+          cover_image: coverImage,
+        })
+      ).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['submissions'] })
+    },
+  })
+}
+
 // --- Workbench (审稿人 / 主编 两栏/四栏，独立接口) ---
 export interface ReviewerWorkbenchRow {
   assignment_id: number

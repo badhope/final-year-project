@@ -492,6 +492,16 @@ class AuthorResponseUpdate(BaseModel):
     response: str = Field(default="", max_length=20000)
 
 
+class SubmissionCoverSelection(BaseModel):
+    """Body for PUT /submissions/{id}/cover — pick a cover from the site library.
+
+    ``None`` or an empty string clears the author's choice, so materialisation
+    falls back to the deterministic discipline default.
+    """
+
+    cover_image: str | None = Field(default=None, max_length=500)
+
+
 class SubmissionUpdate(BaseModel):
     """Body for PATCH /submissions/{id} — author edits their manuscript.
 
@@ -599,6 +609,7 @@ __all__ = [
     "SubmissionBatchCreate",
     "SubmissionBatchItemResult",
     "SubmissionBatchResponse",
+    "SubmissionCoverSelection",
     "SubmissionCreate",
     "SubmissionDecision",
     "SubmissionDraftPayload",

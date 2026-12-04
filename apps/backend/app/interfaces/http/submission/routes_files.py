@@ -44,13 +44,27 @@ from app.domain.submission.manuscript import markdown_storage_key, needs_docx_st
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.interfaces.http.submission.responses import _get_or_404, _to_response
 from app.interfaces.http.submission.routes import router
-from app.interfaces.http.submission.schemas import FormatReport, SubmissionResponse
+from app.interfaces.http.submission.schemas import (
+    FormatReport,
+    SubmissionCoverSelection,
+    SubmissionResponse,
+)
 from app.models import AuditLog, User
 
 # 扩展名白名单：字母数字加点，最多 12 字符（``.markdown`` 9 个）。
 # 严格到这种程度是刻意的——这个值会进入存储 key 和下载响应头，
 # 任何引号、分号、CR/LF 都会在那里变成注入面。
 _EXT_PATTERN = re.compile(r"^\.[A-Za-z0-9]{1,12}$")
+
+# 图库封面只接受站内自带的 30 张（10 门类 × 3 张）。路径直接写进
+# Submission.cover_image，物化时原样复制给 Resource，因此不能让作者
+# 传任意 URL 或跨目录路径。
+_LIBRARY_COVER_PATTERN = re.compile(
+    r"^/covers/(?:"
+    r"computer-science|information-science|management|psychology|life-science|"
+    r"physics|mathematics|humanities|ecology|social-science"
+    r")-[1-3]\.jpg$"
+)
 
 
 def _safe_extension(filename: str) -> str:
@@ -815,6 +829,47 @@ async def upload_submission_cover(
     await db.commit()
     await db.refresh(entry)
     await _try_delete_storage(old)
+    return _to_response(entry)
+
+
+@router.put("/{submission_id}/cover", response_model=SubmissionResponse)
+async def select_submission_cover(
+    submission_id: int,
+    payload: SubmissionCoverSelection,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubmissionResponse:
+    """作者从站内图库选封面，或清空选择回到学科默认图。
+
+    只允许 ``/covers/<slug>-<1..3>.jpg`` 这 30 张站内图；上传接口仍走
+    ``POST /{id}/cover``。清空（null / 空串）不立即写默认图，而是让
+    物化时按学科和资源 id 确定性回填，这样同一篇不会因再次保存而换图。
+    """
+    entry = await _get_or_404(db, submission_id)
+    if entry.submitted_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the submitter can choose a cover",
+        )
+    if entry.status in ("accepted", "approved", "rejected"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot change cover in status '{entry.status}'",
+        )
+
+    selected = (payload.cover_image or "").strip()
+    if selected and not _LIBRARY_COVER_PATTERN.match(selected):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="封面只能从站内图库选择",
+        )
+
+    old = entry.cover_image
+    entry.cover_image = selected or None
+    await db.commit()
+    await db.refresh(entry)
+    if old and old != entry.cover_image and not old.startswith("/covers/"):
+        await _try_delete_storage(old)
     return _to_response(entry)
 
 
