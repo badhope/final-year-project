@@ -40,7 +40,7 @@ function FacetCloud({
   return (
     <div className="flex flex-wrap gap-2">
       {buckets.map((b, index) => (
-        <Reveal asChild key={b.value} index={index} step={45}>
+        <Reveal asChild key={b.value} direction="up" delay={Math.min(index * 30, 300)}>
           <Link
             to={to}
             search={search(b.value)}

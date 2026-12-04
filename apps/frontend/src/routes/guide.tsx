@@ -243,7 +243,7 @@ function GuidePage() {
               return (
                 <Reveal key={no} index={index} data-motion="guide-step" className="flex flex-col bg-card p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="guide-step-no text-[2.5rem] leading-none tracking-tight text-primary/80">{no}</span>
+                    <span className="guide-step-no text-[2.5rem] leading-none tracking-tight text-primary">{no}</span>
                     <Icon className="mt-1 h-5 w-5 text-muted-foreground" />
                   </div>
                   <h2 className="mt-4 text-[1.35rem] tracking-tight">{copy.title}</h2>

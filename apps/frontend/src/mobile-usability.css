@@ -2,12 +2,16 @@
    the space they need on a phone. All rules are scoped to <=767px. */
 
 @media (max-width: 767px) {
-  /* Search scopes are a short list, not an endless carousel. Wrap the five
-     labels instead of clipping "Discussions" at the right edge. */
+  /* Search scopes are five labels. Keep them on one dark board line: wrapping
+     puts the last row on the light page, where the light tab text disappears. */
   .masthead .locator-scopes {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    row-gap: 2px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    row-gap: 0;
+  }
+  .masthead .locator-scopes > * {
+    padding-inline: 9px;
+    font-size: 14px;
   }
 
   .home-deck {
