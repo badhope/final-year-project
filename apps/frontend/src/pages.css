@@ -119,8 +119,17 @@
 .topic-field .topic-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 32px; margin: 0; }
 .topic-field .topic-list h2 { grid-column: 1 / -1; font: 700 24px/1.35 var(--font-sans); letter-spacing: -.022em; margin-bottom: 10px; }
 .topic-field .topic-list a { min-height: 48px; font-size: 16px; border-bottom: 1px solid var(--border); }
+.topic-field .topic-wall { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; row-gap: 0; }
+.topic-field .topic-wall a.topic-card { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 7px 0; font-size: 14px; text-decoration: none; }
+.topic-card-image { width: 64px; aspect-ratio: 3 / 2; flex: none; object-fit: cover; border-radius: 4px; background: var(--board-lift); }
+.topic-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1; }
+.topic-card-name { font-size: 14px; font-weight: 550; line-height: 1.35; }
+.topic-card .fig-n { font-size: 12px; color: var(--muted-foreground); }
+.topic-wall .topic-card:hover > .topic-card-body { text-decoration: none; }
+.topic-wall .topic-card:hover .topic-card-name { text-decoration: underline; text-underline-offset: .2em; }
 .kind-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.kind-shelf li > a { display: grid; gap: 4px; }
+.kind-shelf li > a { display: grid; gap: 5px; }
+.kind-image { display: block; width: 100%; aspect-ratio: 2.35 / 1; object-fit: cover; border-radius: 8px; margin-bottom: 5px; background: var(--board-lift); }
 .kind-count { font-size: clamp(56px, 7vw, 96px); line-height: .95; letter-spacing: -.05em; color: var(--primary); }
 .kind-name { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
 .kind-note { font-size: 14px; line-height: 1.65; color: var(--muted-foreground); max-width: 26em; }
@@ -354,6 +363,10 @@ main:has(.paper-board) { overflow-x: clip; }
   .topic-field .topic-list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
   .topic-field .topic-list h2 { font-size: 21px; }
   .topic-field .topic-list a { font-size: 14px; min-height: 44px; }
+  .topic-field .topic-wall { column-gap: 14px; }
+  .topic-field .topic-wall a.topic-card { min-height: 58px; gap: 8px; }
+  .topic-card-image { width: 54px; }
+  .topic-card-name { font-size: 13px; }
 
   .paper-board .masthead-in { display: block; padding-top: 10px; padding-bottom: 8px; }
   .paper-heading { display: block; padding: 4px 0 8px; }

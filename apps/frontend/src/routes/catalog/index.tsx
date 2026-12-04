@@ -20,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
+import { TRACK_IMAGES, topicImage } from '@/lib/section-images'
 import {
   Select,
   SelectContent,
@@ -376,16 +377,23 @@ function isSiteNotice(item: ResourceResponse) {
 }
 
 /** A link opens exactly the list its number counts. */
-function TopicList({ counts, active, to }: { counts?: Record<string, number>; active?: string; to: (discipline?: string) => CatalogSearch }) {
+function TopicList({ counts, active, to, withImages = false }: { counts?: Record<string, number>; active?: string; to: (discipline?: string) => CatalogSearch; withImages?: boolean }) {
   const en = useLang() === 'en'
   const topics = Object.entries(counts ?? {}).filter(([name]) => name && name !== '未分类').sort((a, b) => b[1] - a[1])
   if (!topics.length) return null
   return (
-    <nav className="topic-list" aria-label={en ? 'Topics' : '按话题'}>
+    <nav className={`topic-list${withImages ? ' topic-wall' : ''}`} aria-label={en ? 'Topics' : '按话题'}>
       <h2>{en ? 'Topics' : '话题'}</h2>
       {active && <Link to="/catalog" search={to()} activeOptions={{ exact: true }} className="topic-clear">{en ? 'Clear topic' : '不限话题'} <span aria-hidden>×</span></Link>}
-      {topics.map(([name, count]) => <Link key={name} to="/catalog" search={to(name)} aria-current={active === name || undefined}>
-        <span>{name}</span><span className="fig-n">{count}</span></Link>)}
+      {topics.map(([name, count]) => {
+        const image = withImages ? topicImage(name) : null
+        return <Link key={name} to="/catalog" search={to(name)} aria-current={active === name || undefined} className={withImages ? 'topic-card' : undefined}>
+          {image ? <img className="topic-card-image" src={image} alt="" width="72" height="48" loading="lazy" decoding="async" /> : null}
+          <span className={withImages ? 'topic-card-body' : undefined}>
+            <span className={withImages ? 'topic-card-name' : undefined}>{name}</span><span className="fig-n">{count}</span>
+          </span>
+        </Link>
+      })}
     </nav>
   )
 }
@@ -418,6 +426,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
         <ul className="kind-shelf">
           {(['serious', 'absurd', 'essay'] as const).map((key) => <li key={key}>
             <Link to="/catalog" search={scopeSearch(key)}>
+              <img className="kind-image" src={TRACK_IMAGES[key]} alt="" width="1200" height="800" loading="lazy" decoding="async" />
               <span className="kind-count fig-n">{counts?.[key] ?? '…'}</span>
               <span className="kind-name">{scopes.find((item) => item.key === key)![lang]}</span>
               <span className="kind-note">{KIND_NOTES[key]![lang]}</span>
@@ -426,7 +435,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
           </li>)}
         </ul>
       </section>
-      <section className="sheet topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} /></section>
+      <section className="sheet topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} withImages /></section>
     </div>
   )
 }
