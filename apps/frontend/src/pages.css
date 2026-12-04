@@ -252,12 +252,13 @@ main:has(.paper-board) { overflow-x: clip; }
   .home-talk-list { grid-template-columns: minmax(0, 1fr); }
   .home-talk-list a { font-size: 16px; }
   .locator-row { padding: 16px 0; }
-  .locator-row-work { grid-template-columns: minmax(0, 1fr) 104px; column-gap: 16px; }
+  .locator-row-work { grid-template-columns: minmax(0, 1fr) clamp(104px, 31.8vw, 124px); column-gap: 14px; }
   .locator-row-work > .locator-id { grid-column: 1 / -1; padding: 0 0 2px; }
   .locator-row-work .locator-row-body { display: contents; }
   .locator-row-work .locator-row-body > * { grid-column: 1 / -1; }
   .locator-row-work .locator-row-body > .locator-row-meta { grid-column: 1; align-self: start; margin: 3px 0 0; }
   .locator-row-work > .work-layers, .locator-row-work > .locator-row-cover { grid-column: 2; align-self: end; margin-top: 2px; }
+  .locator-row-work > .locator-row-cover { aspect-ratio: 3 / 2; }
   .browse-aside { order: 1; padding-top: 0; }
   .work-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 12px; }
   .work-shelf .locator-row-meta { margin-bottom: 28px; }
