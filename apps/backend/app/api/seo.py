@@ -109,6 +109,28 @@ PAGE_META: dict[str, tuple[str, str]] = {
     ),
 }
 
+# These routes render a shell for signed-in work or credential flows. They stay
+# crawlable only to the extent needed for login redirects, but must never be
+# indexed as public pages.
+NOINDEX_PATHS = frozenset(
+    {
+        "admin",
+        "editor",
+        "forgot-password",
+        "login",
+        "me",
+        "register",
+        "reset-password",
+        "restore-account",
+        "submissions",
+        "submissions/new",
+        "submissions/pending",
+        "verify-email",
+        "workbench",
+    }
+)
+NOINDEX_PREFIXES = ("admin/", "editor/", "me/", "submissions/", "workbench/")
+
 
 def _root(request: Request) -> str:
     if settings.public_base_url:
@@ -147,8 +169,11 @@ CRAWLER_RULES = [
     "Disallow: /api/",
     "Disallow: /admin",
     "Disallow: /dashboard",
+    "Disallow: /editor",
     "Disallow: /me",
     "Disallow: /notifications",
+    "Disallow: /submissions",
+    "Disallow: /workbench",
 ]
 
 # 明确允许主流检索与 AI 爬虫抓公开内容；管理端仍统一禁止。
@@ -554,6 +579,9 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{json_ld}</script>'
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
+
+    if path in NOINDEX_PATHS or any(path.startswith(prefix) for prefix in NOINDEX_PREFIXES):
+        extra += '<meta name="robots" content="noindex" />\n'
 
     if not path:
         website = {

@@ -127,9 +127,9 @@ The current server texts and author names are in [`content/articles`](content/ar
 
 ## The last three releases
 
+- **1.20.74**: sign-in, submission, editor and admin workbenches are kept out of search results, and `robots.txt` now disallows `/editor`, `/submissions` and `/workbench`; the public review square stays indexable.
 - **1.20.73**: maintenance pass — the sitemap again lists tags, explore and accessibility, RSS advertises `/rss.xml`, and old `/collections`, `/account` and `/reader` URLs 301 to the live pages.
 - **1.20.72**: mobile search categories stay on one line, the tag cloud no longer overlaps, guide step numbers regain their primary colour in dark mode, and secondary text is clearer in both themes.
-- **1.20.71**: twenty-two section images — one for each of the three writing tracks and one for each of the nineteen topics with published work; two columns on phones, four on desktop.
 
 Earlier releases and every changelog line live in [CHANGELOG.md](CHANGELOG.md).
 

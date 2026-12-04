@@ -151,6 +151,23 @@ async def test_robots_allows_ai_crawlers(client: AsyncClient) -> None:
     assert "/oai" not in r.text
 
 
+async def test_robots_keeps_private_workbenches_out(client: AsyncClient) -> None:
+    r = await client.get("/robots.txt")
+    for path in ("/admin", "/editor", "/me", "/submissions", "/workbench"):
+        assert f"Disallow: {path}" in r.text
+
+
+async def test_private_pages_are_noindex(client: AsyncClient, db_session) -> None:
+    index_html = "<html><head><title>Rubbish</title></head><body></body></html>"
+    for path in ("me", "submissions", "submissions/new", "workbench", "admin/today"):
+        body, _ = await build_index_html(index_html, path, _FakeRequest(), db_session)
+        assert 'name="robots" content="noindex"' in body, path
+    # The public review square remains indexable.
+    body, _ = await build_index_html(index_html, "review", _FakeRequest(), db_session)
+    assert 'name="robots" content="noindex"' not in body
+
+
+
 async def test_sitemap_has_lastmod(client: AsyncClient, admin_user: dict) -> None:
     await _create(client, admin_user)
     root = ET.fromstring((await client.get("/sitemap.xml")).text)

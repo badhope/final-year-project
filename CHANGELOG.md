@@ -1,3 +1,8 @@
+## [1.20.74] — 2026-12-05
+
+- 抓取边界补齐：`robots.txt` 新增禁止 `/editor`、`/submissions`、`/workbench`；登录、注册、账号、投稿、编辑与管理工作台返回 `noindex`，公开的互评广场保持可索引。
+- 旧登录入口 `/auth` 与尾斜杠变体 301 到 `/login`；新增两组回归：私有工作台不得进入索引，`/review` 不得被误标 `noindex`。
+
 ## [1.20.73] — 2026-12-05
 
 - 维护审计：`sitemap.xml` 补回公开的 `/tags`、`/explore` 与 `/accessibility`，并补上 `/accessibility`、`/status` 的页面标题与描述，避免公开页被搜索引擎当成无标题首页。
