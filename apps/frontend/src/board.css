@@ -33,10 +33,6 @@
 
 /* One hue and one strength per style; everything below is derived from them. */
 :root { --font-figure: "Archivo Expanded", var(--font-sans); --bh: 163; --bc: .078; --bl: .33; --pad: oklch(.84 .125 84); }
-[data-palette='plain'] { --bh: 262; --bc: .012; --bl: .25; }
-[data-palette='ink'] { --bh: 262; --bc: .098; --bl: .32; }
-[data-palette='clay'] { --bh: 40; --bc: .082; --bl: .37; }
-[data-palette='celadon'] { --bh: 208; --bc: .052; --bl: .35; }
 :root {
   --board: oklch(var(--bl) var(--bc) var(--bh));
   --board-edge: oklch(calc(var(--bl) - .09) calc(var(--bc) * .85) var(--bh));
