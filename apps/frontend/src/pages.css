@@ -259,6 +259,90 @@ main:has(.paper-board) { overflow-x: clip; }
   .locator-row-work .locator-row-body > .locator-row-meta { grid-column: 1; align-self: start; margin: 3px 0 0; }
   .locator-row-work > .work-layers, .locator-row-work > .locator-row-cover { grid-column: 2; align-self: end; margin-top: 2px; }
   .locator-row-work > .locator-row-cover { aspect-ratio: 3 / 2; }
+  .locator-row-work:has(> .locator-row-cover) {
+    display: block;
+    position: relative;
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #091a13;
+  }
+  .locator-row-work:has(> .locator-row-cover) > .locator-id {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    left: 12px;
+    padding: 2px 7px;
+    color: rgba(255, 255, 255, .9);
+    background: rgba(0, 0, 0, .28);
+    border-radius: 4px;
+    backdrop-filter: blur(5px);
+  }
+  .locator-row-work:has(> .locator-row-cover) > .locator-row-cover {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    margin: 0;
+    z-index: 0;
+  }
+  .locator-row-work:has(> .locator-row-cover) > .locator-row-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 55%;
+    opacity: .90;
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-row-body {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 282px;
+    padding: 58px 18px 16px;
+    color: #fff;
+    background: linear-gradient(to top, rgba(2, 14, 9, .96) 0%, rgba(2, 14, 9, .84) 42%, rgba(2, 14, 9, .18) 78%, rgba(2, 14, 9, .02) 100%);
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-row-body > * {
+    grid-column: auto;
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-row-title {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.34;
+    letter-spacing: .005em;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .75), 0 0 18px rgba(0, 0, 0, .35);
+    text-decoration: none;
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-quote {
+    margin: 8px 0 0;
+    color: rgba(255, 255, 255, .92);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-quote::before {
+    border-color: rgba(255, 255, 255, .42);
+    inset: 3px auto 3px -11px;
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-quote-window {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, .92);
+    max-height: 3.1em;
+  }
+  .locator-row-work:has(> .locator-row-cover) .locator-row-meta {
+    grid-column: auto;
+    margin: 9px 0 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, .78);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+  }
   .browse-aside { order: 1; padding-top: 0; }
   .work-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; margin-top: 12px; }
   .work-shelf .locator-row-meta { margin-bottom: 28px; }
