@@ -11,6 +11,7 @@ import { BadgeWall } from '@/components/growth/badge-wall'
 import { frameText, titleText } from '@/lib/growth'
 import { Button } from '@/components/ui/button'
 import { extractError } from '@/lib/utils'
+import { useLang } from '@/lib/i18n'
 import { formatCoins, shortDateTime } from './format'
 
 function SectionTitle({
@@ -34,6 +35,8 @@ function SectionTitle({
 }
 
 export function MePoints() {
+  const lang = useLang()
+  const en = lang === 'en'
   const wallet = useWallet()
   const checkin = useCheckin()
   const items = useShopItems()
@@ -213,7 +216,7 @@ export function MePoints() {
               </Link>
             </div>
             <div className="mt-3">
-              <BadgeWall badges={growth.data.badges} compact />
+              <BadgeWall badges={growth.data.badges} compact lang={lang} />
             </div>
           </div>
         </section>
@@ -227,7 +230,11 @@ export function MePoints() {
         />
         {items.isLoading ? <p className="border-y py-6 text-sm text-muted-foreground">加载中…</p> : null}
         {!items.isLoading && (items.data?.length ?? 0) === 0 ? (
-          <p className="border-y py-6 text-sm text-muted-foreground">兑换区暂时没有上架权益。</p>
+          en ? (
+            <p className="border-y py-6 text-sm text-muted-foreground">Nothing is listed in the exchange right now.</p>
+          ) : (
+            <p className="border-y py-6 text-sm text-muted-foreground">兑换区暂时没有上架权益。</p>
+          )
         ) : null}
         {(items.data?.length ?? 0) > 0 ? (
           <div className="divide-y border-y">
@@ -314,7 +321,7 @@ export function MePoints() {
           }
         />
         {!showLedger ? null : (wallet.data?.recent.length ?? 0) === 0 ? (
-          <p className="border-y py-5 text-sm text-muted-foreground">还没有经验记录。</p>
+          <p className="border-y py-5 text-sm text-muted-foreground">{en ? 'No XP history yet.' : '还没有经验记录。'}</p>
         ) : (
           <ul className="divide-y border-y">
             {wallet.data?.recent.map((event, index) => (
