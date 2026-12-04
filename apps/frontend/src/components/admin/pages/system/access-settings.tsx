@@ -488,13 +488,13 @@ export default function AccessSettingsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          <Card className={accessOpen ? 'border-emerald-200 bg-emerald-50/50' : 'border-amber-200 bg-amber-50/40'}>
+          <Card className={accessOpen ? 'border-emerald-200 bg-emerald-50/50 dark:border-emerald-500/25 dark:bg-emerald-500/10' : 'border-amber-200 bg-amber-50/40 dark:border-amber-500/25 dark:bg-amber-500/10'}>
             <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 {accessOpen ? (
-                  <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                  <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
                 ) : (
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-400" />
                 )}
                 <div>
                   <p className="text-sm font-medium">
@@ -519,7 +519,7 @@ export default function AccessSettingsPage() {
                   className={
                     antiAbuseOn
                       ? 'text-[10px] font-normal'
-                      : 'border-amber-300 text-[10px] font-normal text-amber-800'
+                      : 'border-amber-300 text-[10px] font-normal text-amber-800 dark:border-amber-500/40 dark:text-amber-300'
                   }
                 >
                   防刷：{antiAbuseLabel}
@@ -557,9 +557,9 @@ export default function AccessSettingsPage() {
                     const Icon = item.status === 'ok' ? CheckCircle2 : item.status === 'warn' ? AlertTriangle : XCircle
                     const tone =
                       item.status === 'ok'
-                        ? 'text-emerald-700'
+                        ? 'text-emerald-700 dark:text-emerald-400'
                         : item.status === 'warn'
-                          ? 'text-amber-700'
+                          ? 'text-amber-700 dark:text-amber-400'
                           : 'text-destructive'
                     return (
                       <div key={item.key} className="flex items-start gap-2 rounded-lg border px-3 py-2">

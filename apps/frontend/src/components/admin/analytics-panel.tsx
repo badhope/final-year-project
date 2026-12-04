@@ -157,8 +157,8 @@ export function AdminAnalyticsPanel() {
                 key={`${action.level}-${index}`}
                 className={cn(
                   'flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed',
-                  action.level === 'urgent' && 'border-rose-200 bg-rose-50 text-rose-950',
-                  action.level === 'watch' && 'border-amber-200 bg-amber-50 text-amber-950',
+                  action.level === 'urgent' && 'border-rose-200 bg-rose-50 text-rose-950 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200',
+                  action.level === 'watch' && 'border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200',
                   action.level === 'info' && 'border-border bg-muted/30 text-muted-foreground',
                 )}
               >
