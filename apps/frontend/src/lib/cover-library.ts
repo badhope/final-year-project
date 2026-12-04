@@ -2,13 +2,13 @@
  * 站内封面图库（public/covers/）的前端索引。
  *
  * 后端 `catalog/cover_defaults.py` 用同一套 slug；作者选图时必须提交
- * `/covers/<slug>-<1..3>.jpg`，后端只放行这 30 条路径。
+ * `/covers/<slug>-<1..6>.jpg`，后端只放行这 60 条路径。
  */
 export interface CoverOption {
   path: string
   slug: CoverSlug
   topic: string
-  index: 1 | 2 | 3
+  index: 1 | 2 | 3 | 4 | 5 | 6
 }
 
 export type CoverSlug =
@@ -37,7 +37,7 @@ const TOPICS: { slug: CoverSlug; topic: string }[] = [
 ]
 
 export const COVER_LIBRARY: CoverOption[] = TOPICS.flatMap(({ slug, topic }) =>
-  ([1, 2, 3] as const).map((index) => ({
+  ([1, 2, 3, 4, 5, 6] as const).map((index) => ({
     path: `/covers/${slug}-${index}.jpg`,
     slug,
     topic,
