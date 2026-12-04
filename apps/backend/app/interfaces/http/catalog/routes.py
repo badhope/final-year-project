@@ -59,7 +59,6 @@ from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import (
     Appeal,
     AuthorClaim,
-    Issue,
     Resource,
     ResourcePublicEvent,
 )
@@ -70,6 +69,7 @@ from app.domain.catalog.visibility import (
     as_aware,
     in_public_issue,
     is_public,
+    is_public_resource,
     public_conditions,
     viewer_can_read_bodies,
 )
@@ -892,7 +892,7 @@ async def download_resource_file(
     # 与关联作品记录的作者本人（刊前预览），无权限者（含匿名）404，不确认
     # 未刊条目存在。编辑在 "接受" 决定里可把发布对接到任一带 resource_id
     # 的现有条目（submission/routes.py accept 分支），此时预览走同一端点。
-    is_published = is_public(resource)
+    is_published = await is_public_resource(db, resource, tenant_id)
     if resource is None or (
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
@@ -1057,7 +1057,7 @@ async def _load_resource_preview_pdf(
             )
         )
     ).scalar_one_or_none()
-    is_published = is_public(resource)
+    is_published = await is_public_resource(db, resource, tenant_id)
     if resource is None or (
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
@@ -1471,7 +1471,7 @@ async def get_resource_manuscript(
         )
     )
     resource = result.scalar_one_or_none()
-    is_published = is_public(resource)
+    is_published = await is_public_resource(db, resource, tenant_id)
     if resource is None or (
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
@@ -1659,7 +1659,7 @@ async def get_resource_manuscript_image(
         )
     )
     resource = result.scalar_one_or_none()
-    is_published = is_public(resource)
+    is_published = await is_public_resource(db, resource, tenant_id)
     if resource is None or (
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
@@ -1961,7 +1961,7 @@ async def export_resource_manuscript(
         )
     )
     resource = result.scalar_one_or_none()
-    is_published = is_public(resource)
+    is_published = await is_public_resource(db, resource, tenant_id)
     if resource is None or (
         not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
     ):
@@ -2523,16 +2523,8 @@ async def get_resource(
     resource = result.scalar_one_or_none()
     if resource is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    if resource.issue_id is not None and not can_preview_unpublished:
-        issue_status = (
-            await db.execute(
-                select(Issue.status).where(
-                    Issue.id == resource.issue_id, Issue.tenant_id == tenant_id
-                )
-            )
-        ).scalar_one_or_none()
-        if issue_status != "live":
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
+    if not can_preview_unpublished and not await is_public_resource(db, resource, tenant_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
     response = ResourceResponse.model_validate(resource)
     # Whether a downloadable manuscript exists: the file endpoint only
     # serves resources backed by a submission, so check that link once
@@ -2615,18 +2607,8 @@ async def get_resource_public_reviews(
             )
         )
     ).scalar_one_or_none()
-    if not is_public(resource):
+    if not await is_public_resource(db, resource, tenant_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    if resource.issue_id is not None:
-        issue_status = (
-            await db.execute(
-                select(Issue.status).where(
-                    Issue.id == resource.issue_id, Issue.tenant_id == tenant_id
-                )
-            )
-        ).scalar_one_or_none()
-        if issue_status != "live":
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
     # 撤回事件是文章页的硬下架语义：正文仍可读用于引用溯源，但评审区
     # 已由前端隐藏。公开 API 必须与页面同口径，不能让直接调用绕过。

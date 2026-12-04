@@ -19,7 +19,7 @@ from app.api.levels import require_reader
 from app.core.db import get_db, paginate
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
-from app.domain.catalog.visibility import is_public
+from app.domain.catalog.visibility import is_public_resource
 from app.domain.comments.models import Comment
 from app.domain.notifications import services as notifications
 from app.interfaces.http.comments.schemas import (
@@ -85,8 +85,8 @@ async def _require_published_resource(db: AsyncSession, resource_id: int, tenant
         )
     )
     resource = result.scalar_one_or_none()
-    # 排期中的期号同样不可评论：公开面判定统一走 is_public。
-    if not is_public(resource):
+    # 排期中的期号同样不可评论：公开面判定必须同时看资源与所属期号。
+    if not await is_public_resource(db, resource, tenant_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
     return resource
 

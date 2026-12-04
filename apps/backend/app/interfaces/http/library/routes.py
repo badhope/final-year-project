@@ -36,7 +36,12 @@ from app.core.db import get_db, paginate
 from app.core.tenant import get_current_tenant_id
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
-from app.domain.catalog.visibility import is_public, public_conditions
+from app.domain.catalog.visibility import (
+    in_public_issue,
+    is_public,
+    public_conditions,
+    visible_issue_ids,
+)
 from app.domain.library.models import ReadingList, ReadingListItem
 from app.interfaces.http.library.schemas import (
     MessageResponse,
@@ -144,12 +149,13 @@ def _with_owner[PayloadT: (ReadingListResponse, ReadingListDetailResponse)](
     )
 
 
-def _visible_items(rl: ReadingList) -> list[ReadingListItemResponse]:
+def _visible_items(rl: ReadingList, public_issue_ids: set[int]) -> list[ReadingListItemResponse]:
     """Only public catalog records may appear in a list shown to other readers."""
     return [
         ReadingListItemResponse.model_validate(item)
         for item in rl.items
         if is_public(item.resource)
+        and (item.resource.issue_id is None or int(item.resource.issue_id) in public_issue_ids)
     ]
 
 
@@ -158,10 +164,13 @@ def _list_payload(
     owners: dict[int, tuple[str, str | None]] | None,
     *,
     public_view: bool,
+    public_issue_ids: set[int] | None = None,
 ) -> ReadingListResponse:
     payload = ReadingListResponse.model_validate(rl)
     if public_view:
-        payload = payload.model_copy(update={"items": _visible_items(rl)})
+        payload = payload.model_copy(
+            update={"items": _visible_items(rl, public_issue_ids or set())}
+        )
     return _with_owner(payload, rl, owners)
 
 
@@ -169,6 +178,8 @@ def _detail_payload(
     rl: ReadingList,
     user: User | None,
     owners: dict[int, tuple[str, str | None]] | None = None,
+    *,
+    public_issue_ids: set[int] | None = None,
 ) -> ReadingListDetailResponse:
     """Serialize a list with an explicit owner flag and public-only items.
 
@@ -180,7 +191,9 @@ def _detail_payload(
     payload = ReadingListDetailResponse.model_validate(rl)
     is_owner = bool(user is not None and rl.user_id == user.id)
     if not is_owner:
-        payload = payload.model_copy(update={"items": _visible_items(rl)})
+        payload = payload.model_copy(
+            update={"items": _visible_items(rl, public_issue_ids or set())}
+        )
     payload = payload.model_copy(update={"is_owner": is_owner})
     return _with_owner(payload, rl, owners)
 
@@ -240,8 +253,20 @@ async def list_public_lists(
         order_by=(desc(ReadingList.updated_at), ReadingList.id.asc()),
     )
     owners = await _owner_map(db, {rl.user_id for rl in rows})
+    issue_ids = {
+        int(item.resource.issue_id)
+        for rl in rows
+        for item in rl.items
+        if item.resource is not None and item.resource.issue_id is not None
+    }
+    public_issues = (
+        await visible_issue_ids(db, tenant_id, issue_ids) if tenant_id is not None else set()
+    )
     return ReadingListListResponse(
-        data=[_list_payload(rl, owners, public_view=True) for rl in rows],
+        data=[
+            _list_payload(rl, owners, public_view=True, public_issue_ids=public_issues)
+            for rl in rows
+        ],
         meta=meta,
     )
 
@@ -296,7 +321,16 @@ async def get_list(
     private lists are owner-only (403 for other readers)."""
     rl = await _load_readable_list(db, list_id, current_user)
     owners = await _owner_map(db, {rl.user_id})
-    return _detail_payload(rl, current_user, owners)
+    is_owner = bool(current_user is not None and rl.user_id == current_user.id)
+    public_issues: set[int] = set()
+    if not is_owner:
+        issue_ids = {
+            int(item.resource.issue_id)
+            for item in rl.items
+            if item.resource is not None and item.resource.issue_id is not None
+        }
+        public_issues = await visible_issue_ids(db, rl.tenant_id, issue_ids)
+    return _detail_payload(rl, current_user, owners, public_issue_ids=public_issues)
 
 
 @router.patch("/{list_id}", response_model=ReadingListDetailResponse)
@@ -370,6 +404,7 @@ async def add_item(
                 # 与公开面同口径：排期中的期号不能被加入阅读列表
                 # （否则 201/404 的差异会泄露它存在）。
                 *public_conditions(),
+                in_public_issue(current_user.tenant_id),
             )
         )
     ).scalar_one_or_none()

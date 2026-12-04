@@ -453,6 +453,7 @@ export function useDeleteSubmissionDraft() {
       (await api.delete<MessageResponse>('/submissions/draft')).data,
     onSuccess: () => {
       qc.setQueryData(['submissions', 'draft'], { draft: null })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
     },
   })
 }
@@ -469,6 +470,7 @@ export function useCreateSubmission() {
       })
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
     },
   })
 }
@@ -481,6 +483,7 @@ export function useCreateSubmissionsBatch() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
     },
   })
 }
@@ -787,6 +790,7 @@ export function useDeleteSubmission() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
     },
   })
 }
@@ -937,6 +941,7 @@ export function useResubmitSubmission() {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
       // 后端把重投快照成新版本，版本历史必须跟着失效，否则详情弹窗
       // 里的「版本历史」永远停在重投前。
       void qc.invalidateQueries({ queryKey: keys.submission.versions(id) })
@@ -1037,6 +1042,7 @@ export function useWithdrawSubmission() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
       void qc.invalidateQueries({ queryKey: ['notifications'] })
     },
   })

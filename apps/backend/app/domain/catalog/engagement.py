@@ -32,7 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.catalog.models import Resource
-from app.domain.catalog.visibility import public_conditions
+from app.domain.catalog.visibility import in_public_issue, public_conditions
 
 # ``library`` and ``reader`` depend on ``catalog`` (they reference its
 # Resource rows), so importing their models at module scope would trigger
@@ -191,6 +191,7 @@ async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int
                         Resource.tenant_id == tenant_id,
                         Resource.discipline.in_(disciplines),
                         *public_conditions(),
+                        in_public_issue(tenant_id),
                     )
                 )
             )
@@ -209,7 +210,11 @@ async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int
         global_rows = list(
             (
                 await db.execute(
-                    select(Resource).where(Resource.tenant_id == tenant_id, *public_conditions())
+                    select(Resource).where(
+                        Resource.tenant_id == tenant_id,
+                        *public_conditions(),
+                        in_public_issue(tenant_id),
+                    )
                 )
             )
             .scalars()
@@ -244,6 +249,7 @@ async def journal_metrics(db: AsyncSession, tenant_id: Any) -> dict[str, Any]:
         Resource.tenant_id == tenant_id,
         Resource.content_track == "paper",
         *public_conditions(),
+        in_public_issue(tenant_id),
     )
     total = (
         await db.execute(select(func.count(Resource.id)).where(*published_filter))
