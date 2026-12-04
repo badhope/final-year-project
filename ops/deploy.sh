@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # 一条命令发布当前公网形态：本地构建 → 上传 → 服务器替换静态 → 重启 systemd → 健康门禁 → 预热。
-# 生产：deploy@103.116.247.174:/opt/rubbish-app，服务 rubbish-app.service，静态目录 static/。
+# 生产：rubbish-ops@103.116.247.174:/opt/rubbish-app，服务 rubbish-app.service，静态目录 static/。
 set -euo pipefail
 
-HOST="${HOST:-deploy@103.116.247.174}"
+HOST="${HOST:-rubbish-ops@103.116.247.174}"
 APP_DIR="${APP_DIR:-/opt/rubbish-app}"
 SERVICE="${SERVICE:-rubbish-app}"
 KEEP_ROLLBACK="${KEEP_ROLLBACK:-3}"
@@ -25,9 +25,9 @@ mkdir -p "$NEW_DIR"
 tar xzf "/tmp/rubbish-static-${STAMP}.tgz" -C "$NEW_DIR"
 
 # 先完整备份旧静态，再整目录替换，避免旧 hash 资源残留。
-cp -a "${APP_DIR}/static" "$ROLLBACK"
-rsync -a --delete "$NEW_DIR/" "${APP_DIR}/static/"
-chown -R deploy:deploy "${APP_DIR}/static"
+sudo -n cp -a "${APP_DIR}/static" "$ROLLBACK"
+sudo -n rsync -a --delete "$NEW_DIR/" "${APP_DIR}/static/"
+sudo -n chown -R deploy:deploy "${APP_DIR}/static"
 
 sudo -n systemctl restart "$SERVICE"
 sleep 4
@@ -50,8 +50,8 @@ wait_health() {
 
 if ! wait_health; then
   echo "health failed after 40s, rolling back to ${ROLLBACK}"
-  rsync -a --delete "${ROLLBACK}/" "${APP_DIR}/static/"
-  chown -R deploy:deploy "${APP_DIR}/static"
+  sudo -n rsync -a --delete "${ROLLBACK}/" "${APP_DIR}/static/"
+  sudo -n chown -R deploy:deploy "${APP_DIR}/static"
   sudo -n systemctl restart "$SERVICE"
   if ! wait_health; then
     echo "rollback also failed"
