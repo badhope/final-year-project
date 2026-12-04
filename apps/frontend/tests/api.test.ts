@@ -100,6 +100,17 @@ beforeEach(() => {
   axios.defaults.adapter = (config) => refreshImpl(config)
 })
 
+it('receives a logout broadcast from another tab of the same simulated browser', async () => {
+  useAuthStore.getState().setAuth('test-session', { id: 1, username: 'reader', is_admin: false })
+  const peer = new BroadcastChannel('rubbish-auth')
+  try {
+    peer.postMessage({ type: 'logout' })
+    await waitFor(() => expect(useAuthStore.getState().token).toBeNull())
+  } finally {
+    peer.close()
+  }
+})
+
 it('returns a stale registration agreement to the form without covering the reader', async () => {
   business = async config => { throw makeError(428, config) }
   const notices: string[] = []
