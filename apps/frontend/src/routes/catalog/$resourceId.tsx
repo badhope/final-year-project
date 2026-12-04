@@ -1072,7 +1072,7 @@ function AbstractCard({ text, collapsible, label = '概要' }: { text: string; c
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="mt-2 inline-flex min-h-[44px] items-center text-xs font-medium text-primary hover:underline"
+          className="mt-2 inline-flex min-h-[44px] min-w-11 items-center justify-center text-xs font-medium text-primary hover:underline"
         >
           {open ? '收起' : '展开'}
         </button>
