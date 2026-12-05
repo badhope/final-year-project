@@ -18,6 +18,13 @@
 
 日志：`/var/log/rubbish-health.log`、`/var/log/rubbish-refresh.log`、`/var/log/rubbish-backup-verify.log`（生产备份日志 `/var/log/rubbish-backup.log`）。
 
+## Web 层与可选依赖（生产实况）
+
+- **生产 Web 层是宿主机 nginx**（宝塔 vhost，配置在 `/www/server/panel/vhost/nginx/`），反代 `127.0.0.1:8080`。仓库根目录的 `Caddyfile` / `Caddyfile.maintenance` 只服务 docker-compose / 本机演练，**改生产反代不要改 Caddyfile**。
+- **Redis 为宿主机原生进程**（`127.0.0.1:6379`），不是容器；限流与吊销依赖它。`rubbish-db-1` 才是容器（postgres:17-alpine）。
+- **Meilisearch 未部署**：`app/core/search.py` 的 fulltext 分支在生产因缺少 `MEILI_*` 环境变量与 7700 服务而自动回退 DB ILIKE。搜索可用但非全文索引；启用需另起服务 + 回填索引，属后续扩容项，不在默认发布路径。
+- **匿名限流**：`rate_limit_per_minute` 默认 120/分钟/IP。压测或共享 NAT（校园网）易触 429；属预期护栏，不是故障。
+
 ## 生产备份现状
 
 - 每日 03:00：`/etc/cron.d/rubbish-backup` 以 root 执行 `/usr/local/sbin/rubbish-backup.sh`，产出 `db-*.sql.gz`、`uploads-*.tar.gz`、`config-*.tar.gz` 到 `/www/backups/rubbish`；目录 `0750 root:deploy`、文件 `0640 root:deploy`，应用用户可读，admin 健康检查不再误报。

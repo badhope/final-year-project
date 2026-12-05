@@ -236,6 +236,7 @@ async def ai_txt(request: Request) -> Response:
 - 作品：{root}/catalog
 - 指南：{root}/guide
 - 关于：{root}/about
+- 邀请落地页：{root}/invite
 - 机器可读站点说明：{root}/llms.txt
 
 ## 联系方式
@@ -267,6 +268,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/library", "daily", "0.7", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
+        (f"{root}/invite", "monthly", "0.5", None),
         (f"{root}/accessibility", "yearly", "0.3", None),
         (f"{root}/privacy", "yearly", "0.3", None),
     ]

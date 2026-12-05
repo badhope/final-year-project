@@ -1,5 +1,9 @@
 # Caddy 自动 HTTPS 反代。域名从环境变量 SITE_DOMAIN 读取（docker-compose.yml 注入）。
 # 没有域名时 SITE_DOMAIN=localhost，Caddy 用自签证书，仅适合本机验证。
+#
+# 注意：生产（rubbish.argjiemi.cn）的 Web 层是宿主机 nginx + 宝塔面板 vhost，
+# 不由本文件驱动；本文件只是 docker-compose / 本机验证的参考反代。
+# 改生产反代请改 nginx vhost，见 ops/README.md「Web 层」一节。
 {
 	# 邮箱留空则用 Caddy 内部 ACME 账户签 Let's Encrypt 证书。
 	# email: you@example.com

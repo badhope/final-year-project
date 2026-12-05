@@ -1,3 +1,10 @@
+## [1.20.76] — 2026-12-05
+
+- 性能：目录列表/详情的 R 指数分区与学科归一最大值改为 60s TTL 缓存（`app/domain/catalog/engagement.py`）。单篇 reads/downloads/saves 仍实时查询；此前每个列表页都要把全刊公开记录及其阅读/下载/收藏聚合扫两遍，283 篇时服务端约 220ms，缓存命中后降回常数次查询。新增 `tests/test_engagement_bands_cache.py` 回归（TTL 内复用、过期重算、单篇指标保持实时）。
+- 新增公开邀请落地页 `/invite`（中英双语）：承接邮件邀请函，说明社区定位、邀请对象与投稿/论坛/阅读三个入口，明确「一次性邀请、来去自由」。同步加入 SPA 深链白名单、`sitemap.xml` 与 `llms.txt`。
+- 运维文档纠偏：`Caddyfile` 头部注明生产 Web 层为宿主机 nginx（宝塔 vhost），本文件仅作 docker-compose/本机参考；`ops/README.md` 新增「Web 层与可选依赖」一节，记录 nginx/原生 Redis/Meilisearch 未部署回退 ILIKE/匿名限流 120 每分钟的实况。
+- 全量巡检收口：代码 hygiene（ruff/mypy strict/eslint/tsc）全绿；后端全量 1141 passed / 3 skipped，前端 Vitest 71 文件 / 373 项通过。
+
 ## [1.20.75] — 2026-12-05
 
 - 英文空状态：经验页兑换区、经验记录与勋章墙改用独立英文句子；`/issues` 当前辑 0 篇时补一句落稿说明；`/levels`、`/collections` 的对应状态复核后保持原文。

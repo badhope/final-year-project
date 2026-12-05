@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.20.75（2026-12-05）
+> 版本：1.20.76（2026-12-05）
 > 更新：2026-12-05
 > 仓库：`badhope/rubbish`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
@@ -65,13 +65,14 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 发布邮件：`publication_digest` job 每日 09:00 后汇总，一人一天一封，独立于站内通知开关。
 - 下载：文章 PDF / Word / 原件统一经 axios blob 鉴权下载，避免浏览器直链不带 Bearer 被区域访问或 AuthWall 拦截；PDF 版式预览的页数与页图同样走鉴权请求。投稿文件与审稿附件的手机端/微信端原生直链带 `ticket` 参数，中间件只放行该签名下载路径，票据权限仍由端点复核。
 - 论坛回归：`tests/test_forum.py` 20 项、`tests/test_forum_moderation.py` 8 项、50 条批量压力回归 1 项；1.19.56 新增 `tests/test_infra_11956.py` 5 项。
-- 后端全量 `1139 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 71 个文件 / 373 项全部通过（1.20.75；约 10 分 37 秒）。
+- 后端全量 `1141 passed / 3 skipped`；前端 `tsc -b`、ESLint、`vite build` 通过，Vitest 全量 71 个文件 / 373 项全部通过（1.20.76）。
 - 1.20.43 收口：管理端作者 ORCID、资源作者编辑器、存量认领身份回填、`scripts` ruff 清零、入口命名统一、图片懒加载与预取缓存、测试门槛见 `docs/QUALITY_GATE_12043.zh-CN.md`。
 - 1.20.48 收口：第三版 `2/03` 默认收稿与迁移、GitHub Star 服务端核验、27 枚勋章墙、十档称号、头像框/称号兑换、重复购买与查询失效修复；质量门见 `docs/QUALITY_GATE_12048.zh-CN.md`。
 - 1.20.70–1.20.72 收口：作者封面预览与透明度（`083_cover_opacity`）、22 张板块题图、亮/暗色可读性修复；1.20.72 生产静态资源与健康接口均已核对。
 - 1.20.73 维护收口：sitemap 补回 tags/explore/accessibility，RSS self 地址改为 `/rss.xml`，旧 `/collections`、`/account`、`/reader` 统一 301；生产健康接口与页面元信息已复核。
 - 1.20.74 抓取收口：`robots.txt` 禁止 `/editor`、`/submissions`、`/workbench`，私有工作台与登录/注册/投稿页 `noindex`；公开 `/review` 保持可索引。
 - 1.20.75 维护收口：补齐 `/issues` 与 `MePoints` 的英文空状态，新增迁移 `080` 回归测试（源码约束 + SQLite 可移植执行），`cross-spawn` 升到 `7.1.2`；生产健康接口、首页、`/issues`、`/levels` 与静态资源已复核。
+- 1.20.76 巡检收口：R 指数分区/学科最大值改 60s TTL 缓存（单篇指标仍实时），目录列表服务端耗时从约 220ms 降回常数次查询；新增公开 `/invite` 邀请落地页（双语）并入 SPA 白名单/sitemap/llms.txt；`Caddyfile` 与 `ops/README.md` 纠偏生产 nginx/原生 Redis/Meilisearch 未部署/匿名限流实况。
 
 ## 二、已交付功能清单
 

@@ -25,6 +25,7 @@ inventing one.
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -49,6 +50,63 @@ MIN_R_FACTOR_SAMPLE = 30
 READ_WEIGHT = 0.5
 DOWNLOAD_WEIGHT = 0.3
 SAVE_WEIGHT = 0.2
+
+# 分区/归一最大值是「展示用派生指标」，不是安全边界：单篇的 reads/downloads/saves
+# 仍然每次实时查询，只有跨全刊的百分位带与学科最大值允许短暂缓存。
+# 没有这层缓存时，每个列表页都要把全刊公开记录及其阅读/下载/收藏聚合扫两遍，
+# 列表接口耗时随内容量线性增长（283 篇时约 220ms）。60s TTL 把稳态查询数降回常数。
+BANDS_TTL_SECONDS = 60.0
+
+
+@dataclass(frozen=True)
+class _Bands:
+    maxima: dict[str, tuple[int, int, int]]
+    quartiles: dict[str, dict[int, str]]
+    global_band: dict[int, str]
+
+
+_bands_cache: dict[str, tuple[float, _Bands]] = {}
+
+
+def clear_engagement_cache() -> None:
+    """Drop cached quartile bands (tests / manual invalidation)."""
+    _bands_cache.clear()
+
+
+async def _load_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
+    """One full published-corpus pass → per-discipline maxima, quartiles, global band."""
+    all_rows = list(
+        (
+            await db.execute(
+                select(Resource).where(
+                    Resource.tenant_id == tenant_id,
+                    *public_conditions(),
+                    in_public_issue(tenant_id),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    all_raw = await load_raw_engagement(db, [r.id for r in all_rows], tenant_id)
+    maxima = _discipline_maxima(all_rows, all_raw)
+    quartiles = {
+        discipline: _quartile_bands(all_rows, all_raw, discipline)
+        for discipline in {r.discipline for r in all_rows if r.discipline}
+    }
+    global_band = _quartile_bands(all_rows, all_raw, "__global__")
+    return _Bands(maxima=maxima, quartiles=quartiles, global_band=global_band)
+
+
+async def _cached_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
+    key = str(tenant_id)
+    now = time.monotonic()
+    hit = _bands_cache.get(key)
+    if hit is not None and now - hit[0] < BANDS_TTL_SECONDS:
+        return hit[1]
+    bands = await _load_bands(db, tenant_id)
+    _bands_cache[key] = (now, bands)
+    return bands
 
 
 @dataclass(frozen=True)
@@ -168,9 +226,10 @@ def _discipline_maxima(
 async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int, Engagement]:
     """Compute per-record engagement + quartile for a page of resources.
 
-    Page ids need two aggregate queries; the discipline maxima need one
-    more scan of that discipline's published rows. Query count stays
-    constant regardless of page size.
+    Per-page reads/downloads/saves are always live (three aggregate queries).
+    The cross-corpus normalisation maxima and percentile bands are a derived
+    display metric, served from a short-TTL cache so a list page no longer
+    rescans the whole published corpus on every request.
     """
     if not rows:
         return {}
@@ -178,56 +237,15 @@ async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int
     tenant_id = rows[0].tenant_id
     page_ids = [r.id for r in rows]
     raw = await load_raw_engagement(db, page_ids, tenant_id)
-
-    disciplines = {r.discipline for r in rows if r.discipline}
-    maxima_by_discipline: dict[str, tuple[int, int, int]] = {}
-    quartiles: dict[str, dict[int, str]] = {}
-    global_band: dict[int, str] = {}
-    if disciplines:
-        all_rows = list(
-            (
-                await db.execute(
-                    select(Resource).where(
-                        Resource.tenant_id == tenant_id,
-                        Resource.discipline.in_(disciplines),
-                        *public_conditions(),
-                        in_public_issue(tenant_id),
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        )
-        all_raw = await load_raw_engagement(db, [r.id for r in all_rows], tenant_id)
-        maxima_by_discipline = _discipline_maxima(all_rows, all_raw)
-        for discipline in disciplines:
-            quartiles[discipline] = _quartile_bands(all_rows, all_raw, discipline)
-
-    # 2.0 主编口径：学科样本不足以支撑同学科分区时，退回**全刊池**计算
-    # 分区（仍是真实阅读/下载数据的百分位，只是池子更大），不再把大片
-    # 文章挂成「样本不足」。
-    if any(row.id not in quartiles.get(row.discipline, {}) for row in rows):
-        global_rows = list(
-            (
-                await db.execute(
-                    select(Resource).where(
-                        Resource.tenant_id == tenant_id,
-                        *public_conditions(),
-                        in_public_issue(tenant_id),
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        )
-        global_raw = await load_raw_engagement(db, [r.id for r in global_rows], tenant_id)
-        global_band = _quartile_bands(global_rows, global_raw, "__global__")
+    bands = await _cached_bands(db, tenant_id)
 
     result: dict[int, Engagement] = {}
     for row in rows:
         reads, downloads, saves = raw.get(row.id, (0, 0, 0))
-        maxima = maxima_by_discipline.get(row.discipline, (0, 0, 0))
-        quartile = quartiles.get(row.discipline, {}).get(row.id) or global_band.get(row.id)
+        maxima = bands.maxima.get(row.discipline, (0, 0, 0))
+        quartile = bands.quartiles.get(row.discipline, {}).get(row.id) or bands.global_band.get(
+            row.id
+        )
         result[row.id] = Engagement(
             reads=reads,
             downloads=downloads,
