@@ -1026,7 +1026,7 @@ function ForumListPage() {
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-14 w-20 object-cover sm:h-[68px] sm:w-24"
+                          className="h-12 w-16 object-cover sm:h-[68px] sm:w-24"
                         />
                       </Link>
                     ) : null}
