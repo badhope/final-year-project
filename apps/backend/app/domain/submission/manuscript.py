@@ -33,8 +33,13 @@ from collections import Counter
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pymupdf
+# pymupdf 是本站最重的导入（实测 1.8s、一次性拉起 mupdf 与版面模块）。
+# 应用启动时并不需要它——只有真的要把 PDF 转成 Markdown 时才用，因此改为
+# 函数内延迟导入；类型注解靠 TYPE_CHECKING 保住，运行时行为完全不变。
+if TYPE_CHECKING:
+    import pymupdf
 
 from app.domain.submission.fileformat import (
     FMT_DOC,
@@ -77,6 +82,8 @@ class ManuscriptResult:
 
 
 def _original_simple_pdf_image(doc: pymupdf.Document) -> bytes | None:
+
+    import pymupdf
 
     try:
         if len(doc) != 1:
@@ -204,6 +211,8 @@ def _pdf_to_markdown(contents: bytes) -> str | None:
 
 def _pdf_raw_text(contents: bytes) -> str:
     """抽取 PDF 纯文本（用于质量闸门）。不做版面重排，逐页拼接即可。"""
+    import pymupdf
+
     doc = pymupdf.open(stream=contents, filetype="pdf")
     try:
         if doc.is_encrypted:
@@ -513,6 +522,8 @@ def _convert_manuscript_inner(contents: bytes, filename: str) -> ManuscriptResul
 
     if actual == FMT_PDF:
         # 1) 先跑质量闸门：加密/扫描件/乱码一律 needs_docx，不进版面重排。
+        import pymupdf
+
         try:
             probe = pymupdf.open(stream=contents, filetype="pdf")
         except Exception:

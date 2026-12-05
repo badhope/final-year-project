@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.20.82（2026-12-05）
+> 版本：1.20.83（2026-12-05）
 > 更新：2026-12-05
 > 仓库：`badhope/rubbish`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
@@ -17,7 +17,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 | 项目 | 状态 |
 |---|---|
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.82`；1.20.82 已部署（前端 deploy.sh + 后端 deploy-backend.sh） |
+| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080`；健康接口确认 `1.20.83`；1.20.83 已部署（前端 deploy.sh + 后端 deploy-backend.sh） |
 | 应用目录 | `/opt/rubbish-app` |
 | 静态目录 | `/opt/rubbish-app/static` |
 | 数据库 | Docker 容器 `rubbish-db-1`，库名 `rubbish`；迁移已到 `083_cover_opacity`（封面透明度；前置 `082_product_events` 与 `081_comment_reader_response`） |
@@ -58,7 +58,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 论坛审核迁移：`070_forum_moderation_pipeline`。
 - 基础设施迁移：`073_infra_hardening`（扫描字段、发布 digest 两张表与 RLS、索引）。
 - 公开评审迁移：`074_public_reviews`（`review_reports.is_anonymous`，默认 true 保留历史匿名）。
-- 1.19.60–1.19.61 的审评与互评修补已在后续 1.20.x 发布中上线，不再处于“本地未部署”状态；当前以 1.20.82 的生产验收为准。
+- 1.19.60–1.19.61 的审评与互评修补已在后续 1.20.x 发布中上线，不再处于“本地未部署”状态；当前以 1.20.83 的生产验收为准。
 - 调度器：release / workflow 各持一条 PostgreSQL advisory lock 选主；后台健康显示 leader、竞选次数与等待选主状态。
 - 限流：生产 Redis 7.0.15 共享桶；Redis 不可用时进程内计数兜底，健康页标 warn。
 - 上传安全：ClamAV 1.5.4，`clamdscan` 守护进程扫描；历史文件由 `virus_scan` job 每轮 5+5 回填，早期转档后已删除原件的记录标 `missing` 并停止重试，感染文件下载统一 451。
@@ -79,6 +79,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 1.20.80 搜索收口：`/api/search` 在 DB 零命中时改由索引排名接管（回 DB 二次过公开条件），DB 命中时路径不变；生产 `scrpit` 从 0 条变 1 条。
 - 1.20.81 结构收口：论坛审核域迁 `forum/moderation.py`（routes 3825→3147）；前端 `use-modules.ts` 2931→1808，`keys` 独立为 `query-keys.ts`、稿件审稿域迁 `use-submissions.ts`（引用路径经 barrel 保持不变）。
 - 1.20.82 结构收口：后台站点设置域迁 `api/admin_settings.py`（admin.py 2359→2023），端点状态码拆分前后一致。
+- 1.20.83 启动收口：`pymupdf` 改延迟导入，生产冷导入 7.3–7.8s → 6.4s；同时确认大文件行数对运行时无影响（catalog 3915 行 ≈ 80ms 导入）。
 
 ## 二、已交付功能清单
 
