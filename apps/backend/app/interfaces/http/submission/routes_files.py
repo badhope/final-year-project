@@ -442,6 +442,17 @@ async def preview_uploaded_source_pdf(
     )
 
 
+def _render_source_page_png(cache_path: Path, page: int) -> bytes:
+    import pymupdf
+
+    with pymupdf.open(cache_path) as document:
+        if page < 1 or page > document.page_count:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+        pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
+        png: bytes = pixmap.tobytes("png")
+        return png
+
+
 @router.get("/source-preview/{token}/{page}.png")
 async def preview_uploaded_source_page(
     token: str,
@@ -449,7 +460,6 @@ async def preview_uploaded_source_page(
     current_user: User = Depends(get_current_user),
 ) -> Response:
     """按需把缓存的预览 PDF 渲染成分页 PNG。"""
-    import pymupdf
 
     if not re.fullmatch(r"[0-9a-f]{32}", token):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Preview not found")
@@ -457,11 +467,10 @@ async def preview_uploaded_source_page(
     if not cache_path.is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Preview not found")
     try:
-        with pymupdf.open(cache_path) as document:
-            if page < 1 or page > document.page_count:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
-            pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
-            png = pixmap.tobytes("png")
+        # 渲染是同步 CPU 活：丢线程池，别在事件循环里画图。
+        import asyncio
+
+        png = await asyncio.to_thread(_render_source_page_png, cache_path, page)
     except HTTPException:
         raise
     except Exception as exc:

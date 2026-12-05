@@ -852,6 +852,11 @@ async def upload_review_attachment(
         raise HTTPException(status_code=413, detail="附件不能超过 50 MB")
     if not contents:
         raise HTTPException(status_code=400, detail="附件为空")
+    # 和稿件上传同一套安全口径：互评成员也是普通账号，不能成为分发恶意文件的
+    # 通道（编辑会下载这些附件）。感染 → 422，扫描器不可用 → 503。
+    from app.domain.submission.security import assert_bytes_safe
+
+    await assert_bytes_safe(contents, original_name)
 
     key = f"{current_user.tenant_id}/review/{report.id}/{uuid4().hex}{suffix}"
     stored_type = (
@@ -908,7 +913,14 @@ async def download_review_attachment(
     item = items[attachment_index]
     data = await get_storage().load(str(item["path"]))
     filename = str(item.get("filename") or "attachment")
-    media_type = str(item.get("content_type") or "application/octet-stream")
+    # 下载件的 content_type 是上传时客户端给的，不能原样回显：一个 .js/.txt
+    # 被标成 text/html，再遇到会嗅探类型的浏览器就是站内 XSS。只允许图片/PDF
+    # 保留类型，其余一律 octet-stream（nosniff 由全局中间件统一加）。
+    raw_type = str(item.get("content_type") or "").lower()
+    if raw_type.startswith("image/") or raw_type == "application/pdf":
+        media_type = raw_type
+    else:
+        media_type = "application/octet-stream"
     disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
     return Response(
         content=data,

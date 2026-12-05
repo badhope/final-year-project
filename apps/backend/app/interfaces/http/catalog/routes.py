@@ -1119,6 +1119,16 @@ async def preview_resource_pages(
         return {"pages": document.page_count}
 
 
+def _render_preview_png(pdf: bytes, page: int) -> bytes:
+    import pymupdf
+
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        if page < 1 or page > document.page_count:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+        pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
+        return pixmap.tobytes("png")
+
+
 @router.get("/{resource_id}/preview/{page}.png")
 async def preview_resource_page(
     resource_id: int,
@@ -1127,15 +1137,13 @@ async def preview_resource_page(
     viewer: User | None = Depends(get_current_user_optional),
 ) -> Response:
     """把持久预览 PDF 的指定页渲成 PNG；翻页按需取，不在手机端解析整份 PDF。"""
-    import pymupdf
+    import asyncio
 
     _resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
     try:
-        with pymupdf.open(stream=pdf, filetype="pdf") as document:
-            if page < 1 or page > document.page_count:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
-            pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
-            png = pixmap.tobytes("png")
+        # 渲染是纯 CPU 的同步操作（一页几十到上百毫秒，公网匿名可触发）：
+        # 放进线程池，否则连点几页就把事件循环占住，整个进程的请求一起变慢。
+        png = await asyncio.to_thread(_render_preview_png, pdf, page)
     except HTTPException:
         raise
     except Exception as exc:
@@ -1426,15 +1434,21 @@ async def preview_resource_source_page_png(
 
     png_path = cache_dir / f"{token}-{page}.png"
     if not png_path.exists():
-        with pymupdf.open(cache_path) as doc:
-            if page > doc.page_count:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND, detail="Page out of range"
-                )
-            pix = doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-            temp_path = png_path.with_suffix(".tmp.png")
-            pix.save(temp_path)
-            temp_path.replace(png_path)
+        import asyncio
+
+        def _render(cache_file: Path = cache_path, out_file: Path = png_path) -> None:
+            with pymupdf.open(cache_file) as doc:
+                if page > doc.page_count:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND, detail="Page out of range"
+                    )
+                pix = doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
+                temp_path = out_file.with_suffix(".tmp.png")
+                pix.save(temp_path)
+                temp_path.replace(out_file)
+
+        # 2 倍像素渲染一页是 CPU 密集的同步操作：放线程池，别卡住事件循环。
+        await asyncio.to_thread(_render)
     return Response(
         content=png_path.read_bytes(),
         media_type="image/png",
@@ -1924,6 +1938,7 @@ async def export_resource_manuscript(
     if format == "png":
         # 预览页仍复用同一份 PDF 产物：先按 pdf 取缓存，再把指定页
         # 渲染成 PNG。这样不会出现“预览版式与下载件不一致”。
+        import asyncio
         pdf_response = await export_resource_manuscript(
             resource_id=resource_id,
             request=request,
@@ -1935,7 +1950,12 @@ async def export_resource_manuscript(
         pdf_path = Path(getattr(pdf_response, "path", ""))
         if not pdf_path.is_file():
             raise HTTPException(status_code=500, detail="PDF cache is not readable")
-        image_path, total_pages = _pdf_page_png(pdf_path, page)
+        # 冷页会调 pdftoppm 子进程（超时 45s）。这是公网端点，同步跑等于
+        # 让一个匿名请求把事件循环冻结几十秒，必须交给线程池。
+        image_path, total_pages = await asyncio.to_thread(_pdf_page_png, pdf_path, page)
+        # 分页 PNG 是在 PDF 命中缓存之后才产生的，落不到“cache miss”那条清理路径上；
+        # 这里顺手按 TTL 清一次，避免翻阅过的页图无限期占盘（14 天）。
+        _prune_export_cache(pdf_path.parent)
         return FileResponse(
             image_path,
             media_type="image/png",

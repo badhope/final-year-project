@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.20.85（2026-12-05）
+> 版本：1.20.86（2026-12-05）
 > 更新：2026-12-05
 > 仓库：`badhope/rubbish`，主分支 `main`  
 > 生产入口：`https://rubbish.argjiemi.cn`
@@ -80,6 +80,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 1.20.81 结构收口：论坛审核域迁 `forum/moderation.py`（routes 3825→3147）；前端 `use-modules.ts` 2931→1808，`keys` 独立为 `query-keys.ts`、稿件审稿域迁 `use-submissions.ts`（引用路径经 barrel 保持不变）。
 - 1.20.82 结构收口：后台站点设置域迁 `api/admin_settings.py`（admin.py 2359→2023），端点状态码拆分前后一致。
 - 1.20.83 启动收口：`pymupdf` 改延迟导入，生产冷导入 7.3–7.8s → 6.4s；同时确认大文件行数对运行时无影响（catalog 3915 行 ≈ 80ms 导入）。
+- 1.20.86 深入代码（二）：公网 PDF 页渲染移入线程池（导出 PNG 冷页的 pdftoppm 曾可冻结事件循环）、互评附件补病毒扫描、附件下载不再回显客户端 content_type。
 - 1.20.85 深入代码：导出抓图 SSRF/越界读修复（`core/image_fetch.py`，拒跳转）、bcrypt 超长口令 500 修复、匿名统计 90 天留存落地（`cli.prune_telemetry` + 每日 cron）、搜索 tag 计数 60s 缓存、查询预算护栏测试。
 - 1.20.84 启动二刀：docx/lxml、bibtexparser/rispy 改延迟导入（本地冷导入 6.4→5.9s）；显式声明 starlette/anyio；预检邮箱改用 EmailStr；新增启动导入预算守卫测试。
 

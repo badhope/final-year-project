@@ -1,3 +1,9 @@
+## [1.20.86] — 2026-12-05
+
+- 修复（可用性，真实缺陷）：三处 PDF 页渲染是同步 CPU/子进程活，却直接跑在 `async def` 里——公网匿名的 `/{id}/export?format=png` 冷页会调 `pdftoppm`（超时 45s），`/{id}/preview/{page}.png` 与原件预览页各自要画一页图。单进程 uvicorn 下，一个访客连点几页就能把整个事件循环冻住，全站一起卡。三处统一改成 `asyncio.to_thread`；分页 PNG 产生于 PDF 命中缓存之后、原本落不到 cache-miss 的清理路径，现在每次出页顺手按 14 天 TTL 清一次。新增 `tests/test_pdf_render_offload.py`（3 项：导出分支源码守卫 + 两个预览端点断言渲染发生在工作线程）。
+- 修复（安全）：互评附件上传从来没走过病毒扫描（稿件上传走过），编辑会下载这些文件，互评成员账号就能当恶意文件中转。接入 `assert_bytes_safe`：感染 422、扫描器不可用 503，与稿件口径一致。
+- 修复（安全）：互评附件下载把上传时的 `content_type` 原样回显——`.txt` 标成 `text/html` 就是同源 XSS。现在只对图片/PDF 保留类型，其余一律 `application/octet-stream`（`Content-Disposition: attachment` 与 `nosniff` 保持）。新增 `tests/test_review_attachment_security.py`（2 项）。
+
 ## [1.20.85] — 2026-12-05
 
 - 修复（安全，真实缺陷）：DOCX 导出的配图下载把作者可控的正文 URL / 路径当可信输入——`http(s)` 链接直接用 `urllib` 抓取，可打内网面板与云元数据（169.254.169.254）；`else` 分支还接受任意绝对路径，能把别人的文件读进导出的 Word。新增 `app/core/image_fetch.py`：只允许 http/https、解析出的**每个** IP 都必须 `is_global`（私网/CGNAT/回环/链路本地/保留段全拒）、**不跟随重定向**（否则 302 到内网就绕过入口校验）、不走系统代理、8MB 上限、5s 超时、按文件头只认 PNG/JPEG/GIF/WebP。`_add_picture` 改为：data URI 走魔法数+体积校验，同站 `/api/catalog/...` 仍走 localhost，其余走 `fetch_remote_image`，本地路径必须 `is_relative_to(base_dir)`。`tests/test_image_fetch.py` 15 项（含“302 到内网不被跟随”）全过。
