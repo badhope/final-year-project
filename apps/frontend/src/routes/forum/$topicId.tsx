@@ -314,7 +314,7 @@ function ReplyCard({
           )}
         </div>
 
-        <MarkdownContent text={reply.body} className="text-[15px] leading-relaxed" />
+        <MarkdownContent text={reply.body} mentions className="text-[15px] leading-relaxed" />
 
         <div className="flex items-center gap-1 border-t pt-1.5">
           <ReactionBar
@@ -675,7 +675,7 @@ function ForumTopicPage() {
               页边讨论可以只有一个问题（引文就是上下文），此时不渲染空正文。 */}
           {topic.body.trim() ? (
             <div className="forum-topic-body markdown-body">
-              <MarkdownContent text={topic.body} />
+              <MarkdownContent text={topic.body} mentions />
             </div>
           ) : null}
 

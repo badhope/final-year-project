@@ -131,10 +131,21 @@ function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
 const markdownComponents: Components = {
   a: ({ href, children, ...props }) => {
     const external = typeof href === 'string' && /^https?:\/\//i.test(href)
+    // 提及链接由 remarkMentions 生成：/u/<username> 且文字以 @ 开头。
+    // 给它一个胶囊外观，读正文时能一眼认出「这里点得到人」。
+    const childText =
+      typeof children === 'string'
+        ? children
+        : Array.isArray(children) && typeof children[0] === 'string'
+          ? (children[0] as string)
+          : ''
+    const mention =
+      typeof href === 'string' && href.startsWith('/u/') && childText.startsWith('@')
     return (
       <a
         href={href}
         {...props}
+        className={mention ? cn('md-mention', (props as { className?: string }).className) : (props as { className?: string }).className}
         {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       >
         {children}
@@ -160,6 +171,7 @@ const markdownComponents: Components = {
 type MdNode = {
   type?: string
   value?: string
+  url?: string
   children?: MdNode[]
 }
 
@@ -188,6 +200,66 @@ export function remarkCjkStrong() {
   }
 }
 
+/**
+ * 正文里的 @用户名 变成能点的人。
+ *
+ * 后端的提及判定是 `(?<![\w.@])@([A-Za-z0-9_\-\u4e00-\u9fa5]{2,20})`，
+ * 这里用同一套规则：**只有真的会发出通知的写法才变成链接**，邮箱式
+ * （a@b.com）和写错的名字保持纯文本，不制造点进去是 404 的链接。
+ *
+ * 只动文本节点：代码块、已有链接里不再插链接（链接套链接在 markdown 里是无意义结构）。
+ */
+const MENTION_PATTERN = /(?<![\w.@])@([A-Za-z0-9_\-\u4e00-\u9fa5]{2,20})/g
+
+function splitMentions(value: string): MdNode[] {
+  const nodes: MdNode[] = []
+  const re = new RegExp(MENTION_PATTERN.source, 'g')
+  let last = 0
+  let match: RegExpExecArray | null
+  while ((match = re.exec(value))) {
+    const [whole, username] = match
+    const start = match.index
+    if (start > last) nodes.push({ type: 'text', value: value.slice(last, start) })
+    nodes.push({
+      type: 'link',
+      url: `/u/${username}`,
+      children: [{ type: 'text', value: whole }],
+    })
+    last = start + whole.length
+  }
+  if (last < value.length) nodes.push({ type: 'text', value: value.slice(last) })
+  return nodes.length ? nodes : [{ type: 'text', value }]
+}
+
+export function remarkMentions() {
+  return (tree: MdNode) => {
+    const walk = (node: MdNode) => {
+      if (!Array.isArray(node.children)) return
+      const out: MdNode[] = []
+      for (const child of node.children) {
+        if (child.type === 'text' && typeof child.value === 'string' && child.value.includes('@')) {
+          out.push(...splitMentions(child.value))
+          continue
+        }
+        // 链接、代码、原始 HTML 内部不解析提及
+        if (
+          child.type === 'link' ||
+          child.type === 'code' ||
+          child.type === 'inlineCode' ||
+          child.type === 'html'
+        ) {
+          out.push(child)
+          continue
+        }
+        walk(child)
+        out.push(child)
+      }
+      node.children = out
+    }
+    walk(tree)
+  }
+}
+
 export function markdownUrlTransform(url: string): string {
   return url.startsWith('data:image/') ? url : defaultUrlTransform(url)
 }
@@ -195,14 +267,17 @@ export function markdownUrlTransform(url: string): string {
 export function MarkdownContent({
   text,
   className,
+  mentions = false,
 }: {
   text: string
   className?: string
+  /** 是否把 @用户名 渲染成个人页链接（论坛正文/楼层用 true，文章正文保持原样）。 */
+  mentions?: boolean
 }) {
   return (
     <div className={cn('markdown-body', className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkCjkStrong]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkCjkStrong, ...(mentions ? [remarkMentions] : [])]}
         rehypePlugins={[
           rehypeRaw,
           [rehypeSanitize, markdownSanitizeSchema],

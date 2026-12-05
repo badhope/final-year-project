@@ -49,4 +49,17 @@ describe('MarkdownContent', () => {
     expect(img?.getAttribute('onerror')).toBeNull()
     expect(container.querySelector('script')).toBeNull()
   })
+
+  it('把 @用户名 变成个人页链接，但只限论坛正文', () => {
+    const text = '前一句，@bigbad 看这个；邮箱 a@b.com 不算，代码 `@nobody` 也不算。'
+    const { container, rerender } = render(<MarkdownContent text={text} mentions />)
+    const link = container.querySelector('a.md-mention')
+    expect(link?.getAttribute('href')).toBe('/u/bigbad')
+    expect(link?.textContent).toBe('@bigbad')
+    // 邮箱、行内代码不生成链接
+    expect(container.querySelector('a[href="/u/b.com"]')).toBeNull()
+    expect(container.querySelector('a[href="/u/nobody"]')).toBeNull()
+    rerender(<MarkdownContent text={text} />)
+    expect(container.querySelector('a.md-mention')).toBeNull()
+  })
 })

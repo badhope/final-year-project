@@ -403,6 +403,22 @@ h4 {
   /* 白底只给图本身，暗色主题下不刺眼 */
   background: white;
 }
+/* 正文里的 @提及：读的时候能认出这是个能点的人，而不是一段灰字。
+   胶囊底用主色的半透明，深色下也不会变成一块亮斑。 */
+.markdown-body a.md-mention {
+  padding: 0.05em 0.35em;
+  border: 1px solid color-mix(in oklab, var(--primary) 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.markdown-body a.md-mention:hover {
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
+  text-decoration: none;
+}
 /* 站内互评表情包：不按正文配图占满整行，保持“表情”的尺度。 */
 /* 正文插图：点击查看原图（灯箱只做阅读放大，不改变正文排版）。 */
 .markdown-body img.md-image-zoom {
