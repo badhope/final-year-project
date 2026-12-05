@@ -27,6 +27,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    Computed,
     DateTime,
     Float,
     ForeignKey,
@@ -222,6 +223,15 @@ class Resource(Base, TenantScopedMixin):
         onupdate=utcnow,
         nullable=False,
     )
+    # 对外「最新」排序键：已发布的用 publish_at，排期中的用 created_at。
+    # 存在列里（生成列）而不是每次 ORDER BY 里写 coalesce()，才能被索引
+    # 直接支撑；值恒等于 coalesce(publish_at, created_at)，口径不变。
+    # created_at 非空，所以它也不会为空。
+    sort_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        Computed("coalesce(publish_at, created_at)", persisted=True),
+        nullable=True,
+    )
 
     # __table_args__ 放在类体末尾：其中的 created_at.desc() 需要引用
     # 上面已定义的 created_at 列对象（类体自上而下求值）。
@@ -246,6 +256,9 @@ class Resource(Base, TenantScopedMixin):
         # GIN trigram（pg_trgm）索引：PG 专属，SQLite 下 create_all 忽略
         # using/ops 参数，仅退化为普通索引（无害）。
         Index("ix_resources_tenant_publish_at", "tenant_id", "publish_at"),
+        # 「最新发布」分页（发现页 first-lines / 搜索兜底排序）的支撑索引：
+        # 排序键落在生成列上，租户过滤 + 倒序 + id 兜底一个索引走完。
+        Index("ix_resources_tenant_sort", "tenant_id", sort_at.desc(), id.desc()),
         Index(
             "ix_resources_title_trgm",
             "title",

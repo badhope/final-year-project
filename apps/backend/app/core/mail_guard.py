@@ -27,6 +27,11 @@ logger = get_logger("rubbish.mail_guard")
 # address -> monotonic timestamps of accepted sends (oldest first)
 _sent: dict[str, list[float]] = defaultdict(list)
 
+# 地址计数只增不删就会变成内存增长点：这个端点允许任意邮箱（注册验证码），
+# 脚本换着地址刷就是无界 key。上限给足（8192 个地址 ≈ 几 MB），超了先清过期项，
+# 仍然超就只放行、不再记账——护栏退化一层，也不会吃内存。
+_MAX_TRACKED_ADDRESSES = 8192
+
 
 def _normalize(address: str) -> str:
     return address.strip().lower()
@@ -45,6 +50,10 @@ def allow_email_to(address: str) -> bool:
     cooldown = float(settings.email_per_address_cooldown)
     limit = settings.email_per_address_limit
 
+    _prune_tracked(now, window)
+    if key not in _sent and len(_sent) >= _MAX_TRACKED_ADDRESSES:
+        logger.info("email_guard_capacity", tracked=len(_sent))
+        return True
     bucket = [ts for ts in _sent[key] if now - ts < window]
     if bucket and now - bucket[-1] < cooldown:
         _sent[key] = bucket
@@ -62,6 +71,15 @@ def allow_email_to(address: str) -> bool:
     bucket.append(now)
     _sent[key] = bucket
     return True
+
+
+def _prune_tracked(now: float, window: float) -> None:
+    """Drop addresses whose last accepted send is outside the window."""
+    if len(_sent) <= _MAX_TRACKED_ADDRESSES:
+        return
+    stale = [key for key, stamps in _sent.items() if not stamps or now - stamps[-1] >= window]
+    for key in stale:
+        del _sent[key]
 
 
 def reset_mail_guard() -> None:

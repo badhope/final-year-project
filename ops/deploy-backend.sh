@@ -57,6 +57,20 @@ sudo -n cp -a "$NEW_DIR/alembic.ini" "$NEW_DIR/deploy_server.py" "$NEW_DIR/pypro
 sudo -n cp -a "/tmp/rubbish-version-${STAMP}" "${APP_DIR}/VERSION"
 sudo -n chown -R deploy:deploy "${APP_DIR}/app" "${APP_DIR}/alembic"
 
+# Schema before serving: migrations are idempotent and additive here (never drop
+# columns a rollback might still need). A failure aborts before restart, so the
+# old process keeps running on the old schema instead of half-applying code.
+ENV_FILE="${ENV_FILE:-/www/wwwroot/rubbish.argjiemi.cn/.env}"
+if ! sudo -n -u deploy bash -lc "set -a; . '${ENV_FILE}'; set +a; cd '${APP_DIR}' && .venv/bin/python -m alembic upgrade head"; then
+  echo "migration failed, restoring code from ${ROLLBACK}"
+  sudo -n rsync -a --delete --exclude='__pycache__' "$ROLLBACK/app/" "${APP_DIR}/app/"
+  sudo -n rsync -a --delete --exclude='__pycache__' "$ROLLBACK/alembic/" "${APP_DIR}/alembic/"
+  sudo -n cp -a "$ROLLBACK/alembic.ini" "$ROLLBACK/deploy_server.py" "$ROLLBACK/pyproject.toml" "${APP_DIR}/"
+  [ -f "$ROLLBACK/VERSION" ] && sudo -n cp -a "$ROLLBACK/VERSION" "${APP_DIR}/VERSION"
+  sudo -n chown -R deploy:deploy "${APP_DIR}/app" "${APP_DIR}/alembic"
+  exit 1
+fi
+
 sudo -n systemctl restart "$SERVICE"
 sleep 4
 

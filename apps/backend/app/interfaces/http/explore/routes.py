@@ -559,7 +559,10 @@ async def first_lines(
     """
     tenant_id = require_tenant_id()
     shows_openings = viewer_can_read_bodies(viewer)
-    order = func.coalesce(Resource.publish_at, Resource.created_at)
+    # 排序键是库里的生成列 sort_at（= coalesce(publish_at, created_at)），
+    # 与 ix_resources_tenant_sort 对得上；口径不变，只是别让 ORDER BY 里
+    # 现算表达式、索引没法用。
+    order = Resource.sort_at
     rows = list(
         (
             await db.execute(

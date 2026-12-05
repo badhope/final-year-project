@@ -1,3 +1,10 @@
+## [1.20.87] — 2026-12-05
+
+- 性能（结构）：`resources` 新增存储生成列 `sort_at = coalesce(publish_at, created_at)` 与复合索引 `ix_resources_tenant_sort (tenant_id, sort_at DESC, id DESC)`（迁移 `084_resource_sort_at`）。「发现」页 first-lines 与搜索兜底排序原先在 `ORDER BY` 里现算表达式，索引无从下手；现在排序键落在列上，租户过滤 + 倒序 + id 兜底一个索引走完，排序口径（含排期稿用 publish_at、未排期用 created_at）逐字不变。生产实测 283 行生成列值与旧表达式一致。
+- 运维（真缺陷）：`ops/deploy-backend.sh` 此前只同步代码、**从不执行迁移**——schema 变化全靠手工，代码与库随时可能脱节。现在在重启前跑 `alembic upgrade head`，失败即恢复代码且不重启（旧进程继续跑旧 schema），成功才重启。
+- 修复：删除资源原来先撤全文索引再提交事务，commit 失败会出现「库里还有这篇、搜索结果里没了」。改为提交成功后再撤索引，与创建/更新保持一致。
+- 修复：收件护栏的地址计数只增不删（`/api/auth/register/email-code/request` 接受任意邮箱，可被刷成无界字典）。加上限 8192 与过期项清理，清理完仍满就只放行不记账——护栏退化一层，内存不再增长。新增 `tests/test_mail_guard_capacity.py`（3 项）与 `tests/test_resource_sort_column.py`（2 项）。
+
 ## [1.20.86] — 2026-12-05
 
 - 修复（可用性，真实缺陷）：三处 PDF 页渲染是同步 CPU/子进程活，却直接跑在 `async def` 里——公网匿名的 `/{id}/export?format=png` 冷页会调 `pdftoppm`（超时 45s），`/{id}/preview/{page}.png` 与原件预览页各自要画一页图。单进程 uvicorn 下，一个访客连点几页就能把整个事件循环冻住，全站一起卡。三处统一改成 `asyncio.to_thread`；分页 PNG 产生于 PDF 命中缓存之后、原本落不到 cache-miss 的清理路径，现在每次出页顺手按 14 天 TTL 清一次。新增 `tests/test_pdf_render_offload.py`（3 项：导出分支源码守卫 + 两个预览端点断言渲染发生在工作线程）。

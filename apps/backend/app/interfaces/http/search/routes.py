@@ -362,7 +362,7 @@ async def search(
                                 (Resource.title.ilike(like), 1),
                                 else_=2,
                             ),
-                            func.coalesce(Resource.publish_at, Resource.created_at).desc(),
+                            Resource.sort_at.desc(),
                             Resource.id.desc(),
                         )
                         .offset(offset)

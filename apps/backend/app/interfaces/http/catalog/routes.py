@@ -3136,7 +3136,6 @@ async def delete_resource(
     deleted_title = resource.title
     preview_keys = [k for k in (resource.preview_docx_path, resource.preview_pdf_path) if k]
     await db.delete(resource)
-    await fulltext.unindex_resource(resource_id)  # best-effort, never raises
     db.add(
         AuditLog(
             tenant_id=current_admin.tenant_id,
@@ -3148,6 +3147,9 @@ async def delete_resource(
         )
     )
     await db.commit()
+    # 先提交再撤索引：提交失败时库里还有这条记录，索引也应当还在；
+    # 反过来（先撤索引再提交）一旦 commit 失败，搜索结果就凭空少一篇。
+    await fulltext.unindex_resource(resource_id)  # best-effort, never raises
     if preview_keys:
         from app.core.storage import get_storage
 
