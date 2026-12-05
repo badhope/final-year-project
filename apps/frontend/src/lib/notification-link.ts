@@ -176,6 +176,16 @@ export function notificationDestination(
         ? { to: '/submissions', search: { submission: id }, label: '打开作品' }
         : { to: '/submissions', label: '我的稿件' }
     case 'forum_topic':
+      if (type === 'forum.mention') {
+        return id
+          ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去看被提到的地方' }
+          : { to: '/forum', label: '去主题论坛' }
+      }
+      if (type === 'forum.reaction') {
+        return id
+          ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看你的帖子' }
+          : { to: '/forum', label: '去主题论坛' }
+      }
       return id
         ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看回复' }
         : { to: '/forum', label: '去主题论坛' }

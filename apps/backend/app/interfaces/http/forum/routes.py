@@ -230,7 +230,19 @@ class TopicCreate(BaseModel):
         return self
 
 
-REACTION_KINDS = ("agree", "helpful", "bookmark")
+REACTION_KINDS = ("agree", "helpful", "insightful", "interesting", "bookmark")
+
+# 表态的中文名，用于通知文案；与前端按钮文案保持一致。
+REACTION_LABELS = {
+    "agree": "赞同",
+    "helpful": "有帮助",
+    "insightful": "受启发",
+    "interesting": "有意思",
+}
+
+# @提及：只认行内 @用户名（用户名是字母数字下划线连字符或汉字，2–20 字）。
+# 排除邮箱样式的 a@b.com：@ 前面不能紧贴单词字符或点号。
+MENTION_RE = re.compile(r"(?<![\w.@])@([A-Za-z0-9_\-\u4e00-\u9fa5]{2,20})")
 
 
 class ReplyCreate(BaseModel):
@@ -1495,6 +1507,33 @@ async def create_reply(
                     related_type="forum_topic",
                     related_id=str(topic.id),
                 )
+    # @提及：把被点到的人单独通知一次，类型独立（forum.mention），
+    # 前端「提及」分类直接筛它，不与「有人回复了本帖」混在一起。
+    mentioned = {name.lower() for name in MENTION_RE.findall(payload.body)}
+    mentioned.discard((current_user.username or "").lower())
+    if mentioned:
+        mentioned_users = (
+            (await db.execute(select(User).where(func.lower(User.username).in_(mentioned))))
+            .scalars()
+            .all()
+        )
+        for mentioned_user in mentioned_users:
+            if mentioned_user.id == current_user.id:
+                continue
+            prefs = notifications.merged_prefs(mentioned_user)
+            if not prefs.get("in_app_forum"):
+                continue
+            await notifications.create(
+                db,
+                tenant_id=tenant_id,
+                user_id=mentioned_user.id,
+                type_="forum.mention",
+                title=f"「{topic.title[:80]}」里有人提到了你",
+                body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
+                related_type="forum_topic",
+                related_id=str(topic.id),
+            )
+
     await db.commit()
     await db.refresh(reply)
     # 回帖计入全站活跃经验；失败不影响回帖本身。
@@ -1896,7 +1935,7 @@ async def delete_topic(
 class ReactionToggle(BaseModel):
     target_type: Literal["topic", "reply"]
     target_id: int = Field(ge=1)
-    kind: Literal["agree", "helpful", "bookmark"]
+    kind: Literal["agree", "helpful", "insightful", "interesting", "bookmark"]
 
 
 class ReactionOut(BaseModel):
@@ -1968,6 +2007,8 @@ async def toggle_reaction(
     else:
         await db.delete(existing)
         active = False
+    if active and payload.kind != "bookmark":
+        await _notify_reaction(db, tenant_id, current_user, payload, target)
     await db.commit()
 
     counts, _ = await _reaction_summary(
@@ -1982,6 +2023,75 @@ async def toggle_reaction(
         kind=payload.kind,
         active=active,
         counts=counts.get(payload.target_id, {k: 0 for k in REACTION_KINDS}),
+    )
+
+
+async def _notify_reaction(
+    db: AsyncSession,
+    tenant_id: object,
+    actor: User,
+    payload: ReactionToggle,
+    target: object,
+) -> None:
+    """有人给你的帖子或楼层点了表态，通知作者一次。
+
+    通知放在同一事务里（与 reaction 行一起提交）；同一 (接收人, 目标, 文案)
+    只会存在一条——反复取消/再点不会把作者的通知栏刷满。
+    """
+    from app.domain.notifications import services as notifications
+    from app.domain.notifications.models import Notification
+
+    label = REACTION_LABELS.get(payload.kind)
+    if label is None:
+        return
+    author_id = getattr(target, "author_id", None)
+    if not author_id or author_id == actor.id:
+        return
+    author = (await db.execute(select(User).where(User.id == author_id))).scalar_one_or_none()
+    if author is None or not notifications.wants(author, "in_app_forum"):
+        return
+
+    if isinstance(target, ForumTopic):
+        topic_id = target.id
+        title = f"「{target.title[:60]}」收到一个「{label}」"
+    else:
+        topic_id = target.topic_id
+        topic_row = (
+            await db.execute(
+                select(ForumTopic).where(
+                    ForumTopic.id == target.topic_id,
+                    ForumTopic.tenant_id == target.tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
+        topic_title = topic_row.title[:60] if topic_row is not None else "主题帖"
+        title = f"你在「{topic_title}」的楼层收到一个「{label}」"
+
+    body = f"{actor.display_name or actor.username}"
+    # related_id 一律指向主题帖：通知点开应该落到那篇帖子上，而不是某个楼层 id。
+    related_id = str(topic_id)
+    existing = (
+        await db.execute(
+            select(Notification.id).where(
+                Notification.tenant_id == author.tenant_id,
+                Notification.user_id == author.id,
+                Notification.type == "forum.reaction",
+                Notification.related_id == related_id,
+                Notification.body == body,
+            )
+        )
+    ).first()
+    if existing is not None:
+        return
+    await notifications.create(
+        db,
+        tenant_id=tenant_id,
+        user_id=author.id,
+        type_="forum.reaction",
+        title=title,
+        body=body,
+        related_type="forum_topic",
+        related_id=related_id,
     )
 
 

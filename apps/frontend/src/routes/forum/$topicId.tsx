@@ -6,7 +6,7 @@ import {
   ArrowLeft,
   Bookmark,
   Flag,
-  HeartHandshake,
+  HeartHandshake, Lightbulb, Sparkles,
   ImagePlus,
   Bell,
   BellOff,
@@ -58,7 +58,7 @@ export const Route = createFileRoute('/forum/$topicId')({
   component: ForumTopicPage,
 })
 
-type ReactionKind = 'agree' | 'helpful' | 'bookmark'
+type ReactionKind = 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
 
 interface ForumTopic {
   id: number
@@ -151,6 +151,8 @@ const REACTIONS: {
 }[] = [
   { kind: 'agree', label: '赞同', icon: ThumbsUp },
   { kind: 'helpful', label: '有帮助', icon: HeartHandshake },
+  { kind: 'insightful', label: '受启发', icon: Lightbulb },
+  { kind: 'interesting', label: '有意思', icon: Sparkles },
   { kind: 'bookmark', label: '收藏', icon: Bookmark },
 ]
 

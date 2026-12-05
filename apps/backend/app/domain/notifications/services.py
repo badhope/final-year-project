@@ -60,6 +60,8 @@ _IN_APP_PREF_BY_TYPE = {
     "comment.new": "in_app_comment",
     "forum.reply": "in_app_forum",
     "forum.moderation_sla": "in_app_forum",
+    "forum.mention": "in_app_forum",
+    "forum.reaction": "in_app_forum",
 }
 _IN_APP_PREF_BY_PREFIX = {
     "review.": "in_app_review",
@@ -81,6 +83,8 @@ _EMAIL_PREF_BY_EVENT = {
     "rework_reminder": "email_submission",
     "submission.triage_overdue": "email_submission",
     "forum.moderation_sla": "email_forum",
+    "forum.mention": "email_forum",
+    "forum.reaction": "email_forum",
     "appeal.decision": "email_submission",
     "release.scheduled_failed": "email_release",
     "publication.daily": "email_release",

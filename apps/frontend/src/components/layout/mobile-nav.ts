@@ -1,6 +1,7 @@
 import {
   Accessibility,
   Activity,
+  Bell,
   BookOpen,
   Gavel,
   Home,
@@ -52,6 +53,14 @@ export const MOBILE_PRIMARY: MobileNavItem[] = [
 // 抽屉里的次级入口只保留工作台、关于本站与管理，
 // 动态、合集、标签、书单都收进「作品」页内的浏览层级。
 export const MOBILE_MORE: MobileMoreItem[] = [
+  {
+    to: '/me',
+    search: { notifications: 'true' },
+    label: '通知',
+    icon: Bell,
+    auth: true,
+    group: '工作台',
+  },
   { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
   {
     to: '/submissions/pending',

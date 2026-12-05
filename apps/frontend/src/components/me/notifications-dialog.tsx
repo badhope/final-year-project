@@ -2,7 +2,13 @@ import { useEffect, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowUpRight, Bell, CheckCheck, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useDeleteNotification, useMarkAllRead, useMarkRead, useNotifications } from '@/hooks/api/use-modules'
+import {
+  useDeleteNotification,
+  useMarkAllRead,
+  useMarkRead,
+  useNotifications,
+  type NotificationCategory,
+} from '@/hooks/api/use-modules'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,6 +28,15 @@ import {
 } from './notification-scroll'
 import { shortDateTime } from './format'
 
+const NOTIFICATION_TABS: { label: string; value: NotificationCategory | null }[] = [
+  { label: '全部', value: null },
+  { label: '回复与评论', value: 'community' },
+  { label: '提及', value: 'mention' },
+  { label: '互评', value: 'review' },
+  { label: '投稿', value: 'submission' },
+  { label: '系统', value: 'system' },
+]
+
 export function NotificationsDialog({
   open,
   onOpenChange,
@@ -30,7 +45,9 @@ export function NotificationsDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const [page, setPage] = useState(1)
-  const notifications = useNotifications(page, 50)
+  // 分类不是「筛选」，是四种不同的注意力：有人回我、有人点我名、工作流要我动手、系统通知。
+  const [category, setCategory] = useState<NotificationCategory | undefined>(undefined)
+  const notifications = useNotifications(page, 50, category)
   const markAll = useMarkAllRead()
   const markOne = useMarkRead()
   const remove = useDeleteNotification()
@@ -39,6 +56,11 @@ export function NotificationsDialog({
   useEffect(() => {
     if (open) setPage(1)
   }, [open])
+
+  const pickCategory = (next: NotificationCategory | undefined) => {
+    setCategory(next)
+    setPage(1)
+  }
 
   const onMarkAll = async () => {
     try {
@@ -148,6 +170,27 @@ export function NotificationsDialog({
               </Button>
             </div>
           </div>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {NOTIFICATION_TABS.map((tab) => {
+              const active = (tab.value ?? undefined) === category
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => pickCategory(tab.value ?? undefined)}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 text-[11px] transition-colors',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              )
+            })}
+          </div>
         </DialogHeader>
 
         <div
@@ -166,7 +209,9 @@ export function NotificationsDialog({
           {notifications.isLoading ? <Loading /> : null}
           {!notifications.isLoading && !notifications.isError && (notifications.data?.data.length ?? 0) === 0 ? (
             <div className="flex min-h-[160px] items-center justify-center py-14 text-center text-sm text-muted-foreground">
-              还没有通知。有人回应、提到你或关注的人发布内容时会出现在这里。
+              {category === 'mention'
+                ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
+                : '还没有通知。有人回应、提到你或关注的人发布内容时会出现在这里。'}
             </div>
           ) : null}
           {!notifications.isError ? (

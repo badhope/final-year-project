@@ -463,6 +463,7 @@ export function useRemoveReadingListItem() {
 // --- Notifications ---
 export type NotificationCategory =
   | 'review'
+  | 'mention'
   | 'submission'
   | 'claim'
   | 'feedback'
