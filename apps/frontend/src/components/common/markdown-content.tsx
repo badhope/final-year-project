@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -66,6 +68,66 @@ export const markdownSanitizeSchema = {
   },
 }
 
+/**
+ * 论坛正文和评论里的图片：默认按栏宽显示，点一下铺满屏幕看细节。
+ *
+ * 文章页的 ManuscriptRender 早就有这套 lightbox；论坛一直是纯 <img>，
+ * 长图里的字得靠缩放浏览器才能读。这里沿用同一套 .md-lightbox 样式，
+ * 不新造一个外观。Esc / 点背景都能关。
+ */
+function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  // 灯箱挂到 body 上，键盘焦点还在图片上；Esc 必须监听 window 才能可靠关掉。
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+  return (
+    <>
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="md-image-zoom"
+        role="button"
+        tabIndex={0}
+        title="点击看大图"
+        onClick={() => setOpen(true)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
+        {...props}
+      />
+      {open
+        ? createPortal(
+            <div
+              className="md-lightbox"
+              role="dialog"
+              aria-modal="true"
+              aria-label={alt || '看大图'}
+              onClick={close}
+            >
+              <img src={src} alt={alt} onClick={(event) => event.stopPropagation()} />
+              <button type="button" className="md-lightbox-close" onClick={close}>
+                关闭
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
+  )
+}
+
 const markdownComponents: Components = {
   a: ({ href, children, ...props }) => {
     const external = typeof href === 'string' && /^https?:\/\//i.test(href)
@@ -81,7 +143,7 @@ const markdownComponents: Components = {
   },
   img: ({ src, alt, ...props }) =>
     typeof src === 'string' && src ? (
-      <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" {...props} />
+      <MarkdownImage src={src} alt={alt ?? ''} {...props} />
     ) : null,
   table: ({ children }) => (
     <div className="md-table-wrap" tabIndex={0}>
