@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import html
 import json
+import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -29,6 +30,17 @@ from app.domain.catalog.visibility import public_conditions
 from app.models import Tenant
 
 router = APIRouter(tags=["seo"])
+
+# sitemap.xml 是爬虫轮询端点，每请求重算全量 URL 没有意义：内容没有变化时
+# 输出完全一致，变化时 5 分钟内被重新生成也足够。缓存只按站点根与租户 slug
+# 分键，不缓存 404（登录墙分支在缓存之前就返回）。
+_SITEMAP_TTL_SECONDS = 300.0
+_sitemap_cache: dict[str, tuple[float, str]] = {}
+
+
+def clear_sitemap_cache() -> None:
+    """Drop the rendered sitemap cache (tests / manual invalidation)."""
+    _sitemap_cache.clear()
 
 SITE_NAME = "Rubbish"
 SITE_TITLE = "Rubbish — 公开写作与讨论社区"
@@ -250,6 +262,34 @@ async def ai_txt(request: Request) -> Response:
     )
 
 
+async def _published_sitemap_rows(db: AsyncSession) -> list[Any]:
+    """Rows the sitemap needs: id + timestamps only, no full ORM records."""
+    # 只取 id 与时间戳，避免为全量条目加载整条 ORM 记录（含摘要与标签）。
+    tenant_id = (
+        await db.execute(
+            select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug)
+        )
+    ).scalar_one_or_none()
+    rows: list[Any] = []
+    if tenant_id is not None:
+        rows = list(
+            (
+                await db.execute(
+                    select(
+                        Resource.id,
+                        Resource.publish_at,
+                        Resource.updated_at,
+                        Resource.created_at,
+                    )
+                    .where(*public_conditions(), Resource.tenant_id == tenant_id)
+                    .order_by(Resource.created_at.desc())
+                    .limit(5000)
+                )
+            ).all()
+        )
+    return rows
+
+
 @router.get("/sitemap.xml", response_class=Response, include_in_schema=False)
 async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     if get_access_policy().auth_wall_enabled:
@@ -257,6 +297,11 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
     root = _root(request)
+    cache_key = f"{root}|{settings.bootstrap_tenant_slug}"
+    now = time.monotonic()
+    cached = _sitemap_cache.get(cache_key)
+    if cached is not None and now - cached[0] < _SITEMAP_TTL_SECONDS:
+        return Response(content=cached[1], media_type="application/xml")
     urls: list[tuple[str, str, str, str | None]] = [
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
@@ -272,12 +317,12 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/accessibility", "yearly", "0.3", None),
         (f"{root}/privacy", "yearly", "0.3", None),
     ]
-    rows = await _published_resources(db)
-    for r in rows:
-        lastmod = r.publish_at or r.updated_at or r.created_at
+    rows = await _published_sitemap_rows(db)
+    for rid, publish_at, updated_at, created_at in rows:
+        lastmod = publish_at or updated_at or created_at
         urls.append(
             (
-                f"{root}/catalog/{r.id}",
+                f"{root}/catalog/{rid}",
                 "monthly",
                 "0.7",
                 lastmod.date().isoformat() if lastmod else None,
@@ -298,7 +343,9 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
             "</url>"
         )
     lines.append("</urlset>")
-    return Response(content="\n".join(lines), media_type="application/xml")
+    body = "\n".join(lines)
+    _sitemap_cache[cache_key] = (now, body)
+    return Response(content=body, media_type="application/xml")
 
 
 @router.get("/llms.txt", response_class=Response, include_in_schema=False)

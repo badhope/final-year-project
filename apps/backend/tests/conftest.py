@@ -119,17 +119,20 @@ async def fresh_database() -> AsyncGenerator[None, None]:
     """
     # 收件护栏是进程级状态：不清空的话，前一个用例发过 user@example.com，
     # 后一个用同一地址的用例会被 60s 冷却挡掉，断言「邮件已发送」直接失败。
+    from app.api.seo import clear_sitemap_cache
     from app.core.mail_guard import reset_mail_guard
     from app.domain.catalog.engagement import clear_engagement_cache
 
     reset_mail_guard()
     clear_engagement_cache()
+    clear_sitemap_cache()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield
     reset_mail_guard()
     clear_engagement_cache()
+    clear_sitemap_cache()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 
