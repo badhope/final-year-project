@@ -1340,6 +1340,8 @@ export const TEXT_EN: Record<string, string> = {
   "赞同": 'Agree',
   "反对": 'Disagree',
   "有帮助": 'Helpful',
+  "受启发": 'Insightful',
+  "有意思": 'Interesting',
   "没帮助": 'Not helpful',
   "表情": 'Emoji',
   "表情包": 'Sticker',
