@@ -34,6 +34,8 @@ class CommentResponse(BaseModel):
     user_id: int
     author_name: str
     author_avatar_url: str | None = None
+    # 官方认证蓝标（编辑部/管理员默认有）
+    author_verified: bool = False
     body: str
     kind: Literal["note", "question", "supplement", "challenge"] = "note"
     parent_id: int | None = None

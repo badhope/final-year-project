@@ -165,6 +165,11 @@ class User(Base, TenantScopedMixin):
         String(32), nullable=False, default="user", server_default="user"
     )
     is_email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # 官方认证蓝标：编辑部成员默认显示（见 app/domain/users/badge.py 的判定），
+    # 也可以单独发给客座编辑、长期审稿人等非编制身份。
+    is_verified: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="false"
+    )
     token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     # Independent from token_version so refresh rotation does not log out
     # every device the way logout / password change do.

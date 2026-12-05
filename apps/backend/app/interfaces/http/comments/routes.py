@@ -21,6 +21,7 @@ from app.core.moderation import rejection_detail
 from app.core.time import utcnow
 from app.domain.catalog.visibility import is_public_resource
 from app.domain.comments.models import Comment
+from app.domain.users.badge import is_verified_badge
 from app.domain.notifications import services as notifications
 from app.interfaces.http.comments.schemas import (
     CommentAuthorResponseCreate,
@@ -50,19 +51,27 @@ async def _serialize(
                 UserModel.username,
                 UserModel.display_name,
                 UserModel.avatar_url,
+                UserModel.is_verified,
+                UserModel.role,
+                UserModel.is_admin,
             ).where(UserModel.id.in_(user_ids))
         )
         profiles = {
-            uid: (display_name or uname, avatar_url)
-            for uid, uname, display_name, avatar_url in result.all()
+            uid: (
+                display_name or uname,
+                avatar_url,
+                is_verified_badge(verified, role, admin),
+            )
+            for uid, uname, display_name, avatar_url, verified, role, admin in result.all()
         }
     return [
         CommentResponse(
             id=r.id,
             resource_id=r.resource_id,
             user_id=r.user_id,
-            author_name=profiles.get(r.user_id, ("已注销用户", None))[0],
-            author_avatar_url=profiles.get(r.user_id, ("已注销用户", None))[1],
+            author_name=profiles.get(r.user_id, ("已注销用户", None, False))[0],
+            author_avatar_url=profiles.get(r.user_id, ("已注销用户", None, False))[1],
+            author_verified=profiles.get(r.user_id, ("已注销用户", None, False))[2],
             body=r.body,
             kind=r.kind or "note",
             parent_id=r.parent_id,

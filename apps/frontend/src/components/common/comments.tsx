@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Flag, Loader2, MessageSquare, Trash2 } from 'lucide-react'
+import { BadgeCheck, Flag, Loader2, MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
@@ -224,6 +224,9 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               />
             ) : null}
             <p className="text-sm font-medium">{c.author_name}</p>
+            {c.author_verified ? (
+              <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
+            ) : null}
             {isChild && (
               <span className="text-[11px] text-muted-foreground">
                 回复 {threadRoot.author_name}

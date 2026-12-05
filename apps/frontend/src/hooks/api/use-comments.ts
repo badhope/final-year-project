@@ -10,6 +10,8 @@ export interface CommentItem {
   user_id: number
   author_name: string
   author_avatar_url?: string | null
+  // 官方认证蓝标（编辑部/管理员默认有）
+  author_verified?: boolean
   body: string
   kind: CommentKind
   // 回复的目标（一层楼）：顶层评论为 null

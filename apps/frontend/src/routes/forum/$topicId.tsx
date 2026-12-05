@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  BadgeCheck,
   ArrowLeft,
   Bookmark,
   Flag,
@@ -81,7 +82,13 @@ interface ForumTopic {
   manual_review_reason?: string | null
   review_eta_at?: string | null
   published_at?: string | null
-  author: { id: number; username: string; display_name?: string | null; avatar_url?: string | null } | null
+  author: {
+    id: number
+    username: string
+    display_name?: string | null
+    avatar_url?: string | null
+    verified?: boolean
+  } | null
   reactions?: Record<string, number>
   viewer_reactions?: string[]
 }
@@ -98,7 +105,13 @@ interface ForumReply {
   parent_id: number | null
   body: string
   created_at: string
-  author: { id: number; username: string; display_name?: string | null; avatar_url?: string | null } | null
+  author: {
+    id: number
+    username: string
+    display_name?: string | null
+    avatar_url?: string | null
+    verified?: boolean
+  } | null
   reactions?: Record<string, number>
   viewer_reactions?: string[]
 }
@@ -259,6 +272,9 @@ function ReplyCard({
               <span className="font-medium text-foreground">
                 {reply.author?.display_name || reply.author?.username || '已注销用户'}
               </span>
+              {reply.author?.verified ? (
+                <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
+              ) : null}
               {isTopicAuthor && (
                 <Badge variant="outline" className="h-4 px-1 text-[10px]">
                   主题帖作者

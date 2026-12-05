@@ -51,6 +51,7 @@ from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions, viewer_can_read_bodies
 from app.domain.forum import engagement, passages
 from app.domain.forum import moderation_service as moderation
+from app.domain.users.badge import is_verified_badge
 from app.domain.forum.models import (
     ForumBoard,
     ForumReaction,
@@ -240,6 +241,8 @@ class AuthorBrief(BaseModel):
     username: str
     display_name: str | None = None
     avatar_url: str | None = None
+    # 官方认证蓝标（编辑部/管理员默认有）
+    verified: bool = False
 
 
 class TopicOut(BaseModel):
@@ -335,9 +338,15 @@ async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorB
         return {}
     rows = (
         await db.execute(
-            select(User.id, User.username, User.display_name, User.avatar_url).where(
-                User.id.in_(user_ids)
-            )
+            select(
+                User.id,
+                User.username,
+                User.display_name,
+                User.avatar_url,
+                User.is_verified,
+                User.role,
+                User.is_admin,
+            ).where(User.id.in_(user_ids))
         )
     ).all()
     return {
@@ -346,6 +355,7 @@ async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorB
             username=r[1],
             display_name=r[2],
             avatar_url=r[3],
+            verified=is_verified_badge(r[4], r[5], r[6]),
         )
         for r in rows
     }
