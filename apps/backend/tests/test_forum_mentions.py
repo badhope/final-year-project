@@ -48,7 +48,11 @@ async def test_mention_notifies_the_named_user(client: AsyncClient, test_user: d
     ).json()
     assert inbox["data"], "被 @ 的人应该在「提及」分类里看到这条"
     assert inbox["data"][0]["type"] == "forum.mention"
-    assert inbox["data"][0]["related_id"] == str(topic["id"])
+    # 「主题:楼层」：点通知要落到具体那一层，而不是整篇顶部。
+    related = inbox["data"][0]["related_id"]
+    assert inbox["data"][0]["related_type"] == "forum_topic_reply"
+    assert related.split(":")[0] == str(topic["id"])
+    assert related.split(":")[1] == str(reply.json()["id"])
 
 
 @pytest.mark.asyncio

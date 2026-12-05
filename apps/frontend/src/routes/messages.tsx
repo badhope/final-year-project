@@ -43,8 +43,9 @@ function MessagesPage() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [category, setCategory] = useState<NotificationCategory | undefined>()
+  const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
-  const notifications = useNotifications(page, 20, category)
+  const notifications = useNotifications(page, 20, category, unreadOnly)
   const unread = useUnreadCount({ enabled: isAuthenticated })
   const markAll = useMarkAllRead()
   const markOne = useMarkRead()
@@ -89,7 +90,7 @@ function MessagesPage() {
         </Button>
       }
       tabs={
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="消息分类">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
           {TABS.map((tab) => {
             const active = (tab.value ?? undefined) === category
             return (
@@ -113,6 +114,30 @@ function MessagesPage() {
               </button>
             )
           })}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={unreadOnly}
+            onClick={() => {
+              setUnreadOnly((v) => !v)
+              setPage(1)
+            }}
+            className={cn(
+              'ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
+              unreadOnly
+                ? 'border-primary bg-primary/10 text-primary'
+                : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+            )}
+          >
+            <span
+              aria-hidden
+              className={cn(
+                'inline-block h-1.5 w-1.5 rounded-full',
+                unreadOnly ? 'bg-primary' : 'bg-muted-foreground/50',
+              )}
+            />
+            只看未读
+          </button>
         </div>
       }
     />
@@ -145,9 +170,11 @@ function MessagesPage() {
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
           <Bell className="mx-auto mb-3 h-5 w-5" />
-          {category === 'mention'
-            ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
-            : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
+          {unreadOnly
+            ? '这一栏的未读处理完了。关掉「只看未读」可以回看以前的消息。'
+            : category === 'mention'
+              ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
+              : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
         </div>
       ) : (
         <ul className="divide-y rounded-lg border">

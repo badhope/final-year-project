@@ -175,6 +175,25 @@ export function notificationDestination(
       return id
         ? { to: '/submissions', search: { submission: id }, label: '打开作品' }
         : { to: '/submissions', label: '我的稿件' }
+    case 'forum_topic_reply': {
+      // related_id 形如 "36:118"（主题:楼层）。老数据仍是纯主题 id，按主题兜底。
+      const [topicPart, replyPart] = (item.related_id ?? '').split(':')
+      const topicId = positiveId(topicPart)
+      const replyId = positiveId(replyPart)
+      if (!topicId) return { to: '/forum', label: '去主题论坛' }
+      const label =
+        type === 'forum.mention'
+          ? '去看被提到的那层'
+          : type === 'forum.reaction'
+            ? '看你的帖子'
+            : '看这一层'
+      return {
+        to: '/forum/$topicId',
+        params: { topicId: String(topicId) },
+        ...(replyId ? { search: { reply: replyId } } : {}),
+        label,
+      }
+    }
     case 'forum_topic':
       if (type === 'forum.mention') {
         return id

@@ -1492,8 +1492,11 @@ async def create_reply(
                     type_="forum.reply",
                     title=f"主题帖「{topic.title[:80]}」有新的楼层互动",
                     body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
-                    related_type="forum_topic",
-                    related_id=str(topic.id),
+                    # 「主题:楼层」而不是只指主题：点通知应该落在这一层，
+                    # 而不是整篇的顶部再让用户自己滚。老数据（纯数字 id）
+                    # 前端仍按主题处理，不强制迁移。
+                    related_type="forum_topic_reply",
+                    related_id=f"{topic.id}:{reply.id}",
                 )
             if prefs.get("email_forum") and recipient.email:
                 await notifications.record_email_digest(
@@ -1530,8 +1533,8 @@ async def create_reply(
                 type_="forum.mention",
                 title=f"「{topic.title[:80]}」里有人提到了你",
                 body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
-                related_type="forum_topic",
-                related_id=str(topic.id),
+                related_type="forum_topic_reply",
+                related_id=f"{topic.id}:{reply.id}",
             )
 
     await db.commit()

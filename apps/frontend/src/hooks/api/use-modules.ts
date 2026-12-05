@@ -474,12 +474,25 @@ export function useNotifications(
   page = 1,
   pageSize = 20,
   category?: NotificationCategory,
+  unreadOnly = false,
 ) {
   return useQuery<NotificationListResponse>({
-    queryKey: ['notifications', 'list', page, pageSize, category ?? 'all'] as const,
+    queryKey: [
+      'notifications',
+      'list',
+      page,
+      pageSize,
+      category ?? 'all',
+      unreadOnly ? 'unread' : 'all',
+    ] as const,
     queryFn: async () =>
       (await api.get<NotificationListResponse>('/notifications', {
-        params: { page, page_size: pageSize, ...(category ? { category } : {}) },
+        params: {
+          page,
+          page_size: pageSize,
+          ...(category ? { category } : {}),
+          ...(unreadOnly ? { unread: true } : {}),
+        },
       })).data,
     refetchInterval: 30_000,
   })

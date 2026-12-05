@@ -10,6 +10,7 @@ import {
   ThumbsUp,
   Users,
 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { useExploreOverview, useFollowingFeed } from '@/hooks/api/use-explore'
 import type {
@@ -202,13 +203,40 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
   )
 }
 
-function FollowingPanel({ following }: { following: FollowingFeed | undefined }) {
+function FollowingPanel({
+  following,
+  onFindPeople,
+}: {
+  following: FollowingFeed | undefined
+  onFindPeople: () => void
+}) {
   if (!following) return null
   const hasAny = following.resources.length > 0 || following.topics.length > 0
   if (!hasAny) {
+    // 空关注流原来只有一句「还空着」，等于把刚点进「关注」的人关在空房间里。
+    // 这里给三条具体的去处：站内活跃作者、按名字找人、论坛最新。
     return (
-      <div className="border-y py-6 text-sm text-muted-foreground">
-        关注动态还空着。关注一位作者、一个方向，或一条主题帖，有新动静时会出现在这里。
+      <div className="border-y py-8">
+        <p className="text-[15px] font-medium">关注动态还空着</p>
+        <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted-foreground">
+          关注一位作者、一个方向，或一条主题帖，有新作品和新楼层时会出现在这里。先挑几个人？
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" onClick={onFindPeople}>
+            <Users className="h-3.5 w-3.5" />
+            看看活跃作者
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/search" search={{ type: 'people' }}>
+              按名字找人
+            </Link>
+          </Button>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to="/forum" search={{ sort: 'latest' }}>
+              去论坛最新
+            </Link>
+          </Button>
+        </div>
       </div>
     )
   }
@@ -415,7 +443,7 @@ function ExplorePage() {
             following.isLoading ? <Loading /> : following.isError ? (
               <ErrorState message="加载关注动态失败" onRetry={() => following.refetch()} />
             ) : (
-              <FollowingPanel following={following.data} />
+              <FollowingPanel following={following.data} onFindPeople={() => switchTab('authors')} />
             )
           ) : tab === 'topics' ? (
             <section>

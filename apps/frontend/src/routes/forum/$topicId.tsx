@@ -55,6 +55,12 @@ const ForumEditor = lazy(() =>
 )
 
 export const Route = createFileRoute('/forum/$topicId')({
+  // ?reply=<楼层 id>：通知点进来时直接落到那一层，不再让用户自己翻。
+  validateSearch: (search: Record<string, unknown>) => {
+    const raw = search.reply
+    const parsed = typeof raw === 'number' ? raw : Number(typeof raw === 'string' ? raw : '')
+    return Number.isInteger(parsed) && parsed > 0 ? { reply: parsed } : {}
+  },
   component: ForumTopicPage,
 })
 
@@ -344,6 +350,7 @@ function ReplyCard({
 
 function ForumTopicPage() {
   const { topicId } = Route.useParams()
+  const { reply: focusReplyId } = Route.useSearch()
   const id = Number(topicId)
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -518,6 +525,50 @@ function ForumTopicPage() {
     }
     return roots.map((root) => ({ root, children: children.get(root.id) ?? [] }))
   }, [repliesQ.data])
+
+  // 从通知点进来：滚到那一层并短暂描边。楼层可能是楼中楼，
+  // 所以拿 DOM id 找，不按「第几楼」算。
+  useEffect(() => {
+    if (!focusReplyId || !repliesQ.data) return
+    let cleanedUp = false
+    let endTimer = 0
+    // 站内页面不是 window 在滚，是布局里的 overflow 容器在滚；楼层列表又在挂载后
+    // 才长高，所以不能只调一次 scrollIntoView（实测会停在顶部）。这里自己找
+    // 可滚动的祖先、按偏移算位置，隔一会儿再校准一次。
+    const reveal = () => {
+      if (cleanedUp) return
+      const el = document.getElementById(`reply-${focusReplyId}`)
+      if (!el) return
+      el.classList.add('reply-focus')
+      let scroller: HTMLElement | null = el.parentElement
+      while (scroller) {
+        const style = getComputedStyle(scroller)
+        if (/(auto|scroll)/.test(style.overflowY)) break
+        scroller = scroller.parentElement
+      }
+      const target = scroller ?? document.scrollingElement
+      if (target) {
+        const elTop = el.getBoundingClientRect().top
+        const baseTop =
+          target === document.scrollingElement
+            ? 0
+            : (target as HTMLElement).getBoundingClientRect().top
+        const view = target === document.scrollingElement ? window.innerHeight : (target as HTMLElement).clientHeight
+        const delta = elTop - baseTop - Math.max(0, (view - el.offsetHeight) / 2)
+        target.scrollTop += delta
+      }
+      endTimer = window.setTimeout(() => el.classList.remove('reply-focus'), 2600)
+    }
+    const frame = window.requestAnimationFrame(() => window.requestAnimationFrame(reveal))
+    const settle = window.setTimeout(reveal, 800)
+    return () => {
+      cleanedUp = true
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(settle)
+      window.clearTimeout(endTimer)
+      document.getElementById(`reply-${focusReplyId}`)?.classList.remove('reply-focus')
+    }
+  }, [focusReplyId, repliesQ.data])
 
   const parentName = (replyItem: ForumReply) =>
     repliesQ.data?.find((r) => r.id === replyItem.parent_id)?.author?.username

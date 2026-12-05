@@ -285,4 +285,26 @@ describe('notificationDestination', () => {
       notificationDestination(note({ type: 'site.notice', related_type: 'site', related_id: null })),
     ).toBeNull()
   })
+
+  it('lands a mention/reply on the exact floor, and old topic-only rows still work', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'forum.mention', related_type: 'forum_topic_reply', related_id: '36:118' }),
+      ),
+    ).toMatchObject({
+      to: '/forum/$topicId',
+      params: { topicId: '36' },
+      search: { reply: 118 },
+      label: '去看被提到的那层',
+    })
+    expect(
+      notificationDestination(
+        note({ type: 'forum.reply', related_type: 'forum_topic_reply', related_id: '36:118' }),
+      ),
+    ).toMatchObject({ to: '/forum/$topicId', params: { topicId: '36' }, search: { reply: 118 } })
+    // 旧数据：纯主题 id，没有楼层 → 只到帖子，不瞎猜楼层
+    expect(
+      notificationDestination(note({ type: 'forum.reply', related_type: 'forum_topic', related_id: '36' })),
+    ).toMatchObject({ to: '/forum/$topicId', params: { topicId: '36' } })
+  })
 })

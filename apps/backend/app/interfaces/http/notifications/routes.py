@@ -102,6 +102,10 @@ async def list_notifications(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     type: str | None = Query(default=None, description="精确 type 过滤"),
+    unread: bool | None = Query(
+        default=None,
+        description="true 只看未读；false 只看已读；不传则全部",
+    ),
     category: str | None = Query(
         default=None,
         pattern=r"^(assigned|reminder|decision|claim|review|submission|feedback|community|mention|system)$",
@@ -120,6 +124,10 @@ async def list_notifications(
         base = base.where(Notification.type == type)
     if category is not None:
         base = base.where(Notification.type.in_(_CATEGORY_TYPES[category]))
+    if unread is not None:
+        # 处理消息时最常问的不是「有哪些」，而是「还有哪些没看」——分页里混着
+        # 已读会把待处理项挤到第二页。false 是另一个方向的筛选，一并给。
+        base = base.where(Notification.is_read.is_(not unread))
     rows, meta = await paginate(
         db,
         base,

@@ -403,6 +403,12 @@ h4 {
   /* 白底只给图本身，暗色主题下不刺眼 */
   background: white;
 }
+/* 从通知点进帖子时，被点到的那一层短暂描边，告诉人「就是这里」。 */
+.reply-focus {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent);
+  border-color: color-mix(in oklab, var(--primary) 45%, var(--border));
+  transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
 /* 正文里的 @提及：读的时候能认出这是个能点的人，而不是一段灰字。
    胶囊底用主色的半透明，深色下也不会变成一块亮斑。 */
 .markdown-body a.md-mention {

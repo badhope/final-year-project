@@ -164,6 +164,51 @@ async def test_list_paginates(
     assert len(body["data"]) == 2
 
 
+async def test_list_filters_unread(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    """?unread=true 只返回未读；?unread=false 只返回已读。"""
+    await _seed(db_session, user_id=test_user["user_id"], title="unread-1")
+    await _seed(db_session, user_id=test_user["user_id"], title="read-1", is_read=True)
+
+    body = (
+        await client.get("/api/notifications?unread=true", headers=auth_headers(test_user))
+    ).json()
+    assert body["meta"]["total"] == 1
+    assert body["data"][0]["title"] == "unread-1"
+
+    body = (
+        await client.get("/api/notifications?unread=false", headers=auth_headers(test_user))
+    ).json()
+    assert body["meta"]["total"] == 1
+    assert body["data"][0]["title"] == "read-1"
+
+    # 不传：两条都在，避免前端忘记清参数时把列表缩成一半
+    body = (await client.get("/api/notifications", headers=auth_headers(test_user))).json()
+    assert body["meta"]["total"] == 2
+
+
+async def test_list_unread_combines_with_category(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    await _seed(db_session, user_id=test_user["user_id"], title="m-unread", type_="forum.mention")
+    await _seed(
+        db_session,
+        user_id=test_user["user_id"],
+        title="m-read",
+        type_="forum.mention",
+        is_read=True,
+    )
+    await _seed(db_session, user_id=test_user["user_id"], title="reply", type_="forum.reply")
+
+    body = (
+        await client.get(
+            "/api/notifications?category=mention&unread=true", headers=auth_headers(test_user)
+        )
+    ).json()
+    assert [row["title"] for row in body["data"]] == ["m-unread"]
+
+
 # ---------------------------------------------------------------------------
 # Unread count
 # ---------------------------------------------------------------------------
