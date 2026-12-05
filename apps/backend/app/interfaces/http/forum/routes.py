@@ -625,7 +625,7 @@ def _auto_board_slug(title: str, body: str) -> str:
     return "discussion"
 
 
-COVER_PREFIXES = ("/uploads/", "/api/forum/images/")
+COVER_PREFIXES = ("/uploads/", "/api/forum/images/", "/api/media/images/")
 
 
 def _clean_cover(value: str | None) -> str | None:

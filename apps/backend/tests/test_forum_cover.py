@@ -31,6 +31,13 @@ async def test_topic_cover_round_trip(client: AsyncClient, test_user: dict) -> N
 
 
 @pytest.mark.asyncio
+async def test_topic_cover_accepts_media_upload_url(client: AsyncClient, test_user: dict) -> None:
+    """前端上传走 /api/media/images，封面必须接受这个真实会出现的地址。"""
+    body = await _create(client, test_user, cover_image_url="/api/media/images/abc123.webp")
+    assert body["cover_image_url"] == "/api/media/images/abc123.webp"
+
+
+@pytest.mark.asyncio
 async def test_topic_cover_rejects_offsite_url(client: AsyncClient, test_user: dict) -> None:
     r = await client.post(
         "/api/forum/topics",
