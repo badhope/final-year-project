@@ -51,7 +51,6 @@ from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions, viewer_can_read_bodies
 from app.domain.forum import engagement, passages
 from app.domain.forum import moderation_service as moderation
-from app.domain.users.badge import is_verified_badge
 from app.domain.forum.models import (
     ForumBoard,
     ForumReaction,
@@ -61,6 +60,7 @@ from app.domain.forum.models import (
     ForumTopicFollow,
 )
 from app.domain.forum.related import find_related
+from app.domain.users.badge import is_verified_badge
 from app.models import AuditLog, User
 from app.schemas import AdminPreflightItem, AdminPreflightResponse
 

@@ -21,8 +21,8 @@ from app.core.moderation import rejection_detail
 from app.core.time import utcnow
 from app.domain.catalog.visibility import is_public_resource
 from app.domain.comments.models import Comment
-from app.domain.users.badge import is_verified_badge
 from app.domain.notifications import services as notifications
+from app.domain.users.badge import is_verified_badge
 from app.interfaces.http.comments.schemas import (
     CommentAuthorResponseCreate,
     CommentCreate,
@@ -43,7 +43,7 @@ async def _serialize(
     from app.models import User as UserModel
 
     user_ids = list({r.user_id for r in rows})
-    profiles: dict[int, tuple[str, str | None]] = {}
+    profiles: dict[int, tuple[str, str | None, bool]] = {}
     if user_ids:
         result = await db.execute(
             select(
