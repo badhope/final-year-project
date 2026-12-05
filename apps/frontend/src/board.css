@@ -204,7 +204,7 @@ body { --page-ink: var(--foreground); }
 /* A new sheet starts tinted and clears as it goes, and a blank board lies across the join. */
 /* 收边一律收到页底色而不是 transparent：半透明渐变在某些手机的「强制深色」里不会被反色，
    会和被反成浅色的正文叠成一段洗白的文字。这里两端的颜色都随主题一起翻转。 */
-.sheet::before { background: linear-gradient(180deg, var(--wash) 0%, color-mix(in oklab, var(--wash) 62%, var(--background)) 92px, color-mix(in oklab, var(--wash) 24%, var(--background)) 148px, var(--background) 190px); }
+.sheet::before { background: linear-gradient(180deg, var(--wash) 0%, color-mix(in oklab, var(--wash) 55%, var(--background)) 18px, var(--background) 34px); }
 .sheet::after, .tool-between::after { content: ''; position: absolute; top: -27px; right: 4px; width: 156px; height: 54px; pointer-events: none; background: var(--shape); clip-path: polygon(38% 0, 100% 41%, 62% 100%, 0 59%); }
 .masthead-slot + * > .sheet:first-of-type::after, .masthead-slot + * > * > .sheet:first-child::after { content: none; }
 .tool::before { background: linear-gradient(180deg, var(--tool) 0%, color-mix(in oklab, var(--tool) 50%, var(--background)) calc(100% - 10px), var(--background)); }

@@ -584,7 +584,7 @@ function ForumListPage() {
                 className={cn(
                   'min-h-9 rounded-full border px-3 text-xs transition-colors',
                   !activeBoard
-                    ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                    ? 'border-primary bg-primary font-semibold text-primary-foreground'
                     : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
                 )}
               >
@@ -604,7 +604,7 @@ function ForumListPage() {
                   className={cn(
                     'min-h-9 rounded-full border px-3 text-xs transition-colors',
                     boardWithin(normalizedCategory, root.slug)
-                      ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                      ? 'border-primary bg-primary font-semibold text-primary-foreground'
                       : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
                   )}
                 >
@@ -652,7 +652,7 @@ function ForumListPage() {
                       className={cn(
                         'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
                         active
-                          ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                          ? 'border-primary bg-primary font-semibold text-primary-foreground'
                           : 'border-transparent text-foreground/60 hover:border-border hover:bg-card hover:text-foreground',
                       )}
                     >

@@ -4,11 +4,11 @@
   document.documentElement.setAttribute('data-palette', 'jade');
   try {
     var stored = localStorage.getItem('theme');
-    // 默认亮色：只在用户显式选择 dark，或显式选择 system 且系统偏好暗色时
-    // 才进暗色。未设置过（首次访问）一律亮色——公开阅读的预期是白纸黑字。
+    // 未设置过（首次访问）跟随系统：系统是深色就用站点自己的深色主题，
+    // 避免手机浏览器把亮色页面「自动深色」成浅底浅字。
     var dark =
       stored === 'dark' ||
-      (stored === 'system' &&
+      ((stored === 'system' || stored === null) &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
     // 全站只有一套品牌配色；旧的本地配色值一律归一到绿。

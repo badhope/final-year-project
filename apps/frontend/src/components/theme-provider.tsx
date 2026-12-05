@@ -75,9 +75,10 @@ function readStoredTheme(): Theme {
   } catch {
     // 隐私模式下 localStorage 抛错：退回默认值
   }
-  // 默认亮色：社区阅读场景以白天为主，白底黑字更利于长文；
-  // 用户仍可在右上角切换到暗色或「跟随系统」。
-  return 'light'
+  // 默认跟随系统：手机在夜里大多是深色，站点硬留在亮色会被浏览器「自动深色」
+  // 二次反色，出现浅底浅字的鬼影；自带深色主题下这种反色不会再发生。
+  // 用户仍可在右上角显式选亮色或暗色。
+  return 'system'
 }
 
 // 与 public/theme-bootstrap.js 保持同一套类切换逻辑（attribute="class"）
