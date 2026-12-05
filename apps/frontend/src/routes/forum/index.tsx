@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -11,6 +11,7 @@ import {
   Flame,
   Flag,
   GraduationCap,
+  ImagePlus,
   Lock,
   Megaphone,
   MessageSquare,
@@ -81,6 +82,7 @@ interface ForumTopic {
   board_slug: string | null
   board_name: string | null
   is_fictional: boolean
+  cover_image_url?: string | null
   board_path: string | null
   is_pinned: boolean
   is_locked: boolean
@@ -239,6 +241,7 @@ interface ForumDraft {
   board_id: number | null
   paper_id: number | null
   is_fictional: boolean
+  cover_image_url?: string | null
 }
 
 function readForumDraft(): ForumDraft | null {
@@ -253,6 +256,7 @@ function readForumDraft(): ForumDraft | null {
       board_id: typeof value.board_id === 'number' ? value.board_id : null,
       paper_id: typeof value.paper_id === 'number' ? value.paper_id : null,
       is_fictional: value.is_fictional === true,
+      cover_image_url: typeof value.cover_image_url === 'string' ? value.cover_image_url : null,
     }
   } catch {
     return null
@@ -328,8 +332,27 @@ function ForumListPage() {
     board_id: null as number | null,
     paper_id: paperId,
     is_fictional: false,
+    cover_image_url: null as string | null,
   })
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null)
+  const coverInputRef = useRef<HTMLInputElement>(null)
+  const [coverUploading, setCoverUploading] = useState(false)
+
+  // 封面走投稿同一套图片端点，MIME/大小/魔数校验都复用它；这里只管把地址塞进表单。
+  const uploadCover = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setCoverUploading(true)
+    try {
+      const url = await uploadForumImage(file)
+      setForm((prev) => ({ ...prev, cover_image_url: url }))
+    } catch (err) {
+      toast.error(extractError(err, '封面上传失败'))
+    } finally {
+      setCoverUploading(false)
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -402,7 +425,7 @@ function ForumListPage() {
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)
-      setForm({ title: '', body: '', board_id: null, paper_id: null, is_fictional: false })
+      setForm({ title: '', body: '', board_id: null, paper_id: null, is_fictional: false, cover_image_url: null })
       setDraftSavedAt(null)
       try {
         window.localStorage.removeItem(FORUM_DRAFT_KEY)
@@ -475,6 +498,7 @@ function ForumListPage() {
       board_id: seed?.boardId ?? storedBoardId,
       paper_id: paperId,
       is_fictional: usableDraft?.is_fictional ?? false,
+      cover_image_url: usableDraft?.cover_image_url ?? null,
     })
     setBoardPickerOpen(false)
     setOpen(true)
@@ -560,8 +584,8 @@ function ForumListPage() {
                 className={cn(
                   'min-h-9 rounded-full border px-3 text-xs transition-colors',
                   !activeBoard
-                    ? 'border-primary/30 bg-primary/10 font-medium text-primary'
-                    : 'bg-muted/30 text-muted-foreground',
+                    ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                    : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
                 )}
               >
                 全部
@@ -580,8 +604,8 @@ function ForumListPage() {
                   className={cn(
                     'min-h-9 rounded-full border px-3 text-xs transition-colors',
                     boardWithin(normalizedCategory, root.slug)
-                      ? 'border-primary/30 bg-primary/10 font-medium text-primary'
-                      : 'bg-muted/30 text-muted-foreground',
+                      ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                      : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
                   )}
                 >
                   {root.name}
@@ -593,7 +617,7 @@ function ForumListPage() {
                   type="button"
                   aria-expanded={showAllBoards}
                   onClick={() => setShowAllBoards((value) => !value)}
-                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed px-3 text-xs text-muted-foreground"
+                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-foreground/70 hover:text-foreground"
                 >
                   {showAllBoards ? '收起' : '更多'}
                   <ChevronDown
@@ -626,10 +650,10 @@ function ForumListPage() {
                       aria-selected={active}
                       onClick={() => updateSearch({ sort: key, page: 1 })}
                       className={cn(
-                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] transition-colors',
+                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
                         active
-                          ? 'bg-primary/10 font-medium text-primary'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                          ? 'border-primary/45 bg-primary/12 font-medium text-primary'
+                          : 'border-transparent text-foreground/60 hover:border-border hover:bg-card hover:text-foreground',
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -989,6 +1013,23 @@ function ForumListPage() {
                           'border-l-4 border-l-primary pl-4',
                       )}
                     >
+                    {t.cover_image_url ? (
+                      <Link
+                        to="/forum/$topicId"
+                        params={{ topicId: String(t.id) }}
+                        aria-hidden
+                        tabIndex={-1}
+                        className="hidden shrink-0 overflow-hidden rounded-md border border-border bg-muted/30 sm:block"
+                      >
+                        <img
+                          src={t.cover_image_url}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                          className="h-[68px] w-24 object-cover"
+                        />
+                      </Link>
+                    ) : null}
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
                         {t.is_pinned ? (
@@ -1228,6 +1269,54 @@ function ForumListPage() {
                   />
                   这是虚构内容
                 </label>
+              </div>
+
+              {/* 封面是可选的：只影响列表缩略图和详情页头图，不进正文。 */}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  onChange={uploadCover}
+                />
+                {form.cover_image_url ? (
+                  <span className="inline-flex items-center gap-2 rounded-md border bg-muted/20 p-1 pr-2">
+                    <img
+                      src={form.cover_image_url}
+                      alt="封面预览"
+                      className="h-10 w-16 rounded object-cover"
+                    />
+                    <span className="text-[11px] text-foreground/70">封面</span>
+                    <button
+                      type="button"
+                      onClick={() => coverInputRef.current?.click()}
+                      className="text-[11px] text-primary hover:underline"
+                    >
+                      换
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
+                      className="text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      移除
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    disabled={coverUploading}
+                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-foreground/75 transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                  >
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    {coverUploading ? '上传中…' : '加一张封面'}
+                  </button>
+                )}
+                <span className="text-[11px] text-muted-foreground">
+                  可留空；4:3 横图最合适，只在列表和标题区显示。
+                </span>
               </div>
 
               <Suspense fallback={<div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">编辑器加载中…</div>}>

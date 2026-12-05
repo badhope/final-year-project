@@ -27,17 +27,19 @@ export function useNestedPage() {
 }
 
 /** The board that opens a page. Give it a title and, where the page has them, its tools and its tabs. */
-export function Masthead({ title, note, actions, back, children, className }: {
+export function Masthead({ title, note, actions, back, children, cover, className }: {
   title?: ReactNode
   note?: ReactNode
   actions?: ReactNode
   back?: ReactNode
   children?: ReactNode
+  /** A single picture that belongs to this page (a topic cover), pinned to the board's corner. */
+  cover?: ReactNode
   className?: string
 }) {
   const slot = useContext(Slot)
   const board = (
-    <section className={cn('masthead board', className)}>
+    <section className={cn('masthead board', cover && 'has-cover', className)}>
       <GroundPlates />
       <div className="masthead-in">
         {back}
@@ -50,6 +52,7 @@ export function Masthead({ title, note, actions, back, children, className }: {
         </div>}
         {children}
       </div>
+      {cover && <div className="masthead-cover">{cover}</div>}
     </section>
   )
   return slot ? createPortal(board, slot) : board

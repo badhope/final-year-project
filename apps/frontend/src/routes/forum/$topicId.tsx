@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -7,6 +7,7 @@ import {
   Bookmark,
   Flag,
   HeartHandshake,
+  ImagePlus,
   Bell,
   BellOff,
   Lock,
@@ -68,6 +69,7 @@ interface ForumTopic {
   board_slug: string | null
   board_name: string | null
   is_fictional: boolean
+  cover_image_url?: string | null
   board_path: string | null
   is_pinned: boolean
   is_locked: boolean
@@ -421,6 +423,9 @@ function ForumTopicPage() {
   const [editPaperId, setEditPaperId] = useState<number | null>(null)
   const [editPaperTitle, setEditPaperTitle] = useState('')
   const [editPaperTouched, setEditPaperTouched] = useState(false)
+  const [editCover, setEditCover] = useState<string | null>(null)
+  const [editCoverUploading, setEditCoverUploading] = useState(false)
+  const editCoverRef = useRef<HTMLInputElement>(null)
   const [paperEditing, setPaperEditing] = useState(false)
   const [paperQuery, setPaperQuery] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
@@ -455,6 +460,7 @@ function ForumTopicPage() {
     setEditPaperTouched(false)
     setPaperEditing(!topicQ.data.paper_id)
     setPaperQuery('')
+    setEditCover(topic.cover_image_url ?? null)
     setEditOpen(true)
   }
 
@@ -466,6 +472,7 @@ function ForumTopicPage() {
           body: editBody.trim(),
           board_id: editBoardId,
           is_fictional: editFictional,
+          cover_image_url: editCover ?? '',
           ...(editPaperTouched
             ? editPaperId
               ? { paper_id: editPaperId }
@@ -591,6 +598,7 @@ function ForumTopicPage() {
   return (
     <div className="topic-page">
       <Masthead className="topic-board" title={topic.title}
+        cover={topic.cover_image_url ? <img src={topic.cover_image_url} alt="" loading="lazy" decoding="async" /> : undefined}
         back={<Link to="/forum" className="masthead-back"><ArrowLeft className="mr-1 h-4 w-4" />返回主题列表</Link>}>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
@@ -1028,6 +1036,62 @@ function ForumTopicPage() {
                   ) : null}
                 </div>
               )}
+            </div>
+
+            {/* 封面单独一行：换图不该逼作者动正文，动正文会重新进人工核验。 */}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={editCoverRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) return
+                  setEditCoverUploading(true)
+                  try {
+                    setEditCover(await uploadForumImage(file))
+                  } catch (err) {
+                    toast.error(extractError(err, '封面上传失败'))
+                  } finally {
+                    setEditCoverUploading(false)
+                  }
+                }}
+              />
+              {editCover ? (
+                <span className="inline-flex items-center gap-2 rounded-md border bg-muted/20 p-1 pr-2">
+                  <img src={editCover} alt="封面预览" className="h-10 w-16 rounded object-cover" />
+                  <span className="text-[11px] text-foreground/70">封面</span>
+                  <button
+                    type="button"
+                    onClick={() => editCoverRef.current?.click()}
+                    className="text-[11px] text-primary hover:underline"
+                  >
+                    换
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditCover(null)}
+                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    移除
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => editCoverRef.current?.click()}
+                  disabled={editCoverUploading}
+                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-foreground/75 transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {editCoverUploading ? '上传中…' : '加一张封面'}
+                </button>
+              )}
+              <span className="text-[11px] text-muted-foreground">
+                封面上传不影响正文，也不会触发重新核验。
+              </span>
             </div>
 
             <Suspense

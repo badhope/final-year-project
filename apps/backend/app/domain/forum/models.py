@@ -80,6 +80,9 @@ class ForumTopic(Base, TenantScopedMixin):
     category: Mapped[str] = mapped_column(String(20), nullable=False, default="discussion")
     # 作者声明的虚构属性：帖子可能是小说、寓言、角色扮演或假设情境。
     is_fictional: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 封面：可选的一张图，详情页头图和列表缩略图共用。只存站内上传路径，
+    # 不存外链——外链会随着别人删图而变成破图，也绕过了我们的图片校验。
+    cover_image_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # 关联论文（可选）：从论文详情页发起的讨论带上资源 id，
     # 论文页据此显示"讨论 N"；普通帖子保持 NULL。
     paper_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)

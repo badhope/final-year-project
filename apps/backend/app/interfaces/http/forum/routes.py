@@ -218,6 +218,8 @@ class TopicCreate(BaseModel):
     board_slug: str | None = Field(default=None, max_length=40)
     paper_id: int | None = Field(default=None, ge=1)
     passage: PassageIn | None = None
+    # 可选封面；留空就是不配图。
+    cover_image_url: str | None = Field(default=None, max_length=300)
 
     @model_validator(mode="after")
     def _body_or_passage(self) -> TopicCreate:
@@ -254,6 +256,7 @@ class TopicOut(BaseModel):
     category: str
     board_id: int | None = None
     is_fictional: bool = False
+    cover_image_url: str | None = None
     board_slug: str | None = None
     board_name: str | None = None
     board_path: str | None = None
@@ -465,6 +468,7 @@ def _topic_out(
         body=t.body,
         category=t.category,
         is_fictional=t.is_fictional,
+        cover_image_url=getattr(t, "cover_image_url", None),
         board_id=t.board_id,
         board_slug=board.slug if board else None,
         board_name=board.name if board else None,
@@ -619,6 +623,31 @@ def _auto_board_slug(title: str, body: str) -> str:
     if any(term in text for term in ("生活", "日常", "焦虑", "失眠", "写作", "创作", "心情")):
         return "life"
     return "discussion"
+
+
+COVER_PREFIXES = ("/uploads/", "/api/forum/images/")
+
+
+def _clean_cover(value: str | None) -> str | None:
+    """封面只收站内上传路径。
+
+    空字符串表示「清掉封面」，返回 None；外部 http(s) 链接直接拒绝——
+    帖子封面会出现在列表和详情页，允许外链等于允许任何人插一张我们
+    既校验不了、也随时会失效的图。
+    """
+    if value is None:
+        return None
+    raw = value.strip()
+    if not raw:
+        return None
+    if not raw.startswith(COVER_PREFIXES):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="封面必须使用站内上传的图片",
+        )
+    if len(raw) > 300:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="封面地址过长")
+    return raw
 
 
 @router.get("/topics", response_model=TopicListOut)
@@ -1272,6 +1301,7 @@ async def create_topic(
         body=payload.body.strip(),
         category=category,
         is_fictional=payload.is_fictional,
+        cover_image_url=_clean_cover(payload.cover_image_url),
         board_id=board.id if board is not None else None,
         paper_id=linked_paper_id,
         passage_quote=passage_quote,
@@ -1514,6 +1544,8 @@ class TopicEditRequest(BaseModel):
     # 作者可以在不改正文的情况下补挂/更换关联作品；clear_paper 与 paper_id 互斥。
     paper_id: int | None = Field(default=None, ge=1)
     clear_paper: bool = False
+    # 传空字符串表示撤掉封面；不传表示不改。
+    cover_image_url: str | None = Field(default=None, max_length=300)
 
 
 class ModerateRequest(BaseModel):
@@ -1551,6 +1583,7 @@ async def edit_topic(
         and payload.board_id is None
         and payload.is_fictional is None
         and payload.paper_id is None
+        and payload.cover_image_url is None
         and not payload.clear_paper
     ):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="没有要修改的内容")
@@ -1560,6 +1593,10 @@ async def edit_topic(
             detail="关联作品与清除关联不能同时提交",
         )
 
+    # 先校验封面，再动行：坏地址不应该留下半改的帖子。
+    # 注意「没传」与「传空串清空」是两件事，不能都用 None 表示。
+    cover_touched = payload.cover_image_url is not None
+    new_cover = _clean_cover(payload.cover_image_url) if cover_touched else None
     new_title = payload.title.strip() if payload.title is not None else topic.title
     new_body = payload.body.strip() if payload.body is not None else topic.body
     if payload.title is not None or payload.body is not None:
@@ -1620,6 +1657,8 @@ async def edit_topic(
         topic.passage_suffix = None
     if payload.is_fictional is not None:
         topic.is_fictional = payload.is_fictional
+    if cover_touched:
+        topic.cover_image_url = new_cover
     # 已公开或需修改的主题再次改正文时，重新进入人工核验，避免先通过再改成广告。
     if payload.title is not None or payload.body is not None:
         edit_board = (
