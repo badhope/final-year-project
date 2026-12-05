@@ -29,6 +29,12 @@
   服务不可用时 `app/core/search.py` 自动回退 DB ILIKE，搜索不会整体挂掉；`site-health.sh` 会在 sidecar 存在但状态异常时报错。
 - **匿名限流**：`rate_limit_per_minute` 默认 120/分钟/IP。压测或共享 NAT（校园网）易触 429；属预期护栏，不是故障。
 
+## 数据库角色（迁移为什么需要单独账号）
+
+生产表的属主是 `rubbish`（容器内超级用户），应用连的是 `rubbish_app`——它只有使用权，**不是**表属主。这不是疏忽：表属主会绕过 RLS 策略，让 `rubbish_app` 当代价是行级安全失效。
+
+所以 `deploy-backend.sh` 的 `alembic upgrade head` 用 `.env` 里的 `RUBBISH_MIGRATE_DATABASE_URL`（指向超级用户 `rubbish_dba`），没有这一项才退回应用账号（那时会在 `ALTER TABLE` 处明确报权限错误，不会静默跳过迁移）。
+
 ## 生产备份现状
 
 - 每日 03:00：`/etc/cron.d/rubbish-backup` 以 root 执行 `/usr/local/sbin/rubbish-backup.sh`，产出 `db-*.sql.gz`、`uploads-*.tar.gz`、`config-*.tar.gz` 到 `/www/backups/rubbish`；目录 `0750 root:deploy`、文件 `0640 root:deploy`，应用用户可读，admin 健康检查不再误报。

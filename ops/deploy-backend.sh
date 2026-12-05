@@ -60,8 +60,11 @@ sudo -n chown -R deploy:deploy "${APP_DIR}/app" "${APP_DIR}/alembic"
 # Schema before serving: migrations are idempotent and additive here (never drop
 # columns a rollback might still need). A failure aborts before restart, so the
 # old process keeps running on the old schema instead of half-applying code.
+# 迁移必须用「能改表」的账号：生产表属主是 rubbish，应用账号 rubbish_app 只是
+# 使用者（也正因如此 RLS 才拦得住它）。.env 里的 RUBBISH_MIGRATE_DATABASE_URL
+# 指向 rubbish_dba；没有这一项时退回应用账号（会在 ALTER 处报权限错误，不静默）。
 ENV_FILE="${ENV_FILE:-/www/wwwroot/rubbish.argjiemi.cn/.env}"
-if ! sudo -n -u deploy bash -lc "set -a; . '${ENV_FILE}'; set +a; cd '${APP_DIR}' && .venv/bin/python -m alembic upgrade head"; then
+if ! sudo -n -u deploy bash -lc "set -a; . '${ENV_FILE}'; set +a; cd '${APP_DIR}' && RUBBISH_DATABASE_URL=\"\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL}\" .venv/bin/python -m alembic upgrade head"; then
   echo "migration failed, restoring code from ${ROLLBACK}"
   sudo -n rsync -a --delete --exclude='__pycache__' "$ROLLBACK/app/" "${APP_DIR}/app/"
   sudo -n rsync -a --delete --exclude='__pycache__' "$ROLLBACK/alembic/" "${APP_DIR}/alembic/"
