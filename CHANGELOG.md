@@ -1,3 +1,11 @@
+## [1.20.81] — 2026-12-05
+
+- 结构：论坛审核域（队列 / 统计 / 事件 / 反馈 / 洞察 / 规则 / 设置 / 单个与批量处置 / 批量撤销，共 14 个端点）整体迁到 `forum/moderation.py`，`forum/routes.py` 3825 → 3147 行。
+- 审核相关 6 个 schema 随域迁走；`moderation.py` 复用父模块的 `_topic_out` / `_require_moderator` / `_require_rule_admin` / `_author_map` / `_board_index`，子路由在 `routes.py` 末尾挂载以解开循环导入。
+- 行为不变：路径、依赖、审计与通知副作用一致；生产 17 个论坛端点状态码拆分前后逐条相同（`/moderation/*` 401、公开列表 200）。
+- 结构（前端）：`hooks/api/use-modules.ts` 2931 → 1808 行；`keys` 查询键工厂独立为 `hooks/api/query-keys.ts`，稿件/审稿域 1015 行迁到 `hooks/api/use-submissions.ts`。`use-modules.ts` 保留 `export { keys }` 与 `export * from './use-submissions'`，现有引用路径零改动。
+- 行为不变（前端）：`tsc -b`、`eslint --max-warnings=0` 干净，Vitest 71 文件 373 项全过。
+
 ## [1.20.80] — 2026-12-05
 
 - 修复：站内搜索页（`/search`，即 `/api/search`）此前只用 DB `ILIKE`，索引上线后它仍然零命中（`scrpit` 搜不到「脚本」）。现在 **DB 零命中时** 让全文索引接管：按索引排名取 id、回 DB 按公开条件二次过滤；DB 已命中时完全不走索引，排序与分页逐字不变。
