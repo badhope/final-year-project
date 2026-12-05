@@ -17,6 +17,8 @@ class CommentCreate(BaseModel):
     body: str = Field(min_length=1, max_length=1000)
     # 不传时保持历史口径；前台新评论会显式传 question/supplement/challenge。
     kind: Literal["note", "question", "supplement", "challenge"] = "note"
+    # 回复哪一条顶层评论；空表示直接对该资源留言。只能挂一层，见 create_comment。
+    parent_id: int | None = Field(default=None, ge=1)
 
 
 class CommentResponse(BaseModel):
@@ -34,6 +36,7 @@ class CommentResponse(BaseModel):
     author_avatar_url: str | None = None
     body: str
     kind: Literal["note", "question", "supplement", "challenge"] = "note"
+    parent_id: int | None = None
     author_response: str | None = None
     author_responded_at: datetime | None = None
     # 当前查看者是否能回应这条留言（仅资源作者或管理员）。

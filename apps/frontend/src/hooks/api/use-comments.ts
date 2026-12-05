@@ -12,6 +12,8 @@ export interface CommentItem {
   author_avatar_url?: string | null
   body: string
   kind: CommentKind
+  // 回复的目标（一层楼）：顶层评论为 null
+  parent_id?: number | null
   author_response?: string | null
   author_responded_at?: string | null
   can_respond: boolean
@@ -76,8 +78,23 @@ export function useComments(resourceId: number, page = 1) {
 export function useCreateComment(resourceId: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ body, kind }: { body: string; kind: CommentKind }) =>
-      (await api.post<CommentItem>('/comments', { resource_id: resourceId, body, kind })).data,
+    mutationFn: async ({
+      body,
+      kind,
+      parent_id,
+    }: {
+      body: string
+      kind: CommentKind
+      parent_id?: number
+    }) =>
+      (
+        await api.post<CommentItem>('/comments', {
+          resource_id: resourceId,
+          body,
+          kind,
+          parent_id: parent_id ?? null,
+        })
+      ).data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['comments', 'list', resourceId] })
     },

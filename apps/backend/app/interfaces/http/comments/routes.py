@@ -65,6 +65,7 @@ async def _serialize(
             author_avatar_url=profiles.get(r.user_id, ("已注销用户", None))[1],
             body=r.body,
             kind=r.kind or "note",
+            parent_id=r.parent_id,
             author_response=r.author_response,
             author_responded_at=r.author_responded_at,
             can_respond=can_respond,
@@ -149,12 +150,34 @@ async def create_comment(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     resource = await _require_published_resource(db, payload.resource_id, tenant_id)
 
+    parent_id = payload.parent_id
+    if parent_id is not None:
+        parent = (
+            await db.execute(
+                select(Comment).where(
+                    Comment.id == parent_id,
+                    Comment.tenant_id == tenant_id,
+                    Comment.resource_id == payload.resource_id,
+                    Comment.status != "rejected",
+                )
+            )
+        ).scalar_one_or_none()
+        if parent is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="要回复的评论不存在")
+        if parent.parent_id is not None:
+            # 只允许一层：回复的回复请直接在原评论下继续，避免无限盖楼。
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="只能回复顶层评论（不支持多层嵌套）",
+            )
+
     comment = Comment(
         tenant_id=tenant_id,
         resource_id=payload.resource_id,
         user_id=current_user.id,
         body=body[:MAX_BODY_LENGTH],
         kind=payload.kind,
+        parent_id=parent_id,
         # 新评论默认 pending（事后审核）；前台仍展示，被拒后才下架。
         status="pending",
     )

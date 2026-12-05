@@ -50,7 +50,14 @@ class Comment(Base, TenantScopedMixin):
     kind: Mapped[str] = mapped_column(
         String(16), nullable=False, default="note", server_default="note"
     )
-    # 作者（或站务）对这条回应的一次性公开回答。不回帖、不盖楼，保持时间线简单。
+    # 回复目标（一层楼）。2026-12-05：原来「不回帖、不盖楼」，结果所有追问
+    # 都只能平铺在同一个列表里，谁在回谁看不出来。现在允许一层父子关系：
+    # 顶层评论的 parent_id 为空，回复只能挂在顶层评论上（不允许无限盖楼，
+    # 也不允许挂在另一条回复上），渲染与分页都还在可控范围。
+    parent_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("comments.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    # 作者（或站务）对这条回应的一次性公开回答。
     author_response: Mapped[str | None] = mapped_column(Text, nullable=True)
     author_responded_by: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True

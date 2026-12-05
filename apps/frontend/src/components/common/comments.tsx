@@ -19,6 +19,7 @@ import {
   useCreateComment,
   useDeleteComment,
   useRespondComment,
+  type CommentItem,
   type CommentKind,
 } from '@/hooks/api/use-comments'
 import { useAuth } from '@/hooks/use-auth'
@@ -90,6 +91,10 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
   const [reporting, setReporting] = useState<{ id: number; body: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; author: string } | null>(null)
   const [reportLoading, setReportLoading] = useState(false)
+  // 一层楼回复：只挂顶层评论，回复的回复继续挂在同一个根上。
+  const [replyTo, setReplyTo] = useState<{ id: number; author: string } | null>(null)
+  const [replyDraft, setReplyDraft] = useState('')
+  const [replyKind, setReplyKind] = useState<CommentKind>('question')
   const { data, isLoading, isError, refetch } = useComments(resourceId, page)
   const createMut = useCreateComment(resourceId)
   const deleteMut = useDeleteComment(resourceId)
@@ -166,6 +171,169 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
     } finally {
       setReportLoading(false)
     }
+  }
+
+  const onReply = async () => {
+    if (!replyTo || !replyDraft.trim()) return
+    try {
+      await createMut.mutateAsync({
+        body: replyDraft.trim(),
+        kind: replyKind,
+        parent_id: replyTo.id,
+      })
+      setReplyTo(null)
+      setReplyDraft('')
+      toast.success('回复已发布')
+    } catch (err) {
+      const status = (err as { response?: { status?: number; data?: { detail?: string } } })
+        .response?.status
+      if (status === 401) toast.error('登录状态已过期，请重新登录')
+      else if (status === 422) toast.error('这条评论不支持再回复')
+      else toast.error('回复失败，稍后再试')
+    }
+  }
+
+  const threads = (() => {
+    const items = data?.data ?? []
+    const byParent = new Map<number, CommentItem[]>()
+    for (const item of items) {
+      if (!item.parent_id) continue
+      const arr = byParent.get(item.parent_id) ?? []
+      arr.push(item)
+      byParent.set(item.parent_id, arr)
+    }
+    const ids = new Set(items.map((item) => item.id))
+    const roots = items.filter((item) => !item.parent_id || !ids.has(item.parent_id))
+    return roots.map((root) => ({ root, children: byParent.get(root.id) ?? [] }))
+  })()
+
+  // 单条评论（含作者回应、举报、删除）；回复的回复都挂同一个根评论，避免多层缩进。
+  const renderRow = (c: CommentItem, threadRoot: CommentItem, isChild: boolean) => {
+    const mine = user?.id === c.user_id
+    return (
+      <div className={isChild ? 'rounded-lg bg-muted/20 px-3 py-2' : ''}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {c.author_avatar_url ? (
+              <img
+                src={c.author_avatar_url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-5 w-5 rounded-full object-cover"
+              />
+            ) : null}
+            <p className="text-sm font-medium">{c.author_name}</p>
+            {isChild && (
+              <span className="text-[11px] text-muted-foreground">
+                回复 {threadRoot.author_name}
+              </span>
+            )}
+            {c.kind !== 'note' && (
+              <span
+                className={`rounded-full border px-2 py-0.5 text-[10px] ${KIND_META[c.kind].tone}`}
+              >
+                {KIND_META[c.kind].label}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <time className="text-xs text-muted-foreground">{formatDateTime(c.created_at)}</time>
+            {isAuthenticated ? (
+              <button
+                onClick={() => {
+                  setReplyTo({ id: threadRoot.id, author: threadRoot.author_name })
+                  setReplyDraft('')
+                }}
+                aria-label={`回复 ${c.author_name}`}
+                className="text-xs text-muted-foreground transition-colors hover:text-primary"
+              >
+                {isChild ? '再说一句' : '回复'}
+              </button>
+            ) : null}
+            {!mine && isAuthenticated ? (
+              <button
+                onClick={() => setReporting({ id: c.id, body: '' })}
+                aria-label="举报评论"
+                className="text-muted-foreground transition-colors hover:text-amber-600"
+              >
+                <Flag className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+            {(mine || user?.is_admin) && (
+              <button
+                onClick={() => setDeleteTarget({ id: c.id, author: c.author_name })}
+                disabled={deleteMut.isPending}
+                aria-label="删除评论"
+                className="text-muted-foreground transition-colors hover:text-destructive"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+        <LongText text={c.body} />
+        {c.author_response ? (
+          <div className="mt-2 rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2">
+            <p className="text-xs font-medium text-primary">作者回应</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+              {c.author_response}
+            </p>
+            {c.author_responded_at && (
+              <time className="mt-1 block text-[11px] text-muted-foreground">
+                {formatDateTime(c.author_responded_at)}
+              </time>
+            )}
+          </div>
+        ) : c.can_respond ? (
+          responding?.id === c.id ? (
+            <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
+              <Textarea
+                value={responseDraft}
+                onChange={(e) => setResponseDraft(e.target.value)}
+                aria-label={`回应 ${c.author_name} 的留言`}
+                placeholder="作者回应会公开显示在这条留言下方；请直接回答，不辩解、不删改原留言。≤1000 字。"
+                rows={2}
+                maxLength={1000}
+              />
+              <div className="flex items-center justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setResponding(null)
+                    setResponseDraft('')
+                  }}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={respondMut.isPending || !responseDraft.trim()}
+                  onClick={onRespond}
+                >
+                  {respondMut.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                  发布回应
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setResponding({ id: c.id, author: c.author_name })
+                setResponseDraft('')
+              }}
+              className="mt-2 text-xs text-primary hover:underline"
+            >
+              回应这条留言
+            </button>
+          )
+        ) : null}
+      </div>
+    )
   }
 
   const total = data?.meta.total ?? 0
@@ -266,120 +434,75 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
           </div>
         ) : (
           <ul className="space-y-3">
-            {data!.data.map((c) => {
-              const mine = user?.id === c.user_id
-              return (
-                <li key={c.id} className="border-b pb-3 last:border-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {c.author_avatar_url ? (
-                        <img
-                          src={c.author_avatar_url}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="h-5 w-5 rounded-full object-cover"
-                        />
-                      ) : null}
-                      <p className="text-sm font-medium">{c.author_name}</p>
-                      {c.kind !== 'note' && (
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[10px] ${KIND_META[c.kind].tone}`}
+            {threads.map(({ root, children }) => (
+              <li key={root.id} className="border-b pb-3 last:border-0">
+                {renderRow(root, root, false)}
+                {children.length > 0 && (
+                  <ul className="mt-2 space-y-2 border-l-2 border-border/60 pl-3">
+                    {children.map((child) => (
+                      <li key={child.id}>{renderRow(child, root, true)}</li>
+                    ))}
+                  </ul>
+                )}
+                {replyTo?.id === root.id ? (
+                  <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-xs text-muted-foreground">回复这条</span>
+                      {KIND_OPTIONS.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          aria-pressed={replyKind === option.value}
+                          onClick={() => setReplyKind(option.value)}
+                          className={
+                            'rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ' +
+                            (replyKind === option.value
+                              ? KIND_META[option.value].tone
+                              : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground')
+                          }
                         >
-                          {KIND_META[c.kind].label}
-                        </span>
-                      )}
+                          {option.label}
+                        </button>
+                      ))}
                     </div>
-                    <div className="flex items-center gap-2">
-                      <time className="text-xs text-muted-foreground">
-                        {formatDateTime(c.created_at)}
-                      </time>
-                      {!mine && isAuthenticated ? (
-                        <button
-                          onClick={() => setReporting({ id: c.id, body: '' })}
-                          aria-label="举报评论"
-                          className="text-muted-foreground transition-colors hover:text-amber-600"
+                    <Textarea
+                      value={replyDraft}
+                      onChange={(e) => setReplyDraft(e.target.value)}
+                      aria-label={`回复 ${root.author_name}`}
+                      placeholder={`回复 @${root.author_name}（≤1000 字）`}
+                      rows={2}
+                      maxLength={1000}
+                      autoFocus
+                    />
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">{replyDraft.length}/1000</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setReplyTo(null)
+                            setReplyDraft('')
+                          }}
                         >
-                          <Flag className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
-                      {(mine || user?.is_admin) && (
-                        <button
-                          onClick={() => setDeleteTarget({ id: c.id, author: c.author_name })}
-                          disabled={deleteMut.isPending}
-                          aria-label="删除评论"
-                          className="text-muted-foreground transition-colors hover:text-destructive"
+                          取消
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={createMut.isPending || !replyDraft.trim()}
+                          onClick={onReply}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                          {createMut.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                          发布回复
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                  <LongText text={c.body} />
-                  {c.author_response ? (
-                    <div className="mt-2 rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2">
-                      <p className="text-xs font-medium text-primary">作者回应</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-                        {c.author_response}
-                      </p>
-                      {c.author_responded_at && (
-                        <time className="mt-1 block text-[11px] text-muted-foreground">
-                          {formatDateTime(c.author_responded_at)}
-                        </time>
-                      )}
-                    </div>
-                  ) : c.can_respond ? (
-                    responding?.id === c.id ? (
-                      <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
-                        <Textarea
-                          value={responseDraft}
-                          onChange={(e) => setResponseDraft(e.target.value)}
-                          aria-label={`回应 ${c.author_name} 的留言`}
-                          placeholder="作者回应会公开显示在这条留言下方；请直接回答，不辩解、不删改原留言。≤1000 字。"
-                          rows={2}
-                          maxLength={1000}
-                        />
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => {
-                              setResponding(null)
-                              setResponseDraft('')
-                            }}
-                          >
-                            取消
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={respondMut.isPending || !responseDraft.trim()}
-                            onClick={onRespond}
-                          >
-                            {respondMut.isPending && (
-                              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-                            )}
-                            发布回应
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setResponding({ id: c.id, author: c.author_name })
-                          setResponseDraft('')
-                        }}
-                        className="mt-2 text-xs text-primary hover:underline"
-                      >
-                        回应这条留言
-                      </button>
-                    )
-                  ) : null}
-                </li>
-              )
-            })}
+                ) : null}
+              </li>
+            ))}
           </ul>
         )}
 
