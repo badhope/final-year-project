@@ -2,6 +2,7 @@
 
 - 新增（送达率）：自签 DKIM（`relaxed/relaxed`、RSA-SHA256），`app/core/dkim.py` 用已经存在的 `cryptography` 实现，没有引入新依赖、也不用额外进程。原因：本站 `rubbishasci.cn` 只有 SPF + `DMARC p=quarantine`，没有 DKIM，签到腾讯企业邮的 relay 上——**当邮件被转投**（编辑部转给审稿人、读者转发）时 SPF 立刻失效，缺少 DKIM 就只剩 quarantine 一条路，等于把邀请函寄进垃圾箱。签名域一律取自实际 `From`，不单独配置，避免 `From` 与 `d=` 不一致这种「签了也不算」。
 - 行为不变：默认关闭（`RUBBISH_EMAIL_DKIM_ENABLED=false`），关闭时投递路径与历史完全一致（仍是 `send_message`）；开启后才走「自行序列化 → 签名 → `sendmail` 原始字节」，因为正文哈希必须覆盖真正上线的字节。签名任何异常都降级为不签名，绝不阻断发信。
+- 修复（顺带）：`Date` 与 `Message-ID` 原来是 relay 补的；自签路径自己序列化后 `sendmail`，relay 不再补，邮件会缺两个必备头。现在在 `_build_message` 里显式生成（域取自 From），签名头清单因此覆盖 `date` 与 `message-id`。
 - 测试：`tests/test_dkim.py`（6 项）里的验签器是**独立实现**的，不复用签名侧规范化函数——否则两边同一个 bug 会一起通过；含正文篡改必须验签失败、私钥缺失降级、`sendmail` 实际载荷含签名头且收件人正确。
 
 ## [1.20.87] — 2026-12-05

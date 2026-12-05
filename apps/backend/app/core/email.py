@@ -31,7 +31,7 @@ import ssl
 import time
 from dataclasses import dataclass
 from email.message import EmailMessage
-from email.utils import getaddresses, parseaddr
+from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 from typing import Protocol, runtime_checkable
 
 from app.core import dkim
@@ -129,6 +129,11 @@ class SMTPEmailSender:
         )
         msg["To"] = to
         msg["Subject"] = subject
+        # Date / Message-ID 是 RFC 5322 的必备头，也是垃圾邮件过滤器最先看的两项。
+        # 之前靠 relay 补齐；自签 DKIM 走的是「自己序列化后 sendmail」，不会被补，
+        # 所以在这里显式给出（未开启签名时行为只是从「relay 补」变成「我们给」）。
+        msg["Date"] = formatdate(localtime=False)
+        msg["Message-ID"] = make_msgid(domain=parseaddr(self._from_addr)[1].split("@")[-1] or None)
         msg.set_content(body)
         if html is not None:
             msg.add_alternative(html, subtype="html")
