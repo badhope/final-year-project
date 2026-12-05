@@ -1019,14 +1019,14 @@ function ForumListPage() {
                         params={{ topicId: String(t.id) }}
                         aria-hidden
                         tabIndex={-1}
-                        className="hidden shrink-0 overflow-hidden rounded-md border border-border bg-muted/30 sm:block"
+                        className="shrink-0 overflow-hidden rounded-md border border-border bg-muted/30"
                       >
                         <img
                           src={t.cover_image_url}
                           alt=""
                           loading="lazy"
                           decoding="async"
-                          className="h-[68px] w-24 object-cover"
+                          className="h-14 w-20 object-cover sm:h-[68px] sm:w-24"
                         />
                       </Link>
                     ) : null}
