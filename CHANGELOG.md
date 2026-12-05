@@ -1,3 +1,8 @@
+## [1.20.82] — 2026-12-05
+
+- 结构：后台站点设置域（站点文案/开关、审稿模式、注册邀请码、邮件状态，共 7 个端点）迁到 `api/admin_settings.py`，`api/admin.py` 2359 → 2023 行。
+- 行为不变：`/admin/settings/*` 与 `/admin/maintenance/email-status` 的依赖（`require_editor` / `require_chief_editor`）与返回模型不变；子路由末尾挂载，生产 17 个后台端点状态码拆分前后逐条相同。
+
 ## [1.20.81] — 2026-12-05
 
 - 结构：论坛审核域（队列 / 统计 / 事件 / 反馈 / 洞察 / 规则 / 设置 / 单个与批量处置 / 批量撤销，共 14 个端点）整体迁到 `forum/moderation.py`，`forum/routes.py` 3825 → 3147 行。
