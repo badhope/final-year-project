@@ -22,6 +22,7 @@ from sqlalchemy import Text, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_optional, require_tenant_id
+from app.core import search as fulltext
 from app.core.db import get_db
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions
@@ -274,6 +275,19 @@ async def search(
     total_resources = await _count(db, resource_stmt) if resource_stmt is not None else 0
     total_topics = await _count(db, topic_stmt) if topic_stmt is not None else 0
     total_people = await _count(db, people_stmt)
+
+    # 拼写容错只在「DB 一个字都没匹配上」时接管：命中时走原 ILIKE 排序，
+    # 零命中时让全文索引（Meilisearch）试一次，顺手救回 scrpit→script 这类错拼。
+    # 索引不可用/未配置时 search_resource_ids 返回 None，行为与拆分前完全一致。
+    ranked_ids: list[int] | None = None
+    if text and total_resources == 0:
+        hit = await fulltext.search_resource_ids(
+            tenant_id=require_tenant_id(), q=text, page=1, page_size=200
+        )
+        if hit and hit[0]:
+            ranked_ids, indexed_total = hit
+            total_resources = max(int(indexed_total), len(ranked_ids))
+
     totals = SearchTotals(
         resources=total_resources,
         topics=total_topics,
@@ -288,27 +302,47 @@ async def search(
     resources: list[SearchResourceCard] = []
     if text and kind in ("all", "resources") and total_resources:
         like = f"%{text}%"
-        resource_rows = (
-            (
-                await db.execute(
-                    select(Resource)
-                    .where(*_resource_match(text))
-                    .order_by(
-                        case(
-                            (Resource.short_title.ilike(like), 0),
-                            (Resource.title.ilike(like), 1),
-                            else_=2,
-                        ),
-                        func.coalesce(Resource.publish_at, Resource.created_at).desc(),
-                        Resource.id.desc(),
+        if ranked_ids is not None:
+            # 索引只给 id 与顺序，行仍从 DB 取，并按公开条件再过滤一次：
+            # 索引可能滞后于下架/撤回，DB 才是可见性的唯一裁决者。
+            page_ids = ranked_ids[offset : offset + per_kind]
+            fetched = (
+                (
+                    await db.execute(
+                        select(Resource).where(
+                            Resource.tenant_id == require_tenant_id(),
+                            *public_conditions(),
+                            Resource.id.in_(page_ids),
+                        )
                     )
-                    .offset(offset)
-                    .limit(per_kind)
                 )
+                .scalars()
+                .all()
+            ) if page_ids else []
+            by_id = {row.id: row for row in fetched}
+            resource_rows = [by_id[i] for i in page_ids if i in by_id]
+        else:
+            resource_rows = (
+                (
+                    await db.execute(
+                        select(Resource)
+                        .where(*_resource_match(text))
+                        .order_by(
+                            case(
+                                (Resource.short_title.ilike(like), 0),
+                                (Resource.title.ilike(like), 1),
+                                else_=2,
+                            ),
+                            func.coalesce(Resource.publish_at, Resource.created_at).desc(),
+                            Resource.id.desc(),
+                        )
+                        .offset(offset)
+                        .limit(per_kind)
+                    )
+                )
+                .scalars()
+                .all()
             )
-            .scalars()
-            .all()
-        )
         cards = await _resource_cards(db, resource_rows, limit=per_kind)
         rows_by_id = {row.id: row for row in resource_rows}
         for card in cards:

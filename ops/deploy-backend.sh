@@ -15,11 +15,26 @@ cd "$(dirname "$0")/../apps/backend"
 tar czf "$TGZ" \
   --exclude='__pycache__' --exclude='*.pyc' --exclude='*.db' --exclude='*.db-shm' --exclude='*.db-wal' \
   app alembic alembic.ini deploy_server.py pyproject.toml
-scp -q "$TGZ" "$HOST:/tmp/rubbish-code-${STAMP}.tgz"
-# 仓库根 VERSION 单独上传（健康/基线口径用它核对）。
-scp -q ../../VERSION "$HOST:/tmp/rubbish-version-${STAMP}"
+# 连接数越少越稳：同一分钟内连开多条 SSH 会被对端限速/掐断（实测第二条 scp 直接
+# "lost connection"），因此代码包与 VERSION 合并成一次 scp，并对整段传输做重试。
+LOCAL_VERSION="/tmp/rubbish-version-${STAMP}"
+cp ../../VERSION "$LOCAL_VERSION"
 
-ssh "$HOST" "APP_DIR='$APP_DIR' SERVICE='$SERVICE' KEEP_ROLLBACK='$KEEP_ROLLBACK' STAMP='$STAMP' bash -s" <<'REMOTE'
+retry() {
+  local n=1
+  until "$@"; do
+    if [ "$n" -ge 3 ]; then
+      echo "gave up after 3 attempts: $*" >&2
+      return 1
+    fi
+    n=$((n + 1))
+    sleep 3
+  done
+}
+
+retry scp -q "$TGZ" "$LOCAL_VERSION" "$HOST:/tmp/"
+
+retry ssh "$HOST" "APP_DIR='$APP_DIR' SERVICE='$SERVICE' KEEP_ROLLBACK='$KEEP_ROLLBACK' STAMP='$STAMP' bash -s" <<'REMOTE'
 set -euo pipefail
 NEW_DIR="/tmp/rubbish-code-${STAMP}"
 ROLLBACK="${APP_DIR}/rollback-code-${STAMP}"

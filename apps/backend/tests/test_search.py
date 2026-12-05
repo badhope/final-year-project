@@ -307,3 +307,58 @@ async def test_db_author_search_respects_visibility_and_tenant(
     assert response.status_code == 200
     assert {row["id"] for row in response.json()["data"]} == {r.id for r in resources[:3]}
     assert response.json()["meta"]["total"] == 3
+
+
+async def _create_work(client: AsyncClient, admin_user: dict, title: str) -> int:
+    resp = await client.post(
+        "/api/catalog",
+        json={
+            "title": title,
+            "type": "paper",
+            "authors": ["A"],
+            "year": 2024,
+            "discipline": "computer science",
+            "tags": [],
+            "abstract": "unified search abstract",
+        },
+        headers=auth_headers(admin_user),
+    )
+    assert resp.status_code == 201
+    return int(resp.json()["id"])
+
+
+async def test_unified_search_rescues_typo_via_index(
+    client: AsyncClient, admin_user: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DB 零命中时由索引救场；顺序与幽灵 id 处理与 catalog 一致。"""
+    work_id = await _create_work(client, admin_user, "Typo Rescue Unique Word")
+    monkeypatch.setattr(settings, "meilisearch_url", "http://localhost:7700", raising=False)
+    calls: list[dict[str, Any]] = []
+
+    async def fake_search(**kwargs: Any) -> tuple[list[int], int]:
+        calls.append(kwargs)
+        return [work_id, 999_999], 2
+
+    monkeypatch.setattr(fulltext, "search_resource_ids", fake_search)
+    resp = await client.get("/api/search", params={"q": "unicque"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert [r["id"] for r in body["resources"]] == [work_id]
+    assert body["meta"]["totals"]["resources"] == 2
+    assert calls and calls[0]["q"] == "unicque"
+
+
+async def test_unified_search_skips_index_when_db_hits(
+    client: AsyncClient, admin_user: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """DB 正常命中时不打扰索引：行为与加索引前逐字一致。"""
+    work_id = await _create_work(client, admin_user, "Plain Hit Unique Phantom")
+    monkeypatch.setattr(settings, "meilisearch_url", "http://localhost:7700", raising=False)
+
+    async def fake_search(**_kwargs: Any) -> tuple[list[int], int]:
+        raise AssertionError("index must not be consulted when DB already matches")
+
+    monkeypatch.setattr(fulltext, "search_resource_ids", fake_search)
+    resp = await client.get("/api/search", params={"q": "Phantom"})
+    assert resp.status_code == 200
+    assert [r["id"] for r in resp.json()["resources"]] == [work_id]
