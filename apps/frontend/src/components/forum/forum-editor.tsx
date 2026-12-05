@@ -5,6 +5,7 @@ import MDEditor, { commands } from '@uiw/react-md-editor/nohighlight'
 import { ImagePlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmojiStickerPicker } from '@/components/common/emoji-sticker-picker'
+import { useMentionSuggest } from '@/components/common/mention-suggest'
 import { cn } from '@/lib/utils'
 import '@uiw/react-md-editor/markdown-editor.css'
 import '@uiw/react-markdown-preview/markdown.css'
@@ -42,6 +43,7 @@ export function ForumEditor({
   const [colorMode, setColorMode] = useState<'light' | 'dark'>('light')
   const [uploading, setUploading] = useState(false)
   const [mode, setMode] = useState<'edit' | 'live' | 'preview'>('edit')
+  const [area, setArea] = useState<HTMLTextAreaElement | null>(null)
 
   const heading2 = {
     ...commands.title2,
@@ -61,9 +63,12 @@ export function ForumEditor({
   useEffect(() => {
     const textarea = containerRef.current?.querySelector('textarea') ?? null
     innerRef.current = textarea
+    setArea(textarea)
     if (textareaRef) textareaRef.current = textarea
     if (autoFocus) textarea?.focus()
   }, [autoFocus, textareaRef])
+
+  const mention = useMentionSuggest({ textarea: area, onChange, enabled: !disabled })
 
   const insertText = (before: string, after = '') => {
     const el = innerRef.current
@@ -152,6 +157,9 @@ export function ForumEditor({
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <EmojiStickerPicker onInsert={(text) => insertText(text)} disabled={disabled} />
+        {!disabled ? (
+          <span className="text-[11px] text-muted-foreground">输入 @ 可以叫到具体的人</span>
+        ) : null}
         {onUploadImage ? (
           <>
             <input
@@ -182,6 +190,7 @@ export function ForumEditor({
           {value.length} 字
         </span>
       </div>
+      {mention}
     </div>
   )
 }

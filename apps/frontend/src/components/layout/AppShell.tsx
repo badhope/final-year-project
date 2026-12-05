@@ -20,6 +20,7 @@ import {
   Award,
   FileText,
   MessagesSquare,
+  Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { OnboardingTour } from '@/components/common/onboarding-tour'
@@ -61,6 +62,17 @@ const NAV: NavItem[] = [
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
+  // 「关注」以前只藏在发现页的 tab 里，登录后几乎没人能找到。
+  // 论坛的回路是「我关注的人发了什么」→ 这里给一个能一眼看到的入口。
+  {
+    to: '/explore',
+    search: { tab: 'following' },
+    label: '关注',
+    icon: Users,
+    auth: true,
+    group: '一级入口',
+  },
+  { to: '/messages', label: '消息', icon: Bell, auth: true, group: '一级入口' },
   { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
@@ -128,6 +140,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
     return '/catalog'
   }
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
+  if (pathname === '/messages') return '/messages'
   if (pathname === '/workbench') return '/workbench'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'
@@ -215,7 +228,7 @@ export function AppShell() {
       className="relative h-9 w-9 shrink-0"
       aria-label={unread?.unread ? `通知，${unread.unread} 条未读` : '通知'}
     >
-      <Link to="/me" search={{ notifications: true }}>
+      <Link to="/messages">
         <Bell className="h-[18px] w-[18px]" />
         {unread?.unread ? (
           <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-semibold leading-none text-primary-foreground">
@@ -247,9 +260,9 @@ export function AppShell() {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/me" search={{ notifications: true }}>
+          <Link to="/messages">
             <Bell className="h-4 w-4" />
-            通知
+            消息
             {unread?.unread ? (
               <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] text-primary-foreground">
                 {unread.unread > 99 ? '99+' : unread.unread}
@@ -321,7 +334,17 @@ export function AppShell() {
   const account = ACCOUNT_ROUTES.includes(location.pathname)
   const work = !account && isWorkRoute(location.pathname, currentSearch)
   const primaryNav = visibleNav.filter((item) => item.group === '一级入口')
-  const primaryActive = resolvePrimaryNavPath(location.pathname)
+  // 带 search 的一级入口（如「关注」= /explore?tab=following）要先命中 search，
+  // 否则 /explore 会被 resolvePrimaryNavPath 归到「作品」，两个一起高亮。
+  const matchedSearchNav = primaryNav.find(
+    (item) =>
+      item.search &&
+      (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)) &&
+      matchesNavSearch(item.search, currentSearch),
+  )
+  const primaryActive = matchedSearchNav?.to ?? resolvePrimaryNavPath(location.pathname)
+  const navKey = (item: NavItem) =>
+    item.search ? `${item.to}?${new URLSearchParams(item.search).toString()}` : item.to
 
   const page = (
     <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
@@ -349,8 +372,13 @@ export function AppShell() {
           {canRead && (
             <nav className="site-nav" aria-label="主导航">
               {primaryNav.map((item) => (
-                <Link key={item.to} to={item.to} data-active={primaryActive === item.to ? 'true' : 'false'}>
-                  {navLabel(item.to, item.label, lang)}
+                <Link
+                  key={navKey(item)}
+                  to={item.to}
+                  search={item.search as never}
+                  data-active={primaryActive === item.to ? 'true' : 'false'}
+                >
+                  {navLabel(navKey(item), item.label, lang)}
                 </Link>
               ))}
             </nav>

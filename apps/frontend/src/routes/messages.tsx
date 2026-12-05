@@ -1,0 +1,226 @@
+import { useEffect, useState } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ArrowUpRight, Bell, CheckCheck, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  useDeleteNotification,
+  useMarkAllRead,
+  useMarkRead,
+  useNotifications,
+  useUnreadCount,
+  type NotificationCategory,
+} from '@/hooks/api/use-modules'
+import { useAuth } from '@/hooks/use-auth'
+import { PageHeader } from '@/components/common/page-header'
+import { ErrorState, Loading } from '@/components/common/state'
+import { Pagination } from '@/components/common/pagination'
+import { Button } from '@/components/ui/button'
+import { shortDateTime } from '@/components/me/format'
+import { notificationDestination } from '@/lib/notification-link'
+import { cn } from '@/lib/utils'
+
+/**
+ * 独立的消息页。
+ *
+ * 通知之前只有一个侧滑抽屉：看完就关，没法从别处链过来，也没法坐下来一条条处理。
+ * 论坛的核心回路是「有人回应我 → 我去看 → 我再回应」，这个回路值得有个常驻的位置。
+ * 抽屉留着给顺手看一眼，页面给认真处理的人。
+ */
+const TABS: { label: string; value: NotificationCategory | null }[] = [
+  { label: '全部', value: null },
+  { label: '回复与评论', value: 'community' },
+  { label: '提及', value: 'mention' },
+  { label: '互评', value: 'review' },
+  { label: '投稿', value: 'submission' },
+  { label: '系统', value: 'system' },
+]
+
+export const Route = createFileRoute('/messages')({
+  component: MessagesPage,
+})
+
+function MessagesPage() {
+  const { isAuthenticated } = useAuth()
+  const navigate = useNavigate()
+  const [category, setCategory] = useState<NotificationCategory | undefined>()
+  const [page, setPage] = useState(1)
+  const notifications = useNotifications(page, 20, category)
+  const unread = useUnreadCount({ enabled: isAuthenticated })
+  const markAll = useMarkAllRead()
+  const markOne = useMarkRead()
+  const remove = useDeleteNotification()
+
+  useEffect(() => {
+    if (!isAuthenticated) void navigate({ to: '/login', search: { redirect: '/messages' } })
+  }, [isAuthenticated, navigate])
+
+  const open = (
+    id: number,
+    isRead: boolean,
+    destination: ReturnType<typeof notificationDestination>,
+  ) => {
+    if (!isRead) void markOne.mutateAsync(id).catch(() => undefined)
+    if (!destination) return
+    void navigate({
+      to: destination.to,
+      params: destination.params,
+      search: destination.search,
+    } as never)
+  }
+
+  const header = (
+    <PageHeader
+      title="消息"
+      description="有人回应、提到你，或者有流程等你动手，都落在这里。分类按事由排，不按新旧混着堆。"
+      actions={
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={markAll.isPending || !unread.data?.unread}
+          onClick={() =>
+            void markAll
+              .mutateAsync()
+              .then(() => toast.success('都标成已读了'))
+              .catch(() => toast.error('没能全部标为已读，稍后再试'))
+          }
+        >
+          <CheckCheck className="h-3.5 w-3.5" />
+          全部已读
+        </Button>
+      }
+      tabs={
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="消息分类">
+          {TABS.map((tab) => {
+            const active = (tab.value ?? undefined) === category
+            return (
+              <button
+                key={tab.label}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setCategory(tab.value ?? undefined)
+                  setPage(1)
+                }}
+                className={cn(
+                  'rounded-full border px-3 py-1.5 text-xs transition-colors',
+                  active
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                )}
+              >
+                {tab.label}
+              </button>
+            )
+          })}
+        </div>
+      }
+    />
+  )
+
+  if (!isAuthenticated) return header
+  if (notifications.isLoading) {
+    return (
+      <>
+        {header}
+        <Loading />
+      </>
+    )
+  }
+  if (notifications.isError) {
+    return (
+      <>
+        {header}
+        <ErrorState message="消息没加载出来" onRetry={() => void notifications.refetch()} />
+      </>
+    )
+  }
+
+  const rows = notifications.data?.data ?? []
+  const meta = notifications.data?.meta
+
+  return (
+    <>
+      {header}
+      {rows.length === 0 ? (
+        <div className="rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
+          <Bell className="mx-auto mb-3 h-5 w-5" />
+          {category === 'mention'
+            ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
+            : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
+        </div>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {rows.map((item) => {
+            const destination = notificationDestination(item)
+            return (
+              <li key={item.id} className="group flex min-w-0 items-start gap-1">
+                <button
+                  type="button"
+                  onClick={() => open(item.id, item.is_read, destination)}
+                  className={cn(
+                    'flex min-w-0 flex-1 items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-primary/[0.03]',
+                    !item.is_read && 'bg-primary/[0.02]',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'mt-1.5 h-2 w-2 shrink-0 rounded-full',
+                      item.is_read ? 'bg-transparent' : 'bg-primary',
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={cn('block break-words text-sm', !item.is_read && 'font-medium')}
+                    >
+                      {item.title}
+                    </span>
+                    {item.body ? (
+                      <span className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
+                        {item.body}
+                      </span>
+                    ) : null}
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                      <span className="font-mono">{shortDateTime(item.created_at)}</span>
+                      {destination ? (
+                        <span className="inline-flex items-center gap-0.5 font-medium text-primary/80">
+                          {destination.label}
+                          <ArrowUpRight className="h-3 w-3" />
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-3 mr-2 h-8 w-8 shrink-0 p-0 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
+                  aria-label={`删除消息：${item.title}`}
+                  onClick={() =>
+                    void remove
+                      .mutateAsync(item.id)
+                      .then(() => toast.success('消息已删除'))
+                      .catch(() => toast.error('删除失败，可再试一次'))
+                  }
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {meta && meta.total_pages > 1 ? (
+        <Pagination page={meta.page} totalPages={meta.total_pages} onPageChange={setPage} />
+      ) : null}
+      <p className="mt-6 text-xs text-muted-foreground">
+        不想每件事都收站内信？在
+        <Link to="/me" search={{ tab: 'settings' }} className="mx-1 underline">
+          个人设置
+        </Link>
+        里按类型关掉站内或邮件。
+      </p>
+    </>
+  )
+}

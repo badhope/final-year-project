@@ -15,6 +15,8 @@ export const NAV_EN: Record<string, string> = {
   "/catalog": 'Works',
   "/issues": 'Collections',
   "/forum": 'Forum',
+  "/explore?tab=following": 'Following',
+  "/messages": 'Messages',
   "/guide": 'Guide',
   "/me": 'Me',
   "/submissions": 'My submissions',

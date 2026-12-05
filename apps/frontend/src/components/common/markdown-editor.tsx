@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { EmojiStickerPicker } from '@/components/common/emoji-sticker-picker'
+import { useMentionSuggest } from '@/components/common/mention-suggest'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import {
   Dialog,
@@ -286,8 +287,10 @@ export function MarkdownEditor({
   textareaRef,
 }: MarkdownEditorProps) {
   const areaRef = useRef<HTMLTextAreaElement | null>(null)
+  const [area, setArea] = useState<HTMLTextAreaElement | null>(null)
   const setAreaRef = (node: HTMLTextAreaElement | null) => {
     areaRef.current = node
+    setArea(node)
     if (textareaRef) textareaRef.current = node
   }
   const imageRef = useRef<HTMLInputElement | null>(null)
@@ -342,6 +345,13 @@ export function MarkdownEditor({
     refreshHistoryState()
     onChange(next)
   }
+
+  // 正文里写 @用户名 会真的发通知，所以这里必须有候选可点：投错字等于白喊一声。
+  const mention = useMentionSuggest({
+    textarea: area,
+    onChange: commit,
+    enabled: !disabled && view !== 'preview',
+  })
 
   const undo = () => {
     const previous = history.current.past.pop()
@@ -1161,6 +1171,7 @@ export function MarkdownEditor({
         onConfirm={restoreVersion}
         onOpenChange={(open) => !open && setRestoreTarget(null)}
       />
+      {mention}
     </div>
   )
 }

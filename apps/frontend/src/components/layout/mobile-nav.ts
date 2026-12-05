@@ -15,6 +15,7 @@ import {
   Scale,
   type LucideIcon,
   User,
+  Users,
 } from 'lucide-react'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
 
@@ -53,11 +54,12 @@ export const MOBILE_PRIMARY: MobileNavItem[] = [
 // 抽屉里的次级入口只保留工作台、关于本站与管理，
 // 动态、合集、标签、书单都收进「作品」页内的浏览层级。
 export const MOBILE_MORE: MobileMoreItem[] = [
+  { to: '/messages', label: '消息', icon: Bell, auth: true, group: '工作台' },
   {
-    to: '/me',
-    search: { notifications: 'true' },
-    label: '通知',
-    icon: Bell,
+    to: '/explore',
+    search: { tab: 'following' },
+    label: '关注',
+    icon: Users,
     auth: true,
     group: '工作台',
   },
