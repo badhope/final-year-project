@@ -24,14 +24,17 @@ speak SMTP, so one backend covers them. Ports: 465 = implicit TLS
 from __future__ import annotations
 
 import asyncio
+import email.policy
 import json
 import smtplib
 import ssl
 import time
 from dataclasses import dataclass
 from email.message import EmailMessage
+from email.utils import getaddresses, parseaddr
 from typing import Protocol, runtime_checkable
 
+from app.core import dkim
 from app.core.config import settings
 from app.core.logging import get_logger
 
@@ -132,7 +135,13 @@ class SMTPEmailSender:
         return msg
 
     def _send_sync(self, msg: EmailMessage) -> None:
-        """Blocking SMTP round-trip (runs inside a worker thread)."""
+        """Blocking SMTP round-trip (runs inside a worker thread).
+
+        We serialise and send the raw bytes rather than handing the message
+        object to ``send_message``: the DKIM body hash must cover exactly the
+        bytes that reach the wire, and re-serialising after signing would
+        invalidate it.
+        """
         if self._use_tls:
             client: smtplib.SMTP = smtplib.SMTP_SSL(
                 self._host,
@@ -147,7 +156,7 @@ class SMTPEmailSender:
                 client.starttls(context=ssl.create_default_context())
             if self._username and self._password:
                 client.login(self._username, self._password)
-            client.send_message(msg)
+            _send_serialized(client, self._from_addr, msg)
 
     async def send(
         self,
@@ -200,6 +209,47 @@ class SMTPEmailSender:
 
 _sender: EmailSender | None = None
 _congrat_sender: EmailSender | None = None
+
+
+def _sign_dkim(raw: bytes, from_addr: str) -> bytes:
+    """Best-effort DKIM: any problem degrades to "send unsigned"."""
+    if not settings.email_dkim_enabled:
+        return raw
+    domain = parseaddr(from_addr)[1].split("@")[-1].strip().lower()
+    if not domain:
+        logger.warning("email_dkim_skipped", reason="from_address_without_domain")
+        return raw
+    try:
+        signed = dkim.sign_message(
+            raw,
+            domain=domain,
+            selector=settings.email_dkim_selector,
+            private_key_path=settings.email_dkim_private_key_path,
+        )
+    except Exception as exc:
+        logger.warning("email_dkim_sign_failed", domain=domain, error=str(exc)[:200])
+        return raw
+    logger.debug("email_dkim_signed", domain=domain, selector=settings.email_dkim_selector)
+    return signed
+
+
+def _send_serialized(client: smtplib.SMTP, from_addr: str, msg: EmailMessage) -> None:
+    """Send raw bytes instead of the message object.
+
+    The DKIM body hash covers the exact bytes that hit the wire, so re-serialising
+    after signing (what ``send_message`` would do) would invalidate it.
+    """
+    if not settings.email_dkim_enabled:
+        # 未开启签名时保持与历史完全一致的投递路径（send_message 自行序列化）。
+        client.send_message(msg)
+        return
+    raw = _sign_dkim(msg.as_bytes(policy=email.policy.SMTP), from_addr)
+    recipients = [addr for _, addr in getaddresses([str(h) for h in msg.get_all("To", [])]) if addr]
+    if not recipients:
+        raise RuntimeError("message has no recipient address")
+    refused = client.sendmail(parseaddr(from_addr)[1] or from_addr, recipients, raw)
+    if refused:
+        raise smtplib.SMTPRecipientsRefused(refused)
 
 
 @dataclass(frozen=True)
@@ -396,7 +446,7 @@ class SmtpPoolEmailSender:
                 client.starttls(context=ssl.create_default_context())
             if account.username and account.password:
                 client.login(account.username, account.password)
-            client.send_message(msg)
+            _send_serialized(client, account.from_address, msg)
 
     async def send(
         self,

@@ -219,6 +219,16 @@ class Settings(BaseSettings):
     # 超限时仍然返回 200（不泄露账号是否存在），只是不再真正发信。
     # 0 = 关闭冷却（仅测试用）。默认 45 秒：够挡住连点与脚本，
     # 又不至于让「没收到，再点一次」的正常用户白等。
+    # DKIM 自签（relaxed/relaxed, RSA-SHA256）。转发链路（尤其是 QQ/Gmail 的
+    # 自动转投）会先让 SPF 失效，此时只有 DKIM 还能替 DMARC 对齐。
+    # 默认关闭：没有任何签名的行为与现在完全一致，只有运维把私钥放进服务器
+    # 并显式打开后才开始签名。签名失败不影响发信（降级为不签）。
+    email_dkim_enabled: bool = False
+    # 选择器名（对应 DNS 里的 <selector>._domainkey.<domain> TXT 记录）。
+    email_dkim_selector: str = ""
+    # 私钥路径（PEM，PKCS#1 或 PKCS#8 均可）；建议 0600 root 所有。
+    # 签名域一律取自实际 From 地址，不单独配置，避免 From 与 d= 不一致。
+    email_dkim_private_key_path: str = ""
     email_per_address_cooldown: int = Field(default=45, ge=0, le=3600)
     email_per_address_window_minutes: int = Field(default=30, ge=1, le=1440)
     email_per_address_limit: int = Field(default=6, ge=1, le=100)

@@ -1,3 +1,9 @@
+## [1.20.88] — 2026-12-05
+
+- 新增（送达率）：自签 DKIM（`relaxed/relaxed`、RSA-SHA256），`app/core/dkim.py` 用已经存在的 `cryptography` 实现，没有引入新依赖、也不用额外进程。原因：本站 `rubbishasci.cn` 只有 SPF + `DMARC p=quarantine`，没有 DKIM，签到腾讯企业邮的 relay 上——**当邮件被转投**（编辑部转给审稿人、读者转发）时 SPF 立刻失效，缺少 DKIM 就只剩 quarantine 一条路，等于把邀请函寄进垃圾箱。签名域一律取自实际 `From`，不单独配置，避免 `From` 与 `d=` 不一致这种「签了也不算」。
+- 行为不变：默认关闭（`RUBBISH_EMAIL_DKIM_ENABLED=false`），关闭时投递路径与历史完全一致（仍是 `send_message`）；开启后才走「自行序列化 → 签名 → `sendmail` 原始字节」，因为正文哈希必须覆盖真正上线的字节。签名任何异常都降级为不签名，绝不阻断发信。
+- 测试：`tests/test_dkim.py`（6 项）里的验签器是**独立实现**的，不复用签名侧规范化函数——否则两边同一个 bug 会一起通过；含正文篡改必须验签失败、私钥缺失降级、`sendmail` 实际载荷含签名头且收件人正确。
+
 ## [1.20.87] — 2026-12-05
 
 - 性能（结构）：`resources` 新增存储生成列 `sort_at = coalesce(publish_at, created_at)` 与复合索引 `ix_resources_tenant_sort (tenant_id, sort_at DESC, id DESC)`（迁移 `084_resource_sort_at`）。「发现」页 first-lines 与搜索兜底排序原先在 `ORDER BY` 里现算表达式，索引无从下手；现在排序键落在列上，租户过滤 + 倒序 + id 兜底一个索引走完，排序口径（含排期稿用 publish_at、未排期用 created_at）逐字不变。生产实测 283 行生成列值与旧表达式一致。

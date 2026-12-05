@@ -35,6 +35,25 @@
 
 所以 `deploy-backend.sh` 的 `alembic upgrade head` 用 `.env` 里的 `RUBBISH_MIGRATE_DATABASE_URL`（指向超级用户 `rubbish_dba`），没有这一项才退回应用账号（那时会在 `ALTER TABLE` 处明确报权限错误，不会静默跳过迁移）。
 
+## 外发邮件的 DKIM 自签（1.20.88）
+
+发信走腾讯企业邮 relay（`smtp.exmail.qq.com`，账号 `info@rubbishasci.cn`），域名的 SPF 与 `_dmarc` 都在 DNSPod 上，但 `app1._domainkey` / `default._domainkey` 都没有记录——即 DKIM 从未生效。
+
+签名器在应用侧（`app/core/dkim.py`），所以密钥由我们自己保管，不依赖企业邮后台是否开通。三步：
+
+1. 私钥放服务器：`/etc/rubbish-dkim/app1.key`（PEM，`0600 root:root`；已生成，直接复用即可）。
+2. 在 DNSPod 加 TXT 记录：主机记录 `app1._domainkey`，值为
+   `v=DKIM1; k=rsa; p=<公钥 base64 单行>`（公钥可由 `openssl rsa -in /etc/rubbish-dkim/app1.key -pubout` 导出，去掉首尾行与换行）。
+3. `.env` 打开：
+
+```
+RUBBISH_EMAIL_DKIM_ENABLED=true
+RUBBISH_EMAIL_DKIM_SELECTOR=app1
+RUBBISH_EMAIL_DKIM_PRIVATE_KEY_PATH=/etc/rubbish-dkim/app1.key
+```
+
+选择器用 `app1` 而不是 `default`：万一以后有人去企业邮后台开腾讯自己的 DKIM，两条记录不会互相覆盖。改动只需重启 `rubbish-app`。验证方式：发一封测试信到 Gmail，看 `Authentication-Results` 里的 `dkim=pass header.d=rubbishasci.cn`；或直接 `dig +short TXT app1._domainkey.rubbishasci.cn` 确认记录已生效。
+
 ## 生产备份现状
 
 - 每日 03:00：`/etc/cron.d/rubbish-backup` 以 root 执行 `/usr/local/sbin/rubbish-backup.sh`，产出 `db-*.sql.gz`、`uploads-*.tar.gz`、`config-*.tar.gz` 到 `/www/backups/rubbish`；目录 `0750 root:deploy`、文件 `0640 root:deploy`，应用用户可读，admin 健康检查不再误报。
