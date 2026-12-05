@@ -1,3 +1,8 @@
+## [1.20.78] — 2026-12-05
+
+- 重构（行为不变）：`catalog/routes.py` 4243 → 3915 行，作者申诉 4 个端点（创建 / 我的 / 后台队列 / 决定）连同其模型与辅助函数迁到 `catalog/appeals.py`，以子路由在末尾 `include_router` 接回，路径、依赖、审计与通知副作用完全一致；申诉测试 4 项、目录测试全过，拆分前后 14 个目录端点状态码逐一对齐。
+- 顺带清掉因搬迁失效的未用导入，ruff / mypy strict 保持全绿。
+
 ## [1.20.77] — 2026-12-05
 
 - 全文搜索上线：生产部署 Meilisearch v1.59.0（`rubbish-meili.service`，仅 `127.0.0.1:7700`，master key 0640），后端 venv 安装 `meilisearch-python-sdk==4.11.0`，`.env` 接入 `RUBBISH_MEILISEARCH_*`；`/api/catalog?q=` 从 DB ILIKE 切到索引检索（拼写容错 + 相关性排序），命中后仍回表按发布可见性过滤，草稿/排期稿不泄漏。
