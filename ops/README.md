@@ -8,7 +8,8 @@
 | `site-refresh.sh` | 每日 04:10 | 首页/内容库/合集/发现/论坛/关于/公开 API + 概览推荐 5 篇预热；登录墙版本不预热 sitemap/RSS |
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
-| `deploy.sh` | 手动/CI | 当前公网静态发版：构建、服务器旧静态快照、`rsync --delete` 替换、重启 `rubbish-app.service`、40 秒健康门禁、失败自动回滚、预热、只留 3 份快照 |
+| `deploy.sh` | 手动/CI | **仅前端静态**发版：构建、服务器旧静态快照、`rsync --delete` 替换、重启 `rubbish-app.service`、40 秒健康门禁、失败自动回滚、预热、只留 3 份快照 |
+| `deploy-backend.sh` | 手动/CI | **后端代码**发版：同步 `app/ alembic/ alembic.ini deploy_server.py pyproject.toml` 与根 `VERSION`，备份旧代码、重启、40 秒健康门禁、失败自动回滚代码、只留 3 份代码快照。后端有改动时必须跑它（`deploy.sh` 不会带后端） |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `install-automation.sh` | 一次性 | 把 health/refresh 安装到 `/usr/local/lib/rubbish-ops`，幂等写 `/etc/cron.d/rubbish-automation`；不重复备份演练 |
