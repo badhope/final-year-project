@@ -18,7 +18,7 @@ Index layout: one index per deployment (``{prefix}_resources``) with a
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, cast
 
 from app.core.config import get_settings
 from app.core.config import settings as _cached_settings
@@ -34,6 +34,10 @@ _init_failed = False
 # remains the source of truth and applies RLS).
 _SEARCHABLE = ["title", "abstract", "authors", "keywords", "tags"]
 _FILTERABLE = ["tenant_id", "type", "track", "discipline", "year"]
+
+# 文档里有 ``id`` 与 ``tenant_id`` 两个以 "id" 结尾的字段，引擎无法自动推断
+# 主键（会直接 failed、索引 0 文档、写入路径静默降级），所以主键一律显式声明。
+PRIMARY_KEY = "id"
 
 
 def search_enabled() -> bool:
@@ -68,9 +72,14 @@ async def _get_client() -> Any | None:
             api_key=settings.meilisearch_api_key or None,
         )
         index = _client.index(_index_name())
+        # 主键必须显式声明（见 PRIMARY_KEY）：文档里有 ``id`` 与 ``tenant_id``
+        # 两个以 id 结尾的字段，引擎自动推断会直接失败——任务 failed、索引
+        # 0 文档、写入路径静默降级。主键在 add_documents 调用时随首批文档写入。
         # Idempotent settings push; creates the index on first use.
+        # 传纯 str 列表即可；SDK 声明接受 ``list[str | FilterableAttributes]``，
+        # 而 ``list`` 不协变，故在调用点放宽类型（运行时语义不变）。
         await index.update_searchable_attributes(_SEARCHABLE)
-        await index.update_filterable_attributes(_FILTERABLE)
+        await index.update_filterable_attributes(cast(Any, _FILTERABLE))
     except Exception:
         logger.warning("Meilisearch init failed; falling back to DB search", exc_info=True)
         _client = None
@@ -103,7 +112,7 @@ async def index_resource(resource: Any) -> None:
     if client is None:
         return
     try:
-        await client.index(_index_name()).add_documents([_to_document(resource)])
+        await client.index(_index_name()).add_documents([_to_document(resource)], PRIMARY_KEY)
     except Exception:
         logger.warning("Meilisearch index_resource(%s) failed", resource.id, exc_info=True)
 

@@ -113,6 +113,40 @@ async def test_index_failure_never_raises(monkeypatch: pytest.MonkeyPatch) -> No
     await fulltext.unindex_resource(1)
 
 
+async def test_index_resource_declares_primary_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Documents carry both ``id`` and ``tenant_id``, so the engine cannot infer
+    a primary key (it fails the task and leaves the index empty). Every document
+    write must therefore pass ``primary_key`` explicitly."""
+    monkeypatch.setattr(settings, "meilisearch_url", "http://localhost:7700", raising=False)
+    seen: list[dict[str, Any]] = []
+
+    class FakeIndex:
+        async def add_documents(self, documents: Any, primary_key: Any = None) -> Any:
+            seen.append({"docs": documents, "primary_key": primary_key})
+            return SimpleNamespace(task_uid=1)
+
+    async def fake_get_client() -> Any:
+        return SimpleNamespace(index=lambda _n: FakeIndex())
+
+    monkeypatch.setattr(fulltext, "_get_client", fake_get_client)
+    await fulltext.index_resource(
+        SimpleNamespace(
+            id=7,
+            tenant_id=1,
+            title="t",
+            abstract=None,
+            authors=None,
+            keywords=None,
+            tags=None,
+            type="paper",
+            discipline="cs",
+            year=2024,
+        )
+    )
+    assert seen and seen[0]["primary_key"] == "id"
+    assert seen[0]["docs"][0]["id"] == 7
+
+
 async def test_search_builds_tenant_filter(monkeypatch: pytest.MonkeyPatch) -> None:
     """Happy path: tenant/type filters are forwarded; ranked ids returned."""
     monkeypatch.setattr(settings, "meilisearch_url", "http://localhost:7700", raising=False)

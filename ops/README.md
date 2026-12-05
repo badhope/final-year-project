@@ -4,7 +4,7 @@
 
 | 脚本 | 频率 | 作用 |
 |---|---|---|
-| `site-health.sh` | 每 5 分钟 | HTTP、HTML `no-cache`、`/api/health`、公开资源数、备份≤36h 且 `deploy` 可读、磁盘≤85%、systemd `rubbish-app` + `rubbish-db-1` |
+| `site-health.sh` | 每 5 分钟 | HTTP、HTML `no-cache`、`/api/health`、公开资源数、备份≤36h 且 `deploy` 可读、磁盘≤85%、systemd `rubbish-app` + `rubbish-db-1`、Meilisearch sidecar 状态 |
 | `site-refresh.sh` | 每日 04:10 | 首页/内容库/合集/发现/论坛/关于/公开 API + 概览推荐 5 篇预热；登录墙版本不预热 sitemap/RSS |
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
@@ -23,7 +23,9 @@
 
 - **生产 Web 层是宿主机 nginx**（宝塔 vhost，配置在 `/www/server/panel/vhost/nginx/`），反代 `127.0.0.1:8080`。仓库根目录的 `Caddyfile` / `Caddyfile.maintenance` 只服务 docker-compose / 本机演练，**改生产反代不要改 Caddyfile**。
 - **Redis 为宿主机原生进程**（`127.0.0.1:6379`），不是容器；限流与吊销依赖它。`rubbish-db-1` 才是容器（postgres:17-alpine）。
-- **Meilisearch 未部署**：`app/core/search.py` 的 fulltext 分支在生产因缺少 `MEILI_*` 环境变量与 7700 服务而自动回退 DB ILIKE。搜索可用但非全文索引；启用需另起服务 + 回填索引，属后续扩容项，不在默认发布路径。
+- **Meilisearch 已部署（1.20.77）**：`rubbish-meili.service`，`/usr/local/bin/meilisearch` v1.59.0，`MEILI_DB_PATH=/var/lib/rubbish-meili/data.ms`，仅监听 `127.0.0.1:7700`，master key 在 `/etc/rubbish-meili.env`（0640 root:deploy），应用侧通过 `.env` 的 `RUBBISH_MEILISEARCH_URL/API_KEY/INDEX_PREFIX` 接入。索引是派生数据，可随时重建：
+  `sudo -u deploy bash -lc 'set -a; . /www/wwwroot/rubbish.argjiemi.cn/.env; set +a; cd /opt/rubbish-app && .venv/bin/python -m app.cli.backfill_search'`
+  服务不可用时 `app/core/search.py` 自动回退 DB ILIKE，搜索不会整体挂掉；`site-health.sh` 会在 sidecar 存在但状态异常时报错。
 - **匿名限流**：`rate_limit_per_minute` 默认 120/分钟/IP。压测或共享 NAT（校园网）易触 429；属预期护栏，不是故障。
 
 ## 生产备份现状

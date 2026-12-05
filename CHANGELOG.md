@@ -1,3 +1,10 @@
+## [1.20.77] — 2026-12-05
+
+- 全文搜索上线：生产部署 Meilisearch v1.59.0（`rubbish-meili.service`，仅 `127.0.0.1:7700`，master key 0640），后端 venv 安装 `meilisearch-python-sdk==4.11.0`，`.env` 接入 `RUBBISH_MEILISEARCH_*`；`/api/catalog?q=` 从 DB ILIKE 切到索引检索（拼写容错 + 相关性排序），命中后仍回表按发布可见性过滤，草稿/排期稿不泄漏。
+- 新增 `app/cli/backfill_search.py`：按租户全量回填索引（幂等、分批、`--dry-run`），索引属派生数据可随时重建；Meilisearch 不可用时 `app/core/search.py` 自动回退 ILIKE，不影响可用性。
+- `ops/site-health.sh` 增加 Meilisearch sidecar 探针：存在但状态异常即报错，避免 key 坏了却静默降级。
+- 运维文档补 Meilisearch 部署位置、env 路径、重建命令与回退语义。
+
 ## [1.20.76] — 2026-12-05
 
 - 性能：目录列表/详情的 R 指数分区与学科归一最大值改为 60s TTL 缓存（`app/domain/catalog/engagement.py`）。单篇 reads/downloads/saves 仍实时查询；此前每个列表页都要把全刊公开记录及其阅读/下载/收藏聚合扫两遍，283 篇时服务端约 220ms，缓存命中后降回常数次查询。新增 `tests/test_engagement_bands_cache.py` 回归（TTL 内复用、过期重算、单篇指标保持实时）。

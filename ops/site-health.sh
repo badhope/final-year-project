@@ -54,6 +54,15 @@ version=$(printf '%s' "$health" | python3 -c 'import sys,json;d=json.load(sys.st
 status=$(printf '%s' "$health" | python3 -c 'import sys,json;d=json.load(sys.stdin);print(d.get("status",""))' 2>/dev/null || true)
 [ "$status" = "ok" ] || bad "api/health status=$status version=$version"
 
+# 2b) Full-text search sidecar. Missing sidecar is not fatal (catalog falls
+# back to DB ILIKE), but a keyless/unauthorised probe means the master key
+# is broken and search silently degraded — that we do want to know about.
+if curl -sS -o /dev/null -m 5 http://127.0.0.1:7700/health 2>/dev/null; then
+  meili_status=$(curl -sS -m 5 http://127.0.0.1:7700/health 2>/dev/null \
+    | python3 -c 'import sys,json;print(json.load(sys.stdin).get("status",""))' 2>/dev/null || true)
+  [ "$meili_status" = "available" ] || bad "meilisearch status=$meili_status"
+fi
+
 # 3) Public catalog count. /api/catalog/stats requires admin and returns 403
 # for anonymous probes; /api/explore/overview is the public surface.
 total=0
