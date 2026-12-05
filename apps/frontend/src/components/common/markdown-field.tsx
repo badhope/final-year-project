@@ -103,7 +103,7 @@ export function MarkdownField({
         <span
           className={cn(
             'text-muted-foreground',
-            tooShort && 'text-amber-700 dark:text-amber-300 dark:text-amber-300',
+            tooShort && 'text-amber-700 dark:text-amber-300',
             tooLong && 'text-destructive',
           )}
         >

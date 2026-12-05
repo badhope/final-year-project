@@ -492,9 +492,9 @@ export default function AccessSettingsPage() {
             <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">
                 {accessOpen ? (
-                  <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300 dark:text-emerald-400" />
+                  <Globe2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300 " />
                 ) : (
-                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 dark:text-amber-400" />
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300 " />
                 )}
                 <div>
                   <p className="text-sm font-medium">
@@ -557,9 +557,9 @@ export default function AccessSettingsPage() {
                     const Icon = item.status === 'ok' ? CheckCircle2 : item.status === 'warn' ? AlertTriangle : XCircle
                     const tone =
                       item.status === 'ok'
-                        ? 'text-emerald-700 dark:text-emerald-300 dark:text-emerald-400'
+                        ? 'text-emerald-700 dark:text-emerald-300 '
                         : item.status === 'warn'
-                          ? 'text-amber-700 dark:text-amber-300 dark:text-amber-400'
+                          ? 'text-amber-700 dark:text-amber-300 '
                           : 'text-destructive'
                     return (
                       <div key={item.key} className="flex items-start gap-2 rounded-lg border px-3 py-2">

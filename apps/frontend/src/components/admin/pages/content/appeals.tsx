@@ -103,7 +103,7 @@ function DecisionDialog({
           </DialogDescription>
         </DialogHeader>
         {withdraw ? (
-          <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800">
+          <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
             通过后会立即把作品从公开目录下架（改为草稿），不再对外展示。
           </p>
         ) : null}

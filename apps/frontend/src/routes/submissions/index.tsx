@@ -124,7 +124,7 @@ function statusBadge(status: SubmissionStatus) {
     case 'major_revision':
       return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">待大改</Badge>
     case 'minor_revision':
-      return <Badge className="bg-yellow-500/15 text-yellow-700">待小改</Badge>
+      return <Badge className="bg-yellow-500/15 text-yellow-700 dark:text-yellow-300">待小改</Badge>
     case 'rework_requested':
       return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
     case 'accepted':
@@ -591,7 +591,7 @@ function SubmissionsPage() {
                         只修改不重交，作品不会回到互评。
                       </p>
                       {detail.rework_due_at ? (
-                        <p className="mt-1 inline-flex items-center gap-1 text-xs text-sky-800">
+                        <p className="mt-1 inline-flex items-center gap-1 text-xs text-sky-800 dark:text-sky-300">
                           <Clock className="h-3.5 w-3.5" />
                           修回截止 {new Date(detail.rework_due_at).toLocaleDateString()}
                         </p>
@@ -620,7 +620,7 @@ function SubmissionsPage() {
                   {detail.rework_requirements && detail.rework_requirements.length > 0 ? (
                     <div className="mt-3 space-y-2 border-t border-sky-500/20 pt-3">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs font-medium text-sky-900">
+                        <div className="text-xs font-medium text-sky-900 dark:text-sky-200">
                           逐条回应修改要求
                         </div>
                         <Button
@@ -790,7 +790,7 @@ function SubmissionsPage() {
                 <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
                   {detail.status === 'rework_requested' ? (
                     <>
-                      <div className="font-medium text-amber-900">修改要求与整理备注</div>
+                      <div className="font-medium text-amber-900 dark:text-amber-200">修改要求与整理备注</div>
                       <div className="mt-1 whitespace-pre-wrap text-xs leading-relaxed">
                         {detail.editor_note}
                       </div>

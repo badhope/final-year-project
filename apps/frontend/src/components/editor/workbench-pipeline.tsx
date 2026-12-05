@@ -77,10 +77,10 @@ import {
 type ColumnKey = 'to_assign' | 'in_review' | 'rework' | 'to_decide' | 'decided'
 
 const COLUMN_META: { key: ColumnKey; title: string; accent: string }[] = [
-  { key: 'to_assign', title: '待指派', accent: 'bg-slate-100 text-slate-700 dark:bg-slate-800' },
-  { key: 'in_review', title: '互评中', accent: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40' },
-  { key: 'rework', title: '修改中', accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40' },
-  { key: 'to_decide', title: '待复核', accent: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40' },
+  { key: 'to_assign', title: '待指派', accent: 'bg-slate-100 text-slate-700 dark:text-slate-300 dark:bg-slate-800' },
+  { key: 'in_review', title: '互评中', accent: 'bg-blue-100 text-blue-700 dark:text-blue-300 dark:bg-blue-950/40' },
+  { key: 'rework', title: '修改中', accent: 'bg-violet-100 text-violet-700 dark:text-violet-300 dark:bg-violet-950/40' },
+  { key: 'to_decide', title: '待复核', accent: 'bg-amber-100 text-amber-800 dark:text-amber-300 dark:bg-amber-950/40' },
   { key: 'decided', title: '已完成', accent: 'bg-emerald-100 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-950/40' },
 ]
 
@@ -521,10 +521,10 @@ export function EditorPipeline() {
           <div
             className={
               digestTone === 'amber'
-                ? 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200'
+                ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200'
                 : digestTone === 'red'
-                  ? 'border-red-300 bg-red-50 text-red-900 dark:bg-red-950/20 dark:text-red-200'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200'
+                  ? 'border-red-300 dark:border-red-500/40 bg-red-50 text-red-900 dark:bg-red-950/20 dark:text-red-200'
+                  : 'border-emerald-300 dark:border-emerald-500/40 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200'
             }
           >
             <div className="flex items-start gap-2 px-4 py-2.5 text-sm">
@@ -585,10 +585,10 @@ export function EditorPipeline() {
                           variant="outline"
                           className={
                             r.status === 'sent'
-                              ? 'border-emerald-400 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300'
+                              ? 'border-emerald-400 text-emerald-700 dark:text-emerald-300'
                               : r.status === 'failed'
                                 ? 'border-red-400 text-red-700 dark:text-red-300'
-                                : 'border-amber-400 text-amber-700 dark:text-amber-300 dark:text-amber-300'
+                                : 'border-amber-400 text-amber-700 dark:text-amber-300'
                           }
                         >
                           {DIGEST_STATUS_LABEL[r.status] ?? r.status}
@@ -756,7 +756,7 @@ export function EditorPipeline() {
                                     key={a.assignment_id}
                                     className={`flex items-center justify-between gap-2 rounded px-1 py-0.5 ${
                                       a.is_overdue
-                                        ? 'bg-red-100/70 text-red-700 dark:bg-red-950/30'
+                                        ? 'bg-red-100/70 text-red-700 dark:text-red-300 dark:bg-red-950/30'
                                         : ''
                                     }`}
                                   >
@@ -1095,7 +1095,7 @@ export function EditorPipeline() {
             <DialogTitle>
               内容整理复核
               {isRevision && (
-                <Badge className="ml-2 align-middle bg-violet-500/15 text-violet-700">
+                <Badge className="ml-2 align-middle bg-violet-500/15 text-violet-700 dark:text-violet-300">
                   返修稿 v{decisionTarget?.latest_version}
                 </Badge>
               )}

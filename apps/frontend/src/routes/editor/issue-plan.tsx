@@ -364,7 +364,7 @@ function IssuePlanPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm text-emerald-800">
+                    <div className="flex items-start gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-4 text-sm text-emerald-800 dark:text-emerald-300">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <p className="font-medium">门禁通过。</p>

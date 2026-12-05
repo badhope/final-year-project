@@ -853,9 +853,9 @@ function ForumListPage() {
         <div className="min-w-0 space-y-3">
           <div>
             {inAdmissions ? (
-              <div className="border-b bg-sky-500/[0.04] px-4 py-4 sm:px-5">
+              <div className="border-b bg-sky-500/[0.04] dark:bg-sky-500/[0.08] px-4 py-4 sm:px-5">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 dark:text-sky-300">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">
                     <GraduationCap className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
@@ -901,7 +901,7 @@ function ForumListPage() {
                     className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
+                      <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">我是导师，发布招生</span>
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -917,7 +917,7 @@ function ForumListPage() {
                     className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
+                      <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">我是学生，发布自荐</span>
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -930,13 +930,13 @@ function ForumListPage() {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
                     公开帖别写手机号、身份证和住址；先读栏目说明，再发。
                   </span>
                   <button
                     type="button"
                     onClick={() => updateSearch({ category: 'admissions', q: '栏目说明', page: 1 })}
-                    className="font-medium text-sky-700 dark:text-sky-300 hover:underline dark:text-sky-300"
+                    className="font-medium text-sky-700 hover:underline dark:text-sky-300"
                   >
                     读栏目说明
                   </button>

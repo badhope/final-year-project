@@ -300,7 +300,7 @@ export function MarginComposer({
                 required
                 aria-invalid={error ? true : undefined}
                 placeholder={passage ? '关于这一段，你想问什么？' : '读完整篇，你想问什么？'}
-                className="block min-h-10 w-full resize-none border-0 border-b border-border bg-transparent px-0 pb-2 text-[19px] leading-8 outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground/70 focus:border-margin-ink"
+                className="block min-h-10 w-full resize-none border-0 border-b border-border bg-transparent px-0 pb-2 text-[19px] leading-8 outline-none transition-colors [field-sizing:content] placeholder:text-muted-foreground focus:border-margin-ink"
               />
             </div>
 
@@ -316,7 +316,7 @@ export function MarginComposer({
                 rows={5}
                 maxLength={20000}
                 placeholder="你读到了什么、卡在哪里、想听谁说说……支持 Markdown。"
-                className="w-full resize-y rounded-lg border bg-background/70 px-3 py-2.5 text-[15px] leading-7 outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-margin-ink focus:ring-[3px] focus:ring-margin-wash"
+                className="w-full resize-y rounded-lg border bg-background/70 px-3 py-2.5 text-[15px] leading-7 outline-none transition-colors placeholder:text-muted-foreground focus:border-margin-ink focus:ring-[3px] focus:ring-margin-wash"
               />
             </div>
 

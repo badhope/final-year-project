@@ -563,10 +563,10 @@ export function PublicProfileView({
                           className={cn(
                             'flex items-start gap-2 rounded-lg border px-2.5 py-2',
                             badge.tier === 'gold'
-                              ? 'border-amber-300/70 bg-amber-50/70 text-amber-900'
+                              ? 'border-amber-300/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200'
                               : badge.tier === 'silver'
-                                ? 'border-slate-300/70 bg-slate-50/80 text-slate-700'
-                                : 'border-emerald-200/70 bg-emerald-50/60 text-emerald-900',
+                                ? 'border-slate-300/70 bg-slate-50/80 dark:bg-slate-950/30 text-slate-700 dark:text-slate-300'
+                                : 'border-emerald-200/70 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200',
                           )}
                         >
                           <Award className="mt-0.5 h-3.5 w-3.5 shrink-0" />

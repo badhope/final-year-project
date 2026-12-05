@@ -312,7 +312,7 @@ export function FirstLinesIndex({
                     {item.margin_latest && big ? (
                       <p className="mt-2 line-clamp-1 text-[13px] leading-5 text-muted-foreground">
                         <span>最新一条：</span>
-                        <span data-i18n-skip className="text-foreground/75">
+                        <span data-i18n-skip className="text-muted-foreground">
                           {item.margin_latest.title}
                         </span>
                       </p>

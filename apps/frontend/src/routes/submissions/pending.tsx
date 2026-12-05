@@ -166,7 +166,7 @@ function statusBadge(
     case 'under_review':
       if ((latestVersion ?? 1) > 1) {
         return (
-          <Badge className="bg-violet-500/15 text-violet-700">
+          <Badge className="bg-violet-500/15 text-violet-700 dark:text-violet-300">
             返修稿 v{latestVersion}
           </Badge>
         )
@@ -175,7 +175,7 @@ function statusBadge(
     case 'major_revision':
       return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">大改</Badge>
     case 'minor_revision':
-      return <Badge className="bg-yellow-500/15 text-yellow-700">小改</Badge>
+      return <Badge className="bg-yellow-500/15 text-yellow-700 dark:text-yellow-300">小改</Badge>
     case 'rework_requested':
       return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
     case 'resubmitted':
@@ -449,8 +449,8 @@ function PendingSubmissionsPage() {
         <div className="mb-4 rounded-lg border border-border/70 bg-card px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span><strong className="font-semibold tabular-nums">{overview.resource_total}</strong> 部作品</span>
-            <span className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-400">{overview.published} 已公开</span>
-            <span className="text-amber-700 dark:text-amber-300 dark:text-amber-400">{overview.draft} 草稿</span>
+            <span className="text-emerald-700 dark:text-emerald-300 ">{overview.published} 已公开</span>
+            <span className="text-amber-700 dark:text-amber-300 ">{overview.draft} 草稿</span>
             <span className="text-muted-foreground">{overview.total} 条投稿记录</span>
             {overview.duplicate_accepted > 0 && (
               <span className="text-muted-foreground">
@@ -668,7 +668,7 @@ function PendingSubmissionsPage() {
             <DialogTitle>
               做决定 — {decisionTarget?.title}
               {isRevision && (
-                <Badge className="ml-2 align-middle bg-violet-500/15 text-violet-700">
+                <Badge className="ml-2 align-middle bg-violet-500/15 text-violet-700 dark:text-violet-300">
                   返修稿 v{decisionTarget?.latest_version}
                 </Badge>
               )}

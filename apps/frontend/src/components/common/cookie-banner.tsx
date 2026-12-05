@@ -108,10 +108,10 @@ export function CookieBanner() {
           <p className="text-[12px] font-medium leading-tight md:hidden">
             {en ? 'Essential cookies' : '必要 Cookie'}
           </p>
-          <p className="mt-0.5 text-[11px] leading-snug text-foreground/70 md:hidden">
+          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground md:hidden">
             {en ? 'Sign-in and antiforgery only. No ads, no tracking.' : '保持登录与防伪造；无广告追踪。'}
           </p>
-          <p className="hidden text-[11px] leading-4 text-foreground/70 md:block">
+          <p className="hidden text-[11px] leading-4 text-muted-foreground md:block">
             <span className="font-medium text-foreground">{en ? 'Essential cookies: ' : '必要 Cookie：'}</span>
             {en
               ? 'sign-in and cross-site forgery protection. No ads, no third-party tracking. '

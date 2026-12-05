@@ -23,7 +23,7 @@ import { titleText } from '@/lib/growth'
 const ROLE_STYLE: Record<string, string> = {
   user: 'border-border bg-muted/40 text-foreground',
   reviewer: 'border-primary/25 bg-primary/10 text-primary',
-  editor: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:text-amber-400',
+  editor: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300 ',
   editor_in_chief: 'border-primary bg-primary text-primary-foreground',
 }
 

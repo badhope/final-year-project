@@ -1052,9 +1052,9 @@ export function MarkdownEditor({
                       className={cn(
                         'whitespace-pre-wrap break-words rounded px-1',
                         row.type === 'add' &&
-                          'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300',
+                          'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
                         row.type === 'remove' &&
-                          'bg-rose-500/10 text-rose-700 dark:text-rose-300 line-through dark:text-rose-300',
+                          'bg-rose-500/10 text-rose-700 line-through dark:text-rose-300',
                       )}
                     >
                       <span className="mr-2 select-none text-muted-foreground">

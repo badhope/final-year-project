@@ -81,7 +81,7 @@ function SimilarityNotice({
 }) {
   if (score == null || score < 35) return null
   return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50/70 p-3 text-xs dark:bg-amber-950/20">
+    <div className="rounded-lg border border-amber-300 dark:border-amber-500/40 bg-amber-50/70 p-3 text-xs dark:bg-amber-950/20">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">站内相似度 {score.toFixed(1)} / 100</Badge>
         <span className="text-muted-foreground">

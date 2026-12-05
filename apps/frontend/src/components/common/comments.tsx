@@ -59,17 +59,17 @@ const KIND_META: Record<CommentKind, { label: string; hint: string; tone: string
   question: {
     label: '提问',
     hint: '请作者说清楚一个前提、方法或结论',
-    tone: 'border-amber-300/70 bg-amber-50 text-amber-800',
+    tone: 'border-amber-300/70 bg-amber-50 dark:bg-amber-500/12 text-amber-800 dark:text-amber-300',
   },
   supplement: {
     label: '补充',
     hint: '补一个材料、数据或不同视角',
-    tone: 'border-emerald-300/70 bg-emerald-50 text-emerald-800',
+    tone: 'border-emerald-300/70 bg-emerald-50 dark:bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
   },
   challenge: {
     label: '反对',
     hint: '不同意这个判断，说明理由',
-    tone: 'border-rose-300/70 bg-rose-50 text-rose-800',
+    tone: 'border-rose-300/70 bg-rose-50 dark:bg-rose-500/12 text-rose-800 dark:text-rose-300',
   },
 }
 
