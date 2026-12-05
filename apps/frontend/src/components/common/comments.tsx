@@ -211,7 +211,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
   const renderRow = (c: CommentItem, threadRoot: CommentItem, isChild: boolean) => {
     const mine = user?.id === c.user_id
     return (
-      <div className={isChild ? 'rounded-lg bg-muted/20 px-3 py-2' : ''}>
+      <div className={isChild ? 'rounded-lg bg-card px-3 py-2' : ''}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {c.author_avatar_url ? (
@@ -290,7 +290,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
           </div>
         ) : c.can_respond ? (
           responding?.id === c.id ? (
-            <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
+            <div className="mt-2 space-y-2 rounded-lg border bg-card p-3">
               <Textarea
                 value={responseDraft}
                 onChange={(e) => setResponseDraft(e.target.value)}
@@ -399,7 +399,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
             </div>
           </form>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/30 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-card px-4 py-3">
             <p className="text-sm text-muted-foreground">
               未登录可阅读评论；登录后可参与讨论。
             </p>
@@ -448,7 +448,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                   </ul>
                 )}
                 {replyTo?.id === root.id ? (
-                  <div className="mt-2 space-y-2 rounded-lg border bg-muted/20 p-3">
+                  <div className="mt-2 space-y-2 rounded-lg border bg-card p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="mr-1 text-xs text-muted-foreground">回复这条</span>
                       {KIND_OPTIONS.map((option) => (

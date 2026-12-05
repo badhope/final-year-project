@@ -203,7 +203,7 @@ function ReviewTextField({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className={cn('text-muted-foreground', tooShort && 'text-amber-700 dark:text-amber-300')}>
+        <span className={cn('text-muted-foreground', tooShort && 'text-amber-700 dark:text-amber-300 dark:text-amber-300')}>
           已写 {count} 字{minRecommended > 0 ? ` · 建议不少于 ${minRecommended} 字` : ''}
         </span>
         <span className="text-muted-foreground">支持 Markdown；预览只在本机显示，不会提前提交。</span>
@@ -334,7 +334,7 @@ export function ReviewReportFields({
               className={cn(
                 'text-[11px]',
                 value.special_issue_reason.trim().length < 10
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'text-amber-700 dark:text-amber-300 dark:text-amber-300'
                   : 'text-muted-foreground',
               )}
             >
@@ -454,7 +454,7 @@ export function ReviewReportFields({
             </div>
             {value.comments_to_editor.trim() ? (
               <div>
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                <p className="mb-1 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300">
                   <AlertTriangle className="h-3.5 w-3.5" /> 仅内容整理可见
                 </p>
                 <div className="rounded-md border border-amber-200 bg-amber-50/50 px-3 py-2 dark:border-amber-500/20 dark:bg-amber-950/20">

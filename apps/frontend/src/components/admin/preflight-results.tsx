@@ -12,9 +12,9 @@ export function PreflightResults({ result }: { result: AdminPreflightResponse | 
           item.status === 'ok' ? CheckCircle2 : item.status === 'warn' ? AlertTriangle : XCircle
         const tone =
           item.status === 'ok'
-            ? 'text-emerald-700'
+            ? 'text-emerald-700 dark:text-emerald-300'
             : item.status === 'warn'
-              ? 'text-amber-700'
+              ? 'text-amber-700 dark:text-amber-300'
               : 'text-destructive'
         return (
           <div key={item.key} className="flex items-start gap-2 rounded-lg border px-3 py-2">

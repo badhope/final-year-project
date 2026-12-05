@@ -32,7 +32,7 @@ function roleName(role: string, en: boolean) {
 
 function statusBadge(status: RoleApplicationItem['status'], en: boolean) {
   if (status === 'approved') {
-    return <Badge className="bg-emerald-500/15 text-emerald-700">{en ? 'Approved' : '已通过'}</Badge>
+    return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">{en ? 'Approved' : '已通过'}</Badge>
   }
   if (status === 'rejected') return <Badge variant="destructive">{en ? 'Not approved' : '未通过'}</Badge>
   return <Badge variant="secondary">{en ? 'Pending' : '处理中'}</Badge>
@@ -172,7 +172,7 @@ export function RoleApplicationPanel() {
               <div className="flex items-center justify-between gap-2">
                 <p className="font-medium">{item.title}</p>
                 {item.already ? (
-                  <Badge className="bg-emerald-500/15 text-emerald-700">
+                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                     <BadgeCheck className="mr-1 h-3 w-3" />
                     {en ? 'Active' : '已拥有'}
                   </Badge>

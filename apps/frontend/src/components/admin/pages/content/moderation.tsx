@@ -389,7 +389,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                 {insightsQ.data.decisions.changes ?? 0} · 不通过{' '}
                 {insightsQ.data.decisions.reject ?? 0}
               </span>
-              <span className={insightsQ.data.false_positive_rate >= 15 ? 'font-medium text-amber-700' : ''}>
+              <span className={insightsQ.data.false_positive_rate >= 15 ? 'font-medium text-amber-700 dark:text-amber-300' : ''}>
                 误判率 {insightsQ.data.false_positive_rate}%
               </span>
             </div>

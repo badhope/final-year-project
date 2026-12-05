@@ -26,7 +26,7 @@ function TopicLine({ topic, onShow }: { topic: MarginTopic; onShow?: () => void 
         <span aria-hidden>·</span>
         <span>{`${topic.reply_count} 回应`}</span>
         {topic.moderation_status === 'manual_review' ? (
-          <span className="rounded-full border border-amber-400/60 px-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+          <span className="rounded-full border border-amber-400/60 px-1.5 text-[11px] text-amber-700 dark:text-amber-300 dark:text-amber-300">
             核验中，暂时只有你看得到
           </span>
         ) : null}

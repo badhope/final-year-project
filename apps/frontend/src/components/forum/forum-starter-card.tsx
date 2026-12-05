@@ -163,7 +163,7 @@ export function ForumStarterCard() {
       </div>
       )}
 
-      <div className={cn('flex flex-wrap items-center justify-between gap-3 border-t bg-muted/20 px-4 py-3 sm:px-5', !expanded && 'hidden')}>
+      <div className={cn('flex flex-wrap items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:px-5', !expanded && 'hidden')}>
         <p className="text-[11px] text-muted-foreground">
           {data.all_done ? '四项都齐了，可以领取。' : '不急着一次做完，先挑一项顺手的。'}
         </p>

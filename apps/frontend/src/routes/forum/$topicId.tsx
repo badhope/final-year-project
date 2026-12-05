@@ -537,7 +537,7 @@ function ForumTopicPage() {
         <div className="mb-2 text-[11px] text-muted-foreground">
           回复 @{target.author?.display_name || target.author?.username || '已注销用户'}
         </div>
-        <Suspense fallback={<div className="flex h-[120px] items-center justify-center rounded-md border bg-muted/20 text-xs text-muted-foreground">编辑器加载中…</div>}>
+        <Suspense fallback={<div className="flex h-[120px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
           <ForumEditor
             value={reply}
             onChange={setReply}
@@ -606,7 +606,7 @@ function ForumTopicPage() {
               <Link
                 to="/u/$username"
                 params={{ username: topic.author.username }}
-                className="inline-flex items-center gap-1.5 font-medium text-foreground/80 hover:text-primary"
+                className="inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary"
               >
                 {topic.author.avatar_url ? (
                   <img
@@ -641,7 +641,7 @@ function ForumTopicPage() {
               <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
             ) : null}
             {topic.is_fictional ? (
-              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
+              <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
                 虚构
               </Badge>
             ) : null}
@@ -834,7 +834,7 @@ function ForumTopicPage() {
             {isAuthenticated ? (
               composerOpen ? (
                 <>
-                  <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-muted/20 text-xs text-muted-foreground">编辑器加载中…</div>}>
+                  <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
                     <ForumEditor
                       value={reply}
                       onChange={setReply}
@@ -863,7 +863,7 @@ function ForumTopicPage() {
                 <button
                   type="button"
                   onClick={() => setComposerOpen(true)}
-                  className="flex w-full items-center gap-2 rounded-md border border-dashed bg-muted/20 px-3 py-4 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/30 hover:text-foreground"
+                  className="flex w-full items-center gap-2 rounded-md border border-dashed bg-card px-3 py-4 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
                 >
                   <MessageSquare className="h-4 w-4 shrink-0" />
                   <span>写下你的楼层互动…</span>
@@ -1060,9 +1060,9 @@ function ForumTopicPage() {
                 }}
               />
               {editCover ? (
-                <span className="inline-flex items-center gap-2 rounded-md border bg-muted/20 p-1 pr-2">
+                <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
                   <img src={editCover} alt="封面预览" className="h-10 w-16 rounded object-cover" />
-                  <span className="text-[11px] text-foreground/70">封面</span>
+                  <span className="text-[11px] text-muted-foreground">封面</span>
                   <button
                     type="button"
                     onClick={() => editCoverRef.current?.click()}
@@ -1083,7 +1083,7 @@ function ForumTopicPage() {
                   type="button"
                   onClick={() => editCoverRef.current?.click()}
                   disabled={editCoverUploading}
-                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-foreground/75 transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
                 >
                   <ImagePlus className="h-3.5 w-3.5" />
                   {editCoverUploading ? '上传中…' : '加一张封面'}

@@ -356,7 +356,7 @@ export function RubricScoreFields({
               </div>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[10px]">
-              <span className={cn('text-muted-foreground', issue && 'text-amber-700 dark:text-amber-300')}>
+              <span className={cn('text-muted-foreground', issue && 'text-amber-700 dark:text-amber-300 dark:text-amber-300')}>
                 {issue ? `待补：${issue}` : '已给分 · 可选填理由/证据'}
               </span>
               <span className="text-muted-foreground tabular-nums">

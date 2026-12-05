@@ -143,7 +143,7 @@ function statusBadge(status: AssignmentStatus) {
     case 'declined':
       return <Badge variant="outline">已拒绝</Badge>
     case 'completed':
-      return <Badge className="bg-emerald-500/15 text-emerald-700">已完成</Badge>
+      return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已完成</Badge>
     case 'cancelled':
       return <Badge variant="outline">已撤销</Badge>
     default:

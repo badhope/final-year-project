@@ -585,7 +585,7 @@ function ForumListPage() {
                   'min-h-9 rounded-full border px-3 text-xs transition-colors',
                   !activeBoard
                     ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                    : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
+                    : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
                 )}
               >
                 全部
@@ -605,7 +605,7 @@ function ForumListPage() {
                     'min-h-9 rounded-full border px-3 text-xs transition-colors',
                     boardWithin(normalizedCategory, root.slug)
                       ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                      : 'border-border bg-card text-foreground/80 hover:border-primary/40 hover:text-foreground',
+                      : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
                   )}
                 >
                   {root.name}
@@ -617,7 +617,7 @@ function ForumListPage() {
                   type="button"
                   aria-expanded={showAllBoards}
                   onClick={() => setShowAllBoards((value) => !value)}
-                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-foreground/70 hover:text-foreground"
+                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
                 >
                   {showAllBoards ? '收起' : '更多'}
                   <ChevronDown
@@ -653,7 +653,7 @@ function ForumListPage() {
                         'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
                         active
                           ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                          : 'border-transparent text-foreground/60 hover:border-border hover:bg-card hover:text-foreground',
+                          : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
                       )}
                     >
                       <Icon className="h-3.5 w-3.5" />
@@ -855,7 +855,7 @@ function ForumListPage() {
             {inAdmissions ? (
               <div className="border-b bg-sky-500/[0.04] px-4 py-4 sm:px-5">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300 dark:text-sky-300">
                     <GraduationCap className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
@@ -901,7 +901,7 @@ function ForumListPage() {
                     className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
+                      <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">我是导师，发布招生</span>
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -909,7 +909,7 @@ function ForumListPage() {
                         </span>
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
                   </button>
                   <button
                     type="button"
@@ -917,7 +917,7 @@ function ForumListPage() {
                     className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
+                      <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
                       <span className="min-w-0">
                         <span className="block text-sm font-medium">我是学生，发布自荐</span>
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
@@ -925,18 +925,18 @@ function ForumListPage() {
                         </span>
                       </span>
                     </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700" />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
                   </button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300 dark:text-sky-300" />
                     公开帖别写手机号、身份证和住址；先读栏目说明，再发。
                   </span>
                   <button
                     type="button"
                     onClick={() => updateSearch({ category: 'admissions', q: '栏目说明', page: 1 })}
-                    className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+                    className="font-medium text-sky-700 dark:text-sky-300 hover:underline dark:text-sky-300"
                   >
                     读栏目说明
                   </button>
@@ -1019,7 +1019,7 @@ function ForumListPage() {
                         params={{ topicId: String(t.id) }}
                         aria-hidden
                         tabIndex={-1}
-                        className="shrink-0 overflow-hidden rounded-md border border-border bg-muted/30"
+                        className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
                       >
                         <img
                           src={t.cover_image_url}
@@ -1042,7 +1042,7 @@ function ForumListPage() {
                           <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="社区公告" />
                         ) : null}
                         {t.is_fictional ? (
-                          <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800">
+                          <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
                             虚构
                           </span>
                         ) : null}
@@ -1062,7 +1062,7 @@ function ForumListPage() {
                           lang={detectLang(t.passage.quote)}
                           size="sm"
                           clamp={2}
-                          className="text-[12px] leading-5 text-foreground/70"
+                          className="text-[12px] leading-5 text-muted-foreground"
                         />
                       ) : null}
                       {t.body.trim() ? (
@@ -1072,7 +1072,7 @@ function ForumListPage() {
                       ) : null}
 
                       <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
-                        <span className="max-w-full truncate text-foreground/70 sm:max-w-[9rem]">
+                        <span className="max-w-full truncate text-muted-foreground sm:max-w-[9rem]">
                           {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
                         </span>
                         <span aria-hidden>·</span>
@@ -1080,7 +1080,7 @@ function ForumListPage() {
                           <Link
                             to="/u/$username"
                             params={{ username: t.author.username }}
-                            className="max-w-full truncate font-medium text-foreground/80 hover:text-primary sm:max-w-[8rem]"
+                            className="max-w-full truncate font-medium text-foreground hover:text-primary sm:max-w-[8rem]"
                           >
                             {authorName}
                           </Link>
@@ -1225,7 +1225,7 @@ function ForumListPage() {
                     bodyRef.current?.focus()
                   }
                 }}
-                className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground/70"
+                className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground"
               />
 
               <div className="flex flex-wrap items-center gap-2">
@@ -1281,13 +1281,13 @@ function ForumListPage() {
                   onChange={uploadCover}
                 />
                 {form.cover_image_url ? (
-                  <span className="inline-flex items-center gap-2 rounded-md border bg-muted/20 p-1 pr-2">
+                  <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
                     <img
                       src={form.cover_image_url}
                       alt="封面预览"
                       className="h-10 w-16 rounded object-cover"
                     />
-                    <span className="text-[11px] text-foreground/70">封面</span>
+                    <span className="text-[11px] text-muted-foreground">封面</span>
                     <button
                       type="button"
                       onClick={() => coverInputRef.current?.click()}
@@ -1308,7 +1308,7 @@ function ForumListPage() {
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
                     disabled={coverUploading}
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-foreground/75 transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
                   >
                     <ImagePlus className="h-3.5 w-3.5" />
                     {coverUploading ? '上传中…' : '加一张封面'}

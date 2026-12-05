@@ -68,7 +68,7 @@ const STATE_LABEL: Record<string, string> = {
 
 const LEVEL_STYLE: Record<ReleaseCheck['level'], string> = {
   error: 'border-destructive/30 bg-destructive/5 text-destructive',
-  warning: 'border-amber-500/30 bg-amber-500/5 text-amber-700',
+  warning: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
   info: 'border-border bg-muted/40 text-muted-foreground',
 }
 
@@ -87,9 +87,9 @@ function detailMessage(error: unknown): string {
 
 function StatusPill({ manifest }: { manifest: ReleaseManifest }) {
   const config = {
-    ready: ['可通过', 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'],
+    ready: ['可通过', 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'],
     blocked: ['已阻塞', 'bg-destructive/10 text-destructive border-destructive/30'],
-    scheduled: ['已排期', 'bg-sky-500/10 text-sky-700 border-sky-500/30'],
+    scheduled: ['已排期', 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30'],
     published: ['已发布', 'bg-emerald-600 text-white border-emerald-600'],
     superseded: ['已失效', 'bg-muted text-muted-foreground border-border'],
   } as const
@@ -348,7 +348,7 @@ function IssuePlanPage() {
                     {latest.error_count > 0 ? (
                       <Badge variant="destructive">{latest.error_count} 错误</Badge>
                     ) : (
-                      <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700" variant="outline">
+                      <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" variant="outline">
                         {latest.warning_count} 警告
                       </Badge>
                     )}
@@ -384,7 +384,7 @@ function IssuePlanPage() {
                         </p>
                       </div>
                       {latest.approved_at ? (
-                        <Badge variant="outline" className="border-emerald-500/30 text-emerald-700">
+                        <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                           已批准 · {new Date(latest.approved_at).toLocaleString()}
                         </Badge>
                       ) : (
@@ -500,11 +500,11 @@ function IssuePlanPage() {
                             </TableCell>
                             <TableCell>
                               {item.pdf.exists ? (
-                                <Badge variant="outline" className="border-emerald-500/30 text-emerald-700">
+                                <Badge variant="outline" className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300">
                                   {(item.pdf.size / 1024).toFixed(0)}K
                                 </Badge>
                               ) : item.markdown.exists ? (
-                                <Badge variant="outline" className="border-sky-500/30 text-sky-700">
+                                <Badge variant="outline" className="border-sky-500/30 text-sky-700 dark:text-sky-300">
                                   MD
                                 </Badge>
                               ) : (

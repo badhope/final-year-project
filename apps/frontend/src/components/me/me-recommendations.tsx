@@ -95,7 +95,7 @@ export function MeRecommendations() {
                   {/* 推荐理由高亮：有历史时是匹配依据，无历史时是兜底说明 */}
                   <Badge
                     variant="secondary"
-                    className="bg-amber-500/15 text-amber-700"
+                    className="bg-amber-500/15 text-amber-700 dark:text-amber-300"
                   >
                     {isFallback
                       ? '最新收录 · 阅读后可获得个性化推荐'

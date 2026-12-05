@@ -75,7 +75,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
           <Link
             to="/catalog/$resourceId"
             params={{ resourceId: String(data.paper.id) }}
-            className="group block rounded-lg border bg-muted/20 p-3 transition-colors hover:border-primary/35 hover:bg-muted/30"
+            className="group block rounded-lg border bg-card p-3 transition-colors hover:border-primary/35 hover:bg-card"
           >
             <div className="flex flex-wrap items-center gap-0.5 text-[11px] text-muted-foreground">
               <span data-i18n-allow className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
@@ -141,7 +141,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                     ) : null}
                   </span>
                 </span>
-                <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground/60 group-hover:text-primary" />
+                <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
               </Link>
             ))}
           </div>
@@ -160,11 +160,11 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                 key={work.id}
                 to="/catalog/$resourceId"
                 params={{ resourceId: String(work.id) }}
-                className="group rounded-lg border p-3 transition-colors hover:border-primary/35 hover:bg-muted/20"
+                className="group rounded-lg border p-3 transition-colors hover:border-primary/35 hover:bg-card"
               >
                 <div data-i18n-allow className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
                   {work.reason ? (
-                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-foreground/70">
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-muted-foreground">
                       {work.reason}
                     </span>
                   ) : null}

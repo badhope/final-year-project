@@ -17,7 +17,7 @@ export function waitingChip(
   const urgent = days >= urgentAfterDays
   return (
     <Badge
-      className={urgent ? 'bg-red-500/15 text-red-700' : 'bg-amber-500/15 text-amber-700'}
+      className={urgent ? 'bg-red-500/15 text-red-700' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}
       title={`始于 ${new Date(since).toLocaleDateString()}`}
     >
       已等待 {days} 天{urgent ? urgentSuffix : ''}

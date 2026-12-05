@@ -173,22 +173,22 @@ function statusBadge(
       }
       return <Badge className="bg-primary/15 text-primary">互评中</Badge>
     case 'major_revision':
-      return <Badge className="bg-amber-500/15 text-amber-700">大改</Badge>
+      return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">大改</Badge>
     case 'minor_revision':
       return <Badge className="bg-yellow-500/15 text-yellow-700">小改</Badge>
     case 'rework_requested':
-      return <Badge className="bg-sky-500/15 text-sky-700">待修改</Badge>
+      return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
     case 'resubmitted':
       return <Badge className="bg-primary/15 text-primary">修改版</Badge>
     case 'accepted':
     case 'approved':
       if (resourcePublicationStatus === 'draft') {
-        return <Badge className="bg-amber-500/15 text-amber-700">已通过 · 草稿</Badge>
+        return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">已通过 · 草稿</Badge>
       }
       if (resourcePublicationStatus === 'published') {
-        return <Badge className="bg-emerald-500/15 text-emerald-700">已公开</Badge>
+        return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已公开</Badge>
       }
-      return <Badge className="bg-emerald-500/15 text-emerald-700">已通过</Badge>
+      return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已通过</Badge>
     case 'rejected':
       return <Badge variant="destructive">已不通过</Badge>
     default:
@@ -201,7 +201,7 @@ function reminderBadge(count?: number, lastAt?: string | null) {
   return (
     <Badge
       variant="outline"
-      className="text-[10px] text-amber-700"
+      className="text-[10px] text-amber-700 dark:text-amber-300"
       title={lastAt ? `最近催办：${formatDateTime(lastAt)}` : undefined}
     >
       已催 {count} 次
@@ -222,7 +222,7 @@ function assignmentStatusBadge(status: string) {
         </Badge>
       )
     case 'completed':
-      return <Badge className="bg-emerald-500/15 text-emerald-700">已完成</Badge>
+      return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已完成</Badge>
     case 'cancelled':
       return <Badge variant="outline">已撤销</Badge>
     default:
@@ -446,11 +446,11 @@ function PendingSubmissionsPage() {
       />
 
       {overview && (
-        <div className="mb-4 rounded-lg border border-border/70 bg-muted/30 px-4 py-3">
+        <div className="mb-4 rounded-lg border border-border/70 bg-card px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <span><strong className="font-semibold tabular-nums">{overview.resource_total}</strong> 部作品</span>
-            <span className="text-emerald-700 dark:text-emerald-400">{overview.published} 已公开</span>
-            <span className="text-amber-700 dark:text-amber-400">{overview.draft} 草稿</span>
+            <span className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-400">{overview.published} 已公开</span>
+            <span className="text-amber-700 dark:text-amber-300 dark:text-amber-400">{overview.draft} 草稿</span>
             <span className="text-muted-foreground">{overview.total} 条投稿记录</span>
             {overview.duplicate_accepted > 0 && (
               <span className="text-muted-foreground">
@@ -528,12 +528,12 @@ function PendingSubmissionsPage() {
                           className="inline-flex items-center"
                           title="通过时选择了暂存：进入资源详情后可在「管理此条」里公开"
                         >
-                          <span className="text-xs font-medium text-amber-700 underline decoration-amber-400 underline-offset-4 hover:text-amber-800">
+                          <span className="text-xs font-medium text-amber-700 dark:text-amber-300 underline decoration-amber-400 underline-offset-4 hover:text-amber-800">
                           发布前整理 →
                           </span>
                         </Link>
                       ) : (
-                        <span className="text-xs font-medium text-amber-700">发布前整理</span>
+                        <span className="text-xs font-medium text-amber-700 dark:text-amber-300">发布前整理</span>
                       ))}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -680,7 +680,7 @@ function PendingSubmissionsPage() {
             )}
             {/* 互评报告概要：有报告时直接展示，帮助内容整理在同一个弹窗里完成决定 */}
             {decisionReportsQ.data && decisionReportsQ.data.length > 0 && (
-              <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-sm">
+              <div className="space-y-2 rounded-md border bg-card p-3 text-sm">
                 <div className="text-xs font-medium text-muted-foreground">
                   互评意见概要（{decisionReportsQ.data.length} 份）
                 </div>
@@ -723,7 +723,7 @@ function PendingSubmissionsPage() {
                       </div>
                     )}
                     {r.comments_to_editor && (
-                      <p className="whitespace-pre-wrap rounded bg-amber-500/10 p-2 text-xs text-amber-700">
+                      <p className="whitespace-pre-wrap rounded bg-amber-500/10 p-2 text-xs text-amber-700 dark:text-amber-300">
                         内容整理保密意见：{r.comments_to_editor}
                       </p>
                     )}
@@ -732,7 +732,7 @@ function PendingSubmissionsPage() {
               </div>
             )}
             {decisionMatrixQ.data && (
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <div className="rounded-md border bg-card p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">
                     已完成 {decisionMatrixQ.data.reports_completed} 份
@@ -743,25 +743,25 @@ function PendingSubmissionsPage() {
                   <Badge
                     className={
                       decisionMatrixQ.data.accept_count >= 1
-                        ? 'bg-emerald-500/15 text-emerald-700'
-                        : 'bg-amber-500/15 text-amber-700'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     }
                   >
                     通过推荐 {decisionMatrixQ.data.accept_count} 份
                   </Badge>
                   {decisionMatrixQ.data.conflict && (
-                    <Badge className="bg-amber-500/15 text-amber-700">
+                    <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">
                       意见冲突
                     </Badge>
                   )}
                   {decisionMatrixQ.data.adjudicator_accepted && (
-                    <Badge className="bg-emerald-500/15 text-emerald-700">
+                    <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       第三方已复核
                     </Badge>
                   )}
                 </div>
                 {decisionMatrixQ.data.accept_count < 1 && (
-                  <p className="mt-2 text-xs text-amber-700">
+                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
                     {canDirectAccept
                       ? '本轮还没有新的通过推荐。作者已返修，主编核对修改后可勾选下方“返修稿直接录用”；否则继续等待互评或指定第三方复核。'
                       : '公开需要至少 1 名互评成员给出通过推荐。可继续等待意见，或确认作者已修回后再看；意见冲突时先指定第三方复核人。'}
@@ -1037,7 +1037,7 @@ function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
         <div className="mb-2 flex items-center justify-between">
           <span className="font-medium">署名（发布前可内容整理）</span>
           <div className="flex items-center gap-2">
-            {dirty && <Badge variant="outline" className="text-amber-700">未保存</Badge>}
+            {dirty && <Badge variant="outline" className="text-amber-700 dark:text-amber-300">未保存</Badge>}
             <Button size="sm" variant="outline" onClick={onSaveAuthors} disabled={putAuthors.isPending}>
               <Save className="h-3.5 w-4" /> 保存
             </Button>
@@ -1433,7 +1433,7 @@ function AssignmentsDialog({
         ) : (
           <div className="space-y-3">
             {matrixQ.data && (
-              <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <div className="rounded-md border bg-card p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">
                     完成互评 {matrixQ.data.reports_completed} 份
@@ -1444,14 +1444,14 @@ function AssignmentsDialog({
                   <Badge
                     className={
                       matrixQ.data.accept_count >= 1
-                        ? 'bg-emerald-500/15 text-emerald-700'
-                        : 'bg-amber-500/15 text-amber-700'
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     }
                   >
                     通过推荐 {matrixQ.data.accept_count} 份
                   </Badge>
                   {matrixQ.data.conflict && (
-                    <Badge className="bg-amber-500/15 text-amber-700">意见冲突</Badge>
+                    <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">意见冲突</Badge>
                   )}
                   {matrixQ.data.adjudicator_assigned && (
                     <Badge variant="outline">
@@ -1461,7 +1461,7 @@ function AssignmentsDialog({
                 </div>
                 {(matrixQ.data.need_adjudication || matrixQ.data.adjudicator_assigned) && (
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs text-amber-700">
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
                       {matrixQ.data.need_adjudication
                         ? '互评意见冲突，需要第三方复核人给出独立意见后才能通过。'
                         : '已指定第三方复核人，等待其提交意见。'}
@@ -1686,7 +1686,7 @@ function ReportsDialog({
             {data.map((r: ReviewReportResponse) => (
               <div key={r.id} className="rounded border p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge className="bg-emerald-500/15 text-emerald-700">
+                  <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                     已完成
                   </Badge>
                   <Badge variant="outline">推荐：{recommendationLabel(r.recommendation)}</Badge>
@@ -1703,7 +1703,7 @@ function ReportsDialog({
                   ))}
                 </div>
                 {reportDimensionEntries(r.scores).some(([, v]) => v.evidence) && (
-                  <div className="mt-2 space-y-1 rounded border bg-muted/20 p-2 text-xs">
+                  <div className="mt-2 space-y-1 rounded border bg-card p-2 text-xs">
                     {reportDimensionEntries(r.scores).map(([k, v]) => (
                       <p key={k}>
                         <strong>{SCORE_LABELS[k] ?? k}</strong>：{v.reason || '无理由'} · 证据：{v.evidence || '无'}
@@ -1724,7 +1724,7 @@ function ReportsDialog({
                 )}
                 {r.comments_to_editor && (
                   <div className="mt-2 rounded bg-amber-500/10 p-2">
-                    <div className="text-xs text-amber-700">
+                    <div className="text-xs text-amber-700 dark:text-amber-300">
                       给内容整理的保密意见
                     </div>
                     <p className="mt-1 whitespace-pre-wrap">

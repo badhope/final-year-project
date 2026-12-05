@@ -25,7 +25,7 @@ function toneMeta(tone: Problem['tone']) {
       Icon: AlertTriangle,
       iconClass: 'text-amber-600',
       badge: '提醒',
-      badgeClass: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+      badgeClass: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:text-amber-300',
     }
   }
   if (tone === 'info') {
@@ -33,7 +33,7 @@ function toneMeta(tone: Problem['tone']) {
       Icon: Info,
       iconClass: 'text-sky-600',
       badge: '提示',
-      badgeClass: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+      badgeClass: 'border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 dark:text-sky-300',
     }
   }
   return {

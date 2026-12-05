@@ -18,8 +18,8 @@ const STATUS_LABEL: Record<AppealStatus, string> = {
 }
 
 const STATUS_STYLE: Record<AppealStatus, string> = {
-  pending: 'border-amber-500/40 bg-amber-500/10 text-amber-700',
-  accepted: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700',
+  pending: 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  accepted: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   rejected: 'border-border bg-muted text-muted-foreground',
 }
 

@@ -122,14 +122,14 @@ function statusBadge(status: SubmissionStatus) {
     case 'under_review':
       return <Badge className="bg-primary/15 text-primary">互评中</Badge>
     case 'major_revision':
-      return <Badge className="bg-amber-500/15 text-amber-700">待大改</Badge>
+      return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">待大改</Badge>
     case 'minor_revision':
       return <Badge className="bg-yellow-500/15 text-yellow-700">待小改</Badge>
     case 'rework_requested':
-      return <Badge className="bg-sky-500/15 text-sky-700">待修改</Badge>
+      return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
     case 'accepted':
     case 'approved':
-      return <Badge className="bg-emerald-500/15 text-emerald-700">已公开</Badge>
+      return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已公开</Badge>
     case 'rejected':
       return <Badge variant="destructive">已不通过</Badge>
     case 'withdrawn':
@@ -848,7 +848,7 @@ function SubmissionsPage() {
                   <FileText className="h-4 w-4" />
                   <span className="font-medium">作品文件</span>
                   {detail.file_path ? (
-                    <Badge className="bg-emerald-500/15 text-emerald-700">
+                    <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                       已上传
                     </Badge>
                   ) : (
@@ -1275,7 +1275,7 @@ function SubmissionsPage() {
                         key={`${index}-${line.slice(0, 12)}`}
                         className={
                           line.startsWith('+')
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-300'
                             : line.startsWith('-')
                               ? 'text-destructive'
                               : 'text-muted-foreground'

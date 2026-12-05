@@ -125,7 +125,7 @@ export function RevisionEvidencePanel({
                         key={`${index}-${line.slice(0, 12)}`}
                         className={
                           line.startsWith('+')
-                            ? 'text-emerald-700'
+                            ? 'text-emerald-700 dark:text-emerald-300'
                             : line.startsWith('-')
                               ? 'text-destructive'
                               : 'text-muted-foreground'

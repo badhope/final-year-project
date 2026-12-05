@@ -307,7 +307,7 @@ export default function SystemHealthPage() {
                       注册：{security.registration_invite_required ? '仅邀请码' : '未设邀请码'}，
                       {security.registration_email_code_required ? '需邮箱验证码' : '不需邮箱验证码'}。
                     </p>
-                    <p className={security.admin_without_2fa && security.admin_without_2fa > 0 ? 'text-amber-700' : 'text-muted-foreground'}>
+                    <p className={security.admin_without_2fa && security.admin_without_2fa > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-muted-foreground'}>
                       管理员 2FA：{security.require_2fa_for_admin ? '已强制' : '未强制'}；
                       {security.admin_total === -1
                         ? '统计失败'
@@ -376,7 +376,7 @@ export default function SystemHealthPage() {
                   <p className="text-muted-foreground">邮件状态读取失败，可重试。</p>
                 )}
                 {email && email.detail.includes('失败') ? (
-                  <p className="text-xs text-amber-700">备用发件账号仍可用，主账号认证失败会影响该地址发出的信。</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-300">备用发件账号仍可用，主账号认证失败会影响该地址发出的信。</p>
                 ) : null}
               </CardContent>
             </Card>

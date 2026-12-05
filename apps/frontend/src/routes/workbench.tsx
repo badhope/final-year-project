@@ -84,7 +84,7 @@ function WorkbenchPage() {
             label="待我互评"
             value={reviewerQ.data?.pending.count}
             hint="邀请与在手互评"
-            accent="bg-sky-500/10 text-sky-700 dark:text-sky-400"
+            accent="bg-sky-500/10 text-sky-700 dark:text-sky-300 dark:text-sky-400"
           />
         ) : null}
         {canEdit ? (
@@ -95,7 +95,7 @@ function WorkbenchPage() {
             label="待配审"
             value={totalAssign}
             hint="已过初审，等分配互评"
-            accent="bg-amber-500/10 text-amber-700 dark:text-amber-400"
+            accent="bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:text-amber-400"
           />
         ) : null}
         {canEdit ? (
@@ -106,7 +106,7 @@ function WorkbenchPage() {
             label="待复核"
             value={totalDecide}
             hint="互评意见已齐，等决定"
-            accent="bg-rose-500/10 text-rose-700 dark:text-rose-400"
+            accent="bg-rose-500/10 text-rose-700 dark:text-rose-300 dark:text-rose-400"
           />
         ) : null}
         <WorkbenchCard
@@ -133,7 +133,7 @@ function WorkbenchPage() {
           label="已公开作品"
           value={workStats?.published}
           hint="进入创作数据与作品表现"
-          accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          accent="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-400"
         />
       </div>
 

@@ -177,7 +177,7 @@ export default function RolesPage({
                   <span
                     className={
                       item.reviewerCount === 0
-                        ? 'text-amber-700'
+                        ? 'text-amber-700 dark:text-amber-300'
                         : 'text-muted-foreground'
                     }
                   >
@@ -318,7 +318,7 @@ export default function RolesPage({
                     ) : null}
                   </div>
                 ) : item.status === 'pending' ? (
-                  <p className="mt-2 text-[11px] text-amber-700">
+                  <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
                     申请人还没填科目领域与审稿人领域；可先在成员管理里补，再决定。
                   </p>
                 ) : null}

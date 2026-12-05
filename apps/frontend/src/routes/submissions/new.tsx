@@ -1783,7 +1783,7 @@ function StepUpload({
           )}
         </div>
 
-        <div className="rounded-lg border border-dashed bg-muted/20 p-3">
+        <div className="rounded-lg border border-dashed bg-card p-3">
           <input
             ref={fileInputRef}
             type="file"
@@ -1877,7 +1877,7 @@ function StepUpload({
           </div>
           <div className="flex flex-wrap gap-1.5">
             {hasRefsHeading ? (
-              <Badge className="bg-emerald-500/15 text-emerald-700">
+              <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                 已附出处说明
               </Badge>
             ) : (
@@ -1899,7 +1899,7 @@ function StepUpload({
       </section>
 
       {/* 3. 规范与模板：不常看，收进折叠；需要时再展开，不再占正文上方一整屏。 */}
-      <details className="rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+      <details className="rounded-lg border border-dashed bg-card px-3 py-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer select-none font-medium text-foreground">
           排版与文件说明（可选）
         </summary>
@@ -2481,7 +2481,7 @@ function DeclCheckbox({
 
 function DeclBadge({ ok, label }: { ok: boolean; label: string }) {
   return ok ? (
-    <Badge className="bg-emerald-500/15 text-emerald-700">
+    <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
       <Check className="mr-1 h-3 w-3" />
       {label}已确认
     </Badge>

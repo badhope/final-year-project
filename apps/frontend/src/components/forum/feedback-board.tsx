@@ -258,7 +258,7 @@ export function FeedbackBoardPage() {
                     </div>
                   ) : null}
                   {item.status === 'resolved' && item.resolution_note ? (
-                    <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                    <div className="mt-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/12 dark:text-emerald-200">
                       <span className="font-medium">站务说明：</span>
                       {item.resolution_note}
                     </div>

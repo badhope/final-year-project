@@ -73,23 +73,23 @@
   color-scheme: dark;
   /* 深色不是纯黑：叠一层极低饱和的绿，和主色同源，截图里才不像「另一个产品」 */
   --background: oklch(0.168 0.012 150);
-  --foreground: oklch(0.97 0.005 150);
+  --foreground: oklch(0.985 0.005 150);
   --card: oklch(0.212 0.014 152);
-  --card-foreground: oklch(0.97 0.005 150);
+  --card-foreground: oklch(0.985 0.005 150);
   --popover: oklch(0.212 0.014 152);
-  --popover-foreground: oklch(0.97 0.005 150);
+  --popover-foreground: oklch(0.985 0.005 150);
   --primary: oklch(0.72 0.10 152);
   --primary-foreground: oklch(0.18 0.03 155);
   --secondary: oklch(0.27 0.02 155);
   --secondary-foreground: oklch(0.90 0.02 150);
   --muted: oklch(0.27 0.018 150);
-  --muted-foreground: oklch(0.80 0.016 150);
+  --muted-foreground: oklch(0.885 0.014 150);
   --accent: oklch(0.29 0.045 150);
   --accent-foreground: oklch(0.87 0.09 148);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.168 0.012 150);
-  --border: oklch(1 0 0 / 14%);
-  --input: oklch(1 0 0 / 20%);
+  --border: oklch(1 0 0 / 22%);
+  --input: oklch(1 0 0 / 26%);
   --ring: oklch(0.64 0.09 152);
   --absurd: oklch(0.72 0.12 35);
   --absurd-soft: oklch(0.27 0.035 35);
@@ -99,12 +99,12 @@
   --chart-4: oklch(0.72 0.09 75);
   --chart-5: oklch(0.50 0.06 200);
   --sidebar: oklch(0.212 0.014 152);
-  --sidebar-foreground: oklch(0.97 0.005 150);
+  --sidebar-foreground: oklch(0.985 0.005 150);
   --sidebar-primary: oklch(0.72 0.10 152);
   --sidebar-primary-foreground: oklch(0.18 0.03 155);
   --sidebar-accent: oklch(0.29 0.045 150);
   --sidebar-accent-foreground: oklch(0.87 0.09 148);
-  --sidebar-border: oklch(1 0 0 / 14%);
+  --sidebar-border: oklch(1 0 0 / 22%);
   --sidebar-ring: oklch(0.64 0.09 152);
 }
 

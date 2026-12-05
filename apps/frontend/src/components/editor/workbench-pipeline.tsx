@@ -81,7 +81,7 @@ const COLUMN_META: { key: ColumnKey; title: string; accent: string }[] = [
   { key: 'in_review', title: '互评中', accent: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40' },
   { key: 'rework', title: '修改中', accent: 'bg-violet-100 text-violet-700 dark:bg-violet-950/40' },
   { key: 'to_decide', title: '待复核', accent: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40' },
-  { key: 'decided', title: '已完成', accent: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40' },
+  { key: 'decided', title: '已完成', accent: 'bg-emerald-100 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-950/40' },
 ]
 
 const DIGEST_STATUS_LABEL: Record<string, string> = {
@@ -585,10 +585,10 @@ export function EditorPipeline() {
                           variant="outline"
                           className={
                             r.status === 'sent'
-                              ? 'border-emerald-400 text-emerald-700 dark:text-emerald-300'
+                              ? 'border-emerald-400 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300'
                               : r.status === 'failed'
                                 ? 'border-red-400 text-red-700 dark:text-red-300'
-                                : 'border-amber-400 text-amber-700 dark:text-amber-300'
+                                : 'border-amber-400 text-amber-700 dark:text-amber-300 dark:text-amber-300'
                           }
                         >
                           {DIGEST_STATUS_LABEL[r.status] ?? r.status}
@@ -890,7 +890,7 @@ export function EditorPipeline() {
                               )}
 
                             {col.key === 'to_assign' && item.needs_reassign && (
-                              <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:bg-amber-950/20">
+                              <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-700 dark:text-amber-300 dark:bg-amber-950/20">
                                 {item.reassign_reason ?? '需要改派互评成员'}
                                 {item.declined_count ? ` · 已拒审 ${item.declined_count} 人` : ''}
                               </p>
@@ -1025,13 +1025,13 @@ export function EditorPipeline() {
                           </Badge>
                         ))}
                         {warned && (
-                          <Badge variant="outline" className="text-amber-700">
+                          <Badge variant="outline" className="text-amber-700 dark:text-amber-300">
                             <AlertTriangle className="h-3 w-3" /> 冲突
                           </Badge>
                         )}
                       </div>
                       {conflict?.warnings && conflict.warnings.length > 0 && (
-                        <ul className="mt-1 list-disc pl-4 text-[11px] text-amber-700">
+                        <ul className="mt-1 list-disc pl-4 text-[11px] text-amber-700 dark:text-amber-300">
                           {conflict.warnings.map((w) => (
                             <li key={w}>{w}</li>
                           ))}
