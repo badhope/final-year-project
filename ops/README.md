@@ -12,12 +12,13 @@
 | `deploy-backend.sh` | 手动/CI | **后端代码**发版：同步 `app/ alembic/ alembic.ini deploy_server.py pyproject.toml` 与根 `VERSION`，备份旧代码、重启、40 秒健康门禁、失败自动回滚代码、只留 3 份代码快照。后端有改动时必须跑它（`deploy.sh` 不会带后端） |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
+| `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
 | `install-automation.sh` | 一次性 | 把 health/refresh 安装到 `/usr/local/lib/rubbish-ops`，幂等写 `/etc/cron.d/rubbish-automation`；不重复备份演练 |
 | `remove-legacy-cron.sh` | 一次性（服务器） | **默认 dry-run**；归档后删除 scholarhub-* 遗留 cron 与日志（P1 #14） |
 | `drop-garbage-tables.sh` | 手动（服务器） | **默认 dry-run**；清点 19 张垃圾表，排除 2 回滚点，逐表 `pg_dump -t` 归档后 DROP（P1 #16） |
 | `inspect-review-scores.sh` | 手动（服务器） | **只读**探查 review_scores 的 tenant_id 来源，决定 RLS 处置路径（P1 #13） |
 
-日志：`/var/log/rubbish-health.log`、`/var/log/rubbish-refresh.log`、`/var/log/rubbish-backup-verify.log`（生产备份日志 `/var/log/rubbish-backup.log`）。
+日志：`/var/log/rubbish-health.log`、`/var/log/rubbish-refresh.log`、`/var/log/rubbish-telemetry.log`、`/var/log/rubbish-backup-verify.log`（生产备份日志 `/var/log/rubbish-backup.log`）。
 
 ## Web 层与可选依赖（生产实况）
 

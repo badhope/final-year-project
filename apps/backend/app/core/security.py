@@ -24,6 +24,7 @@ or ``app.core.key_rotation.reload_settings()``.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, TypedDict
 
@@ -39,12 +40,45 @@ class TokenClaims(TypedDict):
     exp: datetime
 
 
+# bcrypt 的安全输入上限：超过 72 字节的部分它根本不参与运算，
+# 而 bcrypt 5.x 对超长输入直接抛 ValueError。中文口令 24 个字就到 72 字节，
+# 而注册表单允许 128 字符——不处理就是「用户合规长度口令 → 注册 500」。
+_BCRYPT_MAX_BYTES = 72
+
+
+def _bcrypt_secret(password: str) -> bytes:
+    """把任意长度的口令折进 bcrypt 的安全区间（≤72 字节时原样返回）。
+
+    超过 72 字节时先 SHA-256 再取 hex（64 字节），所以长口令的每一位都参与
+    校验，而不是被截断成「前 72 字节相同即通过」。
+    """
+    raw = password.encode("utf-8")
+    if len(raw) <= _BCRYPT_MAX_BYTES:
+        return raw
+    return hashlib.sha256(raw).hexdigest().encode("ascii")
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
+    return bcrypt.hashpw(_bcrypt_secret(password), bcrypt.gensalt()).decode("ascii")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("ascii"))
+    try:
+        if bcrypt.checkpw(_bcrypt_secret(plain), hashed.encode("ascii")):
+            return True
+        raw = plain.encode("utf-8")
+        if len(raw) > _BCRYPT_MAX_BYTES:
+            # 兼容历史：bcrypt 4.x 对超长口令静默截断到 72 字节，
+            # 老库里这类哈希只有截断版本能核对上。
+            return bcrypt.checkpw(raw[:_BCRYPT_MAX_BYTES], hashed.encode("ascii"))
+        return False
+    except (ValueError, TypeError):
+        # 库里存了非 bcrypt 哈希（历史迁移/脏数据）：判为不匹配，不要 500。
+        from app.core.logging import get_logger
+
+        get_logger("rubbish.security").warning("password_hash_unreadable")
+        return False
+
 
 
 def _create_token(

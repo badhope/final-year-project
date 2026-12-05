@@ -26,6 +26,10 @@ from app.models import User
 
 router = APIRouter(tags=["telemetry"])
 
+# 报表能回看的最大窗口。必须 ≤ 匿名统计的留存天数（app.core.retention），
+# 否则报表会去读已经被清掉的行，数字悄悄变少。
+ANALYTICS_MAX_WINDOW_DAYS = 90
+
 # 漏斗只认这几步。事件名由前端常量决定，服务端再做一次白名单，
 # 避免公开端点被写成任意日志表。
 PRODUCT_EVENTS = frozenset(
@@ -174,7 +178,7 @@ async def record_product_event(
 
 @router.get("/admin/analytics/summary")
 async def analytics_summary(
-    days: int = Query(default=7, ge=1, le=90),
+    days: int = Query(default=7, ge=1, le=ANALYTICS_MAX_WINDOW_DAYS),
     db: AsyncSession = Depends(get_db),
     _admin: Any = Depends(require_chief_editor),
 ) -> dict[str, object]:
@@ -254,7 +258,7 @@ async def analytics_summary(
 
 @router.get("/admin/editor-brief")
 async def editor_brief(
-    days: int = Query(default=7, ge=1, le=90),
+    days: int = Query(default=7, ge=1, le=ANALYTICS_MAX_WINDOW_DAYS),
     db: AsyncSession = Depends(get_db),
     _admin: Any = Depends(require_chief_editor),
 ) -> dict[str, object]:

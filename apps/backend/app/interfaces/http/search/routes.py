@@ -14,6 +14,7 @@ first; everything else falls back to recency.
 
 from __future__ import annotations
 
+import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -38,6 +39,10 @@ from app.interfaces.http.explore.routes import (
 from app.models import User
 
 router = APIRouter(prefix="/search", tags=["search"])
+
+# 公开语料的 tag 计数（与关键词无关），按租户 60s TTL。
+_TAG_TTL_SECONDS = 60.0
+_tag_cache: dict[str, tuple[float, dict[str, int]]] = {}
 
 SearchKind = Literal["all", "resources", "topics", "people", "tags"]
 _VISIBLE_TOPIC_STATUS = ("published", "auto_approved", "approved")
@@ -213,8 +218,27 @@ async def _tag_cards(db: AsyncSession, q: str, *, limit: int = 500) -> list[Sear
     PostgreSQL JSONB and SQLite JSON. Scanning the public tag lists keeps the
     same semantics on both backends; the catalog facets endpoint does the same
     for the unfiltered tag cloud.
+
+    全表 tag 扫描按租户做 60s TTL 缓存：它和关键词无关（关键词过滤在内存里
+    做），搜索框每敲一个字都重扫一遍公开语料没有意义。标签变化最多 60s 后
+    反映，与目录 facet 的口径一致。
     """
+    counts = await _all_tag_counts(db)
+    lowered = q.casefold()
+    return [
+        SearchTagCard(name=name, count=count)
+        for name, count in counts.items()
+        if lowered in name.casefold()
+    ][:limit]
+
+
+async def _all_tag_counts(db: AsyncSession) -> dict[str, int]:
     tenant_id = require_tenant_id()
+    key = str(tenant_id)
+    now = time.monotonic()
+    hit = _tag_cache.get(key)
+    if hit is not None and now - hit[0] < _TAG_TTL_SECONDS:
+        return hit[1]
     rows = (
         (
             await db.execute(
@@ -230,13 +254,18 @@ async def _tag_cards(db: AsyncSession, q: str, *, limit: int = 500) -> list[Sear
         .all()
     )
     counts: dict[str, int] = {}
-    lowered = q.casefold()
     for group in rows:
         for tag in group or []:
             name = str(tag).strip()
-            if name and lowered in name.casefold():
+            if name:
                 counts[name] = counts.get(name, 0) + 1
-    return [SearchTagCard(name=name, count=count) for name, count in counts.items()][:limit]
+    _tag_cache[key] = (now, counts)
+    return counts
+
+
+def clear_tag_cache() -> None:
+    """Drop cached tag counts (tests / manual invalidation)."""
+    _tag_cache.clear()
 
 
 @router.get("", response_model=SearchResponse)
@@ -424,4 +453,4 @@ async def search(
     )
 
 
-__all__ = ["router"]
+__all__ = ["clear_tag_cache", "router"]

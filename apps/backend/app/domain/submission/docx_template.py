@@ -42,6 +42,8 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+from app.core.image_fetch import MAX_IMAGE_BYTES, fetch_remote_image, sniff_image_mime
+
 # 全站统一使用 OFL 免费字体，不引用任何商业字库：
 # 正文与图表题注 Noto Serif CJK SC（思源宋体）、标题 Noto Sans CJK SC（思源黑体）
 # 注意：TTC 里的 family 名是 “Noto Serif CJK SC”，少了 “CJK” 会静默回退成文泉驿。、
@@ -348,11 +350,12 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
     try:
         if src.startswith("data:"):
             raw = base64.b64decode(src.split("base64,", 1)[1])
+            if len(raw) > MAX_IMAGE_BYTES or not sniff_image_mime(raw):
+                return False
             doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
         elif (
             src.startswith("/api/catalog/")
             or src.startswith("https://rubbish.argjiemi.cn/api/catalog/")
-            or src.startswith(("http://", "https://"))
         ):
             # 网页正文里的图片常写成 `/api/catalog/{rid}/img/{n}`。此前模板
             # 只认 data URI 和本地路径，这类引用会在 Word/PDF 里静默丢图，
@@ -367,21 +370,29 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
                     f"http://localhost:{os.environ.get('PORT', '8000')}",
                     1,
                 )
-                if src.startswith("https://rubbish.argjiemi.cn")
-                else src
             )
             req = Request(url, headers={"User-Agent": "rubbish-docx/1.0"})
             opener = build_opener(ProxyHandler({}))
             with opener.open(req, timeout=8) as resp:
-                raw = resp.read()
-            if not raw:
+                raw = resp.read(MAX_IMAGE_BYTES + 1)
+            if not raw or len(raw) > MAX_IMAGE_BYTES:
                 return False
             doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
-        else:
-            path = Path(src) if Path(src).is_absolute() else (base_dir or Path(".")) / src
-            if not path.exists():
+        elif src.startswith(("http://", "https://")):
+            # 正文里的外链图是作者可控输入：必须走公网校验 + 体积上限，
+            # 不能拿服务器的网络身份去访问任意 URL（内网面板 / 云元数据）。
+            fetched = fetch_remote_image(src)
+            if not fetched:
                 return False
-            doc.add_picture(str(path), width=Cm(14.0))
+            doc.add_picture(io.BytesIO(fetched), width=Cm(14.0))
+        else:
+            # 本地路径只允许落在 base_dir 之内：正文里写绝对路径
+            # （/www/.../uploads/…）会把别的用户/私有文件读进下载件。
+            base = (base_dir or Path(".")).resolve()
+            candidate = (Path(src) if Path(src).is_absolute() else base / src).resolve()
+            if not candidate.is_relative_to(base) or not candidate.is_file():
+                return False
+            doc.add_picture(str(candidate), width=Cm(14.0))
         doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
         return True
     except Exception:

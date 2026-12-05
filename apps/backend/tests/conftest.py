@@ -122,10 +122,12 @@ async def fresh_database() -> AsyncGenerator[None, None]:
     from app.api.seo import clear_sitemap_cache
     from app.core.mail_guard import reset_mail_guard
     from app.domain.catalog.engagement import clear_engagement_cache
+    from app.interfaces.http.search.routes import clear_tag_cache
 
     reset_mail_guard()
     clear_engagement_cache()
     clear_sitemap_cache()
+    clear_tag_cache()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
@@ -133,6 +135,7 @@ async def fresh_database() -> AsyncGenerator[None, None]:
     reset_mail_guard()
     clear_engagement_cache()
     clear_sitemap_cache()
+    clear_tag_cache()
     async with test_engine.begin() as conn:
         await conn.run_sync(Base.metadata.drop_all)
 

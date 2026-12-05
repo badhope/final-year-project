@@ -20,7 +20,7 @@ RUN_USER="${RUN_USER:-deploy}"
 LOG_DIR="${LOG_DIR:-/var/log}"
 CRON_FILE="${CRON_FILE:-/etc/cron.d/rubbish-automation}"
 
-for script in site-health.sh site-refresh.sh search-reindex.sh; do
+for script in site-health.sh site-refresh.sh search-reindex.sh prune-telemetry.sh; do
   [ -f "$SCRIPT_DIR/$script" ] || { echo "missing $SCRIPT_DIR/$script" >&2; exit 1; }
   bash -n "$SCRIPT_DIR/$script"
 done
@@ -29,9 +29,10 @@ install -d -o root -g root -m 0755 "$OPS_DIR"
 install -m 0755 -o root -g root "$SCRIPT_DIR/site-health.sh" "$OPS_DIR/site-health.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/site-refresh.sh" "$OPS_DIR/site-refresh.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/search-reindex.sh" "$OPS_DIR/search-reindex.sh"
+install -m 0755 -o root -g root "$SCRIPT_DIR/prune-telemetry.sh" "$OPS_DIR/prune-telemetry.sh"
 
 install -d -o root -g root -m 0755 "$LOG_DIR"
-for log in rubbish-health.log rubbish-refresh.log rubbish-search.log; do
+for log in rubbish-health.log rubbish-refresh.log rubbish-search.log rubbish-telemetry.log; do
   touch "$LOG_DIR/$log"
   chown "root:$RUN_USER" "$LOG_DIR/$log" 2>/dev/null || true
   chmod 0640 "$LOG_DIR/$log"
@@ -46,12 +47,14 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 10 4 * * * root $OPS_DIR/site-refresh.sh >> $LOG_DIR/rubbish-refresh.log 2>&1
 # Search reconcile: weekly full reindex closes drift from best-effort writes.
 20 5 * * 0 root $OPS_DIR/search-reindex.sh >> $LOG_DIR/rubbish-search.log 2>&1
+# Telemetry retention: /api/privacy promises 90 days for anonymous page views.
+30 5 * * * root $OPS_DIR/prune-telemetry.sh >> $LOG_DIR/rubbish-telemetry.log 2>&1
 CRON
 chmod 0644 "$CRON_FILE"
 
 if command -v logrotate >/dev/null 2>&1; then
   cat >/etc/logrotate.d/rubbish <<LOGROTATE
-/var/log/rubbish-health.log /var/log/rubbish-refresh.log /var/log/rubbish-search.log /var/log/rubbish-backup.log /var/log/rubbish-backup-verify.log /var/log/rubbish-offsite.log {
+/var/log/rubbish-health.log /var/log/rubbish-refresh.log /var/log/rubbish-search.log /var/log/rubbish-telemetry.log /var/log/rubbish-backup.log /var/log/rubbish-backup-verify.log /var/log/rubbish-offsite.log {
     daily
     rotate 14
     compress
@@ -70,5 +73,5 @@ if systemctl list-unit-files cron.service >/dev/null 2>&1; then
 fi
 
 echo "installed $CRON_FILE"
-echo "scripts: $OPS_DIR/site-health.sh, $OPS_DIR/site-refresh.sh"
+echo "scripts: $OPS_DIR/site-health.sh, $OPS_DIR/site-refresh.sh, $OPS_DIR/prune-telemetry.sh"
 echo "repo: $REPO_DIR"

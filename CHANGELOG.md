@@ -1,3 +1,10 @@
+## [1.20.85] — 2026-12-05
+
+- 修复（安全，真实缺陷）：DOCX 导出的配图下载把作者可控的正文 URL / 路径当可信输入——`http(s)` 链接直接用 `urllib` 抓取，可打内网面板与云元数据（169.254.169.254）；`else` 分支还接受任意绝对路径，能把别人的文件读进导出的 Word。新增 `app/core/image_fetch.py`：只允许 http/https、解析出的**每个** IP 都必须 `is_global`（私网/CGNAT/回环/链路本地/保留段全拒）、**不跟随重定向**（否则 302 到内网就绕过入口校验）、不走系统代理、8MB 上限、5s 超时、按文件头只认 PNG/JPEG/GIF/WebP。`_add_picture` 改为：data URI 走魔法数+体积校验，同站 `/api/catalog/...` 仍走 localhost，其余走 `fetch_remote_image`，本地路径必须 `is_relative_to(base_dir)`。`tests/test_image_fetch.py` 15 项（含“302 到内网不被跟随”）全过。
+- 修复（可达 500）：bcrypt 5.x 对超过 72 字节的口令直接抛 `ValueError`，而注册/改密表单允许 128 字符——中文口令 24 字即超限，这类用户注册、改密、登录都会 500。`app/core/security.py` 现在把超长口令先 SHA-256 再进 bcrypt（64 字节），并兼容 bcrypt 4.x 时代“静默截断”的老哈希；库里存了非 bcrypt 哈希时判为不匹配而不抛异常（此前登录也会 500）。新增 `tests/test_password_hashing.py`（7 项，含长中文口令的注册 + 登录全链路）。
+- 修复（政策与代码不一致）：`/api/privacy` 写明“匿名页面访问记录 … 保留 90 天”，但代码里从来没有删除过 `page_views` / `product_events`，表只增不减。新增 `app/core/retention.py` 常量与 `python -m app.cli.prune_telemetry`（默认 90 天、支持 `--dry-run`），统计端点的窗口上限同时提为 `ANALYTICS_MAX_WINDOW_DAYS`，测试断言“报表窗口 ≤ 留存天数”。`ops/prune-telemetry.sh` 已接入 `install-automation.sh`（每日 05:30）。
+- 性能：站内搜索的 tag 计数原本每次请求都全表扫公开语料的 `tags` 列（与关键词无关），改为按租户 60s TTL 缓存；冷热对比 8 → 7 条 SQL。新增 `tests/test_query_budget.py` 把各热端点的 SQL 条数钉成护栏（种 24 篇仍与 6 篇同条数，证明没有 N+1）：catalog 列表 10 / stats 9 / facets 2 / forum topics 3 / search 8。
+
 ## [1.20.84] — 2026-12-05
 
 - 性能（启动）：继续清掉惰性可导入的重依赖——`python-docx + lxml`（约 0.5s，经 `preview_render` 顶层导入）改为出 DOCX 时才导入；`bibtexparser + rispy`（约 0.4s，经 `ingest/parsers` 顶层导入）改为解析文献时才导入。叠加 1.20.83 的 pymupdf，本地冷导入 6.41s → 5.90s。
