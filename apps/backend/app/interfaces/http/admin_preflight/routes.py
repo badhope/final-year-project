@@ -8,11 +8,10 @@ the UI cannot explain. The endpoint never writes, audits, or mutates.
 
 from __future__ import annotations
 
-import re
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +32,19 @@ ASSIGNABLE_ROLES = {
     "chief_editor",
     "shop_manager",
 }
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# 邮箱预检改用 pydantic 的 EmailStr（email-validator 已在依赖里），
+# 手写正则只要求「有 @ 有点」，会把 a@b.、user@-x. 这类当合法。
+_EMAIL = TypeAdapter(EmailStr)
+
+
+def _email_ok(value: str) -> bool:
+    if not value:
+        return False
+    try:
+        _EMAIL.validate_python(value)
+    except ValidationError:
+        return False
+    return True
 APPLICATION_ROLES = {"reviewer", "senior_reviewer"}
 
 
@@ -132,8 +143,8 @@ async def _member_create(
         _item(
             "email",
             "邮箱",
-            "ok" if email and EMAIL_RE.match(email) else "fail",
-            "邮箱格式正确。" if email and EMAIL_RE.match(email) else "邮箱为空或格式不正确。",
+            "ok" if _email_ok(email) else "fail",
+            "邮箱格式正确。" if _email_ok(email) else "邮箱为空或格式不正确。",
         )
     )
     items.append(

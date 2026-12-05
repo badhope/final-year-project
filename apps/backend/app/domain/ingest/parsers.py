@@ -18,9 +18,8 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-import bibtexparser
-import rispy
-from bibtexparser.bparser import BibTexParser
+# 文献解析库（bibtexparser 0.27s + rispy 0.15s）只在导入 BibTeX/RIS 时用，
+# 不必拖慢进程启动：改为函数内导入，行为不变。
 from pydantic import ValidationError
 
 from app.domain.ingest.types import IngestResource, ParseError
@@ -100,6 +99,9 @@ def _format_validation_error(exc: ValidationError) -> str:
 
 def parse_bibtex(content: str) -> tuple[list[IngestResource], list[ParseError]]:
     """Parse a BibTeX string into resources + per-entry errors."""
+    import bibtexparser
+    from bibtexparser.bparser import BibTexParser
+
     parser = BibTexParser()
     parser.ignore_nonstandard_types = False
     try:
@@ -147,6 +149,8 @@ def _bibtex_entry_to_resource(entry: Mapping[str, str]) -> IngestResource:
 
 def parse_ris(content: str) -> tuple[list[IngestResource], list[ParseError]]:
     """Parse an RIS string into resources + per-entry errors."""
+    import rispy
+
     try:
         entries = rispy.loads(content)
     except Exception as exc:

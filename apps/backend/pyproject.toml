@@ -1,6 +1,6 @@
 [project]
 name = "rubbish-backend"
-version = "1.20.83"
+version = "1.20.84"
 description = "Rubbish backend — modular multi-tenant academic platform base"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"
@@ -50,6 +50,11 @@ dependencies = [
     # 直接 import：export_docs 使用 markdown-it-py 做正文 HTML 渲染；
     # 之前只靠 markdownify 的传递依赖，显式锁定避免上游换实现后断链。
     "markdown-it-py==4.2.0",
+    # 直接 import 的两个传递依赖：中间件用 starlette.BaseHTTPMiddleware/
+    # types（8 处），线程池用 anyio.to_thread（2 处）。显式钉住，避免上游
+    # fastapi 改绑版本后直接断链（沿用 markdown-it-py / certifi 的处理）。
+    "starlette==1.9.0",
+    "anyio==4.15.1",
     "python-docx>=1.1",
     "docxcompose>=2.2.0",
 ]

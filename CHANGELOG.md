@@ -1,3 +1,10 @@
+## [1.20.84] — 2026-12-05
+
+- 性能（启动）：继续清掉惰性可导入的重依赖——`python-docx + lxml`（约 0.5s，经 `preview_render` 顶层导入）改为出 DOCX 时才导入；`bibtexparser + rispy`（约 0.4s，经 `ingest/parsers` 顶层导入）改为解析文献时才导入。叠加 1.20.83 的 pymupdf，本地冷导入 6.41s → 5.90s。
+- 依赖声明：`starlette==1.9.0`、`anyio==4.15.1` 显式钉住。两者原本只靠 fastapi 传递引入，但代码直接 import（中间件 8 处、`anyio.to_thread` 2 处），上游改绑就会断链；`uv.lock` 已同步。
+- 质量：`/admin/actions/preflight` 的邮箱校验从手写正则（"有@有点"即通过）换成 `pydantic EmailStr`（email-validator 已在依赖内），`a@b.`、`user@-x.` 这类不再判为合法。
+- 防回归：新增 `tests/test_startup_import_budget.py`，用 AST 断言上述三个文件不再把重依赖挂到模块顶层。
+
 ## [1.20.83] — 2026-12-05
 
 - 性能：`manuscript.py` 里的 `import pymupdf` 改为函数内延迟导入。这个库实测自身耗时 1.8s（连带拉起 mupdf 与版面模块），而应用启动路径根本不需要它——只有真的把 PDF 转 Markdown 时才用。类型注解用 `TYPE_CHECKING` 保留。

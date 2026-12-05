@@ -1713,10 +1713,11 @@ wheels = [
 
 [[package]]
 name = "rubbish-backend"
-version = "1.20.75"
+version = "1.20.83"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "anyio" },
     { name = "asyncpg" },
     { name = "authlib" },
     { name = "bcrypt" },
@@ -1744,6 +1745,7 @@ dependencies = [
     { name = "redis" },
     { name = "rispy" },
     { name = "sqlalchemy", extra = ["asyncio"] },
+    { name = "starlette" },
     { name = "structlog" },
     { name = "tenacity" },
     { name = "urllib3" },
@@ -1781,6 +1783,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = "==1.18.5" },
+    { name = "anyio", specifier = "==4.15.1" },
     { name = "asyncpg", specifier = "==0.31.0" },
     { name = "authlib", specifier = "==1.9.1" },
     { name = "bcrypt", specifier = "==5.0.0" },
@@ -1811,6 +1814,7 @@ requires-dist = [
     { name = "rispy", specifier = "==0.10.0" },
     { name = "sentry-sdk", extras = ["fastapi"], marker = "extra == 'monitoring'", specifier = "==2.64.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = "==2.0.51" },
+    { name = "starlette", specifier = "==1.9.0" },
     { name = "structlog", specifier = "==26.1.0" },
     { name = "tenacity", specifier = "==9.1.4" },
     { name = "urllib3", specifier = ">=2.8.0" },

@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any
 
 from app.domain.catalog.export_meta import docx_meta_for_resource
-from app.domain.submission.docx_template import build as build_docx
 from app.domain.submission.export_docs import preprocess_md
 
 
@@ -72,6 +71,9 @@ def prepare_markdown(md_text: str, resource: Any, submission: Any) -> str:
 
 def render_docx(md_text: str, resource: Any, submission: Any) -> tuple[bytes, str]:
     """返回 (docx_bytes, 预处理后的 markdown)。"""
+    # python-docx + lxml 约 0.5s 导入成本，只有真要出 DOCX 时才拉起来。
+    from app.domain.submission.docx_template import build as build_docx
+
     md = prepare_markdown(md_text, resource, submission)
     meta = docx_meta_for_resource(resource, md)
     return build_docx(md, meta), md
