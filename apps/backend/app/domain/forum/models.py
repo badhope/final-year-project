@@ -94,9 +94,13 @@ class ForumTopic(Base, TenantScopedMixin):
     passage_suffix: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # 置顶与锁定：版主/管理员操作
     is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 版主挑出来的精华：不是热榜，是「值得先读」的标记，跟置顶分开。
+    is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 反冗余计数：列表页直接读，避免每次 COUNT(replies)
     reply_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 详情页打开次数。只用来做「活跃」排序的权重，不当作阅读量指标展示给作者。
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 半自动化内容流转：规则引擎先判断，命中边界后进入人工核验。
     # 存量主题迁移时统一回填为 published，不能让历史讨论突然消失。

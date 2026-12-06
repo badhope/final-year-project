@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleHelp,
   Clock3,
+  Eye,
   Flame,
   Flag,
   GraduationCap,
@@ -19,6 +20,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Star,
   ThumbsUp,
   X,
 } from 'lucide-react'
@@ -56,6 +58,7 @@ import {
 import { cn } from '@/lib/utils'
 import { FORUM_COPY } from '@/lib/forum-copy'
 import { ModerationBadge } from '@/components/forum/moderation-status'
+import { Badge } from '@/components/ui/badge'
 import { ForumStarterCard } from '@/components/forum/forum-starter-card'
 import { MarginQuote } from '@/components/margins/margin-quote'
 import { parseLocator, locatorPath } from '@/lib/locator'
@@ -85,8 +88,10 @@ interface ForumTopic {
   cover_image_url?: string | null
   board_path: string | null
   is_pinned: boolean
+  is_featured?: boolean
   is_locked: boolean
   reply_count: number
+  view_count?: number
   created_at: string
   last_reply_at: string | null
   paper_id: number | null
@@ -276,7 +281,7 @@ function saveForumDraft(draft: ForumDraft) {
   }
 }
 
-type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following'
+type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following' | 'featured'
 
 interface ReplyHit {
   reply_id: number
@@ -351,7 +356,9 @@ function ForumListPage() {
   const sort: ForumSort =
     search.sort === 'hot'
       ? 'hot'
-      : search.sort === 'unanswered'
+      : search.sort === 'featured'
+        ? 'featured'
+        : search.sort === 'unanswered'
         ? 'unanswered'
         : search.sort === 'following'
           ? 'following'
@@ -689,6 +696,7 @@ function ForumListPage() {
                 {[
                   { key: 'latest' as const, label: '最新', icon: Clock3 },
                   { key: 'hot' as const, label: '活跃', icon: Flame },
+                  { key: 'featured' as const, label: '精华', icon: Star },
                   ...(isAuthenticated
                     ? [{ key: 'following' as const, label: '关注', icon: Bell }]
                     : []),
@@ -1084,6 +1092,12 @@ function ForumListPage() {
                     ) : null}
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
+                        {t.is_featured ? (
+                          <Badge variant="secondary" className="shrink-0 gap-1">
+                            <Star className="h-3 w-3" />
+                            精华
+                          </Badge>
+                        ) : null}
                         {t.is_pinned ? (
                           <Pin className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶" />
                         ) : null}
@@ -1157,6 +1171,12 @@ function ForumListPage() {
                             <MessageSquare className="h-3.5 w-3.5" />
                             {t.reply_count}
                           </span>
+                          {(t.view_count ?? 0) > 0 ? (
+                            <span className="hidden items-center gap-1 sm:inline-flex">
+                              <Eye className="h-3.5 w-3.5" />
+                              {t.view_count}
+                            </span>
+                          ) : null}
                           {agreed > 0 ? (
                             <span className="inline-flex items-center gap-1">
                               <ThumbsUp className="h-3.5 w-3.5" />

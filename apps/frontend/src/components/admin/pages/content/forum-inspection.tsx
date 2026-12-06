@@ -12,6 +12,7 @@ import {
   PinOff,
   Search,
   ShieldCheck,
+  Star,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -33,6 +34,7 @@ interface TopicRow {
   board_name: string | null
   board_path: string | null
   is_pinned: boolean
+  is_featured?: boolean
   is_locked: boolean
   reply_count: number
   created_at: string
@@ -74,7 +76,15 @@ export default function ForumInspectionPage() {
   })
 
   const moderate = useMutation({
-    mutationFn: async ({ id, ...change }: { id: number; is_pinned?: boolean; is_locked?: boolean }) =>
+    mutationFn: async ({
+      id,
+      ...change
+    }: {
+      id: number
+      is_pinned?: boolean
+      is_locked?: boolean
+      is_featured?: boolean
+    }) =>
       (await api.patch(`/forum/topics/${id}`, change)).data,
     onSuccess: () => {
       toast.success('已更新巡检状态')
@@ -98,7 +108,10 @@ export default function ForumInspectionPage() {
     )
   }, [query, rows])
 
-  async function toggleTopic(row: TopicRow, patch: { is_pinned?: boolean; is_locked?: boolean }) {
+  async function toggleTopic(
+    row: TopicRow,
+    patch: { is_pinned?: boolean; is_locked?: boolean; is_featured?: boolean },
+  ) {
     const check = await preflight.run('forum_topic', { topic_id: row.id, ...patch })
     if (!check) {
       toast.error(preflight.error || '检查没有完成，可再试一次。')
@@ -196,6 +209,7 @@ export default function ForumInspectionPage() {
                         {row.title}
                       </a>
                       {row.is_pinned ? <Badge variant="secondary">置顶</Badge> : null}
+                      {row.is_featured ? <Badge variant="secondary">精华</Badge> : null}
                       {row.is_locked ? <Badge variant="outline">已锁定</Badge> : null}
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
@@ -224,6 +238,15 @@ export default function ForumInspectionPage() {
                     >
                       {row.is_pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                       {row.is_pinned ? '取消置顶' : '置顶'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={moderate.isPending}
+                      onClick={() => void toggleTopic(row, { is_featured: !row.is_featured })}
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                      {row.is_featured ? '取消精华' : '设为精华'}
                     </Button>
                     <Button
                       size="sm"

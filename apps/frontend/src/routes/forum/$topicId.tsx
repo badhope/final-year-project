@@ -17,6 +17,7 @@ import {
   Reply,
   Send,
   Share2,
+  Star,
   ThumbsUp,
   Trash2,
 } from 'lucide-react'
@@ -78,7 +79,9 @@ interface ForumTopic {
   cover_image_url?: string | null
   board_path: string | null
   is_pinned: boolean
+  is_featured?: boolean
   is_locked: boolean
+  view_count?: number
   paper_id?: number | null
   passage?: Passage | null
   has_passage?: boolean
@@ -931,8 +934,20 @@ function ForumTopicPage() {
             )}
             <span aria-hidden>·</span>
             <span>发布于 {formatDateTime(topic.created_at)}</span>
+            {(topic.view_count ?? 0) > 0 ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>{topic.view_count} 次浏览</span>
+              </>
+            ) : null}
           </p>
           <div className="flex flex-wrap items-center gap-2">
+            {topic.is_featured && (
+              <Badge variant="secondary" className="gap-1">
+                <Star className="h-3 w-3" />
+                精华
+              </Badge>
+            )}
             {topic.is_pinned && (
               <Badge className="gap-1 bg-primary/15 text-primary">
                 <Pin className="h-3 w-3" />

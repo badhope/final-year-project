@@ -273,8 +273,10 @@ class TopicOut(BaseModel):
     board_name: str | None = None
     board_path: str | None = None
     is_pinned: bool
+    is_featured: bool = False
     is_locked: bool
     reply_count: int
+    view_count: int = 0
     created_at: datetime
     last_reply_at: datetime | None
     paper_id: int | None = None
@@ -495,8 +497,10 @@ def _topic_out(
         board_name=board.name if board else None,
         board_path=_board_path(board, boards or {}),
         is_pinned=t.is_pinned,
+        is_featured=getattr(t, "is_featured", False),
         is_locked=t.is_locked,
         reply_count=t.reply_count,
+        view_count=getattr(t, "view_count", 0) or 0,
         created_at=t.created_at,
         last_reply_at=t.last_reply_at,
         paper_id=t.paper_id,
@@ -704,7 +708,7 @@ async def list_topics(
     q: str | None = Query(
         default=None, min_length=1, max_length=80, description="标题或正文关键词"
     ),
-    sort: Literal["latest", "hot", "unanswered", "following"] = Query(default="latest"),
+    sort: Literal["latest", "hot", "unanswered", "following", "featured"] = Query(default="latest"),
     include_pending: bool = Query(default=False, description="运营端包含待人工核验主题"),
     current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
@@ -787,6 +791,8 @@ async def list_topics(
         stmt = stmt.where(or_(*clauses))
     if sort == "unanswered":
         stmt = stmt.where(ForumTopic.reply_count == 0)
+    elif sort == "featured":
+        stmt = stmt.where(ForumTopic.is_featured.is_(True))
     elif sort == "following":
         if current_user is None:
             return TopicListOut(
@@ -829,7 +835,7 @@ async def list_topics(
         order_by=(
             (
                 desc(ForumTopic.is_pinned),
-                desc(ForumTopic.reply_count),
+                desc(ForumTopic.reply_count * 2 + ForumTopic.view_count),
                 desc(ForumTopic.last_reply_at),
             )
             if sort == "hot"
@@ -1157,6 +1163,10 @@ async def get_topic(
         and (current_user.id == topic.author_id or await _is_moderator(db, current_user))
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    # 打开详情就算一次浏览；作者自己刷新不算，避免自增热度。
+    if current_user is None or current_user.id != topic.author_id:
+        topic.view_count = (topic.view_count or 0) + 1
+        await db.commit()
     authors = await _author_map(db, {topic.author_id})
     counts, viewers = await _reaction_summary(
         db,
@@ -1848,6 +1858,7 @@ class TopicEditRequest(BaseModel):
 class ModerateRequest(BaseModel):
     is_pinned: bool | None = None
     is_locked: bool | None = None
+    is_featured: bool | None = None
 
 
 @router.patch("/topics/{topic_id}/edit", response_model=TopicOut)
@@ -2020,7 +2031,7 @@ async def moderate_topic(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TopicOut:
-    """版主操作：置顶 / 锁定。"""
+    """版主操作：置顶 / 锁定 / 精华。"""
     await _require_moderator(db, current_user)
     tenant_id = require_tenant_id()
     topic = (
@@ -2034,6 +2045,8 @@ async def moderate_topic(
         topic.is_pinned = payload.is_pinned
     if payload.is_locked is not None:
         topic.is_locked = payload.is_locked
+    if payload.is_featured is not None:
+        topic.is_featured = payload.is_featured
     db.add(
         AuditLog(
             tenant_id=tenant_id,
@@ -2041,7 +2054,11 @@ async def moderate_topic(
             action="forum.moderate",
             target_type="forum_topic",
             target_id=str(topic.id),
-            payload={"is_pinned": topic.is_pinned, "is_locked": topic.is_locked},
+            payload={
+                "is_pinned": topic.is_pinned,
+                "is_locked": topic.is_locked,
+                "is_featured": topic.is_featured,
+            },
         )
     )
     await db.commit()
