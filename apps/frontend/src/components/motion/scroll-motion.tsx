@@ -12,9 +12,13 @@ export function ScrollMotion() {
     const revealAll = () => {
       document.querySelectorAll('.motion-reveal').forEach((el) => el.classList.add('is-visible'))
     }
-    if (reduced || typeof IntersectionObserver === 'undefined') {
+    // 减少动效时内容本来就靠 CSS 直接显示；这里仍保留观察器，
+    // 以免用户中途改回“允许动效”后，新挂载的区块永远停在位移状态。
+    if (typeof IntersectionObserver === 'undefined') {
       revealAll()
-      return
+      const fallbackMutations = new MutationObserver(revealAll)
+      fallbackMutations.observe(document.body, { childList: true, subtree: true })
+      return () => fallbackMutations.disconnect()
     }
 
     const observed = new WeakSet<Element>()
@@ -26,7 +30,9 @@ export function ScrollMotion() {
           observer.unobserve(entry.target)
         }
       },
-      { threshold: 0.16, rootMargin: '0px 0px -6% 0px' },
+      // 用 1% 而不是 16%：RevealSection 可能包住整篇长文，区块高于视口时
+      // 16% 的可见比例永远达不到，会永久不揭示。
+      { threshold: 0.01, rootMargin: '0px 0px -6% 0px' },
     )
 
     const scan = () => {
@@ -37,6 +43,7 @@ export function ScrollMotion() {
       })
     }
 
+    if (reduced) revealAll()
     scan()
     const mutations = new MutationObserver(scan)
     mutations.observe(document.body, { childList: true, subtree: true })

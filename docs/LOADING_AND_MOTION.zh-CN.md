@@ -6,7 +6,7 @@
 
 | 阶段 | 组件 | 规则 |
 |---|---|---|
-| 路由等待超过 120ms | `PageOpening` | 只在真正等待路由包时出现；裸 `Not Found` 或空白页不出现 |
+| 路由等待超过 120ms | `PageOpening` | 只在真正等待路由包时出现；一旦出现至少停留 280ms，避免快速路由闪一下 |
 | 列表首屏取数 | `RowPlaceholders` / `LoadingSkeleton` | 先用与结果同形的行骨架，自上而下 70–90ms 错峰；不再用整页转圈 |
 | 详情/后台区块取数 | `LoadingSkeleton` | 行数与真实内容接近，避免骨架高度和结果高度差太大 |
 | 行内局部刷新 | `Loading` | 只用于按钮旁、抽屉内、已存在内容的二次请求；不承担首屏 |
@@ -20,12 +20,13 @@
 - 列表按 `index` 顺序错峰，默认每项 55ms，最多累计 420ms；长列表不会把末项拖到一秒后。
 - 方向由页面声明：普通列表一律 `up`，左右分栏才用 `left` / `right`；序号不再改写方向，避免奇偶左右来回摆。
 - 只做位移，不把文字藏到 `opacity:0`；关闭动效或禁用 JS 时内容仍然可读。
-- 滚动入场由 `ScrollMotion` 统一观察，元素进入视口后只揭示一次，回滚不重播。
+- 滚动入场由 `ScrollMotion` 统一观察，元素进入视口后只揭示一次，回滚不重播；`threshold=0.01`，高于视口的长区块也能正常揭示。
+- 列表行不再保留 `row-in` 之类的第二套 CSS 动画，否则会和 `motion-reveal` 抢同一个 `transform`。
 - `prefers-reduced-motion: reduce` 下全部直接显示，骨架也停止闪动与位移。
 
 ## 图片与资源
 
-- 首屏关键图片不手动 `loading="lazy"`；列表和正文图片保留 `loading="lazy" decoding="async"`，交给浏览器按视口顺序取。
+- 首屏关键图片不手动 `loading="lazy"`：作品架首排 4 张、目录首 2 行用 `priority`，同时设置 `fetchPriority="high"`；其余列表和正文图片保留 `loading="lazy" decoding="async"`，交给浏览器按视口顺序取。
 - 封面选择器的 6 张合集图可以懒加载；切换合集时只加载当前 6 张，不回填全部 60 张。
 - 页面路由用 TanStack Router 的代码分包；不在首屏同步 import 编辑器、后台看板等重模块。
 

@@ -198,7 +198,7 @@ function CatalogListPage() {
       </details></div><ResultCount total={data?.meta.total} changing={changing || isLoading} /></div>
         <section className="sheet locator-results result-list" data-testid="catalog-resource-list" data-busy={changing || undefined} aria-busy={changing}>
           {isLoading ? <RowPlaceholders /> : isError ? <ErrorState message="检索结果没加载出来" onRetry={() => void refetch()} />
-            : data?.data.length ? data.data.map((item, index) => <CatalogIndexRow key={item.id} index={index} resource={item} query={search.q} origin="catalog" total={data.meta.total} structure={shapes[item.id]} ready={ready} />)
+            : data?.data.length ? data.data.map((item, index) => <CatalogIndexRow key={item.id} index={index} priority={index < 2} resource={item} query={search.q} origin="catalog" total={data.meta.total} structure={shapes[item.id]} ready={ready} />)
             : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
@@ -263,7 +263,7 @@ function CatalogListPage() {
               }
             />
           ) : viewMode === 'index' ? (
-            <div data-testid="catalog-resource-list">{rows.map((item, index) => <CatalogIndexRow key={item.id} index={index} resource={item} structure={shapes[item.id]} ready={ready} />)}</div>
+            <div data-testid="catalog-resource-list">{rows.map((item, index) => <CatalogIndexRow key={item.id} index={index} priority={index < 2} resource={item} structure={shapes[item.id]} ready={ready} />)}</div>
           ) : (
         <Card>
           <CardContent className="p-0">

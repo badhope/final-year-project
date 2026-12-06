@@ -7,7 +7,7 @@ import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
-import { ErrorState, Loading } from '@/components/common/state'
+import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { EdgeBoard } from '@/components/layers/paper-board'
@@ -78,7 +78,17 @@ function TagsPage() {
     [facets.data?.tags],
   )
 
-  if (facets.isPending) return <Loading />
+  if (facets.isPending)
+    return (
+      <div>
+        <PageHeader
+          title="标签与归档"
+          description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
+          back={<BrowseHubTabs />}
+        />
+        <LoadingSkeleton rows={5} />
+      </div>
+    )
   if (facets.isError) {
     return <ErrorState message="标签与年份没加载出来" onRetry={() => void facets.refetch()} />
   }

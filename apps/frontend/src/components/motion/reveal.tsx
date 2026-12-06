@@ -8,7 +8,7 @@ type RevealProps = ComponentPropsWithoutRef<'div'> & {
   /** 用 asChild 把动效属性合并到已有的 Link / li / article / h1，不额外包一层。 */
   asChild?: boolean
   direction?: RevealDirection
-  /** 显式延迟（毫秒）。给了 index 又没给 delay 时，按奇偶自动错峰。 */
+  /** 显式延迟（毫秒）。给了 index 又没给 delay 时，按 index 顺序错峰。 */
   delay?: number
   /** 列表序号；按阅读顺序错峰，不左右摆动。 */
   index?: number

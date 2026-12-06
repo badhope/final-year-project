@@ -54,7 +54,8 @@ const router = createRouter({
   context: { queryClient },
   defaultPendingComponent: PageOpening,
   defaultPendingMs: 120,
-  defaultPendingMinMs: 0,
+  // 已经显示 opening 后至少停留 280ms；否则 120–150ms 的快速路由会出现一次闪屏。
+  defaultPendingMinMs: 280,
 })
 
 declare module '@tanstack/react-router' {

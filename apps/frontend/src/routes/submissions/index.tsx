@@ -56,7 +56,7 @@ import { normalizeAbstract } from '@/lib/abstract'
 import { PageHeader } from '@/components/common/page-header'
 import { Pagination } from '@/components/common/pagination'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import WorkflowTimeline from '@/components/WorkflowTimeline'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -427,7 +427,7 @@ function SubmissionsPage() {
       </div>
 
       {isLoading ? (
-        <Loading />
+        <LoadingSkeleton rows={5} />
       ) : isError ? (
         <ErrorState message="作品列表加载失败，可重试。" onRetry={() => refetch()} />
       ) : !data || data.data.length === 0 ? (

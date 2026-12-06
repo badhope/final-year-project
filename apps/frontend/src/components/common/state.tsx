@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 // 只在长列表/详情页使用；行内小加载仍用 Loading。
 export function LoadingSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn('space-y-3 py-6', className)} aria-busy="true" aria-label="加载中">
+    <div className={cn('space-y-3 py-6', className)} role="status" aria-busy="true" aria-label="加载中">
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}

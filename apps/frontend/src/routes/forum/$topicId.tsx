@@ -27,7 +27,7 @@ import { uploadForumImage } from '@/lib/forum'
 import { extractError, formatDateTime } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useResources } from '@/hooks/api/use-modules'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { MarkdownContent } from '@/components/common/markdown-content'
@@ -851,7 +851,7 @@ function ForumTopicPage() {
     return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [composerOpen])
 
-  if (topicQ.isLoading) return <Loading />
+  if (topicQ.isLoading) return <LoadingSkeleton rows={6} />
   if (topicQ.isError || !topicQ.data) {
     return <ErrorState message="主题帖不存在或已被删除" onRetry={() => topicQ.refetch()} />
   }
@@ -1067,7 +1067,7 @@ function ForumTopicPage() {
       <section className="sheet topic-replies">
         <h2>{`楼层互动（${topic.reply_count}）`}</h2>
         {repliesQ.isLoading ? (
-          <Loading />
+          <LoadingSkeleton rows={4} />
         ) : !allReplies.length ? (
           <EmptyState
             title={statusPending ? '核验通过后开放楼层互动' : '还没有楼层互动'}

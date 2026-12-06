@@ -306,9 +306,6 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .result-list::after { top: 0; }
 .result-list[data-busy]::after { content: ''; position: absolute; top: 0; right: 0; left: 0; width: auto; height: 3px; clip-path: none; background: linear-gradient(90deg, transparent, var(--primary), transparent) 0 0 / 40% 100% no-repeat, var(--sheet-edge); animation: list-busy .9s linear infinite; }
 @keyframes list-busy { from { background-position: -70% 0, 0 0; } to { background-position: 170% 0, 0 0; } }
-.locator-row-work { animation: row-in .24s cubic-bezier(.2, .8, .25, 1) backwards; }
-.locator-row-work:nth-child(2) { animation-delay: 24ms; } .locator-row-work:nth-child(3) { animation-delay: 48ms; } .locator-row-work:nth-child(n + 4) { animation-delay: 72ms; }
-@keyframes row-in { from { opacity: 0; transform: translateY(10px); } }
 .reading-sheet-overlay { animation: sheet-dim .16s; }
 .reading-sheet { animation: sheet-up .24s cubic-bezier(.2, .85, .25, 1); }
 @keyframes sheet-dim { from { opacity: 0; } }
@@ -325,7 +322,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 @keyframes landed { 0% { transform: scaleY(0); } 12%, 82% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   [data-slide]::before, .result-list > *, .masthead [data-slide] > * { transition: none; }
-  .locator-row-work, .reading-sheet, .reading-sheet-overlay, [data-landed]::after { animation: none; }
+  .reading-sheet, .reading-sheet-overlay, [data-landed]::after { animation: none; }
   .result-list[data-busy]::after { animation: none; background: var(--primary); }
 }
 

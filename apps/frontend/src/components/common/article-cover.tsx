@@ -56,6 +56,7 @@ export function ArticleCover({
           src={resource.cover_image ?? ''}
           alt={resource.title ? `${resource.title} 封面` : '专题封面'}
           loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           onError={() => setBroken(true)}
           onLoad={() => setLoaded(true)}

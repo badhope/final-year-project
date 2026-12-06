@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Loading, ErrorState, EmptyState } from '@/components/common/state'
+import { Loading, LoadingSkeleton, ErrorState, EmptyState } from '@/components/common/state'
 
 describe('Loading', () => {
   it('渲染加载中文本和旋转图标', () => {
@@ -12,6 +12,16 @@ describe('Loading', () => {
   it('支持自定义 className', () => {
     const { container } = render(<Loading className="my-custom" />)
     expect(container.firstChild).toHaveClass('my-custom')
+  })
+})
+
+describe('LoadingSkeleton', () => {
+  it('以 status 暴露加载状态，并按行错峰', () => {
+    const { container } = render(<LoadingSkeleton rows={2} />)
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', '加载中')
+    const rows = container.querySelectorAll('.skeleton-row')
+    expect(rows).toHaveLength(2)
+    expect((rows[1] as HTMLElement).style.getPropertyValue('--skeleton-delay')).toBe('90ms')
   })
 })
 

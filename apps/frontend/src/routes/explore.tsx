@@ -21,7 +21,7 @@ import type {
 } from '@/hooks/api/use-explore'
 import { PageHeader } from '@/components/common/page-header'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
-import { ErrorState, Loading } from '@/components/common/state'
+import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
 
@@ -299,7 +299,7 @@ function ExplorePage() {
   }
 
   const header = <PageHeader title="动态" description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。" back={<BrowseHubTabs />} />
-  if (overview.isLoading) return <>{header}<Loading /></>
+  if (overview.isLoading) return <>{header}<LoadingSkeleton rows={5} /></>
   if (overview.isError || !overview.data) {
     return <>{header}<ErrorState message="加载动态失败" onRetry={() => overview.refetch()} /></>
   }
@@ -445,7 +445,7 @@ function ExplorePage() {
 
         <div className="mt-2">
           {tab === 'following' ? (
-            following.isLoading ? <Loading /> : following.isError ? (
+            following.isLoading ? <LoadingSkeleton rows={4} /> : following.isError ? (
               <ErrorState message="加载关注动态失败" onRetry={() => following.refetch()} />
             ) : (
               <FollowingPanel following={following.data} onFindPeople={() => switchTab('authors')} />

@@ -22,7 +22,7 @@ export function WorkShelf({ works }: { works: Array<TypedWork & { id: number; ti
           <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }} data-motion="work-shelf">
             <span className="work-shelf-stand">
               {work.cover_image
-                ? <ArticleCover resource={work} aspect="aspect-[16/10]" showDiscipline={false} className="work-shelf-cover" />
+                ? <ArticleCover resource={work} priority={index < 4} aspect="aspect-[16/10]" showDiscipline={false} className="work-shelf-cover" />
                 : <WorkLayers id={work.id} structure={shapes[work.id]} ready={ready} />}
             </span>
             <span className="locator-id">{recordNumber(work.id)}</span>
@@ -36,7 +36,7 @@ export function WorkShelf({ works }: { works: Array<TypedWork & { id: number; ti
 }
 
 /** 作品架首屏骨架：与 16:10 封面同形，按左上到右下逐步出现。 */
-export function WorkShelfSkeleton({ count = 4 }: { count?: number }) {
+export function WorkShelfSkeleton({ count = 8 }: { count?: number }) {
   return (
     <ul className="work-shelf" role="status" aria-busy="true" aria-label="正在加载作品">
       {Array.from({ length: count }).map((_, index) => (
