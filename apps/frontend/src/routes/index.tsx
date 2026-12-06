@@ -94,7 +94,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         <div className="sheet-head"><h2>{en ? 'Newest research on the site' : '最近公开的研究'}</h2>
           <Link to="/catalog" search={scopeSearch('serious')}>{en ? 'All research' : '全部实证研究'} →</Link></div>
         {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
-          : research.data?.data.length ? research.data.data.map((item, index) => <CatalogIndexRow index={index} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)
+          : research.data?.data.length ? research.data.data.map((item, index) => <CatalogIndexRow index={index} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)
           : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
       </section>}
       {topics.length > 0 && <section className="sheet home-talk">
@@ -114,7 +114,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           threadCount={forumQ.data?.meta?.total ?? topics.length} />
       </section>}
       {picks.length > 1 && <section className="sheet"><h2>{en ? 'More editorial picks' : '更多编辑精选'}</h2>
-        {picks.slice(1).map((item, index) => <CatalogIndexRow index={index + 1} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
+        {picks.slice(1).map((item, index) => <CatalogIndexRow index={index + 1} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
     </>
   )
 }

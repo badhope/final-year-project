@@ -7,7 +7,7 @@ import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
-import { ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { ErrorState } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { EdgeBoard } from '@/components/layers/paper-board'
@@ -21,6 +21,24 @@ export const Route = createFileRoute('/tags')({
 interface FacetsResponse {
   years: FacetBucket[]
   tags: FacetBucket[]
+}
+
+/** 标签页首屏是同形胶囊，不是一组文本行。 */
+function TagCloudSkeleton() {
+  const widths = [74, 106, 92, 64, 132, 88, 116, 70, 98, 148, 82, 120, 76, 102, 94, 136, 68, 86]
+  return (
+    <div className="flex flex-wrap gap-2 py-1" role="status" aria-label="加载中">
+      {widths.map((width, index) => (
+        <span
+          key={index}
+          className="skeleton-row block"
+          style={{ '--skeleton-delay': `${Math.min(index * 35, 500)}ms` } as React.CSSProperties}
+        >
+          <span className="skeleton-shimmer block h-9 rounded-full bg-muted" style={{ width }} />
+        </span>
+      ))}
+    </div>
+  )
 }
 
 function FacetCloud({
@@ -86,7 +104,10 @@ function TagsPage() {
           description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
           back={<BrowseHubTabs />}
         />
-        <LoadingSkeleton rows={5} />
+        <section className="sheet" aria-busy="true">
+          <div className="h-7 w-24 rounded skeleton-shimmer bg-muted" />
+          <div className="mt-6"><TagCloudSkeleton /></div>
+        </section>
       </div>
     )
   if (facets.isError) {

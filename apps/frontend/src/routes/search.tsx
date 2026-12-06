@@ -361,7 +361,7 @@ function SearchPage() {
                   <SectionHead title="作品" count={totals.resources} onMore={() => go('resources')} />
                   <div>
                     {data.resources.map((row, index) => (
-                      <CatalogIndexRow key={row.id} index={index} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
+                      <CatalogIndexRow key={row.id} index={index} priority={index < 2} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
                     ))}
                   </div>
                 </section>
@@ -430,7 +430,7 @@ function SearchPage() {
                 data.resources.length ? (
                   <div>
                     {data.resources.map((row, index) => (
-                      <CatalogIndexRow key={row.id} index={index} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
+                      <CatalogIndexRow key={row.id} index={index} priority={index < 2} resource={row} query={queryText} origin="search" total={totals.resources} structure={shapes[row.id]} ready={ready} />
                     ))}
                   </div>
                 ) : (
