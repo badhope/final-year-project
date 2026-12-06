@@ -4,7 +4,7 @@
 - 清理（旧上传）：删除 `POST /api/forum/images`；历史帖子里的 `GET /api/forum/images/{name}` 保留，只用于已存图片，不再接受新上传。
 - 清理（旧评审）：删除已废弃的 `POST /api/review/submissions/{id}/decision`（原先只返回 410 指引）和 `PATCH /api/submissions/{id}/review` 旧别名，最终裁决只保留 `PATCH /api/submissions/{id}/decision`；裁决入参不再接受 `approved` / `rejected` 旧别名。
 - 清理（批量举报）：不再保留旧 `ids` 字段，统一用 `forum_ids` / `content_ids`；前端与测试同步改，未留兼容分支。
-- 清理（前端旧入口）：删除 `/library` 旧列表跳转、`/me?tab=notifications` 与 `/me?tab=overview` 旧别名、`/review/assignments` 旧跳转、论坛旧分类 slug 映射；论坛版块筛选统一用 `?board=`；注册页删除“旧后端可能返回 TokenResponse”的兼容分支。
+- 清理（前端旧入口）：删除 `/library` 旧列表跳转及后端 `/library` SEO 元数据、sitemap、llms.txt 入口、`/me?tab=notifications` 与 `/me?tab=overview` 旧别名、`/review/assignments` 旧跳转、论坛旧分类 slug 映射；论坛版块筛选统一用 `?board=`；注册页删除“旧后端可能返回 TokenResponse”的兼容分支。
 - 清理（无引用界面）：删除长期无人引用的 `bottom-sheet`、`brand-mark`、`getting-started`、`me-action-bar` 四个组件。
 - 清理（论坛旧分类）：发帖只接受 `board_id` / `board_slug`，不再接受 `category` 字段；列表只接受 `?board=`，删除 `?category=` 旧筛选。历史帖的 `category` 值仍映射到当前版块，保证旧内容可读。
 - 清理（版块响应）：`GET /api/forum/boards` 不再返回旧的扁平 `data` 数组和每项 `category` 别名，只保留当前 `tree` 与 `total`；前端本来只读 `tree`。

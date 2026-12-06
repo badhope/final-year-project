@@ -99,10 +99,6 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "检索 · 从一句话开始",
         "输入主题或作者，作品、讨论、标签一起找；不必先选图书馆还是论坛。",
     ),
-    "library": (
-        "书单 · 把想读的放在一起",
-        "成员整理的书单：一组主题、一条读法，慢慢往下读。",
-    ),
     "accessibility": (
         "可访问性 · 键盘、对比与阅读",
         "键盘操作、读屏语义、颜色对比、字号与窄屏排版的公开说明；发现障碍可以直接反馈。",
@@ -244,7 +240,7 @@ async def ai_txt(request: Request) -> Response:
 ## 公开入口
 - 首页：{root}/
 - 主题论坛：{root}/forum
-- 公开阅读列表：{root}/library
+- 合集与读者书单：{root}/issues
 - 作品：{root}/catalog
 - 指南：{root}/guide
 - 关于：{root}/about
@@ -310,7 +306,6 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
-        (f"{root}/library", "daily", "0.7", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
         (f"{root}/invite", "monthly", "0.5", None),
@@ -366,7 +361,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         "## 核心入口",
         f"- [首页]({root}/)",
         f"- [主题论坛]({root}/forum)",
-        f"- [读者书单]({root}/library)",
+        f"- [合集与读者书单]({root}/issues)",
         f"- [作品]({root}/catalog)",
         f"- [指南]({root}/guide)",
         f"- [关于]({root}/about)",
@@ -388,7 +383,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         [
             "",
             "## 抓取边界",
-            "- 只抓公开页面；/admin、/me、/notifications 禁止；/library 只含公开列表，可以读。",
+            "- 只抓公开页面；/admin、/me、/notifications 禁止。",
             "- 本站没有机器发布 API；发帖与回复需要用户手动操作。",
             f"- Sitemap: {root}/sitemap.xml",
             "",

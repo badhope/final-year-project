@@ -33,7 +33,6 @@ export function isOverseasReadPath(pathname: string): boolean {
 // 仍然由各自的路由守卫挡住；这里只放行内容面。
 const PUBLIC_READ_PATTERNS = [
   ...OVERSEAS_READ_PATTERNS,
-  /^\/library$/,
   /^\/library\/[^/]+$/,
   /^\/issues$/,
   /^\/collections\/[^/]+\/[^/]+$/,
