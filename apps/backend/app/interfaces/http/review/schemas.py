@@ -57,6 +57,10 @@ class AssignmentResponse(BaseModel):
 class AssignmentListResponse(BaseModel):
     data: list[AssignmentResponse]
     meta: PaginationMeta
+    # 各状态的条数（不受当前筛选影响），前端用来在 tab 上显示数量、
+    # 并在默认 tab 没有待办时自动跳到下一个有内容的 tab。
+    counts: dict[str, int] = {}
+    overdue_count: int = 0
 
 
 class ReviewSubmit(BaseModel):

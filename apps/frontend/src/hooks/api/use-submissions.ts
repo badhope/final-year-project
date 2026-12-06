@@ -954,13 +954,14 @@ export function useMyReviewAssignments(
   status?: string,
   page = 1,
   pageSize = 20,
+  overdue = false,
   options: { enabled?: boolean } = {},
 ) {
   return useQuery<AssignmentListResponse>({
-    queryKey: keys.review.myAssignments(status, page, pageSize),
+    queryKey: keys.review.myAssignments(status, page, pageSize, overdue),
     queryFn: async () =>
       (await api.get<AssignmentListResponse>('/review/assignments/me', {
-        params: { status, page, page_size: pageSize },
+        params: { status, page, page_size: pageSize, overdue: overdue || undefined },
       })).data,
     enabled: options.enabled ?? true,
   })

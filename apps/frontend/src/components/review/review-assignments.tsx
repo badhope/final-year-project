@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, Download, Eye, FileText, X } from 'lucide-react'
+import { Check, Clock3, Download, Eye, FileText, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   downloadSubmissionFile,
@@ -106,13 +106,15 @@ function SimilarityNotice({
 
 interface ReviewSearch {
   tab?: 'assignments'
-  status?: AssignmentStatus | 'all'
+  status?: AssignmentStatus | 'all' | 'todo'
+  overdue?: boolean | string
   page?: number
   /** 通知深链：把这一条邀请放到最上面，并给出当下能做的动作。 */
   assignment?: number
 }
 
-const STATUS_TABS: { value: AssignmentStatus | 'all'; label: string }[] = [
+const STATUS_TABS: { value: AssignmentStatus | 'all' | 'todo'; label: string }[] = [
+  { value: 'todo', label: '待处理' },
   { value: 'all', label: '全部' },
   { value: 'pending', label: '待回应' },
   { value: 'accepted', label: '已接受' },
@@ -154,7 +156,10 @@ function statusBadge(status: AssignmentStatus) {
 export function ReviewAssignments() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as ReviewSearch
-  const statusTab = (search.status ?? 'all') as AssignmentStatus | 'all'
+  // 默认「待处理」：以前默认「全部」，评过几十篇的人一进来先看到一屏 Done，
+  // 真正要回应/要交意见的邀请反而被压到后面。
+  const statusTab = (search.status ?? 'todo') as AssignmentStatus | 'all' | 'todo'
+  const overdueOnly = search.overdue === true || search.overdue === 'true'
   const page = search.page ?? 1
   const status = statusTab === 'all' ? undefined : statusTab
 
@@ -162,6 +167,7 @@ export function ReviewAssignments() {
     status,
     page,
     20,
+    overdueOnly,
   )
   const linkedAssignmentId = Number(search.assignment ?? 0)
   const linkedAssignment = useReviewAssignment(linkedAssignmentId)
@@ -434,10 +440,42 @@ export function ReviewAssignments() {
               )}
             >
               {t.label}
+              {(() => {
+                const counts = data?.counts ?? {}
+                const value =
+                  t.value === 'todo'
+                    ? (counts.pending ?? 0) + (counts.accepted ?? 0)
+                    : t.value === 'all'
+                      ? Object.values(counts).reduce((sum, n) => sum + n, 0)
+                      : (counts[t.value] ?? 0)
+                return value > 0 ? (
+                  <span className={cn('ml-1 tabular-nums', active ? 'text-primary/70' : 'text-muted-foreground/70')}>
+                    {value}
+                  </span>
+                ) : null
+              })()}
             </button>
           )
         })}
       </div>
+
+      {(data?.overdue_count ?? 0) > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => updateSearch({ overdue: overdueOnly ? undefined : true, page: 1 })}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition-colors',
+              overdueOnly
+                ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                : 'border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300',
+            )}
+          >
+            <Clock3 className="h-3.5 w-3.5" />
+            {overdueOnly ? '正在看逾期任务，点此查看全部待处理' : `${data?.overdue_count} 个任务已过截止`}
+          </button>
+        </div>
+      ) : null}
 
       {isLoading ? (
         <LoadingSkeleton rows={4} />
@@ -450,7 +488,12 @@ export function ReviewAssignments() {
         />
       ) : (
         <div className="divide-y border-y">
-          {data.data.map((a) => (
+          {data.data.map((a) => {
+            const isOverdue =
+              Boolean(a.due_date) &&
+              (a.status === 'pending' || a.status === 'accepted') &&
+              new Date(a.due_date as string).getTime() < Date.now()
+            return (
             <div key={a.id} className="py-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
@@ -466,7 +509,9 @@ export function ReviewAssignments() {
                       })}
                     <span>邀请于 {formatDateTime(a.invited_at)}</span>
                     {a.due_date && (
-                      <span>· 截止 {formatDateTime(a.due_date)}</span>
+                      <span className={isOverdue ? 'font-medium text-destructive' : undefined}>
+                        · {isOverdue ? '已逾期' : '截止'} {formatDateTime(a.due_date)}
+                      </span>
                     )}
                     {a.completed_at && (
                       <span>· 完成于 {formatDateTime(a.completed_at)}</span>
@@ -527,7 +572,8 @@ export function ReviewAssignments() {
                 </div>
               )}
             </div>
-          ))}
+          )
+          })}
         </div>
       )}
 

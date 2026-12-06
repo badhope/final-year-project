@@ -66,6 +66,46 @@ const STATE_LABEL: Record<string, string> = {
   empty: '空合集',
 }
 
+const CHECK_LABEL: Record<string, string> = {
+  issue_empty: '合集为空',
+  resource_not_published: '资源未发布',
+  metadata_title: '缺标题',
+  metadata_abstract: '缺摘要',
+  metadata_abstract_short: '摘要过短',
+  metadata_authors: '缺作者',
+  metadata_discipline: '缺话题',
+  metadata_category: '缺内容类别',
+  duplicate_title: '标题重复',
+  duplicate_slug: 'slug 重复',
+  file_pdf_too_small: 'PDF 过小',
+  file_pdf_not_found: 'PDF 缺失',
+  file_pdf_fallback_markdown: 'PDF 已清理，用 Markdown',
+  file_source_missing: '没有正文源',
+  file_markdown_source: '使用 Markdown 正文',
+  file_markdown_missing: '无 Markdown 源',
+  cover_missing: '默认封面',
+  publish_scheduled: '资源已排期',
+}
+
+// datetime-local 要的是「本地墙钟时间」，直接 toISOString 会差 8 小时。
+function localInputValue(target: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}T${pad(target.getHours())}:${pad(target.getMinutes())}`
+}
+
+function quickTime(kind: 'tonight' | 'tomorrow'): string {
+  const now = new Date()
+  const target = new Date(now)
+  if (kind === 'tonight') {
+    target.setHours(20, 0, 0, 0)
+    if (target <= now) target.setDate(target.getDate() + 1)
+  } else {
+    target.setDate(target.getDate() + 1)
+    target.setHours(8, 0, 0, 0)
+  }
+  return localInputValue(target)
+}
+
 const LEVEL_STYLE: Record<ReleaseCheck['level'], string> = {
   error: 'border-destructive/30 bg-destructive/5 text-destructive',
   warning: 'border-amber-500/30 bg-amber-500/5 text-amber-700 dark:text-amber-300',
@@ -430,6 +470,25 @@ function IssuePlanPage() {
                         value={scheduleAt}
                         onChange={(event) => setScheduleAt(event.target.value)}
                       />
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <button
+                          type="button"
+                          className="rounded border px-1.5 py-0.5 hover:bg-muted"
+                          onClick={() => setScheduleAt(quickTime('tonight'))}
+                        >
+                          今晚 20:00
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded border px-1.5 py-0.5 hover:bg-muted"
+                          onClick={() => setScheduleAt(quickTime('tomorrow'))}
+                        >
+                          明早 08:00
+                        </button>
+                        <span>
+                          本地时区 {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                        </span>
+                      </div>
                     </div>
                     <Button
                       onClick={() => setPublishOpen(true)}
@@ -457,21 +516,39 @@ function IssuePlanPage() {
                     {checks.length === 0 ? (
                       <p className="text-sm text-muted-foreground">没有检查项。</p>
                     ) : (
-                      checks.map((item, index) => (
-                        <div
-                          key={`${item.code}-${item.resource_id ?? 'issue'}-${index}`}
-                          className={`rounded-lg border px-3 py-2 text-xs ${LEVEL_STYLE[item.level]}`}
-                        >
-                          <div className="flex items-center gap-2 font-medium">
-                            {item.level === 'error' ? <FileWarning className="h-3.5 w-3.5" /> : null}
-                            {item.level === 'warning' ? <AlertTriangle className="h-3.5 w-3.5" /> : null}
-                            {item.level === 'info' ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
-                            <span>{item.code}</span>
-                            {item.resource_id ? <span className="opacity-70">#{item.resource_id}</span> : null}
+                      checks.map((item, index) => {
+                        const content = (
+                          <>
+                            <div className="flex items-center gap-2 font-medium">
+                              {item.level === 'error' ? <FileWarning className="h-3.5 w-3.5" /> : null}
+                              {item.level === 'warning' ? <AlertTriangle className="h-3.5 w-3.5" /> : null}
+                              {item.level === 'info' ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
+                              <span>{CHECK_LABEL[item.code] ?? item.code}</span>
+                              {item.resource_id ? <span className="opacity-70">#{item.resource_id}</span> : null}
+                              {item.resource_id ? (
+                                <span className="ml-auto opacity-70">去处理 →</span>
+                              ) : null}
+                            </div>
+                            <p className="mt-1 opacity-90">{item.message}</p>
+                          </>
+                        )
+                        return item.resource_id ? (
+                          <a
+                            key={`${item.code}-${item.resource_id}-${index}`}
+                            href={`/catalog/${item.resource_id}`}
+                            className={`block rounded-lg border px-3 py-2 text-xs transition-opacity hover:opacity-80 ${LEVEL_STYLE[item.level]}`}
+                          >
+                            {content}
+                          </a>
+                        ) : (
+                          <div
+                            key={`${item.code}-issue-${index}`}
+                            className={`rounded-lg border px-3 py-2 text-xs ${LEVEL_STYLE[item.level]}`}
+                          >
+                            {content}
                           </div>
-                          <p className="mt-1 opacity-90">{item.message}</p>
-                        </div>
-                      ))
+                        )
+                      })
                     )}
                   </CardContent>
                 </Card>
@@ -536,7 +613,8 @@ function IssuePlanPage() {
                           <TableHead>资源</TableHead>
                           <TableHead>错误</TableHead>
                           <TableHead>批准</TableHead>
-                          <TableHead>时间</TableHead>
+                          <TableHead>发布 / 排期</TableHead>
+                          <TableHead>检查时间</TableHead>
                           <TableHead className="text-right">操作</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -549,6 +627,13 @@ function IssuePlanPage() {
                             <TableCell className="text-xs">{item.error_count}</TableCell>
                             <TableCell className="text-xs text-muted-foreground">
                               {item.approved_at ? new Date(item.approved_at).toLocaleString() : '未批准'}
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">
+                              {item.scheduled_for
+                                ? `排期 ${new Date(item.scheduled_for).toLocaleString()}`
+                                : item.published_at
+                                  ? `发布 ${new Date(item.published_at).toLocaleString()}`
+                                  : '—'}
                             </TableCell>
                             <TableCell className="text-xs text-muted-foreground">
                               {item.created_at ? new Date(item.created_at).toLocaleString() : '—'}

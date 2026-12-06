@@ -971,6 +971,8 @@ export interface ReviewMatrixResponse {
 export interface AssignmentListResponse {
   data: AssignmentResponse[]
   meta: PaginationMeta
+  counts?: Record<string, number>
+  overdue_count?: number
 }
 
 export interface ReviewSubmit {

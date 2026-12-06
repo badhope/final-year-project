@@ -26,8 +26,8 @@ export const keys = {
     versions: (id: number) => ['submissions', id, 'versions'] as const,
   },
   review: {
-    myAssignments: (status?: string, page = 1, pageSize = 20) =>
-      ['review', 'my-assignments', status ?? 'all', page, pageSize] as const,
+    myAssignments: (status?: string, page = 1, pageSize = 20, overdue = false) =>
+      ['review', 'my-assignments', status ?? 'all', page, pageSize, overdue] as const,
     assignment: (id: number) => ['review', 'assignment', id] as const,
     // 审稿人查看分配稿件的完整内容
     submission: (assignmentId: number) =>

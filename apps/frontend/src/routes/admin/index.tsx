@@ -42,7 +42,7 @@ const PENDING_QUEUE: {
   to: string
   search?: Record<string, string>
   icon: typeof Gavel
-  count?: 'claims' | 'comments' | 'reports' | 'roles'
+  count?: 'claims' | 'comments' | 'reports' | 'roles' | 'moderation' | 'appeals'
 }[] = [
   {
     title: '认领处理',
@@ -75,6 +75,22 @@ const PENDING_QUEUE: {
     search: { section: 'reports' },
     icon: ShieldAlert,
     count: 'reports',
+  },
+  {
+    title: '主题核验',
+    desc: '规则引擎拦下的帖子，等人工判断',
+    to: '/admin/content',
+    search: { section: 'moderation' },
+    icon: ShieldAlert,
+    count: 'moderation',
+  },
+  {
+    title: '申诉',
+    desc: '撤回作品、重新核对分数与分区',
+    to: '/admin/content',
+    search: { section: 'appeals' },
+    icon: Gavel,
+    count: 'appeals',
   },
 ]
 
@@ -126,6 +142,23 @@ function AdminDashboard() {
     staleTime: 60_000,
   })
   const pendingRoles = roleApplications?.meta.total ?? 0
+  const { data: moderationStats } = useQuery<{ manual_review: number }>({
+    queryKey: ['admin', 'forum-moderation', 'pending-count'],
+    queryFn: async () => (await api.get('/forum/moderation/stats')).data,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  })
+  const pendingModeration = moderationStats?.manual_review ?? 0
+  const { data: appealsPage } = useQuery<{ meta: { total: number } }>({
+    queryKey: ['admin', 'appeals', 'pending-count'],
+    queryFn: async () =>
+      (await api.get('/catalog/admin/appeals', {
+        params: { status: 'pending', page: 1, page_size: 1 },
+      })).data,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  })
+  const pendingAppeals = appealsPage?.meta.total ?? 0
   const { data: openReports } = useQuery({
     queryKey: ['admin', 'reports', 'open', 'count'],
     queryFn: async () =>
@@ -134,7 +167,8 @@ function AdminDashboard() {
     staleTime: 60_000,
   })
   const pendingReports = openReports?.length ?? 0
-  const pendingTotal = pendingClaims + pendingComments + pendingReports + pendingRoles
+  const pendingTotal =
+    pendingClaims + pendingComments + pendingReports + pendingRoles + pendingModeration + pendingAppeals
 
   return (
     <div className="flex w-full max-w-6xl flex-col gap-8">
@@ -143,7 +177,7 @@ function AdminDashboard() {
         description={`${user?.username ?? '站务'}，先看要处理的，再进各域。`}
       />
 
-      <div className="order-3 lg:order-none">
+      <div className="order-3 lg:order-2">
         <Suspense
           fallback={
             <div
@@ -156,7 +190,7 @@ function AdminDashboard() {
         </Suspense>
       </div>
 
-      <section className="order-1 lg:order-none">
+      <section className="order-1 lg:order-1">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
             <h2 className="mt-1 text-xl tracking-tight">待处理</h2>
@@ -201,7 +235,7 @@ function AdminDashboard() {
         </div>
       </section>
 
-      <section className="order-2 lg:order-none">
+      <section className="order-2 lg:order-3">
         <div className="mb-3">
           <h2 className="mt-1 text-xl tracking-tight">四个管理域</h2>
         </div>

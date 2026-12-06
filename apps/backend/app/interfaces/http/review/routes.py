@@ -23,7 +23,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -415,37 +415,78 @@ async def list_my_assignments(
     status_filter: str = Query(
         default=None,
         alias="status",
-        pattern=r"^(pending|accepted|declined|completed|cancelled)$",
+        pattern=r"^(pending|accepted|declined|completed|cancelled|todo)$",
     ),
+    overdue: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     current_user: User = Depends(require_reviewer),
     db: AsyncSession = Depends(get_db),
 ) -> AssignmentListResponse:
-    """List the current reviewer's assignments (filter by status)."""
+    """List the current reviewer's assignments.
+
+    ``status=todo`` 把「待回应 + 已接受」合成待处理列表：默认打开这一栏，
+    而不是先看到几百条已完成。``overdue=true`` 只看已过截止、还没交意见的。
+    """
+    base_where = (
+        ReviewAssignment.reviewer_id == current_user.id,
+        ReviewAssignment.tenant_id == current_user.tenant_id,
+    )
     query = (
         select(ReviewAssignment)
-        .where(
-            ReviewAssignment.reviewer_id == current_user.id,
-            ReviewAssignment.tenant_id == current_user.tenant_id,
-        )
+        .where(*base_where)
         .options(
             selectinload(ReviewAssignment.submission),
             selectinload(ReviewAssignment.report),
         )
     )
-    if status_filter is not None:
+    if status_filter == "todo":
+        query = query.where(ReviewAssignment.status.in_(("pending", "accepted")))
+    elif status_filter is not None:
         query = query.where(ReviewAssignment.status == status_filter)
+    if overdue:
+        query = query.where(
+            ReviewAssignment.status.in_(("pending", "accepted")),
+            ReviewAssignment.due_date.is_not(None),
+            ReviewAssignment.due_date < utcnow(),
+        )
+    order_by: tuple[Any, ...] = (
+        desc(ReviewAssignment.invited_at),
+        ReviewAssignment.id.asc(),
+    )
+    if status_filter == "todo" or overdue:
+        # 待处理按截止时间排：快到期/已逾期的先冒出来，没有截止的沉底。
+        order_by = (
+            ReviewAssignment.due_date.asc().nulls_last(),
+            ReviewAssignment.id.asc(),
+        )
     rows, meta = await paginate(
         db,
         query,
         page=page,
         page_size=page_size,
-        order_by=(desc(ReviewAssignment.invited_at), ReviewAssignment.id.asc()),
+        order_by=order_by,
+    )
+    counts_rows = (
+        await db.execute(
+            select(ReviewAssignment.status, func.count(ReviewAssignment.id))
+            .where(*base_where)
+            .group_by(ReviewAssignment.status)
+        )
+    ).all()
+    overdue_count = await db.scalar(
+        select(func.count(ReviewAssignment.id)).where(
+            *base_where,
+            ReviewAssignment.status.in_(("pending", "accepted")),
+            ReviewAssignment.due_date.is_not(None),
+            ReviewAssignment.due_date < utcnow(),
+        )
     )
     return AssignmentListResponse(
         data=[_to_assignment_response(r, include_submission_title=True) for r in rows],
         meta=meta,
+        counts={str(status): int(count) for status, count in counts_rows},
+        overdue_count=int(overdue_count or 0),
     )
 
 
