@@ -44,16 +44,8 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 
-# 工作台四类事件的聚合筛选（前端 tab：指派/催审/裁决/认领结果）。
+# 工作台四类事件的聚合筛选（前端 tab：催审/裁决/认领结果）。
 _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
-    # 旧键保留，避免老客户端/测试失效
-    "assigned": (
-        "review.invited",
-        "review.reminder",
-        "review.accepted",
-        "review.submitted",
-        "review.assignment_cancelled",
-    ),
     "reminder": ("review.reminder",),
     "decision": (
         "submission.decision",

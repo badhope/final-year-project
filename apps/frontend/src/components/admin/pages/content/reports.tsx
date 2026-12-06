@@ -124,7 +124,7 @@ export default function AdminReportsPage() {
       }
       return (
         await api.post('/forum/reports/batch-dismiss', {
-          ids: forumIds,
+          forum_ids: forumIds,
           content_ids: contentIds,
           note: '批量驳回：重复或经复核不成立',
         })

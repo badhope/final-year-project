@@ -143,11 +143,10 @@ class PublicUserLevel(BaseModel):
 async def get_ladder() -> dict[str, object]:
     """四种身份与获取方式。公开：任何访客都该知道"怎么成为互评成员"。
 
-    路径保留 ``/ladder``（前端与外部脚本都在读），返回体从"九级阶梯"
-    变成"四层身份"，字段 ``levels`` 保留一版以兼容旧调用方。
+    路径 ``/ladder`` 返回四层身份。
     """
     identities = identities_payload()
-    return {"version": SCORING_VERSION, "identities": identities, "levels": identities}
+    return {"version": SCORING_VERSION, "identities": identities}
 
 
 @router.get("/me")
@@ -394,7 +393,7 @@ async def onboarding_author(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="accept_rules must be true to unlock author rights",
         )
-    # 记录确认版本——发布门禁（require_rules_ack）读同一字段。
+    # 记录确认版本——发布门禁（require_author）读同一字段。
     await service.award(
         db, current_user, "onboarding.ack_rules", ref_type="rules", ref_id=CURRENT_RULES_VERSION
     )

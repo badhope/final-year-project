@@ -1408,47 +1408,6 @@ async def assign_adjudicator(
     }
 
 
-@router.post("/submissions/{submission_id}/decision")
-async def editor_decision(
-    submission_id: int,
-    body: EditorDecisionBody,
-    current_user: User = Depends(require_editor),
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    """已废弃：最终裁决统一走 PATCH /submissions/{id}/decision。
-
-    旧端点只写 AuditLog、不改业务状态，和发布模块的真裁决端点形成两套
-    互相矛盾的规则。保留路径是为了让旧客户端拿到明确指引，而不是静默
-    记一条"已决定"却什么都没发生。
-    """
-    tenant_id = require_tenant_id()
-    assignments = (
-        (
-            await db.execute(
-                select(ReviewAssignment).where(
-                    ReviewAssignment.submission_id == submission_id,
-                    ReviewAssignment.tenant_id == tenant_id,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    distinct = _distinct_reviewers_completed(assignments)
-    if distinct < 2:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=f"还差 {2 - distinct} 份互评意见（已收 {distinct}/2）",
-        )
-    raise HTTPException(
-        status_code=status.HTTP_410_GONE,
-        detail={
-            "code": "deprecated_use_submission_decision",
-            "message": "最终复核请使用 PATCH /api/submissions/{id}/decision（站务组权限）。",
-        },
-    )
-
-
 @router.get("/public-expertise", response_model=PublicExpertiseResponse)
 async def public_expertise(
     db: AsyncSession = Depends(get_db),

@@ -1,3 +1,19 @@
+## [1.20.110] — 2026-12-06
+
+- 清理（旧接口）：删除 `GET/POST /api/ai/submissions` 旧 MCP 桥接接口；删除 `GET /api/catalog/{id}/download` 重定向、`/source-preview` PDF 和 `/preview` PDF 旧通道，只保留当前 `/file`、`/source-preview/pages`、`/preview/pages`。
+- 清理（旧上传）：删除 `POST /api/forum/images`；历史帖子里的 `GET /api/forum/images/{name}` 保留，只用于已存图片，不再接受新上传。
+- 清理（旧评审）：删除已废弃的 `POST /api/review/submissions/{id}/decision`（原先只返回 410 指引）和 `PATCH /api/submissions/{id}/review` 旧别名，最终裁决只保留 `PATCH /api/submissions/{id}/decision`；裁决入参不再接受 `approved` / `rejected` 旧别名。
+- 清理（批量举报）：不再保留旧 `ids` 字段，统一用 `forum_ids` / `content_ids`；前端与测试同步改，未留兼容分支。
+- 清理（前端旧入口）：删除 `/library` 旧列表跳转、`/me?tab=notifications` 与 `/me?tab=overview` 旧别名、`/review/assignments` 旧跳转、论坛旧分类 slug 映射；论坛版块筛选统一用 `?board=`；注册页删除“旧后端可能返回 TokenResponse”的兼容分支。
+- 清理（无引用界面）：删除长期无人引用的 `bottom-sheet`、`brand-mark`、`getting-started`、`me-action-bar` 四个组件。
+- 清理（论坛旧分类）：发帖只接受 `board_id` / `board_slug`，不再接受 `category` 字段；列表只接受 `?board=`，删除 `?category=` 旧筛选。历史帖的 `category` 值仍映射到当前版块，保证旧内容可读。
+- 清理（版块响应）：`GET /api/forum/boards` 不再返回旧的扁平 `data` 数组和每项 `category` 别名，只保留当前 `tree` 与 `total`；前端本来只读 `tree`。
+- 清理（其他旧字段）：通知 `?category=assigned` 聚合键删除；`GET /api/gamification/ladder` 不再返回 `levels` 别名。
+- 清理（目录旧分类）：`GET /api/catalog` 与 `/api/catalog/facets` 不再接受 `?category=`，统一按 `?track=paper|essay` 筛选；新建作品缺 `content_track` 时按 paper 处理，不再用 `content_category` 反推赛道。
+- 清理（下载头）：作品与投稿下载只发 RFC 5987 的 `filename*`，删除 ASCII 回退文件名；重投接口的请求体不再允许省略。
+- 清理（运维）：删除已完成使命的 `ops/remove-legacy-cron.sh`；删除单槽重启的 `ops/deploy-backend.sh`，后端发版只保留 `ops/deploy-zero.sh` 蓝绿切流。
+- 说明：只保留历史内容必需的只读路径（旧帖图片、历史书单详情）；不再保留只有旧客户端才会命中的入口与字段别名。
+
 ## [1.20.109] — 2026-12-06
 
 - 变化（举报批量）：内容举报（评论、作品）也纳入批量驳回，和论坛举报同一批处理；仍只标记「不成立」，不动内容、不停用作者，逐条写审计并给举报人回执。

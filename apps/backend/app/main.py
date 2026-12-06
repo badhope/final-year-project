@@ -386,10 +386,10 @@ app.add_middleware(MainlandGateMiddleware)
 
 
 # --- Core routers (always present) ---
-# Health probes at root (Kubernetes convention) + legacy at /api prefix.
+# Health probes at root (Kubernetes convention) and under /api.
 app.include_router(health.router)
 app.include_router(access.router, include_in_schema=False)
-app.include_router(health.legacy_router, prefix="/api")
+app.include_router(health.api_router, prefix="/api")
 # Metrics at root for Prometheus scrapers.
 app.include_router(metrics.router)
 # All other core routers under /api.

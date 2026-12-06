@@ -214,7 +214,7 @@ export function RegisterPage() {
         toast.error('验证码还没加载好，请稍等或刷新页面')
         return
       }
-      const result = await registerMut.mutateAsync({
+      await registerMut.mutateAsync({
         email,
         username,
         password,
@@ -224,30 +224,17 @@ export function RegisterPage() {
         email_code: emailCodeRequired ? emailCode.trim() : undefined,
         invite_code: inviteRequired ? inviteCode.trim() : undefined,
       })
-      if (!('access_token' in result) || !result.access_token) {
-        // 注册端点对成功与冲突返回同一响应（防枚举），且注册响应不再建立会话：
-        // 有邮件投递 → 去验证页；否则 → 去登录页用刚设置的密码登录。
-        if (emailCodeRequired) {
-          toast.success('注册成功，邮箱已验证，请使用刚设置的密码登录')
-          void navigate({ to: '/login' })
-        } else if (emailDelivery) {
-          toast.success('注册成功，请查收邮件完成验证')
-          void navigate({ to: '/verify-email', search: { email } })
-        } else {
-          toast.success('注册请求已受理，请使用刚设置的密码登录')
-          void navigate({ to: '/login' })
-        }
-        return
-      }
-      // 兼容旧后端（滚动发布期间仍可能返回 TokenResponse）。
-      // 后端默认 console 邮件后端：验证链接只写进服务器日志，不会真的发信。
-      // 只有 SMTP 真的接通时才引导用户去收件箱，否则直接进工作台。
-      if (emailDelivery) {
+      // 注册端点对成功与冲突返回同一响应（防枚举），且注册响应不建立会话：
+      // 有邮件投递 → 去验证页；否则 → 去登录页用刚设置的密码登录。
+      if (emailCodeRequired) {
+        toast.success('注册成功，邮箱已验证，请使用刚设置的密码登录')
+        void navigate({ to: '/login' })
+      } else if (emailDelivery) {
         toast.success('注册成功，请查收邮件完成验证')
         void navigate({ to: '/verify-email', search: { email } })
       } else {
-        toast.success('注册成功，已自动登录')
-        void navigate({ to: '/me' })
+        toast.success('注册请求已受理，请使用刚设置的密码登录')
+        void navigate({ to: '/login' })
       }
     } catch (err) {
       if (consent.handleVersionError(err)) return

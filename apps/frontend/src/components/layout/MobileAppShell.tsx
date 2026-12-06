@@ -126,7 +126,7 @@ export function MobileAppShell() {
     if (to === '/') return location.pathname === '/'
     // 合集、发现、标签和书单都在“作品”下面，抽屉里只高亮作品这一项。
     if (to === '/catalog') {
-      return ['/catalog', '/issues', '/explore', '/tags', '/library'].some(
+      return ['/catalog', '/issues', '/explore', '/tags'].some(
         (path) => location.pathname === path || location.pathname.startsWith(`${path}/`),
       )
     }

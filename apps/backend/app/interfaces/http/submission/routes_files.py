@@ -79,20 +79,12 @@ def _safe_extension(filename: str) -> str:
 
 
 def _content_disposition(filename: str, *, inline: bool = False) -> str:
-    """构造下载响应头，含 ASCII 回退与 RFC 5987 的 UTF-8 文件名。
-
-    只用 ASCII 回退会让中文标题变成乱码，只用 RFC 5987 又会让老客户端
-    拿不到文件名，所以两个都给（现代浏览器优先 ``filename*``）。
-    """
+    """构造下载响应头，文件名按 RFC 5987 编码为 UTF-8。"""
     from urllib.parse import quote
 
-    ascii_name = (
-        "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "_" for ch in filename)
-        or "download"
-    )
     encoded = quote(filename, safe="")
     kind = "inline" if inline else "attachment"
-    return f"{kind}; filename=\"{ascii_name}\"; filename*=UTF-8''{encoded}"
+    return f"{kind}; filename*=UTF-8''{encoded}"
 
 
 _ALLOWED_UPLOAD_MIMES = frozenset(

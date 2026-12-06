@@ -18,9 +18,8 @@ import re
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Literal
-from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,10 +37,7 @@ from app.api.deps import (
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
-    IMAGE_MAX_BYTES,
-    IMAGE_MIME_EXT,
     IMAGE_NAME_RE,
-    image_magic_ok,
     image_mime_for_name,
 )
 from app.core.moderation import assess_text, rejection_detail
@@ -67,43 +63,9 @@ from app.schemas import AdminPreflightItem, AdminPreflightResponse
 router = APIRouter(prefix="/forum", tags=["forum"])
 
 
-@router.post("/images", status_code=status.HTTP_201_CREATED)
-async def upload_forum_image(
-    file: UploadFile = File(...),
-    _user: User = Depends(get_current_user),
-) -> dict[str, str]:
-    """上传一张论坛图片，返回可公开访问的短链。
-
-    正文仍只存 Markdown；图片单独落对象存储，不把二进制塞进帖子表。
-    """
-    mime = (file.content_type or "").lower()
-    ext = IMAGE_MIME_EXT.get(mime)
-    if ext is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="只支持 PNG / JPEG / GIF / WebP 图片",
-        )
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="图片为空")
-    if len(contents) > IMAGE_MAX_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="图片不能超过 5MB",
-        )
-    if not image_magic_ok(contents, mime):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="图片内容与格式不符",
-        )
-    name = f"{uuid4().hex}{ext}"
-    await get_storage().save(f"forum/{name}", contents, content_type=mime)
-    return {"url": f"/api/forum/images/{name}"}
-
-
 @router.get("/images/{filename}")
 async def get_forum_image(filename: str) -> Response:
-    """公开读取论坛图片；文件名是 128 位随机串，不可枚举。"""
+    """公开读取历史帖子里的论坛图片；文件名是 128 位随机串，不可枚举。"""
     if not IMAGE_NAME_RE.match(filename):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="图片不存在")
     try:
@@ -114,59 +76,8 @@ async def get_forum_image(filename: str) -> Response:
     return Response(content=contents, media_type=mime, headers=IMAGE_CACHE_HEADERS)
 
 
-# 五个平铺版块：写作讨论 / 记录与复盘 / 组队招募 / 创作生活 / 站务与反馈。
-# 旧分类保留为兼容别名（历史帖子和既有客户端仍可直接写入）。
-ForumCategory = Literal[
-    "discussion",
-    "records",
-    "collab",
-    "admissions",
-    "admissions-recruit",
-    "admissions-seek",
-    "life",
-    "site",
-    # 兼容旧客户端/旧帖
-    "planning",
-    "lab-notes",
-    "field-notes",
-    "failures",
-    "survival",
-    "announcements",
-    "feedback",
-    "paper",
-    "method",
-    "meta",
-    "notice",
-    "question",
-    "suggestion",
-]
-
-CATEGORY_LABELS: dict[str, str] = {
-    "discussion": "写作讨论",
-    "records": "记录与复盘",
-    "collab": "组队招募",
-    "admissions": "招生与导师",
-    "admissions-recruit": "导师招生",
-    "admissions-seek": "学生找导师",
-    "life": "创作生活",
-    "site": "站务与反馈",
-    # 旧分类仍可读，但不再作为新帖入口
-    "planning": "记录与复盘",
-    "lab-notes": "记录与复盘",
-    "field-notes": "记录与复盘",
-    "failures": "记录与复盘",
-    "survival": "创作生活",
-    "announcements": "站务与反馈",
-    "feedback": "站务与反馈",
-    "paper": "写作讨论",
-    "method": "写作讨论",
-    "meta": "站务与反馈",
-    "notice": "站务与反馈",
-    "question": "写作讨论",
-    "suggestion": "站务与反馈",
-}
-
-# 版块 -> 实际落库的分类集合。旧帖不用搬家也能出现在新版块下。
+# 历史帖的 category 值仍是旧分类，列表按版块筛选时把它们映射到当前版块；
+# 只读兼容，创建接口不再接受 category。
 CATEGORY_BOARD: dict[str, tuple[str, ...]] = {
     "discussion": ("discussion",),
     "records": ("records",),
@@ -176,7 +87,6 @@ CATEGORY_BOARD: dict[str, tuple[str, ...]] = {
     "admissions-seek": ("admissions-seek",),
     "life": ("life",),
     "site": ("site",),
-    # 旧客户端按旧分类发帖时，回退到新版块
     "planning": ("records",),
     "lab-notes": ("records",),
     "field-notes": ("records",),
@@ -208,12 +118,13 @@ class PassageOut(BaseModel):
 
 
 class TopicCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     title: str = Field(min_length=2, max_length=200)
     # 页边讨论可以只有一个问题：引文本身就是上下文，所以带 passage 时正文可空。
     body: str = Field(default="", max_length=20000)
-    category: ForumCategory = "discussion"
     is_fictional: bool = False
-    # 树形版块：新客户端传 board_id；旧客户端只传 category 仍然兼容。
+    # 树形版块：board_id 或 board_slug 二选一；都不传时按内容自动落版块。
     board_id: int | None = Field(default=None, ge=1)
     board_slug: str | None = Field(default=None, max_length=40)
     paper_id: int | None = Field(default=None, ge=1)
@@ -734,9 +645,7 @@ def _clean_cover(value: str | None) -> str | None:
 
 @router.get("/topics", response_model=TopicListOut)
 async def list_topics(
-    # 兼容旧客户端：既接受旧分类别名，也接受新版树形版块的 slug
-    # （academic / site / paper-reading …）。父板块会聚合全部后代。
-    category: str | None = Query(default=None, pattern=r"^[a-z0-9-]{2,40}$"),
+    # 树形版块 slug；父板块会聚合全部后代。
     board: str | None = Query(
         default=None,
         pattern=r"^[a-z0-9-]{2,40}$",
@@ -790,7 +699,7 @@ async def list_topics(
         )
     else:
         stmt = stmt.where(_visible_clause())
-    # board 优先；旧 category 仍可用。父板块筛选包含全部后代。
+    # 父板块筛选包含全部后代；历史帖没有 board_id 时按旧 category 归入对应版块。
     selected_slugs: set[str] = set()
     selected_ids: set[int] = set()
     if board:
@@ -802,25 +711,9 @@ async def list_topics(
         subtree = _subtree_ids(list(all_boards), root)
         selected_ids = subtree
         selected_slugs = {b.slug for b in all_boards if b.id in subtree}
-    elif category:
-        # 旧分类别名映射到新版块，再带上子板块
-        slug = next((b for b in all_boards if b.slug == category), None)
-        if slug is None:
-            slug = next(
-                (
-                    b
-                    for b in all_boards
-                    if b.slug
-                    == next((k for k, v in CATEGORY_BOARD.items() if category in v), category)
-                ),
-                None,
-            )
-        if slug is not None:
-            subtree = _subtree_ids(list(all_boards), slug)
-            selected_ids = subtree
-            selected_slugs = {b.slug for b in all_boards if b.id in subtree}
-        else:
-            selected_slugs = {category}
+        selected_slugs |= {
+            old for old, boards in CATEGORY_BOARD.items() if any(b in selected_slugs for b in boards)
+        }
 
     if selected_ids or selected_slugs:
         clauses = []
@@ -1009,8 +902,7 @@ async def search_replies(
 async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
     """树形版块及帖子数。
 
-    ``data`` 保留旧的扁平结构（category = slug，兼容旧前端/测试），
-    ``tree`` 给新前台按「父板块 → 子板块 → 子子板块」渲染。
+    ``tree`` 给前台按「父板块 → 子板块 → 子子板块」渲染。
     父板块的 ``total_topics`` 是整棵子树的合计。
     """
     tenant_id = require_tenant_id()
@@ -1062,7 +954,6 @@ async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
             "id": b.id,
             "parent_id": b.parent_id,
             "slug": b.slug,
-            "category": b.slug,
             "name": b.name,
             "description": b.description,
             "sort_order": b.sort_order,
@@ -1092,7 +983,7 @@ async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
             nodes.append(node)
         return nodes
 
-    return {"data": flat, "tree": build(None), "total": len(flat)}
+    return {"tree": build(None), "total": len(flat)}
 
 
 @router.get("/topics/bookmarks", response_model=TopicListOut)
@@ -1414,7 +1305,6 @@ async def create_topic(
     if (payload.board_id is not None or payload.board_slug is not None) and board is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="版块不存在")
     # 三步发布：用户不选分区时，系统按标题/正文自动落到最接近的既有版块。
-    explicit_board = payload.board_id is not None or payload.board_slug is not None
     if board is None:
         inferred_slug = _auto_board_slug(payload.title, payload.body)
         board = await _resolve_board(db, tenant_id, board_slug=inferred_slug)
@@ -1422,17 +1312,7 @@ async def create_topic(
             board = await _resolve_board(db, tenant_id, board_slug="discussion")
     if board is not None and not board.is_active:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块已关闭")
-    # 旧客户端只传 category 时保留旧分类语义，避免历史筛选/公告权限被改写；
-    # 显式选版块时才用 slug 对齐新树形结构。
-    category = board.slug if explicit_board and board is not None else payload.category
-    # 公告类帖子只允许编辑/管理员发——否则任何人都能伪装成官方公告
-    if category == "notice" or (board is not None and board.slug == "meta"):
-        allowed = current_user.is_admin or await user_has_role(db, current_user, ROLE_EDITOR)
-        if not allowed:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="「公告」分类仅限编辑与管理员发布",
-            )
+    category = board.slug if board is not None else "discussion"
     base_policy = await moderation.get_policy(db, tenant_id)
     policy = moderation.effective_policy(
         base_policy,
@@ -2948,13 +2828,13 @@ class ReportAction(BaseModel):
 
 
 class ReportBatchDismiss(BaseModel):
-    ids: list[int] = Field(default_factory=list, max_length=200)
+    forum_ids: list[int] = Field(default_factory=list, max_length=200)
     content_ids: list[int] = Field(default_factory=list, max_length=200)
     note: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def _at_least_one(self) -> ReportBatchDismiss:
-        if not self.ids and not self.content_ids:
+        if not self.forum_ids and not self.content_ids:
             raise ValueError("至少选择一条举报")
         return self
 
@@ -2971,12 +2851,12 @@ async def batch_dismiss_reports(
     一次处理完，避免站务点几十次同样的按钮。
     """
     tenant_id = require_tenant_id()
-    ids = list(dict.fromkeys(payload.ids))
+    forum_ids = list(dict.fromkeys(payload.forum_ids))
     reports = (
         (
             await db.execute(
                 select(ForumReport).where(
-                    ForumReport.id.in_(ids),
+                    ForumReport.id.in_(forum_ids),
                     ForumReport.tenant_id == tenant_id,
                     ForumReport.status == "open",
                 )
@@ -3071,7 +2951,7 @@ async def batch_dismiss_reports(
     await db.commit()
     return {
         "dismissed": dismissed,
-        "skipped": sorted(set(ids) - {r.id for r in reports}),
+        "skipped": sorted(set(forum_ids) - {r.id for r in reports}),
         "content_dismissed": content_dismissed,
         "content_skipped": sorted(set(content_ids) - {r.id for r in content_reports}),
     }

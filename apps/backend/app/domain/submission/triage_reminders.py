@@ -20,7 +20,7 @@ from app.core.logging import get_logger
 from app.domain.notifications import services as notifications
 from app.domain.submission.editor_recipients import editor_recipients
 from app.domain.submission.models import Submission
-from app.models import AuditLog, User
+from app.models import AuditLog
 
 logger = get_logger("rubbish.triage_reminders")
 
@@ -31,11 +31,6 @@ def _aware(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     return value if value.tzinfo else value.replace(tzinfo=UTC)
-
-
-async def _editor_recipients(db: AsyncSession, tenant_id: Any) -> list[User]:
-    """Backward-compatible name; the shared lookup owns the role set."""
-    return await editor_recipients(db, tenant_id)
 
 
 async def run_triage_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str, int]:
@@ -64,7 +59,7 @@ async def run_triage_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str,
         await db.commit()
         return stats
 
-    editors = await _editor_recipients(db, tenant_id)
+    editors = await editor_recipients(db, tenant_id)
     if not editors:
         logger.warning("triage_reminder_no_editor", tenant_id=str(tenant_id))
         await db.commit()

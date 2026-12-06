@@ -167,33 +167,9 @@ def _conflict_detail(exc: IntegrityError) -> str:
     return "Record conflicts with an existing entry"
 
 
-def _expand_categories(category: str | None) -> set[str] | None:
-    """把 ?category= 归一化为 content_category 集合。
-
-    接受单值（academic/fun/rant/essay）或逗号多值（如 ``fun,rant``）。
-    ``essay`` 是前端「娱乐」tab 的语义口径，等价于 ``fun,rant``——
-    之前前端发 ``category=fun`` 会漏掉 rant 稿，这里统一在后端展开。
-    返回 None 表示不过滤；非法 token 直接忽略（不报错，保持宽松）。
-    """
-    if not category:
-        return None
-    allowed = {"academic", "fun", "rant"}
-    out: set[str] = set()
-    for token in category.split(","):
-        t = token.strip().lower()
-        if t == "essay":
-            out.update({"fun", "rant"})
-        elif t in allowed:
-            out.add(t)
-    return out or None
-
-
 @router.get("", response_model=ResourceListResponse)
 async def list_resources(
     type: str | None = None,
-    # 内容类别筛选（v1.11）：academic/fun/rant；v1.15 起接受逗号多值与
-    # essay（=fun+rant，前端「娱乐」tab 的完整口径）。
-    category: str | None = Query(default=None),
     # 轨道筛选（v1.15.1）：按 content_track 过滤，paper=论文 / essay=娱乐（fun+rant）。
     # 与 content_category 解耦：历史作品的 category 可能未随 track 迁移。
     track: str | None = Query(default=None, pattern=r"^(paper|essay)$"),
@@ -258,7 +234,6 @@ async def list_resources(
             doi,
             track,
             paper_kind,
-            category,
             genre,
             volume,
             issue,
@@ -325,9 +300,6 @@ async def list_resources(
         stmt = stmt.where(in_public_issue(tenant_id))
     if type is not None:
         stmt = stmt.where(Resource.type == type)
-    cats = _expand_categories(category)
-    if cats is not None:
-        stmt = stmt.where(Resource.content_category.in_(cats))
     if track:
         stmt = stmt.where(Resource.content_track == track)
     if paper_kind:
@@ -711,7 +683,6 @@ async def get_volume_stats(
 @router.get("/facets", response_model=ResourceFacets)
 async def get_facets(
     type: str | None = None,
-    category: str | None = Query(default=None),
     track: str | None = Query(default=None, pattern=r"^(paper|essay)$"),
     discipline: str | None = None,
     db: AsyncSession = Depends(get_db),
@@ -727,9 +698,6 @@ async def get_facets(
             stmt = stmt.where(condition)
     if type is not None:
         stmt = stmt.where(Resource.type == type)
-    cats = _expand_categories(category)
-    if cats is not None:
-        stmt = stmt.where(Resource.content_category.in_(cats))
     if track:
         stmt = stmt.where(Resource.content_track == track)
     if discipline is not None:
@@ -834,25 +802,6 @@ class IssuePlanResponse(BaseModel):
     volume: str
     now: datetime
     entries: list[IssuePlanEntry]
-
-
-@router.get("/{resource_id}/download")
-async def download_resource_alias(resource_id: int, request: Request) -> Response:
-    """兼容别名：旧页面/旧分享链接里的 /download 统一 307 到唯一取稿端点。
-
-    历史上 /download 与 /file 并存，前端有几处旧链接仍指向 /download，
-    线上表现为“点了下载 404”。这里只做重定向，不复制鉴权与流式逻辑，
-    避免两条通道后续再次分叉。
-    """
-    from fastapi.responses import RedirectResponse
-
-    # 用相对路径而不是 request.url_for：反向代理下后者会生成 http://，
-    # 浏览器从 https 页面跳到 http 会被当成降级/混合内容。相对路径保留
-    # 当前 scheme 与 host。
-    return RedirectResponse(
-        url=f"/api/catalog/{resource_id}/file",
-        status_code=status.HTTP_307_TEMPORARY_REDIRECT,
-    )
 
 
 @router.get("/{resource_id}/file")
@@ -992,14 +941,10 @@ async def download_resource_file(
     filename = submission.file_path.rsplit("/", 1)[-1]
     media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
     # 存储键是 uuid，直接返回会让用户下载到 `9cd5d1a3....pdf`。
-    # 用资源标题生成可读文件名（RFC 5987 的 filename* 支持中文），
-    # 同时保留 ASCII 回退名给不认 filename* 的老客户端。
+    # 用资源标题生成可读文件名（RFC 5987 的 filename* 支持中文）。
     suffix = filename.rsplit(".", 1)[-1] if "." in filename else "bin"
     readable = _download_name(resource.title, suffix)
-    disposition = (
-        f'attachment; filename="{resource.id}-manuscript.{suffix}"; '
-        f"filename*=UTF-8''{quote(readable)}"
-    )
+    disposition = f"attachment; filename*=UTF-8''{quote(readable)}"
 
     range_header = request.headers.get("Range")
     if range_header and range_header.startswith("bytes="):
@@ -1073,36 +1018,6 @@ async def _load_resource_preview_pdf(
             detail="预览 PDF 暂不可用，可先下载 Word 版",
         )
     return resource, pdf
-
-
-@router.get("/{resource_id}/preview")
-async def preview_resource_pdf(
-    resource_id: int,
-    db: AsyncSession = Depends(get_db),
-    viewer: User | None = Depends(get_current_user_optional),
-) -> Response:
-    """内联打开每篇刊出文章自己的预览 PDF。
-
-    这不是管理员原件对照，而是与下载 Word 同源生成的规范化 PDF。授权
-    边界与 ``/file`` 完全一致；预览不计下载数，避免把版式检查算成取稿。
-    """
-    from urllib.parse import quote
-
-    from fastapi.responses import Response as FastAPIResponse
-
-    resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
-    readable = _download_name(resource.title, "pdf")
-    return FastAPIResponse(
-        content=pdf,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": (
-                f'inline; filename="{resource.id}-preview.pdf"; '
-                f"filename*=UTF-8''{quote(readable)}"
-            ),
-            "Cache-Control": "private, no-cache",
-        },
-    )
 
 
 @router.get("/{resource_id}/preview/pages")
@@ -1367,27 +1282,6 @@ async def _load_source_pdf_from_markdown(
     temp_path.write_bytes(pdf_bytes)
     temp_path.replace(cache_path)
     return pdf_bytes, token
-
-
-@router.get("/{resource_id}/source-preview")
-async def preview_resource_source(
-    resource_id: int,
-    db: AsyncSession = Depends(get_db),
-    viewer: User | None = Depends(get_current_user_optional),
-) -> Response:
-    """作者上传原件预览 PDF。保留给旧客户端；新前端改走分页 PNG。"""
-    from fastapi.responses import FileResponse
-
-    _pdf_bytes, token, _mode = await _load_resource_source_pdf(resource_id, db, viewer)
-    cache_path = _export_cache_root() / "source-preview" / f"{token}.pdf"
-    return FileResponse(
-        cache_path,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": 'inline; filename="source-preview.pdf"',
-            "Cache-Control": "private, max-age=600",
-        },
-    )
 
 
 @router.get("/{resource_id}/source-preview/pages")
@@ -2836,8 +2730,11 @@ async def create_resource(
     # paper 强制 academic；essay 只允许 fun/rant（缺省 fun）。
     from app.core.tracks import canonicalize_track_category
 
+    # 只接受 content_track 作为赛道输入；content_category 仅对 essay 的 fun/rant
+    # 细分有意义，不能反过来推导赛道。
     ct_track, ct_category = canonicalize_track_category(
-        payload.content_track, payload.content_category
+        payload.content_track,
+        payload.content_category if payload.content_track == "essay" else None,
     )
     ct_genre = None
     if ct_track == "essay":

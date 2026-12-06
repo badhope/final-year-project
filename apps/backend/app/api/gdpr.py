@@ -130,15 +130,15 @@ async def get_soft_delete_aware_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     if restore_claims is not None and restore_claims.get("tenant_id") != str(user.tenant_id):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    # Older clients saved the session from just before deletion bumped the
-    # version. Honour its original expiry and only that previous generation.
-    legacy_session = (
+    # A session saved just before deletion bumped the version may still
+    # restore within its original expiry, for that previous generation only.
+    pre_deletion_session = (
         restore_claims is None
         and _is_soft_deleted(user)
         and _within_grace_window(user)
         and token_version_matches(payload, user.token_version - 1)
     )
-    if not legacy_session and not token_version_matches(payload, user.token_version):
+    if not pre_deletion_session and not token_version_matches(payload, user.token_version):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
         )

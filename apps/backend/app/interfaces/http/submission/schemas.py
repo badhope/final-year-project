@@ -45,9 +45,6 @@ EditorDecision = Literal[
     "minor_revision",
     "major_revision",
     "reject",
-    # 向后兼容：旧 review 端点
-    "approved",
-    "rejected",
 ]
 
 
@@ -183,24 +180,11 @@ class SubmissionBatchResponse(BaseModel):
     results: list[SubmissionBatchItemResult]
 
 
-class SubmissionReview(BaseModel):
-    """Body for PATCH /submissions/{id}/review — editor decision.
-
-    ``resource_id`` is only meaningful for approvals and is optional:
-    if omitted on approval, a new catalog Resource is materialized from
-    the submission payload.
-    """
-
-    status: Literal["approved", "rejected"]
-    admin_note: str | None = Field(default=None, max_length=5000)
-    resource_id: int | None = Field(default=None, ge=1)
-
-
 class SubmissionDecision(BaseModel):
     """Body for PATCH /submissions/{id}/decision — editor final decision.
 
-    4-元决定（accept/minor_revision/major_revision/reject）。accept 等价于
-    旧 approved：自动物化 catalog Resource（除非 resource_id 指定现有资源）。
+    4-元决定（accept/minor_revision/major_revision/reject）。accept 自动物化
+    catalog Resource（除非 resource_id 指定现有资源）。
     major_revision / minor_revision 把状态置为相应值，等作者 resubmit。
     """
 
@@ -558,7 +542,7 @@ class SubmissionUpdate(BaseModel):
 
 
 class ResubmitRequest(BaseModel):
-    """Body for POST /submissions/{id}/resubmit — optional author note."""
+    """Body for POST /submissions/{id}/resubmit — author note is optional."""
 
     note: str | None = Field(default=None, max_length=5000)
 
@@ -622,7 +606,6 @@ __all__ = [
     "SubmissionDraftState",
     "SubmissionListResponse",
     "SubmissionResponse",
-    "SubmissionReview",
     "SubmissionStatus",
     "SubmissionType",
     "SubmissionUpdate",

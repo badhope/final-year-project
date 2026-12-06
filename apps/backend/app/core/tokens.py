@@ -45,7 +45,7 @@ def _create_token(
         "token_version": token_version,
         "type": token_type,
         "exp": datetime.now(UTC) + timedelta(seconds=expires_in_seconds),
-        "jti": _random_jti(),
+        "jti": random_jti(),
     }
     return jwt.encode(payload, get_settings().secret_key, algorithm=get_settings().algorithm)
 
@@ -59,11 +59,6 @@ def random_jti() -> str:
     import secrets
 
     return secrets.token_urlsafe(16)
-
-
-def _random_jti() -> str:
-    """Backward-compatible alias for ``random_jti``."""
-    return random_jti()
 
 
 def create_email_verification_token(user_id: int, token_version: int) -> str:

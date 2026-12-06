@@ -72,16 +72,6 @@ def canonicalize_track_category(track: str | None, category: str | None = None) 
     return normalized_track, resolve_category(normalized_track, category)
 
 
-def derive_content_track(content_category: str | None, db_value: str | None = None) -> ContentTrack:
-    """【兼容壳】按 content_category 派生 content_track。
-
-    新口径下 content_track 才是权威；本函数保留是为了存量读路径
-    （engagement.is_paper_track 等）——DB 有 track 值时 track 胜出，
-    缺失才回退 category。语义等价于 resolve_content_track(db_value, category)。
-    """
-    return resolve_content_track(db_value, content_category)
-
-
 def is_paper_track(content_category: str | None, db_value: str | None = None) -> bool:
     """是否长文稿（paper）：R 因子/篇均指标只统计 paper。"""
     return resolve_content_track(db_value, content_category) == "paper"
@@ -131,7 +121,6 @@ __all__ = [
     "ContentTrack",
     "Track",
     "canonicalize_track_category",
-    "derive_content_track",
     "is_paper_track",
     "normalize_track",
     "resolve_category",

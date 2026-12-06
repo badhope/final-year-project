@@ -9,7 +9,7 @@ from app.core.security import hash_password
 from app.domain.notifications.models import Notification
 from app.domain.release.alerts import alert_release_failure
 from app.domain.release.models import ReleaseManifest
-from app.domain.submission.triage_reminders import _editor_recipients
+from app.domain.submission.editor_recipients import editor_recipients
 from app.models import Role, Tenant, User, UserRole
 
 
@@ -157,7 +157,7 @@ async def test_triage_editor_recipients_deduplicate_multiple_roles(
     db_session.add(UserRole(tenant_id=tenant, user_id=editor.id, role_id=board_role.id))
     await db_session.commit()
 
-    recipients = await _editor_recipients(db_session, tenant)
+    recipients = await editor_recipients(db_session, tenant)
     ids = [u.id for u in recipients]
     assert ids.count(editor.id) == 1
     assert len(ids) == len(set(ids))

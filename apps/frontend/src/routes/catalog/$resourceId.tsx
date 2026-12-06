@@ -299,7 +299,7 @@ function CatalogDetailPage() {
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
-  const discussionLink = <Link to="/forum" search={{ category: 'paper', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>{en ? 'Discuss' : '讨论'}{discussCount > 0 && ' ' + discussCount}</Link>
+  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>{en ? 'Discuss' : '讨论'}{discussCount > 0 && ' ' + discussCount}</Link>
   const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
     <div className="locator-paper">

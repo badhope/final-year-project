@@ -92,7 +92,6 @@ def test_submission_editor_routes_are_mounted() -> None:
         "/submissions/{submission_id}/assignments/{assignment_id}",
         "/submissions/{submission_id}/decision",
         "/submissions/{submission_id}/reports",
-        "/submissions/{submission_id}/review",
         "/submissions/{submission_id}/rework",
         "/submissions/{submission_id}/waive-review",
     }

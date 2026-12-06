@@ -189,8 +189,8 @@ PERMISSION_RANK: dict[str, int] = {
     "editor": 3,
     "editor_in_chief": 4,
 }
-# 历史 user_roles 名 → 五层权限档位（过渡映射；迁移后以 users.role 为准）。
-_LEGACY_ROLE_TO_PERMISSION: dict[str, str] = {
+# user_roles 角色名 → 五层权限档位（当前角色仍可能写在 user_roles）。
+_ROLE_TO_PERMISSION: dict[str, str] = {
     "reviewer": "reviewer",
     "senior_reviewer": "reviewer",
     "section_editor": "editor",
@@ -213,7 +213,7 @@ async def effective_permission_role(db: AsyncSession, user: User) -> str:
     best_rank = PERMISSION_RANK[best]
 
     canonical = (user.role or "user").strip()
-    mapped = _LEGACY_ROLE_TO_PERMISSION.get(canonical, canonical)
+    mapped = _ROLE_TO_PERMISSION.get(canonical, canonical)
     if mapped in PERMISSION_RANK and PERMISSION_RANK[mapped] > best_rank:
         best = mapped
         best_rank = PERMISSION_RANK[mapped]
@@ -229,7 +229,7 @@ async def effective_permission_role(db: AsyncSession, user: User) -> str:
         )
     )
     for name in result.scalars():
-        row_role = _LEGACY_ROLE_TO_PERMISSION.get(name)
+        row_role = _ROLE_TO_PERMISSION.get(name)
         if row_role and PERMISSION_RANK[row_role] > best_rank:
             best = row_role
             best_rank = PERMISSION_RANK[row_role]

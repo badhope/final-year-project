@@ -575,7 +575,6 @@ export interface ResourceListParams {
   count_only?: boolean
   owner?: string
   type?: ResourceType
-  category?: 'academic' | 'fun' | 'rant' | 'essay'
   track?: 'paper' | 'essay'
   /** 论文子类型：serious=学术论文 / absurd=荒诞论文（只对 paper 生效） */
   paper_kind?: Track
@@ -1461,7 +1460,6 @@ export interface GamificationProfile {
 
 export interface LadderResponse {
   version: string
-  levels: LevelCapability[]
   identities: LevelCapability[]
 }
 

@@ -51,7 +51,7 @@ async def test_scheduled_issue_direct_surfaces_are_not_public(
     assert (await client.get(f"/api/catalog/{resource_id}")).status_code == 404
     assert (await client.get(f"/api/catalog/{resource_id}/file")).status_code == 404
     assert (await client.get(f"/api/catalog/{resource_id}/manuscript")).status_code == 404
-    assert (await client.get(f"/api/catalog/{resource_id}/preview")).status_code == 404
+    assert (await client.get(f"/api/catalog/{resource_id}/preview/pages")).status_code == 404
     assert (await client.get(f"/api/comments?resource_id={resource_id}")).status_code == 404
 
     # 编辑/管理员仍可刊前预览详情，不受读者公开面影响。

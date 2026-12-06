@@ -66,7 +66,6 @@ from app.interfaces.http.submission.schemas import (
     SubmissionDecision,
     SubmissionListResponse,
     SubmissionResponse,
-    SubmissionReview,
     TriageRequest,
     WaiveReviewRequest,
 )
@@ -655,95 +654,6 @@ async def _ensure_accept_gate(db: AsyncSession, entry: Submission) -> None:
         )
 
 
-@router.patch(
-    "/{submission_id}/review",
-    response_model=SubmissionResponse,
-)
-async def review_submission(
-    submission_id: int,
-    body: SubmissionReview,
-    current_user: User = Depends(require_chief_editor),
-    db: AsyncSession = Depends(get_db),
-) -> SubmissionResponse:
-    """遗留通过/不通过端点——``/decision`` 的受闸门别名（已弃用）。
-
-    历史上此端点允许 admin 零互评直接 approved，绕过整个评审环节。
-    现与 ``/decision`` 共用 ``_ensure_accept_gate``：approved 必须满足
-    ≥1 名通过互评成员或已 waive-review。新代码请用 ``PATCH /{id}/decision``。
-    Terminal: once reviewed, a submission cannot be re-reviewed.
-    """
-    entry = await _get_or_404(db, submission_id, lock=True)
-    if entry.submitted_by == current_user.id:
-        raise HTTPException(status_code=403, detail="Cannot review own submission")
-    if entry.status != "pending":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Submission has already been reviewed",
-        )
-
-    # 通过闸门先于任何状态变更：零互评/冲突意见不得直接 approved。
-    if body.status == "approved":
-        await _ensure_accept_gate(db, entry)
-
-    now = utcnow()
-    entry.status = body.status
-    entry.admin_note = body.admin_note
-    entry.reviewed_by = current_user.id
-    entry.reviewed_at = now
-
-    if body.status == "approved":
-        if body.resource_id is not None:
-            # Link to existing catalog Resource — must exist in this tenant.
-            existing = (
-                await db.execute(
-                    select(Resource).where(
-                        Resource.id == body.resource_id,
-                        Resource.tenant_id == current_user.tenant_id,
-                    )
-                )
-            ).scalar_one_or_none()
-            if existing is None:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Provided resource_id does not exist",
-                )
-            entry.resource_id = existing.id
-        else:
-            # Materialize a new catalog Resource from the submission payload.
-            new_resource = await _materialize_resource_from_submission(db, entry)
-            entry.resource_id = new_resource.id
-
-    # Audit: reviewer's approve/reject decision is a destructive state
-    # transition (terminal). Log actor + outcome so the trail survives
-    # even if the submission row is later purged. Written in the SAME
-    # transaction as the state change (before commit) per S-3.
-    db.add(
-        AuditLog(
-            tenant_id=current_user.tenant_id,
-            actor_user_id=current_user.id,
-            action="submission.review",
-            target_type="submission",
-            target_id=str(entry.id),
-            payload={
-                "status": entry.status,
-                "resource_id": entry.resource_id,
-                "admin_note_present": bool(entry.admin_note),
-                "via": "legacy_review_alias",
-            },
-        )
-    )
-    try:
-        await db.commit()
-    except IntegrityError as exc:
-        await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Submission could not be reviewed (concurrent update)",
-        ) from exc
-    await db.refresh(entry)
-    return _to_response(entry)
-
-
 @router.post(
     "/{submission_id}/assignments",
     response_model=AssignmentResponse,
@@ -1299,8 +1209,6 @@ async def editor_decision(
     minor_revision / major_revision: status = 对应值，等作者 resubmit
     reject: status = 'rejected'（终态）
 
-    approved / rejected 是旧 review 端点的别名，等价于 accept / reject。
-
     权限：仅 L8 执行编辑 / L9 主编（require_chief_editor）。L7 分区整理
     按分工只有初审、分派互评与推荐权，无最终裁决权。
     """
@@ -1316,11 +1224,6 @@ async def editor_decision(
         raise HTTPException(status_code=403, detail="Cannot decide own submission")
 
     decision = body.decision
-    # 旧别名归一化
-    if decision == "approved":
-        decision = "accept"
-    elif decision == "rejected":
-        decision = "reject"
 
     direct_accept_after_revision = False
     if body.force_accept_d_grade and decision != "accept":

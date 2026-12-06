@@ -119,28 +119,6 @@ interface BoardNode {
   children: BoardNode[]
 }
 
-/** 旧分类到新版块 slug 的兼容映射：老链接和旧客户端不 404。 */
-const LEGACY_SLUG: Record<string, string> = {
-  research: 'records',
-  planning: 'records',
-  'lab-notes': 'records',
-  'field-notes': 'records',
-  failures: 'records',
-  survival: 'life',
-  announcements: 'site',
-  feedback: 'site',
-  paper: 'discussion',
-  'paper-reading': 'discussion',
-  'paper-repro': 'discussion',
-  method: 'discussion',
-  writing: 'discussion',
-  stats: 'discussion',
-  question: 'discussion',
-  meta: 'site',
-  notice: 'site',
-  suggestion: 'site',
-}
-
 function collectBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth: number; path: string }> {
   return nodes.flatMap((node) => [
     { ...node, depth, path: `${'　'.repeat(depth)}${depth ? '└ ' : ''}${node.name}` },
@@ -339,7 +317,7 @@ function ForumListPage() {
   const qc = useQueryClient()
   const { isAuthenticated } = useAuth()
   const search = useSearch({ strict: false }) as {
-    category?: string
+    board?: string
     page?: number
     paperId?: number | string
     paperTitle?: string
@@ -351,7 +329,7 @@ function ForumListPage() {
     compose?: number
   }
   const view = search.view === 'feedback' ? 'feedback' : 'list'
-  const category = search.category ?? 'all'
+  const category = search.board ?? 'all'
   const page = search.page ?? 1
   const sort: ForumSort =
     search.sort === 'hot'
@@ -436,8 +414,7 @@ function ForumListPage() {
   const leafBoards = allBoards.filter((b) => b.children.length === 0)
 
   // 不强制用户选分区：留空时由后端按标题/正文自动归类，降低发帖门槛。
-  const normalizedCategory = LEGACY_SLUG[category] ?? category
-  const activeBoard = normalizedCategory === 'all' ? null : allBoards.find((b) => b.slug === normalizedCategory)
+  const activeBoard = category === 'all' ? null : allBoards.find((b) => b.slug === category)
   // 子版选中时，父版块页签仍要保持高亮；否则用户会以为自己离开了招生分区。
   const boardWithin = (slug: string, rootSlug: string): boolean => {
     let board = allBoards.find((b) => b.slug === slug)
@@ -452,16 +429,15 @@ function ForumListPage() {
   const admissionsRoot = allBoards.find((b) => b.slug === 'admissions')
   const admissionsRecruit = allBoards.find((b) => b.slug === 'admissions-recruit')
   const admissionsSeek = allBoards.find((b) => b.slug === 'admissions-seek')
-  const inAdmissions = boardWithin(normalizedCategory, 'admissions')
+  const inAdmissions = boardWithin(category, 'admissions')
 
   const listQ = useQuery({
     queryKey: ['forum', 'topics', category, page, sort, keyword],
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
-          // 新版树形版块用 board（父板块聚合后代），旧分类别名仍可用 category。
-          params: {
-            ...(category === 'all' ? {} : { board: normalizedCategory }),
+                    params: {
+            ...(category === 'all' ? {} : { board: category }),
             page,
             page_size: 20,
             sort,
@@ -639,7 +615,7 @@ function ForumListPage() {
               <button
                 type="button"
                 aria-pressed={!activeBoard}
-                onClick={() => updateSearch({ category: undefined, page: 1 })}
+                onClick={() => updateSearch({ board: undefined, page: 1 })}
                 className={cn(
                   'min-h-9 rounded-full border px-3 text-xs transition-colors',
                   !activeBoard
@@ -652,17 +628,17 @@ function ForumListPage() {
               {(showAllBoards
                 ? boardTree
                 : boardTree.filter(
-                    (root, index) => index < 3 || boardWithin(normalizedCategory, root.slug),
+                    (root, index) => index < 3 || boardWithin(category, root.slug),
                   )
               ).map((root) => (
                 <button
                   key={root.slug}
                   type="button"
-                  aria-pressed={boardWithin(normalizedCategory, root.slug)}
-                  onClick={() => updateSearch({ category: root.slug, page: 1 })}
+                  aria-pressed={boardWithin(category, root.slug)}
+                  onClick={() => updateSearch({ board: root.slug, page: 1 })}
                   className={cn(
                     'min-h-9 rounded-full border px-3 text-xs transition-colors',
-                    boardWithin(normalizedCategory, root.slug)
+                    boardWithin(category, root.slug)
                       ? 'border-primary bg-primary font-semibold text-primary-foreground'
                       : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
                   )}
@@ -823,7 +799,7 @@ function ForumListPage() {
               <button
                 type="button"
                 aria-current={!activeBoard ? 'page' : undefined}
-                onClick={() => updateSearch({ category: undefined, page: 1 })}
+                onClick={() => updateSearch({ board: undefined, page: 1 })}
                 className={cn(
                   'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                   !activeBoard
@@ -837,13 +813,13 @@ function ForumListPage() {
                 </span>
               </button>
               {boardTree.map((root) => {
-                const activeRoot = boardWithin(normalizedCategory, root.slug)
+                const activeRoot = boardWithin(category, root.slug)
                 return (
                   <div key={root.slug} className="mt-0.5">
                     <button
                       type="button"
                       aria-current={activeRoot ? 'page' : undefined}
-                      onClick={() => updateSearch({ category: root.slug, page: 1 })}
+                      onClick={() => updateSearch({ board: root.slug, page: 1 })}
                       className={cn(
                         'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                         activeRoot
@@ -859,13 +835,13 @@ function ForumListPage() {
                     {activeRoot && root.children.length > 0 ? (
                       <div className="mb-1 ml-2 border-l pl-2">
                         {root.children.map((child) => {
-                          const activeChild = normalizedCategory === child.slug
+                          const activeChild = category === child.slug
                           return (
                             <button
                               key={child.slug}
                               type="button"
                               aria-current={activeChild ? 'page' : undefined}
-                              onClick={() => updateSearch({ category: child.slug, page: 1 })}
+                              onClick={() => updateSearch({ board: child.slug, page: 1 })}
                               className={cn(
                                 'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
                                 activeChild
@@ -933,13 +909,13 @@ function ForumListPage() {
                     { slug: 'admissions-recruit', label: '导师招生', count: admissionsRecruit?.total_topics ?? 0 },
                     { slug: 'admissions-seek', label: '学生找导师', count: admissionsSeek?.total_topics ?? 0 },
                   ].map((item) => {
-                    const active = normalizedCategory === item.slug
+                    const active = category === item.slug
                     return (
                       <button
                         key={item.slug}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => updateSearch({ category: item.slug, page: 1 })}
+                        onClick={() => updateSearch({ board: item.slug, page: 1 })}
                         className={cn(
                           'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors',
                           active
@@ -995,7 +971,7 @@ function ForumListPage() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => updateSearch({ category: 'admissions', q: '栏目说明', page: 1 })}
+                    onClick={() => updateSearch({ board: 'admissions', q: '栏目说明', page: 1 })}
                     className="font-medium text-sky-700 hover:underline dark:text-sky-300"
                   >
                     读栏目说明

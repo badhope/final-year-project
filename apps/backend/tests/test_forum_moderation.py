@@ -27,7 +27,6 @@ async def _manual_topic(client: AsyncClient, user: dict) -> dict:
         json={
             "title": "合作联系与资料分享",
             "body": "这是一段足够长的主题帖正文，想先说明背景，再留下联系邮箱 hello@example.com，方便感兴趣的人后续交流。",
-            "category": "collab",
         },
         headers=auth_headers(user),
     )
@@ -45,7 +44,6 @@ async def test_auto_publish_normal_topic(client: AsyncClient, test_user: dict) -
         json={
             "title": "一个普通的主题帖",
             "body": "我想讨论一个具体问题：社区里的主题帖应该如何归档，大家有什么实际经验？",
-            "category": "question",
         },
         headers=auth_headers(test_user),
     )

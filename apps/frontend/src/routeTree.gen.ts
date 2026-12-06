@@ -45,10 +45,8 @@ import { Route as EditorIssuePlanRouteImport } from './routes/editor/issue-plan'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
-import { Route as LibraryIndexRouteImport } from './routes/library/index'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as ReviewIndexRouteImport } from './routes/review/index'
-import { Route as ReviewAssignmentsRouteImport } from './routes/review/assignments'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
@@ -236,11 +234,6 @@ const ForumTopicIdRoute = ForumTopicIdRouteImport.update({
   path: '/forum/$topicId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LibraryIndexRoute = LibraryIndexRouteImport.update({
-  id: '/library/',
-  path: '/library/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LibraryListIdRoute = LibraryListIdRouteImport.update({
   id: '/library/$listId',
   path: '/library/$listId',
@@ -249,11 +242,6 @@ const LibraryListIdRoute = LibraryListIdRouteImport.update({
 const ReviewIndexRoute = ReviewIndexRouteImport.update({
   id: '/review/',
   path: '/review/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReviewAssignmentsRoute = ReviewAssignmentsRouteImport.update({
-  id: '/review/assignments',
-  path: '/review/assignments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SubmissionsIndexRoute = SubmissionsIndexRouteImport.update({
@@ -322,14 +310,12 @@ export interface FileRoutesByFullPath {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/forum/': typeof ForumIndexRoute
-  '/library/': typeof LibraryIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -369,14 +355,12 @@ export interface FileRoutesByTo {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/forum': typeof ForumIndexRoute
-  '/library': typeof LibraryIndexRoute
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -418,14 +402,12 @@ export interface FileRoutesById {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/forum/': typeof ForumIndexRoute
-  '/library/': typeof LibraryIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -468,14 +450,12 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
-    | '/review/assignments'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
     | '/forum/'
-    | '/library/'
     | '/review/'
     | '/submissions/'
     | '/auth/oidc/callback'
@@ -515,14 +495,12 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
-    | '/review/assignments'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
     | '/admin'
     | '/catalog'
     | '/forum'
-    | '/library'
     | '/review'
     | '/submissions'
     | '/auth/oidc/callback'
@@ -563,14 +541,12 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
-    | '/review/assignments'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
     | '/forum/'
-    | '/library/'
     | '/review/'
     | '/submissions/'
     | '/auth/oidc/callback'
@@ -608,13 +584,11 @@ export interface RootRouteChildren {
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
-  ReviewAssignmentsRoute: typeof ReviewAssignmentsRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
   UUsernameRoute: typeof UUsernameRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
-  LibraryIndexRoute: typeof LibraryIndexRoute
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
@@ -875,13 +849,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForumTopicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/library/': {
-      id: '/library/'
-      path: '/library'
-      fullPath: '/library/'
-      preLoaderRoute: typeof LibraryIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/library/$listId': {
       id: '/library/$listId'
       path: '/library/$listId'
@@ -894,13 +861,6 @@ declare module '@tanstack/react-router' {
       path: '/review'
       fullPath: '/review/'
       preLoaderRoute: typeof ReviewIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/review/assignments': {
-      id: '/review/assignments'
-      path: '/review/assignments'
-      fullPath: '/review/assignments'
-      preLoaderRoute: typeof ReviewAssignmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/submissions/': {
@@ -997,13 +957,11 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
-  ReviewAssignmentsRoute: ReviewAssignmentsRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
   UUsernameRoute: UUsernameRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
-  LibraryIndexRoute: LibraryIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,

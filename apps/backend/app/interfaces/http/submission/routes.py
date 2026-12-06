@@ -1229,7 +1229,7 @@ async def author_response(
 )
 async def author_resubmit(
     submission_id: int,
-    body: ResubmitRequest | None = None,
+    body: ResubmitRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionResponse:
@@ -1239,10 +1239,10 @@ async def author_resubmit(
     通过 PATCH 修改过的）作品内容快照为新版本。可选 ``note`` 记录
     「针对互评意见做了哪些修改」，随版本一起存档并推送给编辑。
 
-    仅作者本人可操作。body 可省略，兼容旧的无 body 调用。
+    仅作者本人可操作。``note`` 可省略，但请求体仍须是 JSON 对象。
     """
     entry = await _get_author_revision(db, submission_id, current_user.id)
-    version = await _finish_resubmission(db, entry, current_user.id, body.note if body else None)
+    version = await _finish_resubmission(db, entry, current_user.id, body.note)
     await db.refresh(entry)
     return _to_response(entry, {"latest_version": version})
 

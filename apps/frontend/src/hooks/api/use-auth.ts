@@ -66,21 +66,8 @@ export function useTwoFactorLogin() {
 }
 
 export function useRegister() {
-  const setAuth = useAuthStore((s) => s.setAuth)
-  const qc = useQueryClient()
-  return useMutation<TokenResponse | MessageResponse, Error, UserCreate>({
-    mutationFn: async (body) =>
-      (await api.post<TokenResponse | MessageResponse>('/auth/register', body)).data,
-    onSuccess: (data) => {
-      if (!('access_token' in data) || !data.access_token) return
-      setAuth(data.access_token, {
-        id: data.user_id,
-        username: data.username,
-        is_admin: data.is_admin,
-        roles: data.roles ?? [],
-      })
-      void qc.invalidateQueries({ queryKey: [...AUTH_KEY, 'me'] })
-    },
+  return useMutation<MessageResponse, Error, UserCreate>({
+    mutationFn: async (body) => (await api.post<MessageResponse>('/auth/register', body)).data,
   })
 }
 

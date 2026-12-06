@@ -324,16 +324,6 @@ async def test_mcp_resubmit_summarises_route_response(
 
 
 @pytest.mark.asyncio
-async def test_legacy_ai_submissions_route_still_lists(
-    client: AsyncClient, db_session: AsyncSession, test_user: dict
-) -> None:
-    raw = await _token(db_session, test_user["user_id"], "profile:read submission:write")
-    response = await client.get("/api/ai/submissions", headers={"X-API-Key": raw})
-    assert response.status_code == 200, response.text
-    assert "submissions" in response.json()
-
-
-@pytest.mark.asyncio
 async def test_forged_editor_scope_cannot_replace_real_role(
     client: AsyncClient, db_session: AsyncSession, test_user: dict
 ) -> None:

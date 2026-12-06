@@ -8,13 +8,12 @@
 | `site-refresh.sh` | 每日 04:10 | 首页/内容库/合集/发现/论坛/关于/公开 API + 概览推荐 5 篇预热；登录墙版本不预热 sitemap/RSS |
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
-| `deploy.sh` | 手动/CI | **仅前端静态**发版：构建、服务器旧静态快照、`rsync --delete` 替换、重启 `rubbish-app.service`、40 秒健康门禁、失败自动回滚、预热、只留 3 份快照 |
-| `deploy-backend.sh` | 手动/CI | **后端代码**发版：同步 `app/ alembic/ alembic.ini deploy_server.py pyproject.toml` 与根 `VERSION`，备份旧代码、重启、40 秒健康门禁、失败自动回滚代码、只留 3 份代码快照。后端有改动时必须跑它（`deploy.sh` 不会带后端）；重启前会执行 `alembic upgrade head`，迁移失败则恢复代码、不重启 |
+| `deploy-zero.sh` | 手动/CI | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
+| `deploy.sh` | 手动/CI | **仅前端静态**发版：构建、服务器旧静态快照、`rsync --delete` 替换、健康门禁、失败自动回滚、预热、只留 3 份快照；不重启后端 |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
 | `install-automation.sh` | 一次性 | 把 health/refresh 安装到 `/usr/local/lib/rubbish-ops`，幂等写 `/etc/cron.d/rubbish-automation`；不重复备份演练 |
-| `remove-legacy-cron.sh` | 一次性（服务器） | **默认 dry-run**；归档后删除 scholarhub-* 遗留 cron 与日志（P1 #14） |
 | `drop-garbage-tables.sh` | 手动（服务器） | **默认 dry-run**；清点 19 张垃圾表，排除 2 回滚点，逐表 `pg_dump -t` 归档后 DROP（P1 #16） |
 | `inspect-review-scores.sh` | 手动（服务器） | **只读**探查 review_scores 的 tenant_id 来源，决定 RLS 处置路径（P1 #13） |
 
@@ -33,7 +32,7 @@
 
 生产表的属主是 `rubbish`（容器内超级用户），应用连的是 `rubbish_app`——它只有使用权，**不是**表属主。这不是疏忽：表属主会绕过 RLS 策略，让 `rubbish_app` 当代价是行级安全失效。
 
-所以 `deploy-backend.sh` 的 `alembic upgrade head` 用 `.env` 里的 `RUBBISH_MIGRATE_DATABASE_URL`（指向超级用户 `rubbish_dba`），没有这一项才退回应用账号（那时会在 `ALTER TABLE` 处明确报权限错误，不会静默跳过迁移）。
+所以 `deploy-zero.sh` 的 `alembic upgrade head` 用 `.env` 里的 `RUBBISH_MIGRATE_DATABASE_URL`（指向超级用户 `rubbish_dba`），没有这一项才退回应用账号（那时会在 `ALTER TABLE` 处明确报权限错误，不会静默跳过迁移）。
 
 ## 外发邮件的 DKIM 自签（1.20.88）
 
@@ -88,24 +87,6 @@ RCLONE_REMOTE=rubbish-cos:rubbish-backups
 注：当前生产已配置 `RUBBISH_REDIS_URL=redis://127.0.0.1:6379/0`，共享吊销列表正常；更换 Redis 前
 请先确认 `redis` 包已安装且 URL 可达，避免吊销端点进入 503。
 
-## 服务器一次性清理：scholarhub-* 遗留 cron（P1 #14）
-
-品牌已从仓库**应用代码**与 git 历史中 purge（除本清理脚本与本节外，
-`grep -ri scholarhub` 无其它命中），但生产机仍留有旧品牌名的定时任务与日志：
-
-- `/etc/cron.d/scholarhub-backup` — 每天 03:00 以 root 执行**已被删除**的
-  `/home/ubuntu/backup.sh` → 备份必失败，`site-health.sh` 的 36h 新鲜度阈值持续 FAIL。
-- `/etc/cron.d/scholarhub-watchdog` — 每 5 分钟 root 执行**已删**的
-  `health-watchdog.sh` → 持续报错。
-
-这些是**服务器独有**遗留，仓库里没有对应文件，故清理脚本只在服务器一次性运行、
-不进 cron：
-
-```bash
-ops/remove-legacy-cron.sh            # 默认 dry-run，只打印动作
-ops/remove-legacy-cron.sh --confirm  # 归档到 $ARCHIVE_DIR 后删除 cron、移走日志
-```
-
 > 备份链路的**重建**由 `/etc/cron.d/rubbish-backup` 负责（DB/uploads/config + 每周恢复演练），
 > `rubbish-automation` 只管站点健康与预热；异地复制作为独立开关，不配置时明确 SKIP。
 
@@ -122,4 +103,4 @@ ops/remove-legacy-cron.sh --confirm  # 归档到 $ARCHIVE_DIR 后删除 cron、�
 回滚要点：
 
 - 自动回滚源是 `/opt/rubbish-app/static-<stamp>`；手动回滚用同一目录 `rsync -a --delete` 回 `static/` 后重启服务。
-- **`deploy.sh` 只发前端静态，不构建后端、不跑 alembic 迁移**。后端代码与迁移上线仍是独立流程，发版前先在 scratch 库验证迁移链（见 `docs/p1-audit-garbage-tables.md` 与迁移 052–055 注释）。
+- **`deploy.sh` 只发前端静态，不构建后端、不跑迁移**。后端代码与迁移走 `deploy-zero.sh`，发版前先在 scratch 库验证迁移链（见 `docs/p1-audit-garbage-tables.md` 与迁移 052–055 注释）。

@@ -19,11 +19,9 @@ export const Route = createFileRoute('/me')({
   validateSearch: (
     search: Record<string, unknown>,
   ): { tab?: MeTabKey; section?: string; notifications?: boolean; appeal?: number } => {
-    const legacyNotifications = search.tab === 'notifications'
-    const tab = legacyNotifications ? 'creator' : normalizeMeTab(search.tab)
+    const tab = normalizeMeTab(search.tab)
     const section = typeof search.section === 'string' ? search.section : undefined
     const notifications =
-      legacyNotifications ||
       search.notifications === true ||
       search.notifications === '1' ||
       search.notifications === 'true'
@@ -85,7 +83,6 @@ function MePage() {
   }
 
   // 四个一级页：创作、收藏、经验、设置。
-  // 旧「概览」并入创作，/me?tab=overview 的旧链接在 normalizeMeTab 里落到创作。
   const tabs = [
     { key: 'creator' as const, label: '创作' },
     { key: 'library' as const, label: '收藏' },

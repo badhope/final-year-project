@@ -44,7 +44,7 @@ async def level_of(db: AsyncSession, user: User) -> int:
     """当前用户的全站活跃等级（1–10，只由 XP 推进）。
 
     身份与等级是两条轴：这里只返回活跃等级，身份请读 permission_role。
-    保留函数名是为了让 admin 用户列表、认证响应等旧调用方不用改。
+    admin 用户列表与认证响应共用这一口径。
     """
     from app.domain.gamification.activity import level_for_xp
 
@@ -80,14 +80,9 @@ async def require_author(
     return current_user
 
 
-# 向后兼容别名：旧调用点写的是 require_rules_ack，语义完全相同。
-require_rules_ack = require_author
-
-
 __all__ = [
     "CURRENT_RULES_VERSION",
     "level_of",
     "require_author",
     "require_reader",
-    "require_rules_ack",
 ]

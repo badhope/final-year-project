@@ -44,19 +44,7 @@ BOILER_FRAGMENTS = re.compile(
     re.I,
 )
 
-RUNNING_HEAD = re.compile(
-    r"^\s*(?:[>*_#]{0,3}\s*)*(?:#{1,6}\s*)?\**\s*(?:"
-    r"Rubbish\s*[-—]\s*于荒诞处见同路人"
-    r"|于荒诞处[，,]?\s*见同路人"
-    r"|Where the absurd dwells.*"
-    r"|(?:Rubbish|RUBBISH|RUBBIS\s*H)\s*(?:\|\s*Volume.*)?"
-    r"|\d{1,3}"
-    r")\s*\**\s*$",
-    re.I,
-)
-
-# RUNNING_HEAD 的线性替代：先剥掉行首的引用/粗体/标题标记，再对剩余
-# 文本做无嵌套量词的等值或前缀判断。
+# 先剥掉行首的引用/粗体/标题标记，再对剩余文本做无嵌套量词的等值或前缀判断。
 #
 # 为什么必须换掉上面那条正则：`(?:[>*_#]{0,3}\s*)*` 是嵌套量词，外层 `*`
 # 与内层 `{0,3}` + `\s*` 可以对同一串 `>` 产生组合级数的切分路径。
@@ -65,7 +53,6 @@ RUNNING_HEAD = re.compile(
 # 且调用链是同步跑在事件循环上的（见 manuscript.py），一份特制作品即可
 # 让整个 worker 卡死，所有租户的请求一起挂。
 #
-# 保留正则对象只为向后兼容外部引用；内部判定走 _is_running_head。
 _HEAD_MARKER_CHARS = ">*_#"
 _HEAD_PREFIXES = ("Where the absurd dwells",)
 _HEAD_EXACT = {

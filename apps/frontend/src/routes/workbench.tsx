@@ -306,7 +306,7 @@ function WorkbenchPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             <QuickLink to="/submissions/new" icon={PenLine} label="写一篇" />
             <QuickLink to="/submissions" icon={FileText} label="稿件台" />
-            <QuickLink to="/library" icon={BookOpen} label="读者书单" />
+            <QuickLink to="/issues" search={{ tab: 'reader' }} icon={BookOpen} label="读者书单" />
             <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
           </div>
           {workStats ? (
@@ -480,8 +480,8 @@ function QuickLink({
   icon: Icon,
   label,
 }: {
-  to: '/submissions/new' | '/submissions' | '/library' | '/me'
-  search?: { tab?: 'settings' }
+  to: '/submissions/new' | '/submissions' | '/issues' | '/me'
+  search?: { tab?: 'settings' | 'reader' }
   icon: typeof PenLine
   label: string
 }) {

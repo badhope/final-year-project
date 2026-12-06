@@ -2,7 +2,7 @@
 
 锁定行为：
 - 写入：paper 强制 academic；essay 只允许 fun/rant（缺省 fun）；
-  essay 带 rant 透传；track 缺失时 category 回推赛道。
+  essay 带 rant 透传；track 缺失时按 paper，不再由 category 回推。
 - 读：列表/详情对历史脏数据（paper+fun、essay+academic）按 track 校正。
 - 物化：发布 content_track=essay → 资源 content_category=fun。
 """
@@ -94,10 +94,10 @@ async def test_create_essay_with_rant_preserved(client: AsyncClient, admin_user:
 
 
 @pytest.mark.asyncio
-async def test_create_without_track_category_backfills_track(
+async def test_create_without_track_ignores_category(
     client: AsyncClient, admin_user: dict
 ) -> None:
-    """只传 category=fun（老客户端）→ track 回推为 essay。"""
+    """只传 category=fun → 不再回推赛道，按默认 paper 落库。"""
     r = await client.post(
         "/api/catalog",
         json=_payload("category-only", content_category="fun"),
@@ -105,8 +105,8 @@ async def test_create_without_track_category_backfills_track(
     )
     assert r.status_code == 201, r.text
     body = r.json()
-    assert body["content_track"] == "essay"
-    assert body["content_category"] == "fun"
+    assert body["content_track"] == "paper"
+    assert body["content_category"] == "academic"
 
 
 @pytest.mark.asyncio

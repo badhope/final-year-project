@@ -39,14 +39,13 @@ async def test_create_topic_and_list(client: AsyncClient, test_user: dict) -> No
         json={
             "title": "如何选择发布赛道？",
             "body": "正经和荒诞该怎么选？",
-            "category": "question",
         },
         headers=auth_headers(test_user),
     )
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["title"] == "如何选择发布赛道？"
-    assert body["category"] == "question"
+    assert body["category"] == "discussion"
     assert body["author"]["username"] == test_user["username"]
     assert body["reply_count"] == 0
 
@@ -100,30 +99,6 @@ async def test_reply_increments_count_and_updates_last_active(
     detail = await client.get(f"/api/forum/topics/{topic['id']}")
     assert detail.json()["reply_count"] == 1
     assert detail.json()["last_reply_at"] is not None
-
-
-@pytest.mark.asyncio
-async def test_notice_category_requires_editor(client: AsyncClient, test_user: dict) -> None:
-    """「公告」分类只有编辑能发——否则任何人都能伪装官方公告。"""
-    r = await client.post(
-        "/api/forum/topics",
-        json={"title": "官方公告", "body": "假公告", "category": "notice"},
-        headers=auth_headers(test_user),
-    )
-    assert r.status_code == 403
-
-
-@pytest.mark.asyncio
-async def test_editor_can_post_notice(
-    client: AsyncClient, test_user: dict, admin_user: dict
-) -> None:
-    editor = await _as_editor(client, admin_user, "forum_editor")
-    r = await client.post(
-        "/api/forum/topics",
-        json={"title": "第 5 期已刊出", "body": "本期共 27 篇", "category": "notice"},
-        headers=auth_headers(editor),
-    )
-    assert r.status_code == 201, r.text
 
 
 @pytest.mark.asyncio
@@ -419,34 +394,6 @@ async def test_admin_report_list_includes_reporter(
 
 
 @pytest.mark.asyncio
-async def test_forum_image_upload_and_public_read(client: AsyncClient, test_user: dict) -> None:
-    """论坛图片：登录可上传，公开可读，未登录不能传。"""
-    png = (
-        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
-        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8"
-        b"\xcf\xc0\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND"
-        b"\xaeB`\x82"
-    )
-    assert (
-        await client.post(
-            "/api/forum/images",
-            files={"file": ("a.png", png, "image/png")},
-        )
-    ).status_code == 401
-    uploaded = await client.post(
-        "/api/forum/images",
-        files={"file": ("a.png", png, "image/png")},
-        headers=auth_headers(test_user),
-    )
-    assert uploaded.status_code == 201
-    url = uploaded.json()["url"]
-    fetched = await client.get(url)
-    assert fetched.status_code == 200
-    assert fetched.headers["content-type"] == "image/png"
-    assert fetched.content == png
-
-
-@pytest.mark.asyncio
 async def test_parent_board_slug_filters_descendant_topics(
     client: AsyncClient, admin_user: dict, test_user: dict
 ) -> None:
@@ -475,7 +422,7 @@ async def test_parent_board_slug_filters_descendant_topics(
     )
     assert created.status_code == 201, created.text
 
-    for param in (f"category={parent.json()['slug']}", f"board={parent.json()['slug']}"):
+    for param in (f"board={parent.json()['slug']}",):
         listing = await client.get(f"/api/forum/topics?{param}")
         assert listing.status_code == 200, listing.text
         assert listing.json()["meta"]["total"] == 1

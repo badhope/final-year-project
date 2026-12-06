@@ -34,7 +34,6 @@ from app.interfaces.http.ai.scopes import (
     effective_scopes,
     get_api_token_identity,
     normalize_requested_scopes,
-    require_scope,
     scopes_for_role,
     token_hash,
 )
@@ -284,39 +283,6 @@ async def call_tool(
 ) -> dict[str, Any]:
     ctx = ToolContext(identity=identity, db=db)
     return await execute_tool(ctx, body.name, body.arguments)
-
-
-# ---------------------------------------------------------------------------
-# Compatibility with the first MCP bridge.  The stdio client used these two
-# paths; keeping them means old local configs do not silently break.
-# -------------------------------------------------------------------------
-
-
-@router.post("/submissions", status_code=status.HTTP_201_CREATED)
-async def legacy_submit(
-    request: Request,
-    identity: TokenIdentity = Depends(require_scope("submission:write")),
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    payload = await request.json()
-    if not isinstance(payload, dict):
-        raise HTTPException(status_code=400, detail="请求体必须是 JSON 对象")
-    arguments = dict(payload)
-    # 不替调用方补 confirm / idempotency_key：这两个字段是投稿的两个
-    # 硬闸门，兼容层也不能代替用户或模型做真实写操作决定。
-    result = await execute_tool(ToolContext(identity=identity, db=db), "submit_paper", arguments)
-    if result.get("isError"):
-        raise HTTPException(status_code=400, detail=result)
-    return {"submission": result["content"][0]["text"]}
-
-
-@router.get("/submissions")
-async def legacy_list(
-    identity: TokenIdentity = Depends(require_scope("submission:read")),
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    result = await execute_tool(ToolContext(identity=identity, db=db), "list_my_submissions", {})
-    return {"submissions": result["content"][0]["text"]}
 
 
 # ---------------------------------------------------------------------------

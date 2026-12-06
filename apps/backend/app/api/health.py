@@ -7,12 +7,11 @@ Three endpoints following the Kubernetes convention:
 - ``GET /readyz`` 鈥?readiness. Verifies DB reachability. Returns 503
   if the DB is down; orchestrator should stop routing traffic but **not**
   restart the pod (transient DB outage ≠ dead process).
-- ``GET /api/health/ready`` 鈥?legacy alias kept for backward compatibility
-  with the original test suite.
+- ``GET /api/health`` and ``GET /api/health/ready`` 鈥?the API-facing
+  probes used by the site status page and deployment scripts.
 
-The router sits at the **root** prefix (no ``/api``), matching the
-Kubernetes probe convention. ``app.main`` mounts the legacy
-``/api/health`` aliases separately.
+The root router follows the Kubernetes probe convention. ``app.main``
+also mounts the API-facing router under ``/api``.
 """
 
 from __future__ import annotations
@@ -67,24 +66,23 @@ async def readiness_root(
     )
 
 
-# Legacy endpoints at /api/health/* 鈥? preserved for the existing test
-# suite and any external health checks that target them.
-legacy_router = APIRouter(prefix="/health", tags=["health"])
+# API-facing probes at /api/health/*.
+api_router = APIRouter(prefix="/health", tags=["health"])
 
 
-@legacy_router.get("", response_model=HealthResponse)
-async def liveness_legacy() -> HealthResponse:
+@api_router.get("", response_model=HealthResponse)
+async def liveness_api() -> HealthResponse:
     return HealthResponse(status="ok", version=__version__)
 
 
-@legacy_router.get("/ready", response_model=HealthReadyResponse)
-async def readiness_legacy(
+@api_router.get("/ready", response_model=HealthReadyResponse)
+async def readiness_api(
     db: AsyncSession = Depends(get_db),
 ) -> HealthReadyResponse | JSONResponse:
     return await readiness_root(db)
 
 
-__all__ = ["legacy_router", "router"]
+__all__ = ["api_router", "router"]
 
 
 # ---------------------------------------------------------------------------

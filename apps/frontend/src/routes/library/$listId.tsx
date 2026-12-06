@@ -174,7 +174,8 @@ function LibraryListDetailPage() {
         </Link>
       ) : (
         <Link
-          to="/library"
+          to="/issues"
+          search={{ tab: 'reader' }}
           className="mb-4 inline-flex items-center text-sm text-muted-foreground hover:text-primary"
         >
           <ChevronLeft className="mr-1 h-4 w-4" />

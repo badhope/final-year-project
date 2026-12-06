@@ -51,7 +51,6 @@ export const Route = createFileRoute('/catalog/')({
 interface CatalogSearch {
   q?: string
   type?: ResourceType
-  category?: 'academic' | 'fun' | 'rant' | 'essay'
   /** 轨道切换：paper=研究长文，essay=自由创作。
    *  不写 = 全部。URL 持久化，刷新不丢。 */
   track?: 'paper' | 'essay'
@@ -104,7 +103,7 @@ function CatalogListPage() {
   const paperKind: 'serious' | 'absurd' = search.kind ?? 'serious'
   const statsTrack = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? 'paper' : undefined
   const showHub = !effectiveTrack && !search.q && !(
-    search.type || search.category || search.discipline || search.year || search.year_from || search.year_to ||
+    search.type || search.discipline || search.year || search.year_from || search.year_to ||
     search.author || search.owner || search.doi || search.clc || search.section || search.volume ||
     search.issue || search.issue_id || search.sort || (search.page ?? 1) > 1
   )
@@ -123,7 +122,6 @@ function CatalogListPage() {
   const params = {
     q: search.q || undefined,
     type: search.type,
-    category: search.category || undefined,
     track: effectiveTrack,
     paper_kind: search.volume ? undefined : effectiveTrack === 'paper' ? paperKind : undefined,
     genre: effectiveTrack === 'essay' ? search.genre : undefined,
@@ -796,7 +794,7 @@ function DisciplineChips({
 }) {
   const { data: stats } = useCatalogStats(track, track === 'paper' ? search.kind ?? 'serious' : undefined)
   // 叠加了年份、作者等条件时，存量数字对不上点开后的列表，只留话题名。
-  const exact = !(search.type || search.category || search.genre || search.section || search.year || search.year_from || search.year_to
+  const exact = !(search.type || search.genre || search.section || search.year || search.year_from || search.year_to
     || search.author || search.doi || search.clc || search.volume || search.issue_id)
   const [expanded, setExpanded] = useState(false)
   const disciplines = useMemo(

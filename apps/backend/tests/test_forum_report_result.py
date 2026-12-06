@@ -121,7 +121,7 @@ async def test_batch_dismiss_reports_leaves_content_and_notifies(
 
     batch = await client.post(
         "/api/forum/reports/batch-dismiss",
-        json={"ids": ids, "note": "重复举报，合并驳回"},
+        json={"forum_ids": ids, "note": "重复举报，合并驳回"},
         headers=chief_headers,
     )
     assert batch.status_code == 200, batch.text
@@ -202,7 +202,7 @@ async def test_batch_dismiss_mixed_forum_and_content_reports(
     batch = await client.post(
         "/api/forum/reports/batch-dismiss",
         json={
-            "ids": [forum_report.json()["id"]],
+            "forum_ids": [forum_report.json()["id"]],
             "content_ids": content_report_ids,
             "note": "混批合并驳回",
         },

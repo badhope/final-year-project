@@ -123,7 +123,6 @@ async def test_topic_detail_related_work_and_author_link_repair(
         json={
             "title": "读完这篇之后的一个方法问题",
             "body": "这篇作品里的方法，放到小样本上还成立吗？",
-            "category": "discussion",
             "paper_id": paper_id,
         },
         headers=auth_headers(test_user),
@@ -137,7 +136,6 @@ async def test_topic_detail_related_work_and_author_link_repair(
         json={
             "title": "同一篇作品的复现记录",
             "body": "我也按这篇作品的方法跑了一遍，记录一下差异。",
-            "category": "discussion",
             "paper_id": paper_id,
         },
         headers=auth_headers(test_user),
