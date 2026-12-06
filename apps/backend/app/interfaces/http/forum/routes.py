@@ -342,9 +342,13 @@ class ReplyOut(BaseModel):
     parent_id: int | None = None
     body: str
     created_at: datetime
+    edited_at: datetime | None = None
     author: AuthorBrief | None = None
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
+    # 能不能改由后端算：角色号/版主、锁帖、是否作者，规则只写一处。
+    viewer_can_edit: bool = False
+    viewer_can_delete: bool = False
 
 
 async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorBrief]:
@@ -511,6 +515,9 @@ def _reply_out(
     authors: dict[int, AuthorBrief],
     reactions: dict[str, int] | None = None,
     viewer_reactions: list[str] | None = None,
+    *,
+    can_edit: bool = False,
+    can_delete: bool = False,
 ) -> ReplyOut:
     return ReplyOut(
         id=r.id,
@@ -518,9 +525,12 @@ def _reply_out(
         parent_id=r.parent_id,
         body=r.body,
         created_at=r.created_at,
+        edited_at=r.edited_at,
         author=authors.get(r.author_id),
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
+        viewer_can_edit=can_edit,
+        viewer_can_delete=can_delete,
     )
 
 
@@ -1166,10 +1176,17 @@ async def get_topic_related(
 @router.get("/topics/{topic_id}/replies", response_model=list[ReplyOut])
 async def list_replies(
     topic_id: int,
+    response: Response,
+    before_id: int | None = Query(default=None, ge=1, description="只取这一层之前的更早楼层"),
+    limit: int = Query(default=80, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> list[ReplyOut]:
-    """楼层互动回复按时间正序（讨论要按上下文读，倒序会读不懂）。"""
+    """楼层互动按时间正序返回（讨论要按上下文读，倒序会读不懂）。
+
+    默认只取最近的一页（按 id 倒查再翻正），`before_id` 往更早翻：
+    长帖不再一次把全部楼层拉给客户端。响应头 `X-Has-More` 表示前面还有。
+    """
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
@@ -1188,22 +1205,28 @@ async def list_replies(
         and (current_user.id == topic.author_id or await _is_moderator(db, current_user))
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    conditions = [
+        ForumReply.topic_id == topic_id,
+        ForumReply.tenant_id == tenant_id,
+        ForumReply.deleted_at.is_(None),
+    ]
+    if before_id is not None:
+        conditions.append(ForumReply.id < before_id)
     rows = (
         (
             await db.execute(
                 select(ForumReply)
-                .where(
-                    ForumReply.topic_id == topic_id,
-                    ForumReply.tenant_id == tenant_id,
-                    ForumReply.deleted_at.is_(None),
-                )
-                .order_by(ForumReply.created_at.asc(), ForumReply.id.asc())
-                .limit(500)
+                .where(*conditions)
+                .order_by(ForumReply.id.desc())
+                .limit(limit + 1)
             )
         )
         .scalars()
         .all()
     )
+    has_more = len(rows) > limit
+    rows = list(reversed(rows[:limit]))
+    response.headers["X-Has-More"] = "1" if has_more else "0"
     authors = await _author_map(db, {r.author_id for r in rows})
     counts, viewers = await _reaction_summary(
         db,
@@ -1211,7 +1234,21 @@ async def list_replies(
         target_ids=[r.id for r in rows],
         viewer_id=current_user.id if current_user else None,
     )
-    return [_reply_out(r, authors, counts.get(r.id), viewers.get(r.id)) for r in rows]
+    moderator = await _is_moderator(db, current_user)
+    viewer_id = current_user.id if current_user else None
+    return [
+        _reply_out(
+            r,
+            authors,
+            counts.get(r.id),
+            viewers.get(r.id),
+            can_edit=viewer_id is not None
+            and (r.author_id == viewer_id or moderator)
+            and not topic.is_locked,
+            can_delete=viewer_id is not None and (r.author_id == viewer_id or moderator),
+        )
+        for r in rows
+    ]
 
 
 @router.post("/topics", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
@@ -1572,7 +1609,127 @@ async def create_reply(
         {author.id: author},
         {k: 0 for k in REACTION_KINDS},
         [],
+        can_edit=not topic.is_locked,
+        can_delete=True,
     )
+
+
+class ReplyEditRequest(BaseModel):
+    body: str = Field(min_length=1, max_length=10000)
+
+
+async def _reply_for_write(
+    db: AsyncSession, tenant_id: int, topic_id: int, reply_id: int
+) -> tuple[ForumTopic, ForumReply]:
+    """读写楼层前的公共门：主题存在、楼层存在、都属于本租户。"""
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    reply = (
+        await db.execute(
+            select(ForumReply).where(
+                ForumReply.id == reply_id,
+                ForumReply.topic_id == topic_id,
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if reply is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="楼层不存在")
+    return topic, reply
+
+
+@router.patch("/topics/{topic_id}/replies/{reply_id}", response_model=ReplyOut)
+async def edit_reply(
+    topic_id: int,
+    reply_id: int,
+    payload: ReplyEditRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ReplyOut:
+    """改自己的楼层。作者本人或版主；锁帖后只有版主能动。"""
+    tenant_id = require_tenant_id()
+    topic, reply = await _reply_for_write(db, tenant_id, topic_id, reply_id)
+    moderator = await _is_moderator(db, current_user)
+    if reply.author_id != current_user.id and not moderator:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权编辑该楼层")
+    if topic.is_locked and not moderator:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="主题帖已锁定，无法编辑")
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="内容不能为空")
+    blocked = rejection_detail(body)
+    if blocked is not None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+    reply.body = body
+    reply.edited_at = utcnow()
+    await db.commit()
+    await db.refresh(reply)
+    author = AuthorBrief(
+        id=current_user.id,
+        username=current_user.username,
+        display_name=current_user.display_name,
+        avatar_url=current_user.avatar_url,
+    )
+    return _reply_out(
+        reply,
+        {author.id: author},
+        can_edit=not topic.is_locked or moderator,
+        can_delete=True,
+    )
+
+
+@router.delete("/topics/{topic_id}/replies/{reply_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_reply(
+    topic_id: int,
+    reply_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """软删自己的楼层。楼中楼被删时，下面的回复挂到上一层，不跟着一起消失。"""
+    tenant_id = require_tenant_id()
+    topic, reply = await _reply_for_write(db, tenant_id, topic_id, reply_id)
+    moderator = await _is_moderator(db, current_user)
+    if reply.author_id != current_user.id and not moderator:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权删除该楼层")
+    if topic.is_locked and not moderator:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="主题帖已锁定，无法删除")
+    children = (
+        (
+            await db.execute(
+                select(ForumReply).where(
+                    ForumReply.parent_id == reply.id,
+                    ForumReply.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for child in children:
+        child.parent_id = reply.parent_id
+    reply.deleted_at = utcnow()
+    topic.reply_count = max(0, topic.reply_count - 1)
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="forum.reply.delete",
+            target_type="forum_reply",
+            target_id=str(reply.id),
+            payload={"moderator": moderator, "topic_id": topic_id},
+        )
+    )
+    await db.commit()
 
 
 class TopicEditRequest(BaseModel):

@@ -113,6 +113,7 @@ interface ForumReply {
   parent_id: number | null
   body: string
   created_at: string
+  edited_at?: string | null
   author: {
     id: number
     username: string
@@ -122,6 +123,8 @@ interface ForumReply {
   } | null
   reactions?: Record<string, number>
   viewer_reactions?: string[]
+  viewer_can_edit?: boolean
+  viewer_can_delete?: boolean
 }
 
 const CATEGORY_LABEL: Record<string, string> = {
@@ -250,8 +253,40 @@ function ReplyCard({
   inlineReply?: ReactNode
 }) {
   const { isAuthenticated, user } = useAuth()
+  const qc = useQueryClient()
   const isTopicAuthor = reply.author?.id !== undefined && reply.author.id === topicAuthorId
   const own = reply.author?.id === user?.id
+  const canEdit = reply.viewer_can_edit ?? (own && isAuthenticated)
+  const canDelete = reply.viewer_can_delete ?? own
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(reply.body)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+
+  const editMut = useMutation({
+    mutationFn: async () =>
+      (
+        await api.patch(`/forum/topics/${reply.topic_id}/replies/${reply.id}`, {
+          body: draft.trim(),
+        })
+      ).data,
+    onSuccess: () => {
+      setEditing(false)
+      void qc.invalidateQueries({ queryKey: ['forum', 'replies', reply.topic_id] })
+      toast.success('已更新这一层')
+    },
+    onError: (err) => toast.error(extractError(err, '保存失败')),
+  })
+
+  const deleteMut = useMutation({
+    mutationFn: async () =>
+      (await api.delete(`/forum/topics/${reply.topic_id}/replies/${reply.id}`)).data,
+    onSuccess: () => {
+      setDeleteOpen(false)
+      void qc.invalidateQueries({ queryKey: ['forum'] })
+      toast.success('楼层已删除')
+    },
+    onError: (err) => toast.error(extractError(err, '删除失败')),
+  })
 
   return (
     <Card
@@ -292,9 +327,44 @@ function ReplyCard({
               )}
               <span>·</span>
               <span>{formatDateTime(reply.created_at)}</span>
+              {reply.edited_at ? (
+                <span className="text-[10px] text-muted-foreground/80" title={`改于 ${formatDateTime(reply.edited_at)}`}>
+                  已编辑
+                </span>
+              ) : null}
             </p>
           </div>
-          {isAuthenticated && !own && (
+          {isAuthenticated && (own || canEdit || canDelete) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 shrink-0 text-muted-foreground"
+                  aria-label="管理该楼层"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {canEdit ? (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setDraft(reply.body)
+                      setEditing(true)
+                    }}
+                  >
+                    编辑
+                  </DropdownMenuItem>
+                ) : null}
+                {canDelete ? (
+                  <DropdownMenuItem className="text-destructive" onClick={() => setDeleteOpen(true)}>
+                    删除
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : isAuthenticated ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -317,10 +387,48 @@ function ReplyCard({
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
+          ) : null}
         </div>
 
-        <MarkdownContent text={reply.body} mentions className="text-[15px] leading-relaxed" />
+        {editing ? (
+          <div className="space-y-2">
+            <Suspense
+              fallback={
+                <div className="flex h-[120px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">
+                  编辑器加载中…
+                </div>
+              }
+            >
+              <ForumEditor
+                value={draft}
+                onChange={setDraft}
+                onUploadImage={uploadForumImage}
+                minHeight={120}
+                autoFocus
+                ariaLabel="编辑该楼层"
+                onSubmitShortcut={() => {
+                  if (!editMut.isPending && draft.trim()) editMut.mutate()
+                }}
+                placeholder="改这一层；Ctrl / ⌘ + Enter 保存"
+              />
+            </Suspense>
+            <div className="flex items-center justify-end gap-2">
+              <span className="mr-auto text-[11px] text-muted-foreground">改过会标「已编辑」</span>
+              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+                取消
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => editMut.mutate()}
+                disabled={editMut.isPending || draft.trim().length < 1}
+              >
+                {editMut.isPending ? '保存中…' : '保存'}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <MarkdownContent text={reply.body} mentions className="text-[15px] leading-relaxed" />
+        )}
 
         <div className="flex items-center gap-1 border-t pt-1.5">
           <ReactionBar
@@ -344,6 +452,19 @@ function ReplyCard({
         </div>
         {inlineReply}
       </CardContent>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="删除这一层？"
+        description={
+          reply.parent_id
+            ? '这条回复会被撤掉；它下面如果还有人接着回，会挂回上一层，不会一起消失。'
+            : '这一层会被撤掉；楼下接着回的人会挂回顶层，讨论不会跟着丢。'
+        }
+        confirmText="删除"
+        destructive
+        onConfirm={() => deleteMut.mutate()}
+      />
     </Card>
   )
 }
@@ -365,11 +486,58 @@ function ForumTopicPage() {
     enabled: id > 0,
   })
 
-  const repliesQ = useQuery<ForumReply[]>({
+  // 楼层按页取：首屏只拉最近一页，长长的老帖不再一次全量灌下来。
+  const REPLIES_PAGE = 100
+  const repliesQ = useQuery<{ data: ForumReply[]; hasMore: boolean }>({
     queryKey: ['forum', 'replies', id],
-    queryFn: async () => (await api.get<ForumReply[]>(`/forum/topics/${id}/replies`)).data,
+    queryFn: async () => {
+      const res = await api.get<ForumReply[]>(`/forum/topics/${id}/replies`, {
+        params: { limit: REPLIES_PAGE },
+      })
+      return { data: res.data, hasMore: res.headers['x-has-more'] === '1' }
+    },
     enabled: id > 0,
   })
+  const [olderReplies, setOlderReplies] = useState<ForumReply[]>([])
+  const [hasOlder, setHasOlder] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+
+  useEffect(() => {
+    if (!repliesQ.data) return
+    // 只在还没往前翻过时，用首屏结果决定要不要给「加载更早」；
+    // 翻过之后 hasMore 归分页请求自己维护，不能被刷新覆盖。
+    if (olderReplies.length === 0) setHasOlder(repliesQ.data.hasMore)
+  }, [repliesQ.data, olderReplies.length])
+  useEffect(() => {
+    setOlderReplies([])
+    setHasOlder(false)
+  }, [id])
+
+  const allReplies = useMemo(() => {
+    const seen = new Map<number, ForumReply>()
+    for (const item of [...olderReplies, ...(repliesQ.data?.data ?? [])]) seen.set(item.id, item)
+    return [...seen.values()].sort((a, b) => a.id - b.id)
+  }, [olderReplies, repliesQ.data])
+
+  const loadOlder = async (beforeId?: number) => {
+    const before = beforeId ?? allReplies[0]?.id
+    if (!before || loadingOlder) return
+    setLoadingOlder(true)
+    try {
+      const res = await api.get<ForumReply[]>(`/forum/topics/${id}/replies`, {
+        params: { limit: REPLIES_PAGE, before_id: before },
+      })
+      setOlderReplies((prev) => {
+        const seen = new Set(prev.map((r) => r.id))
+        return [...res.data.filter((r) => !seen.has(r.id)), ...prev]
+      })
+      setHasOlder(res.headers['x-has-more'] === '1')
+    } catch (err) {
+      toast.error(extractError(err, '更早的楼层没拉到'))
+    } finally {
+      setLoadingOlder(false)
+    }
+  }
 
   const replyMut = useMutation({
     mutationFn: async () =>
@@ -515,21 +683,31 @@ function ForumTopicPage() {
     setPendingReport(target)
 
   const threads = useMemo(() => {
-    const roots = (repliesQ.data ?? []).filter((r) => !r.parent_id)
+    const roots = allReplies.filter((r) => !r.parent_id)
     const children = new Map<number, ForumReply[]>()
-    for (const r of repliesQ.data ?? []) {
+    for (const r of allReplies) {
       if (!r.parent_id) continue
       const list = children.get(r.parent_id) ?? []
       list.push(r)
       children.set(r.parent_id, list)
     }
     return roots.map((root) => ({ root, children: children.get(root.id) ?? [] }))
-  }, [repliesQ.data])
+  }, [allReplies])
+
+  // 深链落到的楼层可能比首屏那页更早：先补一页把这一层取回来，再滚。
+  useEffect(() => {
+    if (!focusReplyId || !repliesQ.data) return
+    if (allReplies.some((r) => r.id === focusReplyId)) return
+    if (!hasOlder) return
+    void loadOlder(focusReplyId + 1)
+    // loadOlder 只依赖当前分页状态，这里按「目标楼层是否已加载」触发即可。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusReplyId, allReplies, hasOlder])
 
   // 从通知点进来：滚到那一层并短暂描边。楼层可能是楼中楼，
   // 所以拿 DOM id 找，不按「第几楼」算。
   useEffect(() => {
-    if (!focusReplyId || !repliesQ.data) return
+    if (!focusReplyId || !allReplies.length) return
     let cleanedUp = false
     let endTimer = 0
     // 站内页面不是 window 在滚，是布局里的 overflow 容器在滚；楼层列表又在挂载后
@@ -568,10 +746,10 @@ function ForumTopicPage() {
       window.clearTimeout(endTimer)
       document.getElementById(`reply-${focusReplyId}`)?.classList.remove('reply-focus')
     }
-  }, [focusReplyId, repliesQ.data])
+  }, [focusReplyId, allReplies])
 
   const parentName = (replyItem: ForumReply) =>
-    repliesQ.data?.find((r) => r.id === replyItem.parent_id)?.author?.username
+    allReplies.find((r) => r.id === replyItem.parent_id)?.author?.username
 
   const startReply = (target: ForumReply) => {
     if (replyTo?.id !== target.id) setReply('')
@@ -830,13 +1008,31 @@ function ForumTopicPage() {
         <h2>{`楼层互动（${topic.reply_count}）`}</h2>
         {repliesQ.isLoading ? (
           <Loading />
-        ) : !repliesQ.data?.length ? (
+        ) : !allReplies.length ? (
           <EmptyState
             title={statusPending ? '核验通过后开放楼层互动' : '还没有楼层互动'}
             description={statusPending ? '当前主题帖在运营人工核验中，通过后会自动开放楼层互动。' : '你可以成为第一个参与讨论的人。'}
           />
         ) : (
           <div className="space-y-3">
+            {hasOlder && (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full text-xs"
+                  disabled={loadingOlder}
+                  onClick={() => void loadOlder()}
+                >
+                  {loadingOlder ? '加载中…' : '加载更早的楼层'}
+                </Button>
+              </div>
+            )}
+            {hasOlder && allReplies.length > 0 ? (
+              <p className="text-center text-[11px] text-muted-foreground">
+                先显示最近 {REPLIES_PAGE} 层，更早的楼层点上面按钮往前翻
+              </p>
+            ) : null}
             {threads.map(({ root, children }) => (
               <div key={root.id} className="space-y-2">
                 <ReplyCard
