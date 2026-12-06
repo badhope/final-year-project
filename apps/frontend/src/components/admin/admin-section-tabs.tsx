@@ -20,7 +20,7 @@ export function AdminSectionTabs<K extends string>({
   label = '当前业务域子段',
 }: AdminSectionTabsProps<K>) {
   return (
-    <nav aria-label={label} className="-mx-1 mb-6 flex flex-nowrap gap-1 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={label} className="scroll-fade-x -mx-1 mb-6 flex flex-nowrap gap-1 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((item) => {
         const selected = item.key === active
         return (

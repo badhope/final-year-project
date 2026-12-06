@@ -87,7 +87,7 @@ export default function AdminUsersPage() {
   // 而列表 mutation 又会 invalidate 重拉数据；键盘 Enter/Space 的 keyup
   // 常落在菜单卸载之后，Playwright 判定元素 detached 反复重试（E2E 稳定
   // 复现）。菜单改为动作完成后再关，键盘用户也不会在请求途中失去焦点。
-  const [openUserId, setOpenUserId] = useState<number | null>(null)
+  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
   const [pendingUserAction, setPendingUserAction] = useState<{
     user: UserResponse
     action: 'active' | 'admin'
@@ -214,8 +214,91 @@ export default function AdminUsersPage() {
     setAreasTags((u.reviewer_tags ?? []).join('、'))
     setAreasError('')
     areasPreflight.reset()
-    setOpenUserId(null)
+    setOpenMenuKey(null)
   }
+
+  const userMenu = (u: UserResponse, roles: string[], isSelf: boolean, menuKey: string) => (
+                      <DropdownMenu
+                        open={openMenuKey === menuKey}
+                        onOpenChange={(open) => setOpenMenuKey(open ? menuKey : null)}
+                      >
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-sm" disabled={isSelf} aria-label="用户操作">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          <DropdownMenuLabel>用户操作</DropdownMenuLabel>
+                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); openAreas(u) }}>
+                            领域资料
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            onSelect={(e) => {
+                              e.preventDefault()
+                              setPendingUserAction({ user: u, action: 'active' })
+                              setOpenMenuKey(null)
+                            }}
+                            disabled={setActiveMut.isPending}
+                          >
+                            {u.is_active ? '禁用账号' : '启用账号'}
+                          </DropdownMenuItem>
+                          {/* 平台管理员提权只给站务管理员；主编能管内容线角色，但不能改平台提权。 */}
+                          {isAdmin ? (
+                            <>
+                              <DropdownMenuItem
+                                onSelect={(e) => {
+                                  e.preventDefault()
+                                  setPendingUserAction({ user: u, action: 'admin' })
+                                  setOpenMenuKey(null)
+                                }}
+                                disabled={setAdminMut.isPending}
+                                className={u.is_admin ? 'text-destructive' : ''}
+                              >
+                                {u.is_admin ? '取消平台管理员' : '设为平台管理员'}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                            </>
+                          ) : null}
+                          <DropdownMenuLabel>经验</DropdownMenuLabel>
+                          <DropdownMenuItem
+                            onSelect={(e) => {
+                              e.preventDefault()
+                              setGrantTarget(u)
+                              setGrantPoints('100')
+                              setGrantNote('')
+                              setGrantError('')
+                              grantPreflight.reset()
+                              setOpenMenuKey(null)
+                            }}
+                          >
+                            发放经验
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel>内容整理线角色分配</DropdownMenuLabel>
+                          {ASSIGNABLE_ROLES.map((role) => {
+                            const checked = roles.includes(role)
+                            const pending =
+                              (assignRoleMut.isPending && assignRoleMut.variables?.userId === u.id && assignRoleMut.variables?.role === role) ||
+                              (revokeRoleMut.isPending && revokeRoleMut.variables?.userId === u.id && revokeRoleMut.variables?.role === role)
+                            return (
+                              <DropdownMenuCheckboxItem
+                                key={role}
+                                checked={checked}
+                                disabled={pending}
+                                onSelect={(e) => {
+                                  e.preventDefault()
+                                  setPendingRoleAction({ user: u, role, has: checked })
+                                  setOpenMenuKey(null)
+                                }}
+                              >
+                                {roleLabel(role)}
+                              </DropdownMenuCheckboxItem>
+                            )
+                          })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+  )
 
   return (
     <div>
@@ -252,8 +335,53 @@ export default function AdminUsersPage() {
       ) : filtered.length === 0 ? (
         <EmptyState title="暂无用户" />
       ) : (
-        <div className="rounded-md border">
-          <Table>
+        <>
+          <div className="space-y-2 sm:hidden">
+          {filtered.map((u) => {
+            const roles = u.roles ?? []
+            return (
+              <div key={u.id} className="rounded-lg border bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {u.username}
+                      <span className="ml-2 text-[11px] font-normal text-muted-foreground">活跃 Lv {u.level ?? 1}</span>
+                    </p>
+                    <p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>
+                  </div>
+                  {userMenu(u, roles, user?.id === u.id, `card-${u.id}`)}
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {roles.length === 0 ? (
+                    <span className="text-xs text-muted-foreground">无内容线角色</span>
+                  ) : (
+                    roles.map((role) => (
+                      <Badge key={role} variant="outline" className="text-xs">
+                        {roleLabel(role)}
+                      </Badge>
+                    ))
+                  )}
+                  {u.is_admin ? <Badge className="text-xs">平台管理员</Badge> : null}
+                  <Badge variant={u.is_active ? 'default' : 'destructive'} className="text-xs">
+                    {u.is_active ? '启用' : '禁用'}
+                  </Badge>
+                  <Badge variant={u.is_email_verified ? 'default' : 'outline'} className="text-xs">
+                    {u.is_email_verified ? '已验证' : '未验证'}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  注册 {formatDateTime(u.created_at)}
+                  {(u.subject_disciplines ?? []).length > 0 || (u.reviewer_disciplines ?? []).length > 0
+                    ? ` · 科目 ${(u.subject_disciplines ?? []).length} · 审稿 ${(u.reviewer_disciplines ?? []).length}`
+                    : ' · 未填领域'}
+                </p>
+              </div>
+            )
+          })}
+        </div>
+
+          <div className="hidden rounded-md border sm:block">
+            <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>用户名</TableHead>
@@ -327,94 +455,14 @@ export default function AdminUsersPage() {
                     <TableCell className="text-muted-foreground">
                       {formatDateTime(u.created_at)}
                     </TableCell>
-                    <TableCell>
-                      <DropdownMenu
-                        open={openUserId === u.id}
-                        onOpenChange={(open) => setOpenUserId(open ? u.id : null)}
-                      >
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" disabled={isSelf} aria-label="用户操作">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-48">
-                          <DropdownMenuLabel>用户操作</DropdownMenuLabel>
-                          <DropdownMenuItem onSelect={(e) => { e.preventDefault(); openAreas(u) }}>
-                            领域资料
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onSelect={(e) => {
-                              e.preventDefault()
-                              setPendingUserAction({ user: u, action: 'active' })
-                              setOpenUserId(null)
-                            }}
-                            disabled={setActiveMut.isPending}
-                          >
-                            {u.is_active ? '禁用账号' : '启用账号'}
-                          </DropdownMenuItem>
-                          {/* 平台管理员提权只给站务管理员；主编能管内容线角色，但不能改平台提权。 */}
-                          {isAdmin ? (
-                            <>
-                              <DropdownMenuItem
-                                onSelect={(e) => {
-                                  e.preventDefault()
-                                  setPendingUserAction({ user: u, action: 'admin' })
-                                  setOpenUserId(null)
-                                }}
-                                disabled={setAdminMut.isPending}
-                                className={u.is_admin ? 'text-destructive' : ''}
-                              >
-                                {u.is_admin ? '取消平台管理员' : '设为平台管理员'}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                            </>
-                          ) : null}
-                          <DropdownMenuLabel>经验</DropdownMenuLabel>
-                          <DropdownMenuItem
-                            onSelect={(e) => {
-                              e.preventDefault()
-                              setGrantTarget(u)
-                              setGrantPoints('100')
-                              setGrantNote('')
-                              setGrantError('')
-                              grantPreflight.reset()
-                              setOpenUserId(null)
-                            }}
-                          >
-                            发放经验
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuLabel>内容整理线角色分配</DropdownMenuLabel>
-                          {ASSIGNABLE_ROLES.map((role) => {
-                            const checked = roles.includes(role)
-                            const pending =
-                              (assignRoleMut.isPending && assignRoleMut.variables?.userId === u.id && assignRoleMut.variables?.role === role) ||
-                              (revokeRoleMut.isPending && revokeRoleMut.variables?.userId === u.id && revokeRoleMut.variables?.role === role)
-                            return (
-                              <DropdownMenuCheckboxItem
-                                key={role}
-                                checked={checked}
-                                disabled={pending}
-                                onSelect={(e) => {
-                                  e.preventDefault()
-                                  setPendingRoleAction({ user: u, role, has: checked })
-                                  setOpenUserId(null)
-                                }}
-                              >
-                                {roleLabel(role)}
-                              </DropdownMenuCheckboxItem>
-                            )
-                          })}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+                    <TableCell className="text-right">{userMenu(u, roles, isSelf, `row-${u.id}`)}</TableCell>
                   </TableRow>
                 )
               })}
             </TableBody>
           </Table>
-        </div>
+          </div>
+        </>
       )}
 
       {data && (

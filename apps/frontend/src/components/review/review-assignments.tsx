@@ -425,7 +425,7 @@ export function ReviewAssignments() {
       <div
         role="tablist"
         aria-label="按互评状态筛选"
-        className="mb-5 -mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto border-b px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="scroll-fade-x mb-5 -mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto border-b px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {STATUS_TABS.map((t) => {
           const active = statusTab === t.value
