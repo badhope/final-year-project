@@ -56,6 +56,7 @@ class ExploreResourceCard(BaseModel):
     cover_theme: str | None = None
     author_name: str
     author_username: str | None = None
+    # 关注之后有新楼层、本人还没点开过：卡片上打未读点。
     excerpt: str = ""
     reads: int = 0
     downloads: int = 0
@@ -73,6 +74,8 @@ class ExploreTopicCard(BaseModel):
     last_reply_at: datetime | None = None
     author_name: str
     author_username: str | None = None
+    # 关注之后有新楼层、本人还没点开过：卡片上打未读点。
+    viewer_unread: bool = False
 
 
 class ExploreAuthorCard(BaseModel):
@@ -209,7 +212,11 @@ async def _resource_cards(
 
 
 async def _topic_cards(
-    db: AsyncSession, topics: list[ForumTopic], *, limit: int
+    db: AsyncSession,
+    topics: list[ForumTopic],
+    *,
+    limit: int,
+    unread_ids: set[int] | None = None,
 ) -> list[ExploreTopicCard]:
     if not topics:
         return []
@@ -245,6 +252,7 @@ async def _topic_cards(
                 else "已注销用户"
             ),
             author_username=authors[row.author_id].username if row.author_id in authors else None,
+            viewer_unread=bool(unread_ids and row.id in unread_ids),
         )
         for row in topics
     ]
@@ -452,18 +460,16 @@ async def following(
         .scalars()
         .all()
     )
-    watched_topic_ids = list(
-        (
-            await db.execute(
-                select(ForumTopicFollow.topic_id).where(
-                    ForumTopicFollow.tenant_id == tenant_id,
-                    ForumTopicFollow.user_id == current_user.id,
-                )
+    watch_rows = (
+        await db.execute(
+            select(ForumTopicFollow.topic_id, ForumTopicFollow.last_read_at).where(
+                ForumTopicFollow.tenant_id == tenant_id,
+                ForumTopicFollow.user_id == current_user.id,
             )
         )
-        .scalars()
-        .all()
-    )
+    ).all()
+    watched_topic_ids = [tid for tid, _ in watch_rows]
+    watch_read_at = {tid: read_at for tid, read_at in watch_rows}
 
     followed_owner_ids: set[int] = set()
     if author_names:
@@ -535,7 +541,18 @@ async def following(
 
     return FollowingFeedResponse(
         resources=await _resource_cards(db, resources, limit=limit),
-        topics=await _topic_cards(db, topics, limit=limit),
+        topics=await _topic_cards(
+            db,
+            topics,
+            limit=limit,
+            unread_ids={
+                row.id
+                for row in topics
+                if row.id in watch_read_at
+                and row.last_reply_at is not None
+                and (watch_read_at[row.id] is None or row.last_reply_at > watch_read_at[row.id])
+            },
+        ),
         followed_authors=len(followed_owner_ids),
         subscribed_disciplines=len(disciplines),
         followed_topics=len(watched_topic_ids),

@@ -221,6 +221,8 @@ class ForumTopicFollow(Base, TenantScopedMixin):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+    # 关注的人上次打开这篇的时间；之后有新楼层就在列表上打未读点。
+    last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         UniqueConstraint(

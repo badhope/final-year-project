@@ -40,6 +40,7 @@ export interface ExploreTopicCard {
   last_reply_at: string | null
   author_name: string
   author_username?: string | null
+  viewer_unread?: boolean
 }
 
 export interface ExploreAuthorCard {

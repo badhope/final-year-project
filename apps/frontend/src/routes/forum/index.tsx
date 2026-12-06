@@ -99,6 +99,7 @@ interface ForumTopic {
   reactions?: Record<string, number>
   viewer_reactions?: string[]
   viewer_following?: boolean
+  viewer_unread?: boolean
 }
 
 interface BoardNode {
@@ -276,6 +277,57 @@ function saveForumDraft(draft: ForumDraft) {
 }
 
 type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following'
+
+interface ReplyHit {
+  reply_id: number
+  topic_id: number
+  topic_title: string
+  excerpt: string
+  author_name: string
+  author_username?: string | null
+  created_at: string
+}
+
+/** 搜标题/正文之外，再看一眼楼层里有没有人提到同一个词。 */
+function ReplyHits({ keyword }: { keyword: string }) {
+  const q = keyword.trim()
+  const hitsQ = useQuery<ReplyHit[]>({
+    queryKey: ['forum', 'reply-search', q],
+    queryFn: async () =>
+      (await api.get<ReplyHit[]>('/forum/search/replies', { params: { q } })).data,
+    enabled: q.length >= 2,
+  })
+  if (q.length < 2 || !hitsQ.data?.length) return null
+  return (
+    <section className="mt-6 border-t pt-4">
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <h3 className="text-[13px] font-semibold">楼层里也有人提到</h3>
+        <span className="text-[11px] text-muted-foreground">最多 8 条，按最近说的时间排</span>
+      </div>
+      <ul className="divide-y rounded-lg border">
+        {hitsQ.data.map((hit) => (
+          <li key={hit.reply_id}>
+            <Link
+              to="/forum/$topicId"
+              params={{ topicId: String(hit.topic_id) }}
+              search={{ reply: hit.reply_id }}
+              className="block px-3 py-2.5 transition-colors hover:bg-primary/[0.03]"
+            >
+              <p className="line-clamp-2 text-[13px] leading-relaxed">{hit.excerpt}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                <span className="truncate">《{hit.topic_title}》</span>
+                <span aria-hidden>·</span>
+                <span>{hit.author_name}</span>
+                <span aria-hidden>·</span>
+                <span className="tabular-nums">{fmtRelative(hit.created_at)}</span>
+              </p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 function ForumListPage() {
   const navigate = useNavigate()
@@ -1091,7 +1143,11 @@ function ForumListPage() {
                         <span className="shrink-0 tabular-nums">
                           {fmtRelative(t.last_reply_at ?? t.created_at)}
                         </span>
-                        {t.viewer_following ? (
+                        {t.viewer_unread ? (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                            有新回复
+                          </span>
+                        ) : t.viewer_following ? (
                           <span className="hidden shrink-0 items-center gap-0.5 text-primary sm:inline-flex">
                             <Bell className="h-3 w-3" />关注中
                           </span>
@@ -1164,6 +1220,8 @@ function ForumListPage() {
               })}
             </div>
           )}
+
+          {keyword.trim().length >= 2 ? <ReplyHits keyword={keyword} /> : null}
 
           {meta && meta.total_pages > 1 && (
             <Pagination

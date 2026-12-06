@@ -137,6 +137,11 @@ function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) 
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-primary sm:text-[16px]">
           {topic.title}
+          {topic.viewer_unread ? (
+            <span className="ml-2 inline-flex translate-y-[-1px] items-center rounded-full bg-primary/12 px-1.5 py-0.5 align-middle text-[10px] font-medium text-primary">
+              有新回复
+            </span>
+          ) : null}
         </span>
         <span className="mt-1 line-clamp-1 min-h-[1.25rem] text-[12px] leading-5 text-muted-foreground">
           {topic.excerpt}

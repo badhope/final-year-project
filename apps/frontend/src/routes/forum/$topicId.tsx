@@ -637,6 +637,28 @@ function ForumTopicPage() {
     onError: (err) => toast.error(extractError(err, '操作失败')),
   })
 
+  // 关注的帖子打开过就清未读点：列表上的「有新回复」只在没读时亮。
+  const markRead = useMutation({
+    mutationFn: async () =>
+      (await api.post(`/forum/topics/${id}/follow/read`)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['forum', 'topics'] })
+      void qc.invalidateQueries({ queryKey: ['explore', 'following'] })
+    },
+  })
+  const readSent = useRef(false)
+  useEffect(() => {
+    readSent.current = false
+  }, [id])
+  useEffect(() => {
+    if (readSent.current || !isAuthenticated) return
+    if (!followQ.data?.following) return
+    readSent.current = true
+    markRead.mutate()
+    // markRead 是一次性副作用，不需要进依赖。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [followQ.data?.following, isAuthenticated, id])
+
   const [editOpen, setEditOpen] = useState(false)
   const [editTitle, setEditTitle] = useState('')
   const [editBody, setEditBody] = useState('')

@@ -292,6 +292,8 @@ class TopicOut(BaseModel):
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
     viewer_following: bool = False
+    # 关注之后又有新楼层、且本人还没打开过这篇：列表上打一个未读点。
+    viewer_unread: bool = False
 
 
 class TopicListOut(BaseModel):
@@ -477,6 +479,7 @@ def _topic_out(
     viewer_reactions: list[str] | None = None,
     boards: dict[int, ForumBoard] | None = None,
     viewer_following: bool = False,
+    viewer_unread: bool = False,
     show_passage: bool = False,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
@@ -509,6 +512,7 @@ def _topic_out(
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_following=viewer_following,
+        viewer_unread=viewer_unread,
     )
 
 
@@ -851,20 +855,22 @@ async def list_topics(
         viewer_id=current_user.id if current_user else None,
     )
     followed_topic_ids: set[int] = set()
+    follow_read_at: dict[int, datetime | None] = {}
     if current_user is not None and rows:
-        followed_topic_ids = set(
-            (
-                await db.execute(
-                    select(ForumTopicFollow.topic_id).where(
-                        ForumTopicFollow.tenant_id == tenant_id,
-                        ForumTopicFollow.user_id == current_user.id,
-                        ForumTopicFollow.topic_id.in_([r.id for r in rows]),
-                    )
+        follow_rows = (
+            await db.execute(
+                select(
+                    ForumTopicFollow.topic_id,
+                    ForumTopicFollow.last_read_at,
+                ).where(
+                    ForumTopicFollow.tenant_id == tenant_id,
+                    ForumTopicFollow.user_id == current_user.id,
+                    ForumTopicFollow.topic_id.in_([r.id for r in rows]),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).all()
+        followed_topic_ids = {tid for tid, _ in follow_rows}
+        follow_read_at = {tid: read_at for tid, read_at in follow_rows}
     return TopicListOut(
         data=[
             _topic_out(
@@ -874,6 +880,11 @@ async def list_topics(
                 viewer_reactions=viewer_reactions.get(r.id),
                 boards=boards,
                 viewer_following=r.id in followed_topic_ids,
+                viewer_unread=(
+                    r.id in followed_topic_ids
+                    and r.last_reply_at is not None
+                    and (follow_read_at.get(r.id) is None or r.last_reply_at > follow_read_at[r.id])
+                ),
                 show_passage=_can_read_bodies(current_user),
             )
             for r in rows
@@ -885,6 +896,67 @@ async def list_topics(
             "total_pages": meta.total_pages,
         },
     )
+
+
+class ReplyHitOut(BaseModel):
+    """搜索命中的一层楼：带上主题，让用户能直接跳过去看上下文。"""
+
+    reply_id: int
+    topic_id: int
+    topic_title: str
+    excerpt: str
+    author_name: str
+    author_username: str | None = None
+    created_at: datetime
+
+
+@router.get("/search/replies", response_model=list[ReplyHitOut])
+async def search_replies(
+    q: str = Query(min_length=2, max_length=60),
+    limit: int = Query(default=8, ge=1, le=20),
+    db: AsyncSession = Depends(get_db),
+) -> list[ReplyHitOut]:
+    """只在楼层正文里搜。标题和正文的搜索在列表接口上，这里补「讨论里提过」的那一层。
+
+    只搜公开主题下的、未删除的楼层；命中太多时按时间倒序取最近的，
+    不给一个「全部命中」的假总数。
+    """
+    tenant_id = require_tenant_id()
+    rows = (
+        await db.execute(
+            select(ForumReply, ForumTopic)
+            .join(ForumTopic, ForumTopic.id == ForumReply.topic_id)
+            .where(
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.deleted_at.is_(None),
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+                _visible_clause(),
+                ForumReply.body.ilike(f"%{q.strip()}%"),
+            )
+            .order_by(ForumReply.created_at.desc(), ForumReply.id.desc())
+            .limit(limit)
+        )
+    ).all()
+    authors = await _author_map(db, {reply.author_id for reply, _ in rows})
+    return [
+        ReplyHitOut(
+            reply_id=reply.id,
+            topic_id=topic.id,
+            topic_title=topic.title,
+            excerpt=_excerpt(reply.body, limit=120),
+            author_name=(
+                (authors[reply.author_id].display_name or authors[reply.author_id].username)
+                if reply.author_id in authors
+                else "已注销用户"
+            ),
+            author_username=authors[reply.author_id].username
+            if reply.author_id in authors
+            else None,
+            created_at=reply.created_at,
+        )
+        for reply, topic in rows
+    ]
 
 
 @router.get("/boards")
@@ -2052,10 +2124,37 @@ async def follow_topic(
                 tenant_id=tenant_id,
                 user_id=current_user.id,
                 topic_id=topic_id,
+                last_read_at=utcnow(),
             )
         )
         await db.commit()
     return await topic_follow_status(topic_id, current_user, db)
+
+
+@router.post("/topics/{topic_id}/follow/read", response_model=None)
+async def mark_topic_read(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """把关注的这篇标为已读：进过一次帖子就清掉列表上的未读点。
+
+    没关注的人也允许调用（比如从通知进来读一眼），只是无事可做。
+    """
+    tenant_id = require_tenant_id()
+    follow = (
+        await db.execute(
+            select(ForumTopicFollow).where(
+                ForumTopicFollow.tenant_id == tenant_id,
+                ForumTopicFollow.user_id == current_user.id,
+                ForumTopicFollow.topic_id == topic_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if follow is not None:
+        follow.last_read_at = utcnow()
+        await db.commit()
+    return {"following": follow is not None, "read": True}
 
 
 @router.delete("/topics/{topic_id}/follow", response_model=None)
