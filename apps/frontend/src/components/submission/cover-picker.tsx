@@ -112,7 +112,7 @@ export function CoverPicker({
         ) : null}
       </div>
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1" aria-label="封面主题合集">
+      <div className="flex flex-wrap gap-1.5" aria-label="封面主题合集">
         {COVER_TOPICS.map((item) => {
           const isActive = item.slug === activeSlug
           const isRecommended = item.slug === recommendedSlug
@@ -141,7 +141,7 @@ export function CoverPicker({
           <p className="text-xs font-medium">{activeTopic?.topic ?? '图库'}合集</p>
           <p className="text-[11px] text-muted-foreground">6 张 · 点击即选</p>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {activeCovers.map((cover) => (
             <CoverButton
               key={cover.path}
