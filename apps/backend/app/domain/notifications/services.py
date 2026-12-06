@@ -62,6 +62,7 @@ _IN_APP_PREF_BY_TYPE = {
     "forum.moderation_sla": "in_app_forum",
     "forum.mention": "in_app_forum",
     "forum.reaction": "in_app_forum",
+    "forum.report_result": "in_app_forum",
 }
 _IN_APP_PREF_BY_PREFIX = {
     "review.": "in_app_review",

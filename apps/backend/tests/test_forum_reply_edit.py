@@ -153,3 +153,28 @@ async def test_replies_paginate_backwards(client: AsyncClient, test_user: dict) 
     )
     assert oldest.headers["X-Has-More"] == "0"
     assert [r["id"] for r in oldest.json()] == [created[0]["id"]]
+
+
+@pytest.mark.asyncio
+async def test_child_reply_carries_parent_excerpt(client: AsyncClient, test_user: dict) -> None:
+    """只挂 parent_id 读者看不出在回哪句，列表里要带被回那句的摘录。"""
+    topic = await _topic(client, test_user)
+    root = await _reply(client, test_user, topic["id"], "根楼：样本量怎么算的？")
+    child = await client.post(
+        f"/api/forum/topics/{topic['id']}/replies",
+        json={"body": "回根楼：42 是有效样本还是回收问卷数？", "parent_id": root["id"]},
+        headers=auth_headers(test_user),
+    )
+    assert child.status_code == 201, child.text
+    assert child.json()["parent_excerpt"] == "根楼：样本量怎么算的？"
+
+    listed = (
+        await client.get(
+            f"/api/forum/topics/{topic['id']}/replies", headers=auth_headers(test_user)
+        )
+    ).json()
+    excerpt = next(r for r in listed if r["id"] == child.json()["id"])["parent_excerpt"]
+    assert excerpt and excerpt.startswith("根楼")
+
+    root_out = next(r for r in listed if r["id"] == root["id"])
+    assert root_out["parent_excerpt"] is None, "根楼没有可引用的上一句"

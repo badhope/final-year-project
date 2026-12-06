@@ -195,6 +195,11 @@ export function notificationDestination(
       }
     }
     case 'forum_topic':
+      if (type === 'forum.report_result') {
+        return id
+          ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看举报处理结果' }
+          : { to: '/forum', label: '去主题论坛' }
+      }
       if (type === 'forum.mention') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去看被提到的地方' }

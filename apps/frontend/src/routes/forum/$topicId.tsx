@@ -114,6 +114,7 @@ interface ForumReply {
   body: string
   created_at: string
   edited_at?: string | null
+  parent_excerpt?: string | null
   author: {
     id: number
     username: string
@@ -390,6 +391,12 @@ function ReplyCard({
           ) : null}
         </div>
 
+        {!editing && !isRoot && reply.parent_excerpt ? (
+          <blockquote className="rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2.5 py-1.5 text-[12px] leading-relaxed text-muted-foreground">
+            <span className="line-clamp-3">{reply.parent_excerpt}</span>
+          </blockquote>
+        ) : null}
+
         {editing ? (
           <div className="space-y-2">
             <Suspense
@@ -518,6 +525,44 @@ function ForumTopicPage() {
     for (const item of [...olderReplies, ...(repliesQ.data?.data ?? [])]) seen.set(item.id, item)
     return [...seen.values()].sort((a, b) => a.id - b.id)
   }, [olderReplies, repliesQ.data])
+
+  // 草稿只留在这台设备的浏览器里：写到一半切走、刷新、断网都不至于白写。
+  const draftKey = `rubbish-forum-draft-${id}`
+  const restoredDraft = useRef(false)
+  useEffect(() => {
+    restoredDraft.current = false
+  }, [id])
+  useEffect(() => {
+    if (restoredDraft.current || !repliesQ.data) return
+    restoredDraft.current = true
+    try {
+      const raw = window.localStorage.getItem(`rubbish-forum-draft-${id}`)
+      if (!raw) return
+      const saved = JSON.parse(raw) as { body?: string; to?: number | null }
+      if (!saved.body?.trim()) return
+      setReply(saved.body)
+      if (saved.to) {
+        const target = allReplies.find((r) => r.id === saved.to)
+        if (target) setReplyTo(target)
+        else setComposerOpen(true)
+      }
+    } catch {
+      // 本地存坏了就当没有草稿，不要影响发帖。
+    }
+  }, [repliesQ.data, allReplies, id])
+  useEffect(() => {
+    if (id <= 0) return
+    try {
+      if (!reply.trim() && !replyTo) window.localStorage.removeItem(draftKey)
+      else
+        window.localStorage.setItem(
+          draftKey,
+          JSON.stringify({ body: reply, to: replyTo?.id ?? null }),
+        )
+    } catch {
+      // 隐私模式下 localStorage 可能不可写：静默放弃，不拦发布。
+    }
+  }, [reply, replyTo, draftKey, id])
 
   const loadOlder = async (beforeId?: number) => {
     const before = beforeId ?? allReplies[0]?.id
@@ -768,6 +813,11 @@ function ForumTopicPage() {
         <div className="mb-2 text-[11px] text-muted-foreground">
           回复 @{target.author?.display_name || target.author?.username || '已注销用户'}
         </div>
+        {target.body ? (
+          <p className="mb-2 line-clamp-2 rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2 py-1 text-[12px] text-muted-foreground">
+            {target.body}
+          </p>
+        ) : null}
         <Suspense fallback={<div className="flex h-[120px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
           <ForumEditor
             value={reply}

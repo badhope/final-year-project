@@ -307,4 +307,16 @@ describe('notificationDestination', () => {
       notificationDestination(note({ type: 'forum.reply', related_type: 'forum_topic', related_id: '36' })),
     ).toMatchObject({ to: '/forum/$topicId', params: { topicId: '36' } })
   })
+
+  it('sends a report result back to the topic the reporter flagged', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'forum.report_result', related_type: 'forum_topic', related_id: '41' }),
+      ),
+    ).toMatchObject({
+      to: '/forum/$topicId',
+      params: { topicId: '41' },
+      label: '看举报处理结果',
+    })
+  })
 })

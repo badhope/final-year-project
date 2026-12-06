@@ -343,6 +343,8 @@ class ReplyOut(BaseModel):
     body: str
     created_at: datetime
     edited_at: datetime | None = None
+    # 子回复带上被回那句的摘录：只有 parent_id 的话，读者看不出在回哪句。
+    parent_excerpt: str | None = None
     author: AuthorBrief | None = None
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
@@ -510,6 +512,14 @@ def _topic_out(
     )
 
 
+def _excerpt(text: str, limit: int = 140) -> str:
+    """把被回复的那句压成一行摘录；长文只留开头，不切断英文单词。"""
+    flat = " ".join((text or "").split())
+    if len(flat) <= limit:
+        return flat
+    return flat[:limit].rstrip() + "…"
+
+
 def _reply_out(
     r: ForumReply,
     authors: dict[int, AuthorBrief],
@@ -518,6 +528,7 @@ def _reply_out(
     *,
     can_edit: bool = False,
     can_delete: bool = False,
+    parent_body: str | None = None,
 ) -> ReplyOut:
     return ReplyOut(
         id=r.id,
@@ -526,6 +537,7 @@ def _reply_out(
         body=r.body,
         created_at=r.created_at,
         edited_at=r.edited_at,
+        parent_excerpt=_excerpt(parent_body) if parent_body else None,
         author=authors.get(r.author_id),
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
@@ -1236,6 +1248,17 @@ async def list_replies(
     )
     moderator = await _is_moderator(db, current_user)
     viewer_id = current_user.id if current_user else None
+    # 摘录要连被删的父楼一起查：父楼没了，回它的那句话仍该看得见。
+    parent_ids = {r.parent_id for r in rows if r.parent_id}
+    parent_bodies = {r.id: r.body for r in rows if r.id in parent_ids}
+    missing = parent_ids - parent_bodies.keys()
+    if missing:
+        extra = (
+            await db.execute(
+                select(ForumReply.id, ForumReply.body).where(ForumReply.id.in_(missing))
+            )
+        ).all()
+        parent_bodies.update({pid: body for pid, body in extra})
     return [
         _reply_out(
             r,
@@ -1246,6 +1269,7 @@ async def list_replies(
             and (r.author_id == viewer_id or moderator)
             and not topic.is_locked,
             can_delete=viewer_id is not None and (r.author_id == viewer_id or moderator),
+            parent_body=parent_bodies.get(r.parent_id) if r.parent_id else None,
         )
         for r in rows
     ]
@@ -1604,6 +1628,7 @@ async def create_reply(
         )
     except Exception:
         await db.rollback()
+    quoted = parent.body if parent_id is not None else None
     return _reply_out(
         reply,
         {author.id: author},
@@ -1611,6 +1636,7 @@ async def create_reply(
         [],
         can_edit=not topic.is_locked,
         can_delete=True,
+        parent_body=quoted,
     )
 
 
@@ -2849,6 +2875,34 @@ async def handle_report(
             },
         )
     )
+    # 举报不是扔进黑洞：处理完回一条结果给举报人，说清楚是「删了」还是「不成立」。
+    if report.reporter_id != current_user.id:
+        from app.domain.notifications import services as notifications
+
+        topic_ref = (
+            topic.id if topic is not None else (reply.topic_id if reply is not None else None)
+        )
+        if action == "dismiss":
+            title = "你的举报未成立，内容保留"
+            body = f"站务看过「{report.reason}」这条举报，判断没有违反站规。"
+        elif action == "suspend_author":
+            title = "举报已处理：内容已移除，作者账号已暂停"
+            body = f"针对「{report.reason}」的举报已核实并处置。"
+        else:
+            title = "举报已处理：内容已移除"
+            body = f"针对「{report.reason}」的举报已核实，被举报内容已撤下。"
+        if payload.note:
+            body += f"备注：{payload.note[:120]}"
+        await notifications.create(
+            db,
+            tenant_id=tenant_id,
+            user_id=report.reporter_id,
+            type_="forum.report_result",
+            title=title,
+            body=body,
+            related_type="forum_topic" if topic_ref is not None else None,
+            related_id=str(topic_ref) if topic_ref is not None else None,
+        )
     await db.commit()
     await db.refresh(report)
     authors = await _author_map(db, {report.reporter_id, target.author_id})
