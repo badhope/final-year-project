@@ -1758,6 +1758,7 @@ async def system_health(
         except Exception:
             backup_detail = "备份目录无法读取"
 
+    from app.domain.jobs.worker import jobs_worker_state
     from app.domain.release.scheduler import (
         TICK_SECONDS as RELEASE_TICK,
     )
@@ -1910,6 +1911,26 @@ async def system_health(
             "workflow_scheduler", "工作流调度器", workflow_scheduler_state(), WORKFLOW_TICK
         ),
     ]
+
+    jobs_state = jobs_worker_state()
+    scheduler_checks.append(
+        {
+            "key": "jobs_worker",
+            "label": "任务队列",
+            "status": "ok"
+            if jobs_state.get("task_alive") and (jobs_state.get("leader") or settings.is_test)
+            else "warn",
+            "detail": (
+                f"已处理 {jobs_state.get('jobs_run', 0)} 个任务"
+                + (
+                    f"，上次 {jobs_state.get('last_job_at')}"
+                    if jobs_state.get("last_job_at")
+                    else "，暂无任务"
+                )
+                + (f"；错误：{jobs_state['last_error']}" if jobs_state.get("last_error") else "")
+            ),
+        }
+    )
 
     checks = [
         {

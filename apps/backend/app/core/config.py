@@ -400,6 +400,8 @@ class Settings(BaseSettings):
     # （AWS S3 / MinIO / R2 / OSS），需要 uv sync --extra s3。
     storage_backend: str = Field(default="local", pattern=r"^(local|s3)$")
     storage_path: str = "/data/uploads"
+    # 后台任务（导出 PDF/ZIP）的落盘目录；蓝绿两槽必须指向同一个目录。
+    job_dir: str = "/data/jobs"
     s3_bucket: str = ""
     s3_endpoint_url: str = ""  # MinIO/R2 等自建端点；AWS 官方留空
     s3_region: str = ""

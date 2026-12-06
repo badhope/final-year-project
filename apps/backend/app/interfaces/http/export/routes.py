@@ -250,22 +250,17 @@ def _document_response(
     return Response(content=payload, media_type=media_type, headers=headers)
 
 
-@router.get("/documents")
-async def export_documents(
-    ids: list[int] = Query(default_factory=list),
-    format: str = Query(default="pdf", pattern="^(pdf|docx|zip)$"),
-    db: AsyncSession = Depends(get_db),
-) -> Response:
-    """批量导出正文文档：合并 PDF / 合并 Word / 逐篇 ZIP。
+async def build_documents_export(
+    db: AsyncSession, requested_ids: list[int], format: str
+) -> dict[str, object]:
+    """生成正文合集文件，返回内容与元信息。
 
-    引用文件（BibTeX/RIS 等）走 ``/api/export``；这里只处理正文。最多 20 篇，
-    既避免一次请求把 CPU 与内存打满，也让编辑能一次打包「本期专题」。
-    没有线上 Markdown 的作品会被跳过；全部缺失时返回 404。
+    同步端点与后台任务共用这一段：校验、取公开正文、在线程里渲染。
+    放到后台任务里跑时不再套 ``wait_for``——排队时间不该算进渲染预算。
     """
-
     import asyncio
 
-    requested_ids = list(dict.fromkeys(ids))
+    requested_ids = list(dict.fromkeys(requested_ids))
     if not requested_ids:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -291,30 +286,47 @@ async def export_documents(
             return _zip_documents(documents, skipped_ids)
         return _render_documents(documents, format)
 
-    payload = await asyncio.wait_for(asyncio.to_thread(_render), timeout=180)
+    payload = await asyncio.wait_for(asyncio.to_thread(_render), timeout=300)
+    extension = {"pdf": "pdf", "docx": "docx", "zip": "zip"}[format]
+    media_type = {
+        "pdf": "application/pdf",
+        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "zip": "application/zip",
+    }[format]
+    return {
+        "content": payload,
+        "filename": f"Rubbish-合集-{len(documents)}篇.{extension}",
+        "content_type": media_type,
+        "extension": extension,
+        "count": len(documents),
+        "skipped_ids": skipped_ids,
+    }
+
+
+@router.get("/documents")
+async def export_documents(
+    ids: list[int] = Query(default_factory=list),
+    format: str = Query(default="pdf", pattern="^(pdf|docx|zip)$"),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """批量导出正文文档：合并 PDF / 合并 Word / 逐篇 ZIP。
+
+    同步接口保留给脚本与老链接；页面走 ``POST /export/documents/jobs``，
+    免得浏览器在 3 分钟的 PDF 渲染里超时。
+    """
+    built = await build_documents_export(db, list(dict.fromkeys(ids)), format)
     return _document_response(
-        payload,
+        built["content"],  # type: ignore[arg-type]
         format=format,
-        count=len(documents),
-        skipped_ids=skipped_ids,
+        count=built["count"],  # type: ignore[arg-type]
+        skipped_ids=built["skipped_ids"],  # type: ignore[arg-type]
         filename_stem="Rubbish-合集",
     )
 
 
-@router.get("/issue")
-async def export_issue_package(
-    volume: str = Query(min_length=1, max_length=20),
-    issue: str = Query(min_length=1, max_length=20),
-    db: AsyncSession = Depends(get_db),
-) -> Response:
-    """整组合集 ZIP：目录页 PDF + 每篇规范 PDF + manifest。
-
-    与 ``/api/catalog/issues/{volume}-{issue}/export`` 的「整组合集版面」互补：
-    后者只有封面/目录/版权页，这里把已公开作品正文一并打包。
-    """
-
+async def build_issue_export(db: AsyncSession, volume: str, issue: str) -> dict[str, object]:
+    """整组合集 ZIP：目录页 PDF + 每篇规范 PDF + manifest。"""
     import asyncio
-    from urllib.parse import quote
 
     from app.domain.submission.export_docs import issue_front_matter_pdf
 
@@ -370,16 +382,36 @@ async def export_issue_package(
             extra_files={"00-front-matter.pdf": front},
         )
 
-    payload = await asyncio.wait_for(asyncio.to_thread(_render), timeout=240)
+    payload = await asyncio.wait_for(asyncio.to_thread(_render), timeout=360)
+    return {
+        "content": payload,
+        "filename": f"Rubbish-Collection-{volume}-{issue}.zip",
+        "content_type": "application/zip",
+        "extension": "zip",
+        "count": len(documents),
+        "skipped_ids": skipped_ids,
+    }
+
+
+@router.get("/issue")
+async def export_issue_package(
+    volume: str = Query(min_length=1, max_length=20),
+    issue: str = Query(min_length=1, max_length=20),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """整组合集 ZIP（同步版，保留给脚本与老链接）。"""
+    from urllib.parse import quote
+
+    built = await build_issue_export(db, volume, issue)
     headers = {
         "Content-Disposition": (
             f'attachment; filename="rubbish-collection-{volume}-{issue}.zip"; '
             f"filename*=UTF-8''{quote(f'Rubbish-Collection-{volume}-{issue}.zip')}"
         ),
-        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in skipped_ids),
+        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in built["skipped_ids"]),  # type: ignore[arg-type]
         "Cache-Control": "private, max-age=3600",
     }
-    return Response(content=payload, media_type="application/zip", headers=headers)
+    return Response(content=built["content"], media_type="application/zip", headers=headers)
 
 
 def _redact_export_essay(md_text: str, resource: Resource) -> str:
@@ -390,6 +422,113 @@ def _redact_export_essay(md_text: str, resource: Resource) -> str:
 
     md_text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
     return re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[手机号已隐藏]", md_text)
+
+
+class DocumentExportJobIn(BaseModel):
+    ids: list[int]
+    format: str = "pdf"
+
+
+class IssueExportJobIn(BaseModel):
+    volume: str
+    issue: str
+
+
+class JobOut(BaseModel):
+    id: str
+    kind: str
+    status: str
+    error: str | None = None
+    download_url: str | None = None
+    created_at: str | None = None
+
+
+async def _submit_job(db: AsyncSession, kind: str, payload: dict[str, object]) -> JobOut:
+    from app.domain.jobs.service import enqueue
+
+    job = await enqueue(db, kind, payload)
+    await db.commit()
+    return JobOut(
+        id=job.id, kind=job.kind, status=job.status, created_at=job.created_at.isoformat()
+    )
+
+
+@router.post("/documents/jobs", response_model=JobOut, status_code=status.HTTP_202_ACCEPTED)
+async def submit_documents_job(
+    body: DocumentExportJobIn, db: AsyncSession = Depends(get_db)
+) -> JobOut:
+    """把合集导出排进队列，立刻返回任务 id；页面轮询 ``/export/jobs/{id}``。"""
+    if not body.ids:
+        raise HTTPException(status_code=400, detail="At least one id is required.")
+    if len(set(body.ids)) > EXPORT_DOC_MAX_IDS:
+        raise HTTPException(status_code=400, detail=f"最多 {EXPORT_DOC_MAX_IDS} 篇。")
+    if body.format not in ("pdf", "docx", "zip"):
+        raise HTTPException(status_code=400, detail="format 只能是 pdf / docx / zip。")
+    return await _submit_job(
+        db, "export.documents", {"ids": list(dict.fromkeys(body.ids)), "format": body.format}
+    )
+
+
+@router.post("/issue/jobs", response_model=JobOut, status_code=status.HTTP_202_ACCEPTED)
+async def submit_issue_job(body: IssueExportJobIn, db: AsyncSession = Depends(get_db)) -> JobOut:
+    return await _submit_job(db, "export.issue", {"volume": body.volume, "issue": body.issue})
+
+
+@router.get("/jobs/{job_id}", response_model=JobOut)
+async def get_job(job_id: str, db: AsyncSession = Depends(get_db)) -> JobOut:
+    from app.domain.jobs.models import BackgroundJob
+
+    job = await db.get(BackgroundJob, job_id)
+    tenant_id = require_tenant_id()
+    if job is None or job.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return JobOut(
+        id=job.id,
+        kind=job.kind,
+        status=job.status,
+        error=job.error,
+        download_url=f"/api/export/jobs/{job.id}/download" if job.status == "succeeded" else None,
+        created_at=job.created_at.isoformat(),
+    )
+
+
+@router.get("/jobs/{job_id}/download")
+async def download_job(job_id: str, db: AsyncSession = Depends(get_db)) -> Response:
+    """把 worker 生成的文件当普通下载返回；路径必须落在任务目录内。"""
+    from pathlib import Path
+    from urllib.parse import quote
+
+    from fastapi.responses import FileResponse
+
+    from app.core.config import settings
+    from app.domain.jobs.models import BackgroundJob
+
+    job = await db.get(BackgroundJob, job_id)
+    tenant_id = require_tenant_id()
+    if job is None or job.tenant_id != tenant_id:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.status != "succeeded" or not job.result:
+        raise HTTPException(status_code=409, detail="任务还没有完成")
+
+    job_root = Path(settings.job_dir)
+    path = Path(str(job.result.get("path") or ""))
+    if not path.is_file() or not path.is_relative_to(job_root):  # noqa: ASYNC240
+        raise HTTPException(status_code=410, detail="生成的文件已过期，请重新导出")
+
+    filename = str(job.result.get("filename") or "rubbish-export")
+    headers = {
+        "Content-Disposition": (
+            f'attachment; filename="rubbish-export.{job.result.get("extension") or "bin"}"; '
+            f"filename*=UTF-8''{quote(filename)}"
+        ),
+        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in (job.result.get("skipped_ids") or [])),
+        "Cache-Control": "private, max-age=3600",
+    }
+    return FileResponse(
+        path,
+        media_type=str(job.result.get("content_type") or "application/octet-stream"),
+        headers=headers,
+    )
 
 
 @router.get("", response_class=Response)

@@ -57,6 +57,7 @@ from app.core.monitoring import init_monitoring
 from app.core.rate_limit_store import close_rate_limiter_store
 from app.core.region_access import RegionAccessMiddleware
 from app.core.tenant import TenantContextMiddleware
+from app.domain.jobs.worker import register_handler, start_jobs_worker, stop_jobs_worker
 from app.domain.release.scheduler import start_release_scheduler, stop_release_scheduler
 from app.domain.submission.security import FileSecurityError
 from app.domain.workflow_scheduler import start_workflow_scheduler, stop_workflow_scheduler
@@ -152,12 +153,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         # 退出时取消，避免测试进程残留后台任务。
         start_release_scheduler()
         start_workflow_scheduler()
+        from app.interfaces.http.export.jobs import export_documents_job, export_issue_job
+
+        register_handler("export.documents", export_documents_job)
+        register_handler("export.issue", export_issue_job)
+        start_jobs_worker()
 
     yield
 
     if not settings.is_test:
         await stop_workflow_scheduler()
         await stop_release_scheduler()
+        await stop_jobs_worker()
         # Close the rate-limiter store (releases the Redis client) before
         # tearing down the engine / other resources that may depend on it.
         await close_rate_limiter_store()

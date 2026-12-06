@@ -29,14 +29,15 @@ sudo -n cp -a "${APP_DIR}/static" "$ROLLBACK"
 sudo -n rsync -a --delete "$NEW_DIR/" "${APP_DIR}/static/"
 sudo -n chown -R deploy:deploy "${APP_DIR}/static"
 
-sudo -n systemctl restart "$SERVICE"
-sleep 4
+# 静态文件按请求从磁盘读（见 app/main.py 的 spa_static_fallback），
+# 换整目录不需要重启后端；重启交给 ops/deploy-zero.sh 的蓝绿切换。
+sleep 1
 
 health_ok() {
-  curl -fsS --max-time 10 -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/api/health 2>/dev/null \
+  curl -fsS --max-time 10 -H 'Host: rubbish.argjiemi.cn' https://rubbish.argjiemi.cn/api/health 2>/dev/null \
     | grep -q '"status":"ok"' || return 1
-  curl -fsS --max-time 10 -o /dev/null -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/ 2>/dev/null || return 1
-  curl -fsS --max-time 10 -o /dev/null -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/catalog 2>/dev/null || return 1
+  curl -fsS --max-time 10 -o /dev/null https://rubbish.argjiemi.cn/ 2>/dev/null || return 1
+  curl -fsS --max-time 10 -o /dev/null https://rubbish.argjiemi.cn/catalog 2>/dev/null || return 1
 }
 
 wait_health() {
@@ -52,7 +53,6 @@ if ! wait_health; then
   echo "health failed after 40s, rolling back to ${ROLLBACK}"
   sudo -n rsync -a --delete "${ROLLBACK}/" "${APP_DIR}/static/"
   sudo -n chown -R deploy:deploy "${APP_DIR}/static"
-  sudo -n systemctl restart "$SERVICE"
   if ! wait_health; then
     echo "rollback also failed"
     exit 1

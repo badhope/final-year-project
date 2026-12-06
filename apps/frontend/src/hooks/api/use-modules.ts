@@ -211,14 +211,37 @@ export async function exportPreflight(ids: number[]): Promise<ExportPreflightRes
   return res.data
 }
 
+interface ExportJob {
+  id: string
+  status: 'queued' | 'running' | 'succeeded' | 'failed'
+  error?: string | null
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+// 合集 PDF 是分钟级任务：提交后排队，轮询状态，完成再下载。
+// 以前在请求里同步等 200 秒，浏览器先超时、服务端还在白烧 CPU。
 export async function exportDocuments(ids: number[], format: DocumentExportFormat) {
-  const res = await api.get('/export/documents', {
-    params: { ids, format },
-    responseType: 'blob',
-    timeout: 200000,
-  })
-  const fallback = `rubbish-collection.${format}`
-  downloadBlob(res.data, res.headers['content-disposition'] ?? '', fallback)
+  const submitted = (
+    await api.post<ExportJob>('/export/documents/jobs', { ids, format })
+  ).data
+  const deadline = Date.now() + 6 * 60 * 1000
+  while (Date.now() < deadline) {
+    const job = (await api.get<ExportJob>(`/export/jobs/${submitted.id}`)).data
+    if (job.status === 'succeeded') {
+      const res = await api.get(`/export/jobs/${submitted.id}/download`, {
+        responseType: 'blob',
+        timeout: 60000,
+      })
+      downloadBlob(res.data, res.headers['content-disposition'] ?? '', `rubbish-collection.${format}`)
+      return
+    }
+    if (job.status === 'failed') {
+      throw new Error(job.error || '导出失败，请稍后重试')
+    }
+    await wait(1500)
+  }
+  throw new Error('导出任务超时，请稍后重试')
 }
 
 // Export 走 blob，触发浏览器下载

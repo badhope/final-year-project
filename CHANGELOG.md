@@ -1,3 +1,16 @@
+## [1.20.105] — 2026-12-06
+
+- 新增（后台任务队列）：`background_jobs` 表 + 进程内 worker（advisory lock 选主）。任务状态 `queued → running → succeeded / failed`，前两次失败自动重试，第三次进死信并保留最后一条错误；启动时会把超过 15 分钟仍 `running` 的任务放回队列（进程被杀不留僵尸）。
+- 变化（导出）：合集 PDF / Word / ZIP 与整期 ZIP 新增异步接口 `POST /api/export/documents/jobs`、`POST /api/export/issue/jobs`，返回 202 + 任务 id；`GET /api/export/jobs/{id}` 查状态，`GET /api/export/jobs/{id}/download` 取文件。任务 id 是 UUID，下载会校验租户，文件路径必须落在任务目录内。
+- 保留（兼容）：原来的同步 `GET /api/export/documents`、`GET /api/export/issue` 不动，脚本与老链接继续可用；渲染逻辑抽成同一份 `build_*_export`，两条路径不会漂移。
+- 运维：生成文件落在 `RUBBISH_JOB_DIR`（蓝绿两槽必须同一目录），两天前的完成/失败任务由 worker 每小时清理；后台「系统健康」多一项「任务队列」。
+- 说明（并发）：worker 一次只跑一个导出。PDF 排版是 CPU 密集型，并发只会互相拖慢；排队的目的本来就是不让它占住请求线程。
+## [1.20.104] — 2026-12-06
+
+- 变化（发布方式）：后端改为蓝绿两槽 + nginx 切流。`ops/deploy-zero.sh` 把新代码装进空闲槽（蓝 8080 / 绿 8081）、共享 venv 跑迁移、新槽自检 `/api/health` 与版本、nginx 变量切过去、等 8 秒再停旧槽。任何一步失败都停在「旧槽继续接客」，不切流。
+- 变化（前端发布）：静态文件本来就按请求从磁盘读，`ops/deploy.sh` 不再 `systemctl restart`；构建产物带 hash，旧资源不会在替换瞬间 404。重启只发生在蓝绿切换时，且切的是空闲槽。
+- 支撑（nginx）：`00-rubbish-backend.conf` 里 `map $host $rubbish_backend` 定义当前后端端口，vhost 的 `proxy_pass` 改用变量；改这一行 + `nginx -s reload` 即完成切流，可秒回滚。
+- 说明（迁移约束）：零停机前提是迁移向后兼容（只加列/加表、不删不改语义）；删列类迁移必须分两次发。线上已有 `088`–`091` 都满足这条。
 ## [1.20.103] — 2026-12-06
 
 - 新增（精华标记）：`forum_topics.is_featured` + 版主在主题巡检里「设为精华 / 取消精华」，列表加「精华」筛选，列表与详情显示精华徽标。置顶是位置（占顶部），精华是内容标记（可以多篇、不占位），两件事分开。

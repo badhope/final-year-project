@@ -110,6 +110,34 @@ docker compose logs -f app
 
 迁移会自动执行。涉及表结构变更的版本，发布前先做数据库备份。
 
+### 零停机（蓝绿两槽）
+
+生产是 systemd 双槽：`rubbish-app`（8080）与 `rubbish-app-green`（8081），
+nginx 通过 `/www/server/panel/vhost/nginx/00-rubbish-backend.conf` 里的
+`$rubbish_backend` 指向当前槽。发版：
+
+```bash
+bash ops/deploy-zero.sh
+```
+
+它把代码装进空闲槽、用共享 venv 跑迁移、起新槽并按 `/api/health` 验版本，
+再切 nginx、等 8 秒、100 秒后才停旧槽（避开浏览器到 nginx 的 keep-alive）。
+任何一步失败都留在旧槽，不切流。前端静态由 `ops/deploy.sh` 单独同步，
+按请求从磁盘读，不需要重启后端。
+
+后台导出的文件落在 `RUBBISH_JOB_DIR`，两个槽必须指向同一目录（当前
+`/opt/rubbish-app/jobs`），否则切流后旧任务下载会 410。
+
+迁移用 `RUBBISH_MIGRATE_DATABASE_URL`（rubbish_dba）跑，应用角色是
+`rubbish_app`，新表默认不会带授权。服务器上已执行过：
+
+```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE rubbish_dba IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO rubbish_app;
+```
+
+换库或换角色时要重做这一步，否则新表会报 `permission denied`。
+
 ## 备份
 
 至少备份两样东西：

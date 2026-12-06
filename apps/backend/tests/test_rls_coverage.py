@@ -61,6 +61,9 @@ _NO_RLS_BY_DESIGN = {
 # legitimate phantom-check exemptions, NOT hidden RLS enables. Each entry
 # must cite the raw-SQL migration that creates it.
 _CREATED_OUTSIDE_OP = {
+    # background_jobs 由 092_background_jobs.py 的 CREATE TABLE 建表，
+    # 同一迁移里已 ENABLE/FORCE RLS，静态门禁认不出 raw SQL。
+    "background_jobs",
     # point_events is created by ``CREATE TABLE IF NOT EXISTS point_events``
     # in alembic/versions/034_coin_backfill.py (raw SQL, not op.create_table).
     # 054_missing_table_rls enables RLS on it; the phantom check below would
