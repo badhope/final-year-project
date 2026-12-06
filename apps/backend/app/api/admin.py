@@ -987,7 +987,7 @@ def _mark_author_position_claimed(
 
 @router.get("/claims")
 async def list_claims(
-    claim_status: str = Query(default="pending", pattern="^(pending|approved|rejected|all)$"),
+    claim_status: str = Query(default="pending", pattern="^(pending|rejected|all)$"),
     db: AsyncSession = Depends(get_db),
     _admin: User = Depends(require_chief_editor),
 ) -> list[dict[str, Any]]:
@@ -1122,7 +1122,7 @@ async def decide_claim(
                     Submission.resource_id == resource.id,
                     Submission.submitted_by == claim.user_id,
                     Submission.tenant_id == tenant_id,
-                    Submission.status.in_(("accepted", "approved")),
+                    Submission.status.in_(("accepted",)),
                 )
             )
         ).scalar_one_or_none()
@@ -1328,7 +1328,7 @@ async def assign_owner(
                 Submission.resource_id == resource.id,
                 Submission.submitted_by == body.user_id,
                 Submission.tenant_id == tenant_id,
-                Submission.status.in_(("accepted", "approved")),
+                Submission.status.in_(("accepted",)),
             )
         )
     ).scalar_one_or_none()

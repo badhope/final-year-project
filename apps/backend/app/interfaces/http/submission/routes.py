@@ -408,7 +408,7 @@ async def list_my_submissions(
     status_filter: str = Query(
         default=None,
         alias="status",
-        pattern=r"^(reviewing|needs_revision|pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|approved|rejected|withdrawn)$",
+        pattern=r"^(reviewing|needs_revision|pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|rejected|withdrawn)$",
     ),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
@@ -572,13 +572,13 @@ async def submission_overview(
     status_counts = {str(code): int(count) for code, count in status_rows}
     total = sum(status_counts.values())
 
-    accepted_count = status_counts.get("accepted", 0) + status_counts.get("approved", 0)
+    accepted_count = status_counts.get("accepted", 0)
     accepted_resources = int(
         (
             await db.execute(
                 select(func.count(func.distinct(Submission.resource_id))).where(
                     Submission.tenant_id == tenant_id,
-                    Submission.status.in_(("accepted", "approved")),
+                    Submission.status.in_(("accepted",)),
                     Submission.resource_id.is_not(None),
                 )
             )
@@ -705,7 +705,7 @@ async def update_submission(
       改完再点重投（重投时快照为新版本）。
 
     under_review 不可编辑：互评成员正在看的稿子不能被作者悄悄换掉。
-    终态（accepted/rejected/approved）不可编辑。
+    终态（accepted/rejected/withdrawn）不可编辑。
     """
     entry = await _get_or_404(db, submission_id)
     if entry.submitted_by != current_user.id:
@@ -1041,7 +1041,7 @@ async def author_withdraw(
     entry = await _get_or_404(db, submission_id)
     if entry.submitted_by != current_user.id:
         raise HTTPException(status_code=403, detail="Only the submitter can withdraw")
-    if entry.status in ("accepted", "approved", "rejected", "withdrawn"):
+    if entry.status in ("accepted", "rejected", "withdrawn"):
         raise HTTPException(
             status_code=400,
             detail=f"Cannot withdraw in terminal status '{entry.status}'",

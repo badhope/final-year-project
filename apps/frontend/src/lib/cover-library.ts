@@ -23,7 +23,7 @@ export type CoverSlug =
   | 'ecology'
   | 'social-science'
 
-const TOPICS: { slug: CoverSlug; topic: string }[] = [
+export const COVER_TOPICS: { slug: CoverSlug; topic: string }[] = [
   { slug: 'computer-science', topic: '计算机' },
   { slug: 'information-science', topic: '信息科学' },
   { slug: 'management', topic: '管理' },
@@ -36,7 +36,7 @@ const TOPICS: { slug: CoverSlug; topic: string }[] = [
   { slug: 'social-science', topic: '社会科学' },
 ]
 
-export const COVER_LIBRARY: CoverOption[] = TOPICS.flatMap(({ slug, topic }) =>
+export const COVER_LIBRARY: CoverOption[] = COVER_TOPICS.flatMap(({ slug, topic }) =>
   ([1, 2, 3, 4, 5, 6] as const).map((index) => ({
     path: `/covers/${slug}-${index}.jpg`,
     slug,

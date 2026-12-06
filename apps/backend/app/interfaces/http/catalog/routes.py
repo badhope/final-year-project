@@ -357,7 +357,7 @@ async def list_resources(
                 Submission.tenant_id == tenant_id,
                 Submission.resource_id == Resource.id,
                 Submission.submitted_by == (owner_id if owner_id is not None else -1),
-                Submission.status.in_(("accepted", "approved")),
+                Submission.status.in_(("accepted",)),
             )
             .exists()
         )
@@ -2591,7 +2591,7 @@ async def get_resource_public_reviews(
     primary = min(
         submissions,
         key=lambda row: (
-            0 if row[1] in ("accepted", "approved") else 1,
+            0 if row[1] in ("accepted",) else 1,
             -row[0],
         ),
         default=None,
@@ -3363,7 +3363,7 @@ async def claim_resource(
                 Submission.resource_id == resource_id,
                 Submission.submitted_by == viewer.id,
                 Submission.tenant_id == tenant_id,
-                Submission.status.in_(("accepted", "approved")),
+                Submission.status.in_(("accepted",)),
             )
         )
     ).scalar_one_or_none()

@@ -80,9 +80,8 @@ interface ForumTopic {
   id: number
   title: string
   body: string
-  category: string
-  board_id: number | null
-  board_slug: string | null
+  board_id: number
+  board_slug: string
   board_name: string | null
   is_fictional: boolean
   cover_image_url?: string | null
@@ -124,58 +123,6 @@ function collectBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth
     { ...node, depth, path: `${'　'.repeat(depth)}${depth ? '└ ' : ''}${node.name}` },
     ...collectBoards(node.children, depth + 1),
   ])
-}
-
-const CATEGORY_STYLE: Record<string, string> = {
-  discussion: 'border-primary/25 bg-primary/10 text-primary',
-  records: 'bg-muted text-foreground border-border',
-  collab: 'border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-300',
-  admissions: 'border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-300',
-  'admissions-recruit': 'border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-300',
-  'admissions-seek': 'border-sky-500/25 bg-sky-500/10 text-sky-800 dark:text-sky-300',
-  life: 'bg-muted text-foreground border-border',
-  site: 'border-primary/25 bg-primary/10 text-primary',
-  // 旧话题未回填前的兜底
-  research: 'bg-muted text-foreground border-border',
-  planning: 'bg-muted text-foreground border-border',
-  'lab-notes': 'bg-muted text-foreground border-border',
-  'field-notes': 'bg-muted text-foreground border-border',
-  failures: 'bg-muted text-foreground border-border',
-  survival: 'bg-muted text-foreground border-border',
-  announcements: 'border-primary/25 bg-primary/10 text-primary',
-  feedback: 'bg-muted text-foreground border-border',
-  paper: 'bg-muted text-foreground border-border',
-  method: 'bg-muted text-foreground border-border',
-  meta: 'border-primary/25 bg-primary/10 text-primary',
-  notice: 'border-primary/25 bg-primary/10 text-primary',
-  question: 'bg-muted text-foreground border-border',
-  suggestion: 'bg-muted text-foreground border-border',
-}
-
-const CATEGORY_LABEL: Record<string, string> = {
-  discussion: '写作讨论',
-  records: '记录与复盘',
-  collab: '组队招募',
-  admissions: '招生与导师',
-  'admissions-recruit': '导师招生',
-  'admissions-seek': '学生找导师',
-  life: '创作生活',
-  site: '站务与反馈',
-  // 旧话题未回填前的兜底
-  research: '记录与复盘',
-  planning: '记录与复盘',
-  'lab-notes': '记录与复盘',
-  'field-notes': '记录与复盘',
-  failures: '记录与复盘',
-  survival: '创作生活',
-  announcements: '站务与反馈',
-  feedback: '站务与反馈',
-  paper: '写作讨论',
-  method: '写作讨论',
-  meta: '站务与反馈',
-  notice: '站务与反馈',
-  question: '写作讨论',
-  suggestion: '站务与反馈',
 }
 
 /** 相对时间：讨论列表的活跃信号比绝对时间更直观。 */
@@ -329,7 +276,7 @@ function ForumListPage() {
     compose?: number
   }
   const view = search.view === 'feedback' ? 'feedback' : 'list'
-  const category = search.board ?? 'all'
+  const boardSlug = search.board ?? 'all'
   const page = search.page ?? 1
   const sort: ForumSort =
     search.sort === 'hot'
@@ -414,7 +361,7 @@ function ForumListPage() {
   const leafBoards = allBoards.filter((b) => b.children.length === 0)
 
   // 不强制用户选分区：留空时由后端按标题/正文自动归类，降低发帖门槛。
-  const activeBoard = category === 'all' ? null : allBoards.find((b) => b.slug === category)
+  const activeBoard = boardSlug === 'all' ? null : allBoards.find((b) => b.slug === boardSlug)
   // 子版选中时，父版块页签仍要保持高亮；否则用户会以为自己离开了招生分区。
   const boardWithin = (slug: string, rootSlug: string): boolean => {
     let board = allBoards.find((b) => b.slug === slug)
@@ -429,15 +376,15 @@ function ForumListPage() {
   const admissionsRoot = allBoards.find((b) => b.slug === 'admissions')
   const admissionsRecruit = allBoards.find((b) => b.slug === 'admissions-recruit')
   const admissionsSeek = allBoards.find((b) => b.slug === 'admissions-seek')
-  const inAdmissions = boardWithin(category, 'admissions')
+  const inAdmissions = boardWithin(boardSlug, 'admissions')
 
   const listQ = useQuery({
-    queryKey: ['forum', 'topics', category, page, sort, keyword],
+    queryKey: ['forum', 'topics', boardSlug, page, sort, keyword],
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
                     params: {
-            ...(category === 'all' ? {} : { board: category }),
+            ...(boardSlug === 'all' ? {} : { board: boardSlug }),
             page,
             page_size: 20,
             sort,
@@ -628,17 +575,17 @@ function ForumListPage() {
               {(showAllBoards
                 ? boardTree
                 : boardTree.filter(
-                    (root, index) => index < 3 || boardWithin(category, root.slug),
+                    (root, index) => index < 3 || boardWithin(boardSlug, root.slug),
                   )
               ).map((root) => (
                 <button
                   key={root.slug}
                   type="button"
-                  aria-pressed={boardWithin(category, root.slug)}
+                  aria-pressed={boardWithin(boardSlug, root.slug)}
                   onClick={() => updateSearch({ board: root.slug, page: 1 })}
                   className={cn(
                     'min-h-9 rounded-full border px-3 text-xs transition-colors',
-                    boardWithin(category, root.slug)
+                    boardWithin(boardSlug, root.slug)
                       ? 'border-primary bg-primary font-semibold text-primary-foreground'
                       : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
                   )}
@@ -813,7 +760,7 @@ function ForumListPage() {
                 </span>
               </button>
               {boardTree.map((root) => {
-                const activeRoot = boardWithin(category, root.slug)
+                const activeRoot = boardWithin(boardSlug, root.slug)
                 return (
                   <div key={root.slug} className="mt-0.5">
                     <button
@@ -835,7 +782,7 @@ function ForumListPage() {
                     {activeRoot && root.children.length > 0 ? (
                       <div className="mb-1 ml-2 border-l pl-2">
                         {root.children.map((child) => {
-                          const activeChild = category === child.slug
+                          const activeChild = boardSlug === child.slug
                           return (
                             <button
                               key={child.slug}
@@ -909,7 +856,7 @@ function ForumListPage() {
                     { slug: 'admissions-recruit', label: '导师招生', count: admissionsRecruit?.total_topics ?? 0 },
                     { slug: 'admissions-seek', label: '学生找导师', count: admissionsSeek?.total_topics ?? 0 },
                   ].map((item) => {
-                    const active = category === item.slug
+                    const active = boardSlug === item.slug
                     return (
                       <button
                         key={item.slug}
@@ -1045,8 +992,7 @@ function ForumListPage() {
                       data-motion="forum-row"
                       className={cn(
                         'group relative flex min-w-0 items-start gap-2.5 py-4 sm:py-5',
-                        (t.category === 'notice' || t.category === 'announcements') &&
-                          'border-l-4 border-l-primary pl-4',
+                        t.is_pinned && 'border-l-4 border-l-primary pl-4',
                       )}
                     >
                     {t.cover_image_url ? (
@@ -1080,8 +1026,8 @@ function ForumListPage() {
                         {t.is_locked ? (
                           <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="已锁定" />
                         ) : null}
-                        {(t.category === 'notice' || t.category === 'announcements') ? (
-                          <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="社区公告" />
+                        {t.is_pinned ? (
+                          <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶公告" />
                         ) : null}
                         {t.is_fictional ? (
                           <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
@@ -1115,7 +1061,7 @@ function ForumListPage() {
 
                       <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
                         <span className="max-w-full truncate text-muted-foreground sm:max-w-[9rem]">
-                          {t.board_name ?? CATEGORY_LABEL[t.category] ?? '主题帖'}
+                          {t.board_name ?? '主题帖'}
                         </span>
                         <span aria-hidden>·</span>
                         {t.author ? (
@@ -1412,5 +1358,3 @@ function ForumListPage() {
     </div>
   )
 }
-
-export { CATEGORY_LABEL, CATEGORY_STYLE }

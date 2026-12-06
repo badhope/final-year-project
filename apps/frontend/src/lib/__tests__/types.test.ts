@@ -82,9 +82,8 @@ describe('SubmissionStatus union', () => {
       'resubmitted',
       'accepted',
       'rejected',
-      'approved',
     ]
-    expect(states).toHaveLength(9)
+    expect(states).toHaveLength(8)
     // 每个状态都是合法的字符串字面量
     for (const s of states) {
       expect(typeof s).toBe('string')

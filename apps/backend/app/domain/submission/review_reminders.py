@@ -49,7 +49,6 @@ REVIEW_DUE_DAYS = 14
 _DECISION_LABELS = {
     "accept": "通过",
     "accepted": "通过",
-    "approved": "通过",
     "minor_revision": "小改",
     "major_revision": "大改",
     "rework_requested": "退回修改",
@@ -123,7 +122,7 @@ async def send_decision_email(
     if not notifications.wants(author, "email_submission"):
         return
     base = settings.frontend_base_url.rstrip("/")
-    is_accept = decision in ("accept", "approved")
+    is_accept = decision == "accept"
     link = (
         f"{base}/submissions?submission={submission_id}" if submission_id else f"{base}/submissions"
     )

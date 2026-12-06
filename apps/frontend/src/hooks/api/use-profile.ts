@@ -39,7 +39,9 @@ export interface PublicProfileWork {
 export interface PublicProfileTopic {
   id: number
   title: string
-  category: string
+  board_id: number
+  board_slug: string | null
+  board_name: string | null
   reply_count: number
   created_at: string
   last_activity_at?: string

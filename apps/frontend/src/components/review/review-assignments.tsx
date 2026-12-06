@@ -131,7 +131,6 @@ const SUBMISSION_STATUS_LABELS: Record<SubmissionStatus, string> = {
   rework_requested: '待修改',
   resubmitted: '修改版待复核',
   accepted: '已录用',
-  approved: '已通过',
   rejected: '已不通过',
   withdrawn: '已撤稿',
 }

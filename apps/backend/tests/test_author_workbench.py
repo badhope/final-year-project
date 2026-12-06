@@ -59,8 +59,7 @@ async def test_profile_cards_match_filtered_submissions_and_distinct_public_work
         "rework_requested",
     ):
         await _submission(db_session, owner, status=state)
-    for state in ("accepted", "approved"):
-        await _submission(db_session, owner, status=state, resource_id=work_id)
+    await _submission(db_session, owner, status="accepted", resource_id=work_id)
     stats = (await client.get("/api/me/profile", headers=headers)).json()["work_stats"]
     for status, key in (("reviewing", "under_review"), ("needs_revision", "revision")):
         page = (

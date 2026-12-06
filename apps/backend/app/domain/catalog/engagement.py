@@ -346,7 +346,7 @@ async def journal_metrics(db: AsyncSession, tenant_id: Any) -> dict[str, Any]:
         for s in submissions
         if s.reviewed_at and s.submitted_at and s.reviewed_at > s.submitted_at
     )
-    accepted = sum(1 for s in submissions if s.status in ("accepted", "approved"))
+    accepted = sum(1 for s in submissions if s.status in ("accepted",))
     decided = len(submissions)
     avg_review_days = round(sum(review_days) / len(review_days), 1) if review_days else None
     median_review_days = round(review_days[len(review_days) // 2], 1) if review_days else None

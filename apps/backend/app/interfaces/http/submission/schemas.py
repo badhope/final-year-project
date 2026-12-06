@@ -19,9 +19,9 @@ from app.core.tracks import Track, normalize_track
 # 完整 workflow 状态机：
 #   pending → under_review → (major_revision | minor_revision | rework_requested | accepted | rejected)
 #   major_revision / minor_revision / rework_requested → resubmitted / under_review（再分配互评成员）
-#   accepted → 自动物化 Resource 入 catalog（等价于旧 approved，保留向后兼容）
-# pending = 作者已提交、待编辑分配互评成员；accepted = 旧 approved 的同义词。
-# 旧测试用 pending/approved/rejected 路径仍走原 review 端点，保持兼容。
+#   accepted → 自动物化 Resource 入 catalog（通过后自动进入内容库）
+# pending = 作者已提交、待编辑分配互评成员；accepted = 通过。
+# 终态只有 accepted / rejected / withdrawn；不再保留 approved 别名。
 SubmissionStatus = Literal[
     "pending",
     "under_review",
@@ -36,8 +36,6 @@ SubmissionStatus = Literal[
     "rejected",
     # 作者在终局决定前主动撤稿；记录、版本与互评历史全部保留。
     "withdrawn",
-    # 向后兼容别名（review 端点允许 approved 作为 accepted 的同义词写入）
-    "approved",
 ]
 SubmissionType = Literal["paper", "book", "dataset", "tutorial"]
 EditorDecision = Literal[

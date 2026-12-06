@@ -169,7 +169,7 @@ async def collect_metrics(db: AsyncSession, user: User) -> dict[str, int]:
         select(func.count(Submission.id)).where(
             Submission.tenant_id == tid,
             Submission.submitted_by == uid,
-            Submission.status.in_(("accepted", "approved")),
+            Submission.status.in_(("accepted",)),
         )
     )
     rejected = await count(

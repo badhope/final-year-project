@@ -91,7 +91,7 @@ def _published_works(user: User) -> Select[tuple[Resource]]:
     author_resources = select(Submission.resource_id).where(
         Submission.tenant_id == user.tenant_id,
         Submission.submitted_by == user.id,
-        Submission.status.in_(("accepted", "approved")),
+        Submission.status.in_(("accepted",)),
     )
     return select(Resource).where(
         Resource.tenant_id == user.tenant_id,

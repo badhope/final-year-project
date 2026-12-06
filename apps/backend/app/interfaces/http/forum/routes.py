@@ -34,6 +34,7 @@ from app.api.deps import (
     require_tenant_id,
     user_has_role,
 )
+from app.core.bootstrap import ensure_default_forum_boards
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
@@ -74,33 +75,6 @@ async def get_forum_image(filename: str) -> Response:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="图片不存在") from None
     mime = image_mime_for_name(filename)
     return Response(content=contents, media_type=mime, headers=IMAGE_CACHE_HEADERS)
-
-
-# 历史帖的 category 值仍是旧分类，列表按版块筛选时把它们映射到当前版块；
-# 只读兼容，创建接口不再接受 category。
-CATEGORY_BOARD: dict[str, tuple[str, ...]] = {
-    "discussion": ("discussion",),
-    "records": ("records",),
-    "collab": ("collab",),
-    "admissions": ("admissions",),
-    "admissions-recruit": ("admissions-recruit",),
-    "admissions-seek": ("admissions-seek",),
-    "life": ("life",),
-    "site": ("site",),
-    "planning": ("records",),
-    "lab-notes": ("records",),
-    "field-notes": ("records",),
-    "failures": ("records",),
-    "survival": ("life",),
-    "announcements": ("site",),
-    "feedback": ("site",),
-    "paper": ("discussion",),
-    "method": ("discussion",),
-    "question": ("discussion",),
-    "meta": ("site",),
-    "notice": ("site",),
-    "suggestion": ("site",),
-}
 
 
 class PassageIn(BaseModel):
@@ -176,8 +150,7 @@ class TopicOut(BaseModel):
     id: int
     title: str
     body: str
-    category: str
-    board_id: int | None = None
+    board_id: int
     is_fictional: bool = False
     cover_image_url: str | None = None
     board_slug: str | None = None
@@ -440,7 +413,6 @@ def _topic_out(
         id=t.id,
         title=t.title,
         body=t.body,
-        category=t.category,
         is_fictional=t.is_fictional,
         cover_image_url=getattr(t, "cover_image_url", None),
         board_id=t.board_id,
@@ -699,29 +671,14 @@ async def list_topics(
         )
     else:
         stmt = stmt.where(_visible_clause())
-    # 父板块筛选包含全部后代；历史帖没有 board_id 时按旧 category 归入对应版块。
-    selected_slugs: set[str] = set()
-    selected_ids: set[int] = set()
+    # 父板块筛选包含全部后代。归属只认 board_id，不再从旧 category 反推。
     if board:
         root = next((b for b in all_boards if b.slug == board), None)
         if root is None:
             return TopicListOut(
                 data=[], meta={"total": 0, "page": page, "page_size": page_size, "total_pages": 0}
             )
-        subtree = _subtree_ids(list(all_boards), root)
-        selected_ids = subtree
-        selected_slugs = {b.slug for b in all_boards if b.id in subtree}
-        selected_slugs |= {
-            old for old, boards in CATEGORY_BOARD.items() if any(b in selected_slugs for b in boards)
-        }
-
-    if selected_ids or selected_slugs:
-        clauses = []
-        if selected_ids:
-            clauses.append(ForumTopic.board_id.in_(selected_ids))
-        if selected_slugs:
-            clauses.append(ForumTopic.category.in_(selected_slugs))
-        stmt = stmt.where(or_(*clauses))
+        stmt = stmt.where(ForumTopic.board_id.in_(_subtree_ids(list(all_boards), root)))
     if sort == "unanswered":
         stmt = stmt.where(ForumTopic.reply_count == 0)
     elif sort == "featured":
@@ -921,7 +878,6 @@ async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
         await db.execute(
             select(
                 ForumTopic.board_id,
-                ForumTopic.category,
                 func.count(ForumTopic.id),
                 func.max(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at)),
             )
@@ -930,17 +886,14 @@ async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
                 ForumTopic.deleted_at.is_(None),
                 _visible_clause(),
             )
-            .group_by(ForumTopic.board_id, ForumTopic.category)
+            .group_by(ForumTopic.board_id)
         )
     ).all()
     direct: dict[int, dict[str, object]] = {
         b.id: {"topics": 0, "last_active": None} for b in boards
     }
-    legacy_slugs = {b.slug for b in boards}
-    for board_id, category, count, last in raw_counts:
+    for board_id, count, last in raw_counts:
         target = board_id if board_id in direct else None
-        if target is None and category in legacy_slugs:
-            target = next((b.id for b in boards if b.slug == category), None)
         if target is None:
             continue
         direct[target]["topics"] = int(str(direct[target]["topics"])) + int(str(count))
@@ -1304,19 +1257,21 @@ async def create_topic(
     )
     if (payload.board_id is not None or payload.board_slug is not None) and board is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="版块不存在")
-    # 三步发布：用户不选分区时，系统按标题/正文自动落到最接近的既有版块。
+    # 用户不选分区时，系统按标题/正文自动落到最接近的既有版块。
     if board is None:
         inferred_slug = _auto_board_slug(payload.title, payload.body)
         board = await _resolve_board(db, tenant_id, board_slug=inferred_slug)
         if board is None:
+            await ensure_default_forum_boards(db, tenant_id)
             board = await _resolve_board(db, tenant_id, board_slug="discussion")
-    if board is not None and not board.is_active:
+    if board is None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块尚未初始化")
+    if not board.is_active:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块已关闭")
-    category = board.slug if board is not None else "discussion"
     base_policy = await moderation.get_policy(db, tenant_id)
     policy = moderation.effective_policy(
         base_policy,
-        board_slug=board.slug if board is not None else None,
+        board_slug=board.slug,
         role="admin" if current_user.is_admin else current_user.role,
     )
     assessment = assess_text(
@@ -1374,10 +1329,9 @@ async def create_topic(
         author_id=current_user.id,
         title=payload.title.strip(),
         body=payload.body.strip(),
-        category=category,
         is_fictional=payload.is_fictional,
         cover_image_url=_clean_cover(payload.cover_image_url),
-        board_id=board.id if board is not None else None,
+        board_id=board.id,
         paper_id=linked_paper_id,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
@@ -1832,8 +1786,8 @@ async def edit_topic(
         if blocked is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
 
-    new_category = topic.category
     new_board_id = topic.board_id
+    new_board_slug = None
     if payload.board_id is not None:
         board = await _resolve_board(db, tenant_id, board_id=payload.board_id)
         if board is None:
@@ -1841,7 +1795,7 @@ async def edit_topic(
         if not board.is_active:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块已关闭")
         new_board_id = board.id
-        new_category = board.slug
+        new_board_slug = board.slug
 
     # Resolve the linkage before mutating the row: a rejected paper must not
     # leave a half-applied topic in the session.
@@ -1877,7 +1831,6 @@ async def edit_topic(
     topic.title = new_title
     topic.body = new_body
     topic.board_id = new_board_id
-    topic.category = new_category
     topic.paper_id = new_paper_id
     if not keep_passage:
         topic.passage_quote = None
@@ -1889,15 +1842,11 @@ async def edit_topic(
         topic.cover_image_url = new_cover
     # 已公开或需修改的主题再次改正文时，重新进入人工核验，避免先通过再改成广告。
     if payload.title is not None or payload.body is not None:
-        edit_board = (
-            await _resolve_board(db, tenant_id, board_id=new_board_id)
-            if new_board_id is not None
-            else None
-        )
+        edit_board = await _resolve_board(db, tenant_id, board_id=new_board_id)
         base_policy = await moderation.get_policy(db, tenant_id)
         policy = moderation.effective_policy(
             base_policy,
-            board_slug=edit_board.slug if edit_board is not None else new_category,
+            board_slug=edit_board.slug if edit_board is not None else new_board_slug,
             role="admin" if current_user.is_admin else current_user.role,
         )
         assessment = assess_text(

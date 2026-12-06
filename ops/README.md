@@ -14,8 +14,6 @@
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
 | `install-automation.sh` | 一次性 | 把 health/refresh 安装到 `/usr/local/lib/rubbish-ops`，幂等写 `/etc/cron.d/rubbish-automation`；不重复备份演练 |
-| `drop-garbage-tables.sh` | 手动（服务器） | **默认 dry-run**；清点 19 张垃圾表，排除 2 回滚点，逐表 `pg_dump -t` 归档后 DROP（P1 #16） |
-| `inspect-review-scores.sh` | 手动（服务器） | **只读**探查 review_scores 的 tenant_id 来源，决定 RLS 处置路径（P1 #13） |
 
 日志：`/var/log/rubbish-health.log`、`/var/log/rubbish-refresh.log`、`/var/log/rubbish-telemetry.log`、`/var/log/rubbish-backup-verify.log`（生产备份日志 `/var/log/rubbish-backup.log`）。
 

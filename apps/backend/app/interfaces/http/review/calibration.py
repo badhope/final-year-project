@@ -346,7 +346,7 @@ async def create_calibration_samples(
             .join(ReviewReport, ReviewReport.assignment_id == ReviewAssignment.id)
             .where(
                 Submission.tenant_id == tenant_id,
-                Submission.status.in_(("accepted", "approved", "under_review", "resubmitted")),
+                Submission.status.in_(("accepted", "under_review", "resubmitted")),
                 ReviewAssignment.tenant_id == tenant_id,
                 ReviewAssignment.status == "completed",
                 ReviewAssignment.completed_at.is_not(None),

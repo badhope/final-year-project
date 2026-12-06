@@ -128,7 +128,6 @@ function statusBadge(status: SubmissionStatus) {
     case 'rework_requested':
       return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
     case 'accepted':
-    case 'approved':
       return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已公开</Badge>
     case 'rejected':
       return <Badge variant="destructive">已不通过</Badge>

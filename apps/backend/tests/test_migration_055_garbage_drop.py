@@ -2,7 +2,7 @@
 
 生产累积了 ~19 张手工备份/草稿表（``*_bak_*`` / ``*_backup_YYYYMMDD`` /
 ``p0_fix`` …）。仓库今天只能验证一个垃圾名 ``users_backup_20261107``，其余
-生产独有名单由 ops/drop-garbage-tables.sh 运行时清点归档后删除。本迁移只删
+生产独有名单已由一次性清点脚本归档后删除，脚本在 1.21.0 收尾时移除。本迁移只删
 可验证名，且**明确保留**两个 20261112 回滚点。这里用 importlib 加载 055 +
 真实 SQLite MigrationContext 执行 upgrade()，验证：
 

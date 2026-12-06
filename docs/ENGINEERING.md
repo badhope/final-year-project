@@ -34,8 +34,11 @@ Do not create a second router for the same resource. Do not put business rules i
 
 ## Versioning and release
 
-- Versions are three-part `MAJOR.MINOR.PATCH`; the current line is `1.20.x`. A small fix or UI iteration bumps only the last digit; do not spend `1.20` on a patch.
-- Update `VERSION`, `apps/backend/pyproject.toml`, `apps/backend/app/__init__.py`, `apps/backend/uv.lock`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, and `CHANGELOG.md` in the same commit.
+- Versions are three-part `MAJOR.MINOR.PATCH`; the current line is `1.21.x`.
+- Bump `PATCH` only for bug fixes, copy, styles, or a small compatibility fix that adds no capability.
+- Bump `MINOR` for a user-visible capability, a staged UX refactor, or a feature batch that needs a data migration. A stage must move `MINOR`; do not leave dozens of feature batches inside one `1.20.x` line.
+- Bump `MAJOR` only when a public protocol, authentication method, or data model becomes externally incompatible and callers must migrate. Internal cleanup of endpoints with no external contract stays in `MINOR`.
+- Update `VERSION`, `apps/backend/pyproject.toml`, `apps/backend/app/__init__.py`, `apps/backend/uv.lock`, `apps/frontend/package.json`, `apps/frontend/package-lock.json`, and `CHANGELOG.md` in the same commit. If those disagree, the release is not ready.
 - Keep `main` deployable. Feature work lands through a pull request or a single release commit; the three release mirrors (`origin` GitHub `badhope`, `gitee`, `gitcode`) all point at `main` and no long-lived branches are kept.
 - A release note must state what changed for a user, what was removed or redirected, and what was verified. "Refactor" alone is not a release note.
 

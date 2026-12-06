@@ -17,6 +17,12 @@ HOST="${HOST:-rubbish-ops@103.116.247.174}"
 STAMP="$(date +%Y%m%d%H%M%S)"
 TGZ="/tmp/rubbish-code-${STAMP}.tgz"
 VERSION="$(cat "$(dirname "$0")/../VERSION")"
+# Two-phase releases (a migration that drops a column the old slot still reads):
+#   ALEMBIC_PRE_TARGET=094_submission_status ALEMBIC_POST_TARGET=head bash ops/deploy-zero.sh
+# The pre phase must be backward-compatible with the old slot; the post phase
+# runs only after the old slot has drained.
+ALEMBIC_PRE_TARGET="${ALEMBIC_PRE_TARGET:-head}"
+ALEMBIC_POST_TARGET="${ALEMBIC_POST_TARGET:-}"
 
 cd "$(dirname "$0")/../apps/backend"
 tar czf "$TGZ" --exclude='__pycache__' --exclude='*.pyc' --exclude='*.db*' \
@@ -25,7 +31,7 @@ tar czf "$TGZ" --exclude='__pycache__' --exclude='*.pyc' --exclude='*.db*' \
 retry() { local n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; n=$((n+1)); sleep 3; done; }
 retry scp -q "$TGZ" "$HOST:/tmp/"
 
-retry ssh "$HOST" "STAMP='$STAMP' EXPECT='$VERSION' bash -s" <<'REMOTE'
+retry ssh "$HOST" "STAMP='$STAMP' EXPECT='$VERSION' PRE_TARGET='$ALEMBIC_PRE_TARGET' POST_TARGET='$ALEMBIC_POST_TARGET' bash -s" <<'REMOTE'
 set -euo pipefail
 BLUE=/opt/rubbish-app
 GREEN=/opt/rubbish-app-green
@@ -33,6 +39,8 @@ ENVFILE=/www/wwwroot/rubbish.argjiemi.cn/.env
 NGX=/www/server/panel/vhost/nginx/00-rubbish-backend.conf
 ACTIVE_FILE=${BLUE}/.active-slot
 KEEP_ROLLBACK=3
+PRE_TARGET=${PRE_TARGET:-head}
+POST_TARGET=${POST_TARGET:-}
 
 active=$(cat "$ACTIVE_FILE" 2>/dev/null || echo blue)
 if [ "$active" = blue ]; then tgt_dir=$GREEN; tgt_unit=rubbish-app-green; tgt_port=8081; old_unit=rubbish-app; tgt_slot=green
@@ -59,7 +67,7 @@ sudo -n chown -R deploy:deploy "$tgt_dir"
 # 迁移：共享 venv + 新代码的 migration 目录；失败就别启动新槽。
 # 迁移必须用「迁移角色」跑：应用角色没有 schema public 的 CREATE 权限
 # （RLS 也正因如此才拦得住它）；.env 里的 RUBBISH_MIGRATE_DATABASE_URL 才有。
-sudo -n -u deploy bash -lc "set -a; . $ENVFILE; set +a; cd $tgt_dir && RUBBISH_DATABASE_URL=\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL} /opt/rubbish-app/.venv/bin/python -m alembic upgrade head" \
+sudo -n -u deploy bash -lc "set -a; . $ENVFILE; set +a; cd $tgt_dir && RUBBISH_DATABASE_URL=\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL} /opt/rubbish-app/.venv/bin/python -m alembic upgrade '$PRE_TARGET'" \
   || { echo "MIGRATION_FAILED"; exit 1; }
 
 if ! sudo -n systemctl start "$tgt_unit"; then
@@ -101,6 +109,17 @@ if sudo -n systemctl is-active --quiet "$old_unit"; then
     || echo "WARN: 旧槽延迟停止未安排，请手动停 $old_unit"
 fi
 sudo -n bash -lc "echo '$tgt_slot' > '$ACTIVE_FILE'"
+
+if [ -n "$POST_TARGET" ]; then
+  # 旧槽还挂着 keep-alive（默认 75s），100s 后再停；多留 30s 再动只被旧代码依赖的列。
+  echo "waiting 130s for the old slot to drain before post-migration"
+  sleep 130
+  if sudo -n -u deploy bash -lc "set -a; . $ENVFILE; set +a; cd $tgt_dir && RUBBISH_DATABASE_URL=\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL} /opt/rubbish-app/.venv/bin/python -m alembic upgrade '$POST_TARGET'"; then
+    echo "post-migration ok target=$POST_TARGET"
+  else
+    echo "WARN: post-migration failed target=$POST_TARGET; site stays on the new slot, retry before the next release"
+  fi
+fi
 
 # 只留最近几个回滚包
 ls -1dt "${BLUE}"/rollback-code-* 2>/dev/null | tail -n +$((KEEP_ROLLBACK+1)) | xargs -r sudo -n rm -rf

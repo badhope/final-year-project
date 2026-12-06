@@ -419,7 +419,7 @@ async def export_my_data(
             "id": row.id,
             "title": row.title,
             "body": row.body,
-            "category": row.category,
+            "board_id": row.board_id,
             "is_fictional": row.is_fictional,
             "reply_count": row.reply_count,
             "created_at": iso(row.created_at),

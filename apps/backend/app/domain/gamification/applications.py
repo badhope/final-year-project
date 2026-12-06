@@ -45,7 +45,7 @@ def _profile_payload(
 
 
 async def accepted_paper_count(db: AsyncSession, user: User) -> int:
-    """该作者被本站通过的作品数（accepted / approved；供 L4 指标与 L5 画像共用）。"""
+    """该作者被本站通过的作品数（accepted；供 L4 指标与 L5 画像共用）。"""
     return int(
         (
             await db.execute(
@@ -54,7 +54,7 @@ async def accepted_paper_count(db: AsyncSession, user: User) -> int:
                 .where(
                     Submission.submitted_by == user.id,
                     Submission.tenant_id == user.tenant_id,
-                    Submission.status.in_(("accepted", "approved")),
+                    Submission.status.in_(("accepted",)),
                     Resource.tenant_id == user.tenant_id,
                 )
             )
@@ -72,7 +72,7 @@ async def reviewer_profile(db: AsyncSession, user: User) -> dict[str, object]:
                 .where(
                     Submission.submitted_by == user.id,
                     Submission.tenant_id == user.tenant_id,
-                    Submission.status.in_(("accepted", "approved")),
+                    Submission.status.in_(("accepted",)),
                     Resource.tenant_id == user.tenant_id,
                 )
             )

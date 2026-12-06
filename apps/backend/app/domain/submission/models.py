@@ -6,7 +6,7 @@ Single table, tenant-scoped with RLS:
   editor review. Mirrors the catalog ``Resource`` field shape so an
   approval can materialize a Resource with no field reshuffling. The
   ``resource_id`` column is set when (and only when) the submission is
-  approved and the corresponding catalog Resource has been created.
+  accepted and the corresponding catalog Resource has been created.
 
 The reviewer + submitter FKs point at ``users.id`` in the core schema;
 the resource FK points at ``catalog.resources.id``. All cross-module FKs
@@ -50,8 +50,8 @@ REVISION_STATUSES = ("major_revision", "minor_revision", "rework_requested")
 class Submission(Base, TenantScopedMixin):
     """An author-submitted record awaiting editor review.
 
-    Status lifecycle: ``pending`` → ``approved`` | ``rejected``
-    (terminal). Once approved, ``resource_id`` points at the
+    Status lifecycle: ``pending`` → ``accepted`` | ``rejected``
+    (terminal). Once accepted, ``resource_id`` points at the
     catalog Resource materialized from this submission; until then it
     is NULL.
     """
@@ -147,8 +147,8 @@ class Submission(Base, TenantScopedMixin):
     )
 
     # Workflow fields。
-    # status 兼容旧值 pending/approved/rejected，同时支持
-    # pending/under_review/rework_requested/major_revision/minor_revision/resubmitted/accepted/rejected。
+    # status 当前状态机：pending/under_review/rework_requested/major_revision/
+    # minor_revision/resubmitted/accepted/rejected/withdrawn。
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending", index=True)
     # 赛道（serious / absurd）：历史字段，已下线（见 core/tracks.py），
     # 作者侧由 schema 归一为 serious；通过物化时原样带到

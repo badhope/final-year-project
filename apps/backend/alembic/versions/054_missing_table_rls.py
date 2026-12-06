@@ -18,7 +18,7 @@ fresh database it builds them (matching the ORM models, so the chain produces
 a complete schema); on production they already exist, so creation is skipped
 and only RLS is added. ``review_scores`` is deliberately excluded — it is a
 production-only legacy table whose tenant_id provenance is unverified; see
-ops/inspect-review-scores.sh and docs/p1-audit-garbage-tables.md.
+the production inventory audit (completed in 1.21.0).
 
 Downgrade disables RLS on the five tables but does NOT drop the three
 create-if-missing tables: on production they pre-exist this migration and may

@@ -92,7 +92,7 @@ async def check_against_site(
         select(Submission.id, Submission.title, Submission.abstract)
         .where(
             Submission.tenant_id == tenant_id,
-            Submission.status.in_(("accepted", "approved", "published")),
+            Submission.status.in_(("accepted",)),
         )
         .order_by(Submission.id.desc())
         .limit(limit)

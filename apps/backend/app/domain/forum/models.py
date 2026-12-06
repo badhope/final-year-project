@@ -67,17 +67,13 @@ class ForumTopic(Base, TenantScopedMixin):
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    # 新树形版块。为空时回退到旧 category（兼容存量帖与旧客户端）。
-    board_id: Mapped[int | None] = mapped_column(
+    # 版块是唯一归属：发帖时一定会解析到一个既有版块，不再保留旧 category 副本。
+    board_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("forum_boards.id", ondelete="SET NULL"),
-        nullable=True,
+        nullable=False,
         index=True,
     )
-    # 版块：论文沙龙 / 方法与写作 / 学术生存 / 组队招募 / 站务公告。
-    # notice 是「站务公告」下的官方公告子类，只有编辑与管理员能发。
-    # 保留旧字段作为兼容别名；新帖同时写入 board.slug。
-    category: Mapped[str] = mapped_column(String(20), nullable=False, default="discussion")
     # 作者声明的虚构属性：帖子可能是小说、寓言、角色扮演或假设情境。
     is_fictional: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 封面：可选的一张图，详情页头图和列表缩略图共用。只存站内上传路径，

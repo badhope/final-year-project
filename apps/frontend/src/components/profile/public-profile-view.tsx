@@ -41,31 +41,6 @@ function fmtDate(value: string | null): string {
   return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
 }
 
-const TOPIC_CATEGORY_LABELS: Record<string, string> = {
-  discussion: '写作讨论',
-  records: '记录与复盘',
-  collab: '组队招募',
-  admissions: '招生与导师',
-  'admissions-recruit': '导师招生',
-  'admissions-seek': '学生找导师',
-  life: '创作生活',
-  site: '站务与反馈',
-  research: '记录与复盘',
-  planning: '记录与复盘',
-  'lab-notes': '记录与复盘',
-  'field-notes': '记录与复盘',
-  'failures': '记录与复盘',
-  survival: '创作生活',
-  announcements: '站务与反馈',
-  feedback: '站务与反馈',
-  paper: '写作讨论',
-  method: '写作讨论',
-  meta: '站务与反馈',
-  notice: '站务与反馈',
-  question: '写作讨论',
-  suggestion: '站务与反馈',
-}
-
 const STAT_ITEMS = [
   { key: 'works', zh: '作品', en: 'Works', icon: BookOpen },
   { key: 'forum_topics', zh: '主题帖', en: 'Threads', icon: MessageSquareText },
@@ -439,7 +414,7 @@ export function PublicProfileView({
                               </span>
                             ) : null}
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
-                              <span>{TOPIC_CATEGORY_LABELS[topic.category] ?? topic.category}</span>
+                              <span>{topic.board_name ?? '主题帖'}</span>
                               <span aria-hidden>·</span>
                               <span>{topic.reply_count} 回应</span>
                               <span aria-hidden>·</span>

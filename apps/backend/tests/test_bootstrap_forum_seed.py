@@ -53,7 +53,6 @@ async def test_bootstrap_seeds_admissions_guide_once(
         )
     ).scalar_one()
     assert topic.board_id == board.id
-    assert topic.category == "admissions"
     assert topic.is_pinned is True
     assert topic.moderation_status == "published"
     assert topic.published_at is not None

@@ -60,7 +60,6 @@ const STATUS_LABEL: Record<string, string> = {
   rework_requested: '待修改',
   resubmitted: '已重交',
   accepted: '已公开',
-  approved: '已公开',
   rejected: '未通过',
   withdrawn: '已撤回',
 }
@@ -123,7 +122,7 @@ export function MeOverview({
   const works = recentWorks.data?.data ?? []
   const nextWork =
     works.find((work) => REVISION_STATUSES.has(work.status)) ??
-    works.find((work) => !['accepted', 'approved', 'rejected', 'withdrawn'].includes(work.status)) ??
+    works.find((work) => !['accepted', 'rejected', 'withdrawn'].includes(work.status)) ??
     works[0]
   const draftCount = workStats?.draft
   const nextTitle = nextWork?.title ?? (draftCount ? `你有 ${draftCount} 份草稿` : '还没有开始写')

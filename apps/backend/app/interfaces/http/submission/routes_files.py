@@ -792,7 +792,7 @@ async def upload_submission_cover(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the submitter can upload a cover",
         )
-    if entry.status in ("accepted", "approved", "rejected"):
+    if entry.status in ("accepted", "rejected"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot change cover in status '{entry.status}'",
@@ -853,7 +853,7 @@ async def select_submission_cover(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only the submitter can choose a cover",
         )
-    if entry.status in ("accepted", "approved", "rejected"):
+    if entry.status in ("accepted", "rejected"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot change cover in status '{entry.status}'",

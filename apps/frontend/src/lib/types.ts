@@ -603,7 +603,6 @@ export interface ResourceListParams {
 // --- Submission ---
 // 完整 workflow：pending → under_review → (major_revision | minor_revision | rework_requested | accepted | rejected)
 //   major_revision / minor_revision / rework_requested → resubmitted / under_review（作者重交后再分配）
-// approved/rejected 是旧 review 端点的别名，保留向后兼容
 export type SubmissionStatus =
   | 'pending'
   | 'under_review'
@@ -613,7 +612,6 @@ export type SubmissionStatus =
   | 'resubmitted'
   | 'accepted'
   | 'rejected'
-  | 'approved'
   | 'withdrawn'
 export type SubmissionType = 'paper' | 'book' | 'dataset' | 'tutorial'
 export type MySubmissionFilter = SubmissionStatus | 'reviewing' | 'needs_revision'
@@ -673,8 +671,6 @@ export type EditorDecision =
   | 'minor_revision'
   | 'major_revision'
   | 'reject'
-  | 'approved'
-  | 'rejected'
 
 export interface SubmissionDecision {
   decision: EditorDecision

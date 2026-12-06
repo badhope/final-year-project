@@ -36,7 +36,6 @@ function resolveStep(status: SubmissionStatus): { current: number; rejected: boo
     case 'rework_requested':
       return { current: 2, rejected: false }
     case 'accepted':
-    case 'approved':
       return { current: 3, rejected: false }
     case 'rejected':
       return { current: 2, rejected: true }

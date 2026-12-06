@@ -64,6 +64,12 @@ import type {
 } from '@/lib/types'
 import { DISCIPLINES } from '@/lib/disciplines'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
+import {
+  SUBMISSION_KINDS,
+  findSubmissionKind,
+  submissionKindId,
+  submissionKindLabel,
+} from '@/lib/submission-kinds'
 import { extractError, parseListField } from '@/lib/utils'
 import { checkManuscript, type ManuscriptIssue } from '@/lib/manuscript-checks'
 import { Badge } from '@/components/ui/badge'
@@ -72,6 +78,13 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 // ---------------------------------------------------------------------------
 // 路由：/submissions/new?edit=<id>
@@ -1444,64 +1457,46 @@ function StepBibliography({
         </p>
       </div>
 
-            {/* 作品类型：研究文章 / 荒诞写作 / 自由创作 */}
-      <div className="space-y-2">
-        <Label>作品类型</Label>
-        <div className="grid max-w-2xl grid-cols-1 gap-2 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => {
-              set('type', 'paper')
-              set('paperKind', 'serious')
-            }}
+      {/* 作品类型：赛道配置在 lib/submission-kinds.ts，后续新增赛道只加一条数据。 */}
+      <div className="max-w-2xl space-y-2">
+        <Label htmlFor="w-kind">作品类型</Label>
+        <Select
+          value={submissionKindId(form.type, form.paperKind)}
+          onValueChange={(id) => {
+            const kind = findSubmissionKind(id)
+            set('type', kind.type)
+            set('paperKind', kind.paperKind)
+          }}
+        >
+          <SelectTrigger
+            id="w-kind"
             className={[
-              'rounded-lg border px-4 py-3 text-left text-sm transition-colors',
-              form.type === 'paper' && form.paperKind === 'serious'
-                ? 'border-primary bg-primary/5 font-medium'
-                : 'border-border bg-card hover:bg-muted/40',
-            ].join(' ')}
-          >
-            研究长文
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              把真问题写实，材料能对上，论证走完
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              set('type', 'paper')
-              set('paperKind', 'absurd')
-            }}
-            className={[
-              'rounded-lg border px-4 py-3 text-left text-sm transition-colors',
+              'h-11 w-full bg-background',
               form.type === 'paper' && form.paperKind === 'absurd'
-                ? 'border-absurd bg-absurd-soft font-medium'
-                : 'border-border bg-card hover:bg-muted/40',
+                ? 'border-absurd'
+                : '',
             ].join(' ')}
           >
-            荒诞写作
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              用正经文章格式，论证一个荒诞命题
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => set('type', 'tutorial')}
-            className={[
-              'rounded-lg border px-4 py-3 text-left text-sm transition-colors',
-              form.type === 'tutorial'
-                ? 'border-primary bg-primary/5 font-medium'
-                : 'border-border bg-card hover:bg-muted/40',
-            ].join(' ')}
-          >
-            自由创作
-            <span className="mt-0.5 block text-xs text-muted-foreground">
-              小说、随笔、评论、指南、吐槽。不用套研究骨架，想怎么写就怎么写
-            </span>
-          </button>
-        </div>
+            <SelectValue placeholder="选择作品类型" />
+          </SelectTrigger>
+          <SelectContent>
+            {SUBMISSION_KINDS.map((kind) => (
+              <SelectItem key={kind.id} value={kind.id}>
+                <span className="flex w-full items-center justify-between gap-4">
+                  <span>{kind.label}</span>
+                  {kind.badge ? (
+                    <span className="text-[11px] text-muted-foreground">{kind.badge}</span>
+                  ) : null}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          {findSubmissionKind(submissionKindId(form.type, form.paperKind)).description}
+        </p>
         <p className="text-[11px] leading-5 text-muted-foreground">
-          研究长文和荒诞写作都可以申请互评，区别只在命题是否荒诞；自由创作不套固定格式。
+          选择类型会决定写作骨架、页面版式与能否申请互评；后续新增的赛道也会出现在这个下拉里。
         </p>
       </div>
 
@@ -2341,13 +2336,7 @@ function StepReview({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <div className="text-xs text-muted-foreground">类型</div>
-            <div>
-              {form.type === 'tutorial'
-                ? '自由创作'
-                : form.paperKind === 'absurd'
-                  ? '荒诞写作'
-                  : '研究长文'}
-            </div>
+            <div>{submissionKindLabel(form.type, form.paperKind)}</div>
           </div>
           <div>
             <div className="text-xs text-muted-foreground">主话题</div>

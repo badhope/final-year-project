@@ -181,7 +181,6 @@ function statusBadge(
     case 'resubmitted':
       return <Badge className="bg-primary/15 text-primary">修改版</Badge>
     case 'accepted':
-    case 'approved':
       if (resourcePublicationStatus === 'draft') {
         return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">已通过 · 草稿</Badge>
       }

@@ -9,9 +9,10 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.bootstrap import ensure_default_forum_boards
 from app.core.security import hash_password
 from app.core.time import utcnow
-from app.domain.forum.models import ForumTopic
+from app.domain.forum.models import ForumBoard, ForumTopic
 from app.domain.forum.reminders import run_moderation_sla_reminders
 from app.domain.notifications.email_outbox import (
     EmailOutboxConflict,
@@ -115,9 +116,12 @@ async def test_forum_sla_reminder_only_fires_once(
     db_session: AsyncSession, admin_user: dict, test_user: dict
 ) -> None:
     tenant = await _tenant(db_session)
+    await ensure_default_forum_boards(db_session, tenant.id)
+    board = (await db_session.execute(select(ForumBoard).limit(1))).scalar_one()
     topic = ForumTopic(
         tenant_id=tenant.id,
         author_id=test_user["user_id"],
+        board_id=board.id,
         title="人工核验超时样本",
         body="这是一段足够长的主题帖正文，用来验证 SLA 超时提醒只发一次。",
         moderation_status="manual_review",

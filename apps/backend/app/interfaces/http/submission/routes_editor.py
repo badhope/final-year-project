@@ -533,7 +533,7 @@ async def list_submissions(
     status_filter: str = Query(
         default=None,
         alias="status",
-        pattern=r"^(pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|approved|rejected|withdrawn|revision)$",
+        pattern=r"^(pending|under_review|major_revision|minor_revision|resubmitted|rework_requested|accepted|rejected|withdrawn|revision)$",
     ),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
@@ -558,7 +558,7 @@ async def list_submissions(
         )
     elif status_filter is not None:
         query = query.where(Submission.status == status_filter)
-    if status_filter in ("accepted", "approved"):
+    if status_filter in ("accepted",):
         # 内容台的“已通过”只展示每部作品最近一次通过记录；历史重复提交
         # 仍在“全部”和详情/版本里可查，避免同一篇文章在列表里出现两三次。
         query = query.where(
@@ -568,7 +568,7 @@ async def list_submissions(
                     select(func.max(Submission.id))
                     .where(
                         Submission.tenant_id == tenant_id,
-                        Submission.status.in_(("accepted", "approved")),
+                        Submission.status.in_(("accepted",)),
                         Submission.resource_id.is_not(None),
                     )
                     .group_by(Submission.resource_id)
@@ -1539,7 +1539,7 @@ async def request_rework(
     entry = await _get_or_404(db, submission_id)
     if entry.submitted_by == current_user.id:
         raise HTTPException(status_code=403, detail="Cannot request rework on own submission")
-    if entry.status in ("accepted", "approved", "rejected", "withdrawn"):
+    if entry.status in ("accepted", "rejected", "withdrawn"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot request rework in terminal status '{entry.status}'",
@@ -1712,7 +1712,7 @@ async def waive_review(
     entry = await _get_or_404(db, submission_id)
     if entry.submitted_by == current_user.id:
         raise HTTPException(status_code=403, detail="Cannot waive review on own submission")
-    if entry.status in ("accepted", "approved", "rejected"):
+    if entry.status in ("accepted", "rejected"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot waive review in terminal status '{entry.status}'",

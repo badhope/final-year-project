@@ -50,7 +50,7 @@ from app.models import AuditLog, User
 
 router = APIRouter(tags=["workbench"])
 
-DECIDED_STATUSES = ("accepted", "approved", "rejected")
+DECIDED_STATUSES = ("accepted", "rejected")
 ACTIVE_ASSIGNMENT_STATUSES = ("pending", "accepted")
 
 

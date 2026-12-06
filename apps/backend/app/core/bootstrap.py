@@ -108,7 +108,7 @@ async def _ensure_admin_user(session: AsyncSession, tenant: Tenant) -> User:
     return user
 
 
-async def _ensure_default_forum_boards(session: AsyncSession, tenant: Tenant) -> None:
+async def ensure_default_forum_boards(session: AsyncSession, tenant_id: object) -> None:
     """Ensure every shipped board exists, without touching operator edits.
 
     Early versions seeded only when the tenant had no boards at all, which
@@ -117,7 +117,7 @@ async def _ensure_default_forum_boards(session: AsyncSession, tenant: Tenant) ->
     and sort orders are left alone so admins can keep their own structure.
     """
     rows = (
-        (await session.execute(select(ForumBoard).where(ForumBoard.tenant_id == tenant.id)))
+        (await session.execute(select(ForumBoard).where(ForumBoard.tenant_id == tenant_id)))
         .scalars()
         .all()
     )
@@ -128,7 +128,7 @@ async def _ensure_default_forum_boards(session: AsyncSession, tenant: Tenant) ->
             continue
         parent_id = existing.get(parent_slug) if parent_slug else None
         board = ForumBoard(
-            tenant_id=tenant.id,
+            tenant_id=tenant_id,
             parent_id=parent_id,
             slug=slug,
             name=name,
@@ -144,7 +144,7 @@ async def _ensure_default_forum_boards(session: AsyncSession, tenant: Tenant) ->
         await session.commit()
         logger.info(
             "default_forum_boards_ensured",
-            tenant_id=str(tenant.id),
+            tenant_id=str(tenant_id),
             created=created,
             total=len(existing),
         )
@@ -188,7 +188,6 @@ async def _ensure_admissions_guide(session: AsyncSession, tenant: Tenant, admin:
             title=ADMISSIONS_GUIDE_TITLE,
             body=ADMISSIONS_GUIDE_BODY,
             board_id=int(board.id),
-            category="admissions",
             moderation_status="published",
             is_pinned=True,
             published_at=now,
@@ -234,7 +233,7 @@ async def run_bootstrap() -> None:
         # reviewer/editor flows directly.
         await _ensure_review_roles(session, tenant)
         await _ensure_admin_roles(session, tenant)
-        await _ensure_default_forum_boards(session, tenant)
+        await ensure_default_forum_boards(session, tenant.id)
         await _ensure_admissions_guide(session, tenant, admin)
 
 

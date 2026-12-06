@@ -71,9 +71,8 @@ interface ForumTopic {
   id: number
   title: string
   body: string
-  category: string
-  board_id: number | null
-  board_slug: string | null
+  board_id: number
+  board_slug: string
   board_name: string | null
   is_fictional: boolean
   cover_image_url?: string | null
@@ -129,32 +128,6 @@ interface ForumReply {
   viewer_reactions?: string[]
   viewer_can_edit?: boolean
   viewer_can_delete?: boolean
-}
-
-const CATEGORY_LABEL: Record<string, string> = {
-  discussion: '写作讨论',
-  records: '记录与复盘',
-  collab: '组队招募',
-  admissions: '招生与导师',
-  'admissions-recruit': '导师招生',
-  'admissions-seek': '学生找导师',
-  life: '创作生活',
-  site: '站务与反馈',
-  // 旧话题兜底
-  research: '记录与复盘',
-  planning: '记录与复盘',
-  'lab-notes': '记录与复盘',
-  'field-notes': '记录与复盘',
-  failures: '记录与复盘',
-  survival: '创作生活',
-  announcements: '站务与反馈',
-  feedback: '站务与反馈',
-  paper: '写作讨论',
-  method: '写作讨论',
-  meta: '站务与反馈',
-  notice: '站务与反馈',
-  question: '写作讨论',
-  suggestion: '站务与反馈',
 }
 
 const REACTIONS: {
@@ -954,7 +927,7 @@ function ForumTopicPage() {
                 置顶
               </Badge>
             )}
-            <Badge variant="outline">{topic.board_name ?? CATEGORY_LABEL[topic.category] ?? topic.category}</Badge>
+            <Badge variant="outline">{topic.board_name ?? '主题帖'}</Badge>
             {topic.moderation_status && topic.moderation_status !== 'published' ? (
               <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
             ) : null}

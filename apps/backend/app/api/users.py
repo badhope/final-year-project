@@ -294,7 +294,7 @@ async def get_public_profile(
     from app.core.time import utcnow
     from app.domain.catalog.models import Resource
     from app.domain.follows.models import AuthorFollow
-    from app.domain.forum.models import ForumReply, ForumTopic
+    from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
     from app.domain.gamification.badges import BADGE_BY_KEY
     from app.domain.gamification.models import UserAchievement
     from app.domain.submission.models import Submission
@@ -326,7 +326,7 @@ async def get_public_profile(
             .where(
                 Submission.tenant_id == tenant_id,
                 Submission.submitted_by == user.id,
-                Submission.status.in_(("accepted", "approved")),
+                Submission.status == "accepted",
                 Resource.tenant_id == tenant_id,
                 Resource.publication_status == "published",
                 or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
@@ -354,7 +354,7 @@ async def get_public_profile(
             .where(
                 Submission.tenant_id == tenant_id,
                 Submission.submitted_by == user.id,
-                Submission.status.in_(("accepted", "approved")),
+                Submission.status == "accepted",
                 Resource.tenant_id == tenant_id,
                 Resource.publication_status == "published",
                 or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
@@ -363,21 +363,22 @@ async def get_public_profile(
     ).scalar_one()
 
     topics = (
-        (
-            await db.execute(
-                select(ForumTopic)
-                .where(
-                    ForumTopic.tenant_id == tenant_id,
-                    ForumTopic.author_id == user.id,
-                    ForumTopic.deleted_at.is_(None),
-                )
-                .order_by(ForumTopic.created_at.desc())
-                .limit(PUBLIC_PROFILE_TOPICS_LIMIT)
+        await db.execute(
+            select(ForumTopic, ForumBoard.slug, ForumBoard.name)
+            .join(
+                ForumBoard,
+                ForumBoard.id == ForumTopic.board_id,
+                isouter=True,
             )
+            .where(
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.author_id == user.id,
+                ForumTopic.deleted_at.is_(None),
+            )
+            .order_by(ForumTopic.created_at.desc())
+            .limit(PUBLIC_PROFILE_TOPICS_LIMIT)
         )
-        .scalars()
-        .all()
-    )
+    ).all()
     topics_count = (
         await db.execute(
             select(func.count(ForumTopic.id)).where(
@@ -472,7 +473,9 @@ async def get_public_profile(
             {
                 "id": topic.id,
                 "title": topic.title,
-                "category": topic.category,
+                "board_id": topic.board_id,
+                "board_slug": board_slug,
+                "board_name": board_name,
                 "reply_count": topic.reply_count,
                 "created_at": topic.created_at.isoformat(),
                 "last_activity_at": (topic.last_reply_at or topic.created_at).isoformat(),
@@ -480,7 +483,7 @@ async def get_public_profile(
                     :120
                 ],
             }
-            for topic in topics
+            for topic, board_slug, board_name in topics
         ],
         "badges": badges,
     }

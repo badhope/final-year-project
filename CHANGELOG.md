@@ -1,3 +1,14 @@
+## [1.21.0] — 2026-12-06
+
+- 变化（发布类型）：投稿页三张大卡片改成可折叠下拉选择；类型配置抽到 `apps/frontend/src/lib/submission-kinds.ts`，后续新增赛道只加一条配置，不再改页面结构。
+- 变化（封面选择）：60 张站内封面按 10 个主题合集浏览，一次只展示当前合集的 6 张；当前选择压成一条摘要，标题压图大预览与透明度滑杆改为按需展开，不再默认占满预览首屏。
+- 清理（论坛分类）：`forum_topics.category` 只作为旧副本存在，删除该列并把 `board_id` 收紧为非空；列表筛选、版块计数、公开主页帖子、版块移动全部只认 `board_id`，前端不再保留旧分类标签与公告判断。迁移分两段：`093_forum_board_only` 先按租户回填并把 `board_id` 收紧，`095_forum_drop_category` 等旧槽排空后再删列；无法解析版块时迁移直接中止，不静默丢帖。
+- 清理（投稿状态）：删除 `approved` 旧状态别名，终态只留 `accepted / rejected / withdrawn`；迁移 `094_submission_status` 把存量 `approved` 归并为 `accepted`，API、前端类型、工作台、目录、相似度与等级统计同步收口。
+- 清理（运维脚本）：生产核对确认遗留垃圾表与 `review_scores` 均不存在后，删除已完成使命的 `ops/drop-garbage-tables.sh`、`ops/inspect-review-scores.sh`，并更新迁移历史注释。
+- 修复（论坛冷启动）：租户没有版块时，发帖会先补默认版块树再落帖，不再返回 409；默认版块初始化函数从启动私有路径改为可复用入口。
+- 文档（版本策略）：`docs/ENGINEERING.md` 改为阶段升 `MINOR`、修 bug 才升 `PATCH`；`VERSION`、后端 pyproject/uv.lock、前端 package/package-lock、基线文档全部对齐 `1.21.0`；`ops/deploy-zero.sh` 新增 `ALEMBIC_PRE_TARGET / ALEMBIC_POST_TARGET`，支持“旧槽排空后再删旧列”的两阶段发布。
+- 文档（基线）：`docs/PROJECT_BASELINE.zh-CN.md` 重写为当前信息架构、工程约束和版本规则，删除 1.20.84 的过期生产口径；新增 `docs/AUDIT_1.21.0.zh-CN.md`，记录本轮四视角审视、刻意未做项与下一阶段拆分顺序。
+
 ## [1.20.110] — 2026-12-06
 
 - 清理（旧接口）：删除 `GET/POST /api/ai/submissions` 旧 MCP 桥接接口；删除 `GET /api/catalog/{id}/download` 重定向、`/source-preview` PDF 和 `/preview` PDF 旧通道，只保留当前 `/file`、`/source-preview/pages`、`/preview/pages`。
@@ -6,7 +17,7 @@
 - 清理（批量举报）：不再保留旧 `ids` 字段，统一用 `forum_ids` / `content_ids`；前端与测试同步改，未留兼容分支。
 - 清理（前端旧入口）：删除 `/library` 旧列表跳转及后端 `/library` SEO 元数据、sitemap、llms.txt 入口、`/me?tab=notifications` 与 `/me?tab=overview` 旧别名、`/review/assignments` 旧跳转、论坛旧分类 slug 映射；论坛版块筛选统一用 `?board=`；注册页删除“旧后端可能返回 TokenResponse”的兼容分支。
 - 清理（无引用界面）：删除长期无人引用的 `bottom-sheet`、`brand-mark`、`getting-started`、`me-action-bar` 四个组件。
-- 清理（论坛旧分类）：发帖只接受 `board_id` / `board_slug`，不再接受 `category` 字段；列表只接受 `?board=`，删除 `?category=` 旧筛选。历史帖的 `category` 值仍映射到当前版块，保证旧内容可读。
+- 清理（论坛旧分类）：发帖只接受 `board_id` / `board_slug`，不再接受 `category` 字段；列表只接受 `?board=`，删除 `?category=` 旧筛选。历史帖的 `category` 值当时仍映射到当前版块，保证旧内容可读；该冗余列已在 1.21.0 的下线批次收口。
 - 清理（版块响应）：`GET /api/forum/boards` 不再返回旧的扁平 `data` 数组和每项 `category` 别名，只保留当前 `tree` 与 `total`；前端本来只读 `tree`。
 - 清理（其他旧字段）：通知 `?category=assigned` 聚合键删除；`GET /api/gamification/ladder` 不再返回 `levels` 别名。
 - 清理（目录旧分类）：`GET /api/catalog` 与 `/api/catalog/facets` 不再接受 `?category=`，统一按 `?track=paper|essay` 筛选；新建作品缺 `content_track` 时按 paper 处理，不再用 `content_category` 反推赛道。

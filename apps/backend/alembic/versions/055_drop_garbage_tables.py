@@ -11,7 +11,7 @@ Only ONE garbage name is verifiable from the repository today:
 convergence). The other ~18 names exist only on production and cannot be
 hardcoded from the repo/git history. This migration therefore drops just the
 verifiable name; the FULL production inventory is enumerated, archived
-(per-table ``pg_dump -t``) and dropped by ops/drop-garbage-tables.sh, which
+(per-table ``pg_dump -t``) and dropped by the production cleanup run (one-off).
 finalizes the list at runtime. See docs/p1-audit-garbage-tables.md.
 
 DELIBERATELY PRESERVED (rollback points, NOT garbage):
@@ -41,7 +41,7 @@ down_revision = "054_missing_table_rls"
 branch_labels = None
 depends_on = None
 
-# 仓库可验证的垃圾表（其余生产独有名单由 ops/drop-garbage-tables.sh 运行时清点）。
+# 仓库可验证的垃圾表（其余生产独有名单已在 1.21.0 一次性清点后归档删除）。
 # 命名刻意不以 _TABLES 结尾：test_rls_coverage 把 ``for x in *_TABLES`` 一律
 # 当作 RLS-enable 循环，DROP 列表若叫 *_TABLES 会被误判为"启用了 RLS 的 phantom"。
 _GARBAGE_DROP = ("users_backup_20261107",)
