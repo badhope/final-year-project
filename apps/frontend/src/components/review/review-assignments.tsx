@@ -327,6 +327,10 @@ export function ReviewAssignments() {
   const missingReviewDims = TRACK_DIMENSIONS[reviewForm.track].filter(
     (d) => dimensionIssue(d, reviewForm.dimensions[d.key]) !== null,
   )
+  const statusCounts = data?.counts ?? {}
+  const allAssignmentCount = Object.values(statusCounts).reduce((sum, n) => sum + n, 0)
+  const completedCount = statusCounts.completed ?? 0
+  const todoIsEmpty = statusTab === 'todo' && allAssignmentCount > 0
 
   return (
     <div>
@@ -421,7 +425,7 @@ export function ReviewAssignments() {
       <div
         role="tablist"
         aria-label="按互评状态筛选"
-        className="mb-5 flex flex-wrap items-center gap-1 border-b pb-2"
+        className="mb-5 -mx-1 flex flex-nowrap items-center gap-1 overflow-x-auto border-b px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {STATUS_TABS.map((t) => {
           const active = statusTab === t.value
@@ -483,8 +487,19 @@ export function ReviewAssignments() {
         <ErrorState message="互评任务加载失败，可重试。" onRetry={() => refetch()} />
       ) : !data || data.data.length === 0 ? (
         <EmptyState
-          title="暂无互评任务"
-          description="内容整理分配互评任务后会显示在这里。"
+          title={todoIsEmpty ? '待处理队列是空的' : '暂无互评任务'}
+          description={
+            todoIsEmpty
+              ? `目前没有待回应或已接受的互评；你已完成 ${completedCount} 条，可以切到「全部」回看。`
+              : '内容整理分配互评任务后会显示在这里。'
+          }
+          action={
+            todoIsEmpty ? (
+              <Button size="sm" variant="outline" onClick={() => updateSearch({ status: 'all', page: 1 })}>
+                查看全部 {allAssignmentCount} 条
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="divide-y border-y">

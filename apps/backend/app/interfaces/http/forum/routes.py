@@ -2899,6 +2899,78 @@ class ReportAction(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class ReportBatchDismiss(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=50)
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/reports/batch-dismiss")
+async def batch_dismiss_reports(
+    payload: ReportBatchDismiss,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_chief_editor),
+) -> dict[str, object]:
+    """批量驳回同一批重复举报；只标记不成立，不动内容、不停用账号。
+
+    单个驳回要回执、要审计；批量也照做，只是把重复的「同一条内容被反复举报」
+    一次处理完，避免站务点几十次同样的按钮。
+    """
+    tenant_id = require_tenant_id()
+    ids = list(dict.fromkeys(payload.ids))
+    reports = (
+        (
+            await db.execute(
+                select(ForumReport).where(
+                    ForumReport.id.in_(ids),
+                    ForumReport.tenant_id == tenant_id,
+                    ForumReport.status == "open",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    now = utcnow()
+    from app.domain.notifications import services as notifications
+
+    dismissed = 0
+    for report in reports:
+        report.status = "rejected"
+        report.resolved_at = now
+        db.add(
+            AuditLog(
+                tenant_id=tenant_id,
+                actor_user_id=current_user.id,
+                action="forum.report.dismiss",
+                target_type="forum_report",
+                target_id=str(report.id),
+                payload={
+                    "topic_id": report.topic_id,
+                    "reply_id": report.reply_id,
+                    "note": payload.note,
+                    "batch": True,
+                },
+            )
+        )
+        if report.reporter_id != current_user.id:
+            body = f"站务复核了「{report.reason}」这条举报，判断没有违反站规，内容保留。"
+            if payload.note:
+                body += f"备注：{payload.note[:120]}"
+            await notifications.create(
+                db,
+                tenant_id=tenant_id,
+                user_id=report.reporter_id,
+                type_="forum.report_result",
+                title="你的举报未成立，内容保留",
+                body=body,
+                related_type="forum_topic" if report.topic_id is not None else None,
+                related_id=str(report.topic_id) if report.topic_id is not None else None,
+            )
+        dismissed += 1
+    await db.commit()
+    return {"dismissed": dismissed, "skipped": sorted(set(ids) - {r.id for r in reports})}
+
+
 @router.patch("/reports/{report_id}", response_model=ReportOut)
 async def handle_report(
     report_id: int,

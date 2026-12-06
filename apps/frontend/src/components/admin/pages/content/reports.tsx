@@ -67,6 +67,8 @@ export default function AdminReportsPage() {
   const [tab, setTab] = useState<ReportStatus>('open')
   const [target, setTarget] = useState<{ row: ForumReportRow; action: ReportAction } | null>(null)
   const [note, setNote] = useState('')
+  const [selected, setSelected] = useState<number[]>([])
+  const [batchOpen, setBatchOpen] = useState(false)
 
   const listQ = useQuery({
     queryKey: ['forum', 'reports', tab],
@@ -101,6 +103,32 @@ export default function AdminReportsPage() {
   })
 
   const rows = listQ.data ?? []
+  const selectableRows = rows.filter(
+    (row) => row.status === 'open' && (row.source ?? 'forum') !== 'content',
+  )
+  const allSelected =
+    selectableRows.length > 0 && selectableRows.every((row) => selected.includes(row.id))
+  const toggleSelected = (id: number, checked: boolean) => {
+    setSelected((current) =>
+      checked ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+    )
+  }
+  const batchMut = useMutation({
+    mutationFn: async () =>
+      (
+        await api.post('/forum/reports/batch-dismiss', {
+          ids: selected,
+          note: '批量驳回：重复或经复核不成立',
+        })
+      ).data as { dismissed: number; skipped: number[] },
+    onSuccess: (result) => {
+      toast.success(`已驳回 ${result.dismissed} 条举报`)
+      setSelected([])
+      setBatchOpen(false)
+      void qc.invalidateQueries({ queryKey: ['forum'] })
+    },
+    onError: (err) => toast.error(extractError(err, '批量处理失败')),
+  })
 
   return (
     <div>
@@ -113,6 +141,7 @@ export default function AdminReportsPage() {
         value={tab}
         onValueChange={(v) => {
           setTab(v as ReportStatus)
+          setSelected([])
         }}
         className="mb-4"
       >
@@ -124,6 +153,30 @@ export default function AdminReportsPage() {
           ))}
         </TabsList>
       </Tabs>
+
+      {tab === 'open' && selectableRows.length > 1 ? (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md border bg-muted/25 px-3 py-2 text-xs">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[var(--primary)]"
+              checked={allSelected}
+              onChange={(e) => setSelected(e.target.checked ? selectableRows.map((row) => row.id) : [])}
+            />
+            全选本页论坛举报
+          </label>
+          <span className="text-muted-foreground">已选 {selected.length} 条</span>
+          <Button
+            size="sm"
+            variant="outline"
+            className="ml-auto"
+            disabled={selected.length === 0 || batchMut.isPending}
+            onClick={() => setBatchOpen(true)}
+          >
+            批量驳回
+          </Button>
+        </div>
+      ) : null}
 
       {listQ.isLoading ? (
         <Loading />
@@ -140,6 +193,17 @@ export default function AdminReportsPage() {
             <Card key={`${row.source ?? 'forum'}-${row.id}`}>
               <CardContent className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center gap-2">
+                  {row.status === 'open' && (row.source ?? 'forum') !== 'content' ? (
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[var(--primary)]"
+                        checked={selected.includes(row.id)}
+                        onChange={(e) => toggleSelected(row.id, e.target.checked)}
+                      />
+                      选择
+                    </label>
+                  ) : null}
                   <Badge variant={row.status === 'open' ? 'destructive' : 'outline'}>
                     {TABS.find((t) => t.value === row.status)?.label ?? row.status}
                   </Badge>
@@ -271,6 +335,25 @@ export default function AdminReportsPage() {
               disabled={handleMut.isPending}
             >
               {handleMut.isPending ? '处理中…' : '确认'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={batchOpen} onOpenChange={setBatchOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>批量驳回 {selected.length} 条举报</DialogTitle>
+            <DialogDescription>
+              只把举报标记为「不成立」，不会删除帖子、楼层或评论，也不会停用作者。每条仍会单独写审计日志，并给举报人发结果通知。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBatchOpen(false)}>
+              取消
+            </Button>
+            <Button disabled={batchMut.isPending} onClick={() => batchMut.mutate()}>
+              {batchMut.isPending ? '处理中…' : `确认驳回 ${selected.length} 条`}
             </Button>
           </DialogFooter>
         </DialogContent>

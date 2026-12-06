@@ -116,7 +116,7 @@ function AdminContentPage() {
     <div>
       <div className="mb-4">
         <p className="mb-2 text-xs text-muted-foreground">跨域工作台</p>
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-4 [&::-webkit-scrollbar]:hidden">
           {QUICK_ENTRIES.map((entry) => {
             const Icon = entry.icon
             return (
@@ -124,7 +124,7 @@ function AdminContentPage() {
               key={entry.title}
               to={entry.to}
               search={entry.search as never}
-              className="group rounded-lg border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-primary/[0.03]"
+              className="group min-w-[230px] shrink-0 rounded-lg border bg-card p-3 transition-colors hover:border-primary/50 hover:bg-primary/[0.03] sm:min-w-0"
             >
               <div className="flex items-start gap-2.5">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">

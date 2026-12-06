@@ -433,7 +433,7 @@ function IssuePlanPage() {
                     </div>
                     {latest.approved_at ? (
                       <div className="mt-3 space-y-1 text-xs text-muted-foreground">
-                        <p>批准人 ID：{latest.approved_by ?? '—'}</p>
+                        <p>批准人：{latest.approved_by_name ?? latest.approved_by ?? '—'}</p>
                         <p>签名：<code>{latest.approval_signature?.slice(0, 20)}…</code></p>
                         {latest.approval_note ? <p>备注：{latest.approval_note}</p> : null}
                       </div>

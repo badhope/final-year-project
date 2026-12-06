@@ -68,5 +68,7 @@ fi
 # 只保留最近 N 份回滚快照。
 find "${APP_DIR}" -maxdepth 1 -type d -name 'static-[0-9]*' -printf '%T@ %p\n' 2>/dev/null \
   | sort -nr | tail -n +$((KEEP_ROLLBACK + 1)) | cut -d' ' -f2- | xargs -r sudo -n rm -rf
-echo "deployed ${STAMP} version=$(curl -fsS -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/api/health)"
+# 读公网入口而不是固定 8080：蓝绿切换后 active 槽可能在 8081，
+# 固定端口会把已切走旧槽的版本号当成新版本报出来。
+echo "deployed ${STAMP} version=$(curl -fsS -H 'Host: rubbish.argjiemi.cn' https://rubbish.argjiemi.cn/api/health)"
 REMOTE

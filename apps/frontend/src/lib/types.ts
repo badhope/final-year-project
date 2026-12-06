@@ -1648,6 +1648,7 @@ export interface ReleaseManifest {
   created_at: string | null
   published_at: string | null
   approved_by: number | null
+  approved_by_name?: string | null
   approved_at: string | null
   approval_note: string | null
   approval_signature: string | null

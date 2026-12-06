@@ -123,7 +123,7 @@ def _approval_valid(manifest: ReleaseManifest) -> bool:
     return hmac.compare_digest(expected, manifest.approval_signature)
 
 
-def _serialize(manifest: ReleaseManifest) -> dict[str, Any]:
+def _serialize(manifest: ReleaseManifest, approved_by_name: str | None = None) -> dict[str, Any]:
     return {
         "id": manifest.id,
         "volume": manifest.volume,
@@ -137,6 +137,7 @@ def _serialize(manifest: ReleaseManifest) -> dict[str, Any]:
         "created_at": manifest.created_at.isoformat() if manifest.created_at else None,
         "published_at": manifest.published_at.isoformat() if manifest.published_at else None,
         "approved_by": manifest.approved_by,
+        "approved_by_name": approved_by_name,
         "approved_at": manifest.approved_at.isoformat() if manifest.approved_at else None,
         "approval_note": manifest.approval_note,
         "approval_signature": manifest.approval_signature,
@@ -144,6 +145,20 @@ def _serialize(manifest: ReleaseManifest) -> dict[str, Any]:
         "rollback_of": manifest.rollback_of,
         "payload": manifest.payload,
     }
+
+
+async def _approver_name(db: AsyncSession, manifest: ReleaseManifest) -> str | None:
+    """审批签名仍以 user id 为准；展示层补上可读的用户名，避免只显示数字。"""
+    if not manifest.approved_by:
+        return None
+    return (
+        await db.execute(
+            select(User.username).where(
+                User.id == manifest.approved_by,
+                User.tenant_id == manifest.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
 
 
 async def _issue_rows(db: AsyncSession, tenant_id: UUID, volume: str, issue: str) -> list[Resource]:
@@ -254,7 +269,25 @@ async def list_manifests(
         .scalars()
         .all()
     )
-    return {"items": [_serialize(m) for m in rows]}
+    approver_ids = {m.approved_by for m in rows if m.approved_by}
+    approvers: dict[int, str] = {}
+    if approver_ids:
+        approvers = {
+            int(uid): name
+            for uid, name in (
+                await db.execute(
+                    select(User.id, User.username).where(
+                        User.id.in_(approver_ids),
+                        User.tenant_id == tenant_id,
+                    )
+                )
+            ).all()
+        }
+    return {
+        "items": [
+            _serialize(m, approvers.get(m.approved_by) if m.approved_by else None) for m in rows
+        ]
+    }
 
 
 @router.get("/latest")
@@ -279,7 +312,7 @@ async def latest_manifest(
     ).scalar_one_or_none()
     if manifest is None:
         raise HTTPException(status_code=404, detail="No release manifest for this issue")
-    return _serialize(manifest)
+    return _serialize(manifest, await _approver_name(db, manifest))
 
 
 @router.post("/check")
@@ -337,7 +370,7 @@ async def create_release_check(
     )
     await db.commit()
     await db.refresh(manifest)
-    return _serialize(manifest)
+    return _serialize(manifest, await _approver_name(db, manifest))
 
 
 @router.post("/approve")
@@ -391,7 +424,7 @@ async def approve_release(
     )
     await db.commit()
     await db.refresh(manifest)
-    return _serialize(manifest)
+    return _serialize(manifest, await _approver_name(db, manifest))
 
 
 @router.post("/publish")
@@ -502,7 +535,7 @@ async def publish_release(
         )
     await db.commit()
     await db.refresh(manifest)
-    result = _serialize(manifest)
+    result = _serialize(manifest, await _approver_name(db, manifest))
     result["publish_at"] = target.isoformat()
     return result
 
@@ -612,7 +645,7 @@ async def rollback_release(
     )
     await db.commit()
     await db.refresh(manifest)
-    result = _serialize(manifest)
+    result = _serialize(manifest, await _approver_name(db, manifest))
     result["restored"] = restored
     result["missing"] = missing
     return result
