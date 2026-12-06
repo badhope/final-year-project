@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.21.1（2026-12-06）
+> 版本：1.22.0（2026-12-06）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,7 +16,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.21.1`，`active=green`，迁移 `095_forum_drop_category`（2026-12-06 验收） |
+| 当前生产 | `1.22.0`，`active=green`，迁移 `095_forum_drop_category`（2026-12-06 验收） |
 | 数据库 | PostgreSQL；迁移从 `001` 到 `095_forum_drop_category` |
 | 搜索 | Meilisearch；不可用时回退数据库检索 |
 | 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |

@@ -10,10 +10,12 @@ type RevealProps = ComponentPropsWithoutRef<'div'> & {
   direction?: RevealDirection
   /** 显式延迟（毫秒）。给了 index 又没给 delay 时，按奇偶自动错峰。 */
   delay?: number
-  /** 列表序号；偶左奇右，避免每个页面重复写 index % 2 的三元表达式。 */
+  /** 列表序号；按阅读顺序错峰，不左右摆动。 */
   index?: number
-  /** 奇偶错峰的步长，默认 60ms。 */
+  /** 同一批元素的错峰步长，默认 55ms。 */
   step?: number
+  /** 错峰上限，默认 420ms；列表再长也不把最后一屏拖到一秒后。 */
+  maxDelay?: number
 }
 
 /**
@@ -25,17 +27,20 @@ export function Reveal({
   direction = 'up',
   delay,
   index,
-  step = 60,
+  step = 55,
+  maxDelay = 420,
   className,
   style,
   ...props
 }: RevealProps) {
   const Comp = asChild ? Slot : 'div'
-  const resolvedDirection = index === undefined ? direction : index % 2 === 0 ? 'left' : 'right'
-  const resolvedDelay = delay ?? (index === undefined ? 0 : (index % 2) * step)
+  // 水漫式入场：按列表顺序自上而下、自左而右错峰，方向由页面声明。
+  // 不再用奇偶左右摆动，否则同一行内容会互相抢注意力。
+  const resolvedDelay =
+    delay ?? (index === undefined ? 0 : Math.min(index * step, maxDelay))
   return (
     <Comp
-      data-reveal={resolvedDirection}
+      data-reveal={direction}
       className={cn('motion-reveal', className)}
       style={{ '--motion-delay': `${resolvedDelay}ms`, ...style } as CSSProperties}
       {...props}

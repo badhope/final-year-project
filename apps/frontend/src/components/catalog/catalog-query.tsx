@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { FocusEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useResources } from '@/hooks/api/use-modules'
@@ -107,6 +107,6 @@ export function RowPlaceholders() {
   const lang = useLang()
   return <div role="status">
     <span className="sr-only">{lang === 'en' ? 'Loading works' : '正在加载作品'}</span>
-    {[0, 1, 2].map((n) => <div key={n} className="locator-row locator-placeholder" aria-hidden><i /><span><i /><i /></span></div>)}
+    {[0, 1, 2].map((n) => <div key={n} className="locator-row locator-placeholder skeleton-row" style={{ '--skeleton-delay': `${n * 70}ms` } as CSSProperties} aria-hidden><i /><span><i /><i /></span></div>)}
   </div>
 }

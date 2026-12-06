@@ -16,7 +16,7 @@ import { extractError } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { VisibilityChoice } from '@/components/common/visibility-choice'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -127,10 +127,10 @@ function LibraryListDetailPage() {
     }
   }
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <LoadingSkeleton rows={5} />
   if (isError || !data) {
     // 未登录访问私有列表：交给上面的 effect 跳登录，先别再闪一次错误面板。
-    if (errorStatus === 403 && !auth.isAuthenticated) return <Loading />
+    if (errorStatus === 403 && !auth.isAuthenticated) return <LoadingSkeleton rows={4} />
     if (errorStatus === 403 || errorStatus === 404) {
       return (
         <div className="mx-auto max-w-2xl py-10">
@@ -479,7 +479,7 @@ function AddResourceDialogBody({
       {committedQ && (
         <div className="max-h-64 space-y-2 overflow-y-auto rounded-md border p-2">
           {isLoading ? (
-            <Loading />
+            <LoadingSkeleton rows={3} />
           ) : isError ? (
             <p className="text-sm text-destructive">搜索失败</p>
           ) : !data || data.data.length === 0 ? (

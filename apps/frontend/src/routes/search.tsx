@@ -19,7 +19,7 @@ import { Highlight } from '@/components/common/highlight'
 import { translateText, useLang } from '@/lib/i18n'
 import { trackProductEventOnce } from '@/lib/product-events'
 import { Pagination } from '@/components/common/pagination'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -349,7 +349,7 @@ function SearchPage() {
           description="不用先选去内容库还是论坛。搜作者名会看到人和作品，搜标签会看到同题内容。也可以从领域页直接找同方向的人。"
         />
       ) : query.isPending ? (
-        <Loading />
+        <LoadingSkeleton rows={5} />
       ) : query.isError || !data || !totals ? (
         <ErrorState message="检索结果没加载出来" onRetry={() => void query.refetch()} />
       ) : (

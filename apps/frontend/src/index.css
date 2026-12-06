@@ -835,8 +835,17 @@ html {
   animation: shimmer 1.6s linear infinite;
 }
 
+@keyframes skeleton-row-in {
+  from { opacity: .35; transform: translate3d(0, .35rem, 0); }
+  to { opacity: 1; transform: none; }
+}
+.skeleton-row {
+  animation: skeleton-row-in .52s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: var(--skeleton-delay, 0ms);
+}
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer {
+  .skeleton-shimmer,
+  .skeleton-row {
     animation: none;
   }
 }

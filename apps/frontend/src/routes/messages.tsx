@@ -12,7 +12,7 @@ import {
 } from '@/hooks/api/use-modules'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
-import { ErrorState, Loading } from '@/components/common/state'
+import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { shortDateTime } from '@/components/me/format'
@@ -148,7 +148,7 @@ function MessagesPage() {
     return (
       <>
         {header}
-        <Loading />
+        <LoadingSkeleton rows={5} />
       </>
     )
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractMarkdownMeta } from '../submissions/new'
+import { extractMarkdownMeta } from '../submissions/-wizard/markdown-meta'
 
 describe('extractMarkdownMeta', () => {
   it('reads title, authors, affiliations, abstract, keywords and DOI', () => {

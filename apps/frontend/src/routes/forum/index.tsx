@@ -30,7 +30,7 @@ import { uploadForumImage } from '@/lib/forum'
 import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
@@ -530,7 +530,7 @@ function ForumListPage() {
 
   if (view === 'feedback') {
     return (
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<LoadingSkeleton rows={5} />}>
         <FeedbackBoardPage />
       </Suspense>
     )
@@ -928,7 +928,7 @@ function ForumListPage() {
             ) : null}
 
           {listQ.isLoading ? (
-            <Loading />
+            <LoadingSkeleton rows={5} />
           ) : listQ.isError ? (
             <ErrorState message="加载社区失败" onRetry={() => listQ.refetch()} />
           ) : topics.length === 0 ? (

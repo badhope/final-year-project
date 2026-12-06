@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { lastOpened, rememberOpened, takeReturnFocus } from '@/lib/first-lines'
 import { Highlight } from '@/components/common/highlight'
 import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
@@ -8,6 +8,17 @@ import { workTypeLabel } from '@/lib/work-type'
 import { WorkLayers } from '@/components/layers/layer-stack'
 import { ArticleCover } from '@/components/common/article-cover'
 import type { WorkStructure } from '@/lib/layers'
+
+interface RowProps {
+  resource: RowRecord
+  query?: string
+  origin?: 'catalog' | 'search'
+  total?: number
+  structure?: WorkStructure
+  ready?: boolean
+  /** 结果序号：按从左上到右下的阅读顺序错峰入场。 */
+  index?: number
+}
 
 interface RowRecord {
   id: number
@@ -27,6 +38,9 @@ interface RowRecord {
   content_track?: string | null
   track?: string | null
 }
+
+const ROW_STEP_MS = 45
+const ROW_DELAY_CAP_MS = 360
 
 function MatchWindow({ text, className, query, revealMatch }: { text: string; className: string; query?: string; revealMatch: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
@@ -54,10 +68,7 @@ function MatchWindow({ text, className, query, revealMatch }: { text: string; cl
   return <span ref={ref} className={className}><Highlight text={text} query={query} /></span>
 }
 
-export function CatalogIndexRow({ resource, query, origin, total = 0, structure, ready }: {
-  resource: RowRecord; query?: string; origin?: 'catalog' | 'search'; total?: number
-  structure?: WorkStructure; ready?: boolean
-}) {
+export function CatalogIndexRow({ resource, query, origin, total = 0, structure, ready, index = 0 }: RowProps) {
   const link = useRef<HTMLAnchorElement>(null)
   const opened = origin ? lastOpened() : null
   const href = window.location.pathname + window.location.search
@@ -92,7 +103,8 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
       onClick={(event) => {
         if (!origin || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         rememberOpened(resource.id, origin, null, { href, query: query ?? '', total, windowY: window.scrollY, innerY: link.current?.closest('main')?.scrollTop ?? 0 })
-      }} className="locator-row locator-row-work motion-reveal" data-reveal="up" data-record={resource.id} data-motion="work-row">
+      }} style={{ '--motion-delay': `${Math.min(index * ROW_STEP_MS, ROW_DELAY_CAP_MS)}ms` } as CSSProperties}
+      className="locator-row locator-row-work motion-reveal" data-reveal="up" data-record={resource.id} data-motion="work-row">
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>
         <MatchWindow className="locator-row-title" text={title} query={query} revealMatch={containsTerm(title, terms)} />

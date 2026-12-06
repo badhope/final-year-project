@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { AlertCircle, Inbox, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -7,7 +8,11 @@ export function LoadingSkeleton({ rows = 3, className }: { rows?: number; classN
   return (
     <div className={cn('space-y-3 py-6', className)} aria-busy="true" aria-label="加载中">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="space-y-2">
+        <div
+          key={i}
+          className="space-y-2 skeleton-row"
+          style={{ '--skeleton-delay': `${i * 90}ms` } as CSSProperties}
+        >
           <div className="skeleton-shimmer h-3.5 rounded" style={{ width: `${68 + ((i * 7) % 24)}%` }} />
           <div className="skeleton-shimmer h-3 rounded" style={{ width: `${44 + ((i * 11) % 30)}%` }} />
         </div>

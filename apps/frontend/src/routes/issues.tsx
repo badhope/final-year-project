@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { PageHeader } from '@/components/common/page-header'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { SectionHeading } from '@/components/common/section-heading'
-import { EmptyState, ErrorState, Loading } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -78,7 +78,7 @@ function CollectionsPage() {
   const readerQ = usePublicReadingLists(page, 12)
 
   const title = en ? 'Collections' : '合集'
-  if (collectionsQ.isLoading) return <><PageHeader title={title} back={<BrowseHubTabs />} /><Loading /></>
+  if (collectionsQ.isLoading) return <><PageHeader title={title} back={<BrowseHubTabs />} /><LoadingSkeleton rows={4} /></>
   if (collectionsQ.isError) {
     return <><PageHeader title={title} back={<BrowseHubTabs />} /><ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} /></>
   }
@@ -344,7 +344,7 @@ function ReaderLists({
   onRetry: () => void
   onPageChange: (page: number) => void
 }) {
-  if (isLoading) return <Loading />
+  if (isLoading) return <LoadingSkeleton rows={4} />
   if (isError)
     return <ErrorState message={en ? 'Reader lists failed to load' : '读者书单加载失败'} onRetry={onRetry} />
 
