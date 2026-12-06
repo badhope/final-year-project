@@ -67,7 +67,7 @@ export default function AdminReportsPage() {
   const [tab, setTab] = useState<ReportStatus>('open')
   const [target, setTarget] = useState<{ row: ForumReportRow; action: ReportAction } | null>(null)
   const [note, setNote] = useState('')
-  const [selected, setSelected] = useState<number[]>([])
+  const [selected, setSelected] = useState<string[]>([])
   const [batchOpen, setBatchOpen] = useState(false)
 
   const listQ = useQuery({
@@ -103,26 +103,40 @@ export default function AdminReportsPage() {
   })
 
   const rows = listQ.data ?? []
-  const selectableRows = rows.filter(
-    (row) => row.status === 'open' && (row.source ?? 'forum') !== 'content',
-  )
+  const rowKey = (row: ForumReportRow) => `${row.source ?? 'forum'}-${row.id}`
+  const selectableRows = rows.filter((row) => row.status === 'open')
   const allSelected =
-    selectableRows.length > 0 && selectableRows.every((row) => selected.includes(row.id))
-  const toggleSelected = (id: number, checked: boolean) => {
+    selectableRows.length > 0 && selectableRows.every((row) => selected.includes(rowKey(row)))
+  const toggleSelected = (key: string, checked: boolean) => {
     setSelected((current) =>
-      checked ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+      checked ? [...new Set([...current, key])] : current.filter((item) => item !== key),
     )
   }
   const batchMut = useMutation({
-    mutationFn: async () =>
-      (
+    mutationFn: async () => {
+      const forumIds: number[] = []
+      const contentIds: number[] = []
+      for (const key of selected) {
+        const [source, id] = key.split('-')
+        const numericId = Number(id)
+        if (source === 'content') contentIds.push(numericId)
+        else forumIds.push(numericId)
+      }
+      return (
         await api.post('/forum/reports/batch-dismiss', {
-          ids: selected,
+          ids: forumIds,
+          content_ids: contentIds,
           note: '批量驳回：重复或经复核不成立',
         })
-      ).data as { dismissed: number; skipped: number[] },
+      ).data as {
+        dismissed: number
+        skipped: number[]
+        content_dismissed: number
+        content_skipped: number[]
+      }
+    },
     onSuccess: (result) => {
-      toast.success(`已驳回 ${result.dismissed} 条举报`)
+      toast.success(`已驳回 ${result.dismissed + result.content_dismissed} 条举报`)
       setSelected([])
       setBatchOpen(false)
       void qc.invalidateQueries({ queryKey: ['forum'] })
@@ -134,7 +148,7 @@ export default function AdminReportsPage() {
     <div>
       <PageHeader
         title="举报处置"
-        description="统一查看主题帖、楼层互动与评论举报；移除内容走软删除或下架，停用作者会立即让登录态失效。所有动作写入审计日志。"
+        description="统一查看主题帖、楼层互动、评论与作品举报；移除内容走软删除或下架，停用作者会立即让登录态失效。所有动作写入审计日志。"
       />
 
       <Tabs
@@ -161,9 +175,9 @@ export default function AdminReportsPage() {
               type="checkbox"
               className="h-4 w-4 accent-[var(--primary)]"
               checked={allSelected}
-              onChange={(e) => setSelected(e.target.checked ? selectableRows.map((row) => row.id) : [])}
+              onChange={(e) => setSelected(e.target.checked ? selectableRows.map(rowKey) : [])}
             />
-            全选本页论坛举报
+            全选本页举报
           </label>
           <span className="text-muted-foreground">已选 {selected.length} 条</span>
           <Button
@@ -198,8 +212,8 @@ export default function AdminReportsPage() {
                       <input
                         type="checkbox"
                         className="h-4 w-4 accent-[var(--primary)]"
-                        checked={selected.includes(row.id)}
-                        onChange={(e) => toggleSelected(row.id, e.target.checked)}
+                        checked={selected.includes(rowKey(row))}
+                        onChange={(e) => toggleSelected(rowKey(row), e.target.checked)}
                       />
                       选择
                     </label>
@@ -345,7 +359,7 @@ export default function AdminReportsPage() {
           <DialogHeader>
             <DialogTitle>批量驳回 {selected.length} 条举报</DialogTitle>
             <DialogDescription>
-              只把举报标记为「不成立」，不会删除帖子、楼层或评论，也不会停用作者。每条仍会单独写审计日志，并给举报人发结果通知。
+              只把举报标记为「不成立」，不会删除帖子、楼层、评论或作品，也不会停用作者。每条仍会单独写审计日志，并给举报人发结果通知。
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

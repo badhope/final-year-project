@@ -180,3 +180,8 @@ async def test_comment_report_enters_unified_queue(
     assert handled.json()["status"] == "resolved"
     after = await client.get("/api/comments", params={"resource_id": rid, "page_size": 50})
     assert all(c["id"] != cid for c in after.json()["data"])
+
+    inbox = (await client.get("/api/notifications", headers=auth_headers(test_user))).json()["data"]
+    hit = next(n for n in inbox if n["type"] == "forum.report_result")
+    assert "已移除" in hit["title"]
+    assert hit["related_type"] is None

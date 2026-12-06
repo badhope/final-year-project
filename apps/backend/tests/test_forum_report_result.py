@@ -10,6 +10,8 @@ import pytest
 from conftest import auth_headers, register_user
 from httpx import AsyncClient
 
+from tests.test_catalog import _SAMPLE
+
 
 async def _chief(
     client: AsyncClient, admin_user: dict, name: str = "chiefreport"
@@ -141,3 +143,92 @@ async def test_batch_dismiss_reports_leaves_content_and_notifies(
             f"/api/forum/topics/{topic['id']}", headers=auth_headers(test_user)
         )
         assert detail.status_code == 200, detail.text
+
+
+@pytest.mark.asyncio
+async def test_batch_dismiss_mixed_forum_and_content_reports(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    """论坛举报和评论举报可以同批驳回；评论仍在，举报人各收一条回执。"""
+    chief_headers = await _chief(client, admin_user, name="chiefreport4")
+    resource_res = await client.post(
+        "/api/catalog",
+        json={
+            **_SAMPLE,
+            "title": "批量内容举报基准",
+            "abstract": "用于评论举报批量驳回的公开文章摘要。",
+        },
+        headers=auth_headers(admin_user),
+    )
+    assert resource_res.status_code == 201, resource_res.text
+    resource = resource_res.json()
+    comment_ids = []
+    content_report_ids = []
+    for index in range(2):
+        comment = (
+            await client.post(
+                "/api/comments",
+                json={"resource_id": resource["id"], "body": f"会被批量驳回的评论 {index}"},
+                headers=auth_headers(admin_user),
+            )
+        ).json()
+        comment_ids.append(comment["id"])
+        report = await client.post(
+            "/api/forum/content-reports",
+            json={
+                "target_type": "comment",
+                "target_id": comment["id"],
+                "reason": f"评论举报 {index}",
+            },
+            headers=auth_headers(test_user),
+        )
+        assert report.status_code == 201, report.text
+        content_report_ids.append(report.json()["id"])
+
+    topic = (
+        await client.post(
+            "/api/forum/topics",
+            json={"title": "混批论坛帖", "body": "正文足够长，能正常发出去。"},
+            headers=auth_headers(admin_user),
+        )
+    ).json()
+    forum_report = await client.post(
+        "/api/forum/reports",
+        json={"topic_id": topic["id"], "reason": "混批论坛举报"},
+        headers=auth_headers(test_user),
+    )
+    assert forum_report.status_code == 201, forum_report.text
+
+    batch = await client.post(
+        "/api/forum/reports/batch-dismiss",
+        json={
+            "ids": [forum_report.json()["id"]],
+            "content_ids": content_report_ids,
+            "note": "混批合并驳回",
+        },
+        headers=chief_headers,
+    )
+    assert batch.status_code == 200, batch.text
+    assert batch.json()["dismissed"] == 1
+    assert batch.json()["content_dismissed"] == 2
+    assert batch.json()["skipped"] == []
+    assert batch.json()["content_skipped"] == []
+
+    queue = (
+        await client.get(
+            "/api/forum/reports", params={"status_filter": "open"}, headers=chief_headers
+        )
+    ).json()
+    assert all(
+        not (row["source"] == "content" and row["id"] in content_report_ids) for row in queue
+    )
+
+    still_there = (
+        await client.get("/api/comments", params={"resource_id": resource["id"], "page_size": 50})
+    ).json()["data"]
+    assert {row["id"] for row in still_there} >= set(comment_ids)
+
+    inbox = (await client.get("/api/notifications", headers=auth_headers(test_user))).json()["data"]
+    hits = [n for n in inbox if n["type"] == "forum.report_result"]
+    assert len(hits) >= 3
+    assert all("混批合并驳回" in (hit["body"] or "") for hit in hits[:3])

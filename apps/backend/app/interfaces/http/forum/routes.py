@@ -386,6 +386,46 @@ async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorB
     }
 
 
+async def _notify_content_report_result(
+    db: AsyncSession,
+    *,
+    tenant_id: int,
+    report: object,
+    actor_id: int,
+    action: str,
+    note: str | None,
+) -> None:
+    """评论/作品举报处置后给举报人回执；自己的举报不通知。"""
+    reporter_id = getattr(report, "reporter_id", None)
+    if reporter_id is None or reporter_id == actor_id:
+        return
+    from app.domain.notifications import services as notifications
+
+    reason = getattr(report, "reason", "")
+    if action == "dismiss":
+        title = "你的举报未成立，内容保留"
+        body = f"站务复核了「{reason}」这条举报，判断没有违反站规。"
+    elif action == "suspend_author":
+        title = "举报已处理：内容已移除，作者账号已暂停"
+        body = f"针对「{reason}」的举报已核实并处置。"
+    else:
+        title = "举报已处理：内容已移除"
+        body = f"针对「{reason}」的举报已核实，被举报内容已撤下。"
+    if note:
+        body += f"备注：{note[:120]}"
+    related_type = "submission" if getattr(report, "target_type", None) == "submission" else None
+    await notifications.create(
+        db,
+        tenant_id=tenant_id,
+        user_id=reporter_id,
+        type_="forum.report_result",
+        title=title,
+        body=body,
+        related_type=related_type,
+        related_id=str(report.target_id) if related_type else None,
+    )
+
+
 async def _reaction_summary(
     db: AsyncSession,
     *,
@@ -2872,6 +2912,14 @@ async def handle_content_report(
             payload={"report_id": report.id, "note": payload.note},
         )
     )
+    await _notify_content_report_result(
+        db,
+        tenant_id=tenant_id,
+        report=report,
+        actor_id=current_user.id,
+        action=payload.action,
+        note=payload.note,
+    )
     await db.commit()
     await db.refresh(report)
     authors = await _author_map(
@@ -2900,8 +2948,15 @@ class ReportAction(BaseModel):
 
 
 class ReportBatchDismiss(BaseModel):
-    ids: list[int] = Field(min_length=1, max_length=50)
+    ids: list[int] = Field(default_factory=list, max_length=200)
+    content_ids: list[int] = Field(default_factory=list, max_length=200)
     note: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def _at_least_one(self) -> ReportBatchDismiss:
+        if not self.ids and not self.content_ids:
+            raise ValueError("至少选择一条举报")
+        return self
 
 
 @router.post("/reports/batch-dismiss")
@@ -2967,8 +3022,59 @@ async def batch_dismiss_reports(
                 related_id=str(report.topic_id) if report.topic_id is not None else None,
             )
         dismissed += 1
+
+    from app.models import ContentReport
+
+    content_ids = list(dict.fromkeys(payload.content_ids))
+    content_reports = (
+        (
+            await db.execute(
+                select(ContentReport).where(
+                    ContentReport.id.in_(content_ids),
+                    ContentReport.tenant_id == tenant_id,
+                    ContentReport.status == "open",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    content_dismissed = 0
+    for report in content_reports:
+        report.status = "rejected"
+        report.resolved_at = now
+        db.add(
+            AuditLog(
+                tenant_id=tenant_id,
+                actor_user_id=current_user.id,
+                action="content.report.dismiss",
+                target_type="content_report",
+                target_id=str(report.id),
+                payload={
+                    "target_type": report.target_type,
+                    "target_id": report.target_id,
+                    "note": payload.note,
+                    "batch": True,
+                },
+            )
+        )
+        await _notify_content_report_result(
+            db,
+            tenant_id=tenant_id,
+            report=report,
+            actor_id=current_user.id,
+            action="dismiss",
+            note=payload.note,
+        )
+        content_dismissed += 1
+
     await db.commit()
-    return {"dismissed": dismissed, "skipped": sorted(set(ids) - {r.id for r in reports})}
+    return {
+        "dismissed": dismissed,
+        "skipped": sorted(set(ids) - {r.id for r in reports}),
+        "content_dismissed": content_dismissed,
+        "content_skipped": sorted(set(content_ids) - {r.id for r in content_reports}),
+    }
 
 
 @router.patch("/reports/{report_id}", response_model=ReportOut)
