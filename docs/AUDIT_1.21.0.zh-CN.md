@@ -1,4 +1,4 @@
-# 1.21.0 全站审视记录
+# 1.21 全站审视记录（1.21.0 → 1.21.1）
 
 > 日期：2026-12-06
 > 范围：发布体验、论坛数据模型、投稿状态、版本与部署
@@ -43,3 +43,12 @@
 2. 再拆论坛与目录路由中的查询/序列化，减少单文件认知负担。
 3. 补一轮移动端真实设备验收，重点看类型下拉、封面合集、作者页版块标签。
 4. 若要继续加赛道，先定后端 `SubmissionType` 与物化规则，再在 `submission-kinds.ts` 加配置。
+
+## 四、发布后验收（2026-12-06 22:47 CST）
+
+- 代码：`ec4a576cd`（1.21.0）与 `dbd8e0b1a`（1.21.1）已推 GitHub `badhope`、Gitee、GitCode。
+- 后端：两阶段蓝绿发布完成，`active=green`；`/api/health` 返回 `1.21.1`；旧槽已排空停止，日志无 error/traceback。
+- 数据库：迁移到 `095_forum_drop_category`；`forum_topics` 只剩 `board_id` 且非空，33 帖无空值；`submissions` 无 `approved`。
+- 前端：静态发布完成；核心路由 `/`、`/catalog`、`/forum`、`/issues?tab=reader`、`/guide`、`/levels`、`/me`、`/workbench`、`/submissions`、`/submissions/new`、`/u/rubbish_ai_admin` 均 200，浏览器控制台无错误。
+- 视觉：桌面与移动端已实拍类型下拉、封面合集与图库展开；1.21.0 首版发现主题胶囊截断、桌面缩略图过小，1.21.1 改为自动换行与桌面 3×2 / 移动 2×3 后复验通过。截图在 `/home/user/Doubao/chats/38458020825065218/截图/1.21.1/`。
+- 测试：前端 tsc / lint / build 通过，单测 378 passed；后端全量 1239 passed、3 skipped。
