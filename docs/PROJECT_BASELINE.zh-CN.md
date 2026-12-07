@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.32.0（2026-12-07）
+> 版本：1.33.0（2026-12-08）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,7 +16,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.32.0`，`active=green`，迁移 `099_page_view_source`（2026-12-07 验收） |
+| 当前生产 | `1.33.0`，`active=blue`，迁移 `099_page_view_source`（2026-12-08 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
 | 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `099_page_view_source` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
@@ -60,7 +60,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - `/me`：个人主页、作品、收藏、通知、设置
 - `/u/$username`：公开作者页
 - `/admin`：成员、内容、举报、审核、运营与系统设置
-- `/levels`：等级与身份说明
+- `/levels`：等级与身份说明；5 / 8 / 10 档解锁「铜线」「银线」「灯环」头像框，可在身份装扮切换
 - `/status`：公开可用性状态
 
 ## 四、当前工程约束
