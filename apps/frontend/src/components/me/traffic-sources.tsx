@@ -5,13 +5,21 @@ export interface TrafficSourceRow {
   percent: number
 }
 
-/** 近 30 天阅读入口占比。只展示聚合数，不展示任何读者身份。 */
+interface CompletionSummary {
+  tracked_reads: number
+  completed_reads: number
+  rate: number | null
+}
+
+/** 近 30 天阅读入口占比与完读率。只展示聚合数，不展示任何读者身份。 */
 export function TrafficSources({
   sources,
   total,
+  completion,
 }: {
   sources: TrafficSourceRow[]
   total: number
+  completion?: CompletionSummary
 }) {
   return (
     <div className="mt-4 border-t pt-4">
@@ -49,6 +57,20 @@ export function TrafficSources({
           还没有可归类的访问。首页、搜索、关注页或站外链接打开作品后，这里会出现占比。
         </p>
       )}
+
+      <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
+        <div>
+          <span className="text-[11px] text-muted-foreground">完读率</span>
+          <span className="ml-2 font-mono text-lg tabular-nums">
+            {completion?.rate != null ? `${completion.rate}%` : '—'}
+          </span>
+        </div>
+        <span className="text-[10px] text-muted-foreground">
+          {completion && completion.tracked_reads > 0
+            ? `${completion.completed_reads} / ${completion.tracked_reads} 个阅读会话读到文末`
+            : '还没有读到文末的会话数据'}
+        </span>
+      </div>
     </div>
   )
 }

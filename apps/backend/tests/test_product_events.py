@@ -32,6 +32,7 @@ async def test_product_events_are_counted_by_distinct_session(
     # 同一会话只算一次漏斗步骤；另一会话只到阅读就停了。
     await _event(client, event="visit", session_id="sess_alpha_0001", path="/")
     await _event(client, event="read_work", session_id="sess_alpha_0001")
+    await _event(client, event="read_complete", session_id="sess_alpha_0001")
     await _event(
         client, event="submit_start", session_id="sess_alpha_0001", path="/submissions/new"
     )
@@ -46,6 +47,7 @@ async def test_product_events_are_counted_by_distinct_session(
     by_key = {row["key"]: row for row in funnel}
     assert by_key["visit"]["sessions"] == 2
     assert by_key["read_work"]["sessions"] == 2
+    assert by_key["read_complete"]["sessions"] == 1
     assert by_key["submit_start"]["sessions"] == 1
     assert by_key["submit_success"]["sessions"] == 0
 
@@ -79,7 +81,7 @@ async def test_editor_brief_is_copyable_and_admin_only(
     body = r.json()
     assert body["period"]["end"]
     assert body["metrics"]["submissions"] == 0
-    assert len(body["funnel"]) == 5
+    assert len(body["funnel"]) == 6
     assert body["actions"]
     assert "# 本周编辑简报" in body["summary_markdown"]
     assert "访问：1" in body["summary_markdown"]

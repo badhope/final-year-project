@@ -23,7 +23,7 @@ from app.api.deps import (
     require_tenant_id,
 )
 from app.core.db import get_db
-from app.domain.catalog.models import PageView, Resource
+from app.domain.catalog.models import PageView, ProductEvent, Resource
 from app.domain.catalog.traffic import summarize_sources
 from app.domain.catalog.visibility import in_public_issue, public_conditions
 from app.domain.gamification.activity import activity_snapshot
@@ -215,6 +215,65 @@ async def _pageview_series(
     return since, int(total), daily
 
 
+async def _completion_counts(
+    db: AsyncSession,
+    tenant_id: object,
+    resource_ids: list[int],
+    since: datetime,
+) -> dict[int, tuple[int, int]]:
+    """Per-resource anonymous read sessions and sessions that reached the end.
+
+    ``tracked`` is the union of sessions with either read_work or
+    read_complete, so a completion can never push the rate above 100%.
+    """
+    if not resource_ids:
+        return {}
+    conditions = (
+        ProductEvent.tenant_id == tenant_id,
+        ProductEvent.created_at >= since,
+        ProductEvent.resource_id.in_(resource_ids),
+        ProductEvent.session_id.isnot(None),
+        ProductEvent.session_id != "",
+    )
+    tracked_rows = (
+        await db.execute(
+            select(
+                ProductEvent.resource_id,
+                func.count(func.distinct(ProductEvent.session_id)),
+            )
+            .where(
+                *conditions,
+                ProductEvent.event.in_(("read_work", "read_complete")),
+            )
+            .group_by(ProductEvent.resource_id)
+        )
+    ).all()
+    completed_rows = (
+        await db.execute(
+            select(
+                ProductEvent.resource_id,
+                func.count(func.distinct(ProductEvent.session_id)),
+            )
+            .where(*conditions, ProductEvent.event == "read_complete")
+            .group_by(ProductEvent.resource_id)
+        )
+    ).all()
+    tracked = {int(rid): int(cast("int", count)) for rid, count in tracked_rows}
+    completed = {int(rid): int(cast("int", count)) for rid, count in completed_rows}
+    return {
+        resource_id: (tracked.get(resource_id, 0), completed.get(resource_id, 0))
+        for resource_id in resource_ids
+    }
+
+
+def _completion_payload(tracked: int, completed: int) -> dict[str, object]:
+    return {
+        "tracked_reads": int(tracked),
+        "completed_reads": int(completed),
+        "rate": round(completed * 100 / tracked, 1) if tracked else None,
+    }
+
+
 @router.get("/resources/{resource_id}/analytics")
 async def resource_author_analytics(
     resource_id: int,
@@ -269,6 +328,20 @@ async def resource_author_analytics(
             .limit(8)
         )
     ).all()
+    source_rows = (
+        await db.execute(
+            select(PageView.source, PageView.referrer, func.count(PageView.id))
+            .where(
+                PageView.tenant_id == tenant_id,
+                PageView.created_at >= since,
+                PageView.path.in_(paths),
+            )
+            .group_by(PageView.source, PageView.referrer)
+        )
+    ).all()
+    tracked_reads, completed_reads = (
+        await _completion_counts(db, tenant_id, [resource.id], since)
+    )[resource.id]
     return {
         "resource_id": resource.id,
         "title": resource.title,
@@ -277,6 +350,10 @@ async def resource_author_analytics(
         "downloads": int(resource.download_count or 0),
         "daily": daily,
         "referrers": [{"referrer": r or "direct", "views": int(c)} for r, c in refs],
+        "sources": summarize_sources(
+            (source, referrer, int(count or 0)) for source, referrer, count in source_rows
+        ),
+        "completion": _completion_payload(tracked_reads, completed_reads),
     }
 
 
@@ -387,8 +464,16 @@ async def creator_overview(
     )
 
     works = []
+    completion_counts = await _completion_counts(
+        db, tenant_id, [resource.id for resource in resources], _since
+    )
+    total_tracked = 0
+    total_completed = 0
     for resource in resources:
         reads, downloads, saves = raw.get(resource.id, (0, 0, 0))
+        tracked, completed = completion_counts.get(resource.id, (0, 0))
+        total_tracked += tracked
+        total_completed += completed
         works.append(
             {
                 "id": resource.id,
@@ -401,6 +486,9 @@ async def creator_overview(
                 "downloads": downloads,
                 "saves": saves,
                 "comments": comments_by_resource.get(resource.id, 0),
+                "read_sessions": tracked,
+                "completed_sessions": completed,
+                "completion_rate": round(completed * 100 / tracked, 1) if tracked else None,
             }
         )
 
@@ -450,6 +538,7 @@ async def creator_overview(
             "daily": daily_views,
             "sources": sources,
         },
+        "completion": _completion_payload(total_tracked, total_completed),
         "works": works[:10],
         "recent_comments": recent_comments,
     }

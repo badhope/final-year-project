@@ -122,6 +122,7 @@ export function MeCreator() {
       <TrafficSources
         sources={data.page_views?.sources ?? []}
         total={data.page_views?.total ?? 0}
+        completion={data.completion}
       />
 
       <section>

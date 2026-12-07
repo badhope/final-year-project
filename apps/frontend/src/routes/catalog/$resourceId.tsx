@@ -23,6 +23,7 @@ import {
   useUpdateResource,
 } from '@/hooks/api/use-modules'
 import { api } from '@/lib/api'
+import { trackProductEventOnce } from '@/lib/product-events'
 import { downloadCatalogArtifactWithFeedback } from '@/lib/catalog-download'
 import type {
   AuthorDetail,
@@ -157,6 +158,29 @@ function CatalogDetailPage() {
     viewRecordedRef.current = id
     void recordViewRef.current.mutateAsync(id).catch(() => {})
   }, [id, isAuthenticated, resourceReady])
+
+  // 读到文末才算完读：观察正文末尾的标记，不按滚动百分比猜。
+  // 同一会话同一作品只发一次匿名事件，不记录读者身份。
+  useEffect(() => {
+    if (!resourceReady || !data) return
+    const node = document.querySelector('[data-article-end]')
+    if (!node) return
+    let sent = false
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (sent || !entries.some((entry) => entry.isIntersecting)) return
+        sent = true
+        observer.disconnect()
+        trackProductEventOnce('read_complete', `work:${id}`, {
+          path: `/catalog/${id}`,
+          resourceId: id,
+        })
+      },
+      { threshold: 0 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [data, id, resourceReady])
 
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -441,7 +465,7 @@ function CatalogDetailPage() {
         </aside>
       </div>
 
-      <section className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
+      <section data-article-end className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
         <h2>{en ? 'After reading' : '读完之后'}</h2>
         {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
         <div className="paper-end-actions">

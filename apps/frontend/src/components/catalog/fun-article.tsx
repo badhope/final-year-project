@@ -586,6 +586,7 @@ export function FunArticle({
         </Dialog>
 
       </div>
+      <div data-article-end aria-hidden="true" className="h-px" />
       <section className="sheet fun-end">
         <h2>回应</h2>
         <Comments resourceId={data.id} title={data.title} />

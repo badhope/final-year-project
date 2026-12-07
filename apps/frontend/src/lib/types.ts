@@ -888,6 +888,17 @@ export interface ResourceAnalytics {
   downloads: number
   daily: Array<{ date: string; views: number }>
   referrers: Array<{ referrer: string; views: number }>
+  sources: Array<{
+    key: string
+    label: string
+    views: number
+    percent: number
+  }>
+  completion: {
+    tracked_reads: number
+    completed_reads: number
+    rate: number | null
+  }
 }
 
 export interface SubmissionVersionDiff {

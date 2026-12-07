@@ -132,7 +132,11 @@ export function CreatorCenter() {
               <span className="font-mono text-[1.25rem] tabular-nums">{compact(data.page_views.total)}</span>
             </div>
             <Trend daily={data.page_views.daily} />
-            <TrafficSources sources={data.page_views.sources ?? []} total={data.page_views.total} />
+            <TrafficSources
+              sources={data.page_views.sources ?? []}
+              total={data.page_views.total}
+              completion={data.completion}
+            />
           </div>
         </div>
 

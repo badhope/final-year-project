@@ -964,11 +964,16 @@ function SubmissionsPage() {
                       )
                     })}
                   </div>
-                  {analyticsQ.data.referrers.length > 0 ? (
+                  {analyticsQ.data.sources.length > 0 ? (
                     <p className="mt-2 truncate text-xs text-muted-foreground">
-                      来源：{analyticsQ.data.referrers.slice(0, 4).map((r) => `${r.referrer} ${r.views}`).join(' · ')}
+                      来源：{analyticsQ.data.sources.slice(0, 4).map((r) => `${r.label} ${r.percent}%`).join(' · ')}
                     </p>
                   ) : null}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {analyticsQ.data.completion.rate != null
+                      ? `完读率 ${analyticsQ.data.completion.rate}% · ${analyticsQ.data.completion.completed_reads}/${analyticsQ.data.completion.tracked_reads} 个阅读会话读到文末`
+                      : '完读率暂无数据：还没有会话读到文末'}
+                  </p>
                 </div>
               ) : null}
               {/* 互评意见：作者可见 comments_to_author；刊出前不显示审稿人姓名，署名只在刊出后公开 */}

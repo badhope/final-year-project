@@ -12,6 +12,9 @@ export interface CreatorWork {
   downloads: number
   saves: number
   comments: number
+  read_sessions: number
+  completed_sessions: number
+  completion_rate: number | null
 }
 
 export interface CreatorComment {
@@ -45,6 +48,11 @@ export interface CreatorOverview {
       views: number
       percent: number
     }>
+  }
+  completion: {
+    tracked_reads: number
+    completed_reads: number
+    rate: number | null
   }
   works: CreatorWork[]
   recent_comments: CreatorComment[]

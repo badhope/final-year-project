@@ -122,6 +122,25 @@ async def test_creator_reports_traffic_sources_with_legacy_fallback(
     invalid = await client.post("/api/telemetry/pageview", json={"path": path, "source": "twitter"})
     assert invalid.status_code == 422
 
+    for event, session_id in (
+        ("read_work", "sess_read_alpha1"),
+        ("read_complete", "sess_read_alpha1"),
+        ("read_work", "sess_read_beta02"),
+        ("read_work", "sess_read_gamma3"),
+        ("read_complete", "sess_read_gamma3"),
+        ("read_complete", "sess_read_delta4"),
+    ):
+        recorded = await client.post(
+            "/api/telemetry/event",
+            json={
+                "event": event,
+                "path": path,
+                "resource_id": resource_id,
+                "session_id": session_id,
+            },
+        )
+        assert recorded.status_code == 204, recorded.text
+
     body = (await client.get("/api/me/creator", headers=auth_headers(test_user))).json()
     sources = {item["key"]: item for item in body["page_views"]["sources"]}
     assert sources["home"]["views"] == 1
@@ -131,6 +150,21 @@ async def test_creator_reports_traffic_sources_with_legacy_fallback(
     assert sources["direct"]["views"] == 1
     assert sources["search"]["label"] == "搜索"
     assert round(sum(item["percent"] for item in sources.values()), 1) == 100.0
+    assert body["completion"] == {"tracked_reads": 4, "completed_reads": 3, "rate": 75.0}
+    assert body["works"][0]["read_sessions"] == 4
+    assert body["works"][0]["completed_sessions"] == 3
+    assert body["works"][0]["completion_rate"] == 75.0
+
+    single = await client.get(
+        f"/api/me/resources/{resource_id}/analytics",
+        params={"days": 30},
+        headers=auth_headers(test_user),
+    )
+    assert single.status_code == 200, single.text
+    detail = single.json()
+    assert detail["total_views"] == 7
+    assert detail["sources"][0]["key"] == "home"
+    assert detail["completion"] == {"tracked_reads": 4, "completed_reads": 3, "rate": 75.0}
 
 
 @pytest.mark.asyncio

@@ -37,6 +37,7 @@ PRODUCT_EVENTS = frozenset(
     {
         "visit",
         "read_work",
+        "read_complete",
         "search",
         "comment_open",
         "comment_submit",
@@ -47,6 +48,7 @@ PRODUCT_EVENTS = frozenset(
 FUNNEL_STEPS = (
     ("visit", "访问"),
     ("read_work", "阅读作品"),
+    ("read_complete", "读到文末"),
     ("search", "主动搜索"),
     ("submit_start", "开始投稿"),
     ("submit_success", "提交成功"),

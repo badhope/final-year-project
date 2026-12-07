@@ -8,6 +8,7 @@
 export type ProductEventName =
   | 'visit'
   | 'read_work'
+  | 'read_complete'
   | 'search'
   | 'comment_open'
   | 'comment_submit'
