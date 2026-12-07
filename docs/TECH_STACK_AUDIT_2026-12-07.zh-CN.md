@@ -83,7 +83,14 @@
 - 前端生产是预构建静态文件，Node 26 只影响构建机与 Docker builder，不影响运行中的浏览器。
 - PostgreSQL 生产版本未在容器内直接读取（docker socket 对部署账号不可见）；按 compose 与 `ps` 的 uid 70 判断仍是 `postgres:17-alpine`，发布前用 `docker compose ps` 再核一次。
 
-## 四、下一批建议顺序
+## 四、1.22.2 上线验收
+
+- 生产 `https://rubbish.argjiemi.cn/api/health` 返回 `{"status":"ok","version":"1.22.2"}`，`active=blue`。
+- 新槽 `rubbish-app` 使用独立 venv `/opt/rubbish-app/venvs/1.22.2`：FastAPI 0.165.2、SQLAlchemy 2.0.51、Pydantic 2.14.4、Meilisearch SDK 8.1.6；旧槽排空后已停止。
+- 首页、目录、论坛、搜索、状态页均返回 200；`/api/catalog?q=test` 返回 200，搜索链路正常。
+- 部署脚本已改为“按版本建 venv + 目标槽 systemd drop-in”，不再原地升级共享 venv；`uv` 需在 `/usr/local/bin/uv` 可用。
+
+## 五、下一批建议顺序
 
 1. SQLAlchemy 2.1 类型迁移（纯类型，先绿 mypy，再升运行时）。
 2. Python 3.15.2 隔离分支（全量测试 + PDF/DOCX 转换 + 生产镜像构建）。
