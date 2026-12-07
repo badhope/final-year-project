@@ -25,7 +25,7 @@ hits the constraint.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import and_, desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -372,6 +372,66 @@ async def list_public_lists(
         if tenant_id is not None
         else {}
     )
+    return ReadingListListResponse(
+        data=[
+            _list_payload(
+                rl,
+                owners,
+                public_view=True,
+                public_issue_ids=public_issues,
+                subscriber_count=counts.get(rl.id, 0),
+            )
+            for rl in rows
+        ],
+        meta=meta,
+    )
+
+
+@router.get("/subscribed", response_model=ReadingListListResponse)
+async def list_subscribed_series(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ReadingListListResponse:
+    """Public series this reader subscribes to, most recently subscribed first.
+
+    A series that later turns private disappears from this shelf instead of
+    exposing its current contents; the subscription row remains so turning it
+    public again restores the relationship without re-subscribing.
+    """
+    base = (
+        select(ReadingList)
+        .join(
+            SeriesSubscription,
+            and_(
+                SeriesSubscription.reading_list_id == ReadingList.id,
+                SeriesSubscription.tenant_id == ReadingList.tenant_id,
+                SeriesSubscription.user_id == current_user.id,
+            ),
+        )
+        .where(
+            ReadingList.tenant_id == current_user.tenant_id,
+            ReadingList.visibility == "public",
+        )
+        .options(selectinload(ReadingList.items).selectinload(ReadingListItem.resource))
+    )
+    rows, meta = await paginate(
+        db,
+        base,
+        page=page,
+        page_size=page_size,
+        order_by=(desc(SeriesSubscription.created_at), ReadingList.id.asc()),
+    )
+    owners = await _owner_map(db, {rl.user_id for rl in rows})
+    issue_ids = {
+        int(item.resource.issue_id)
+        for rl in rows
+        for item in rl.items
+        if item.resource is not None and item.resource.issue_id is not None
+    }
+    public_issues = await visible_issue_ids(db, current_user.tenant_id, issue_ids)
+    counts = await _subscriber_counts(db, current_user.tenant_id, {rl.id for rl in rows})
     return ReadingListListResponse(
         data=[
             _list_payload(

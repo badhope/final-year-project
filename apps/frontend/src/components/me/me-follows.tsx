@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BellOff, Bookmark, MessagesSquare, Trash2, UserMinus } from 'lucide-react'
+import { BellOff, Bookmark, BookOpen, MessagesSquare, Trash2, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import type { ReadingListResponse } from '@/lib/types'
 import {
   useDisciplines,
   useMyFollowedAuthors,
   useMySubscribedDisciplines,
+  useSubscribedSeries,
   useUnfollowAuthor,
   useUnsubscribeDiscipline,
+  useUnsubscribeSeries,
 } from '@/hooks/api/use-modules'
 import { extractError } from '@/lib/utils'
 import { Pagination } from '@/components/common/pagination'
@@ -18,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-type Tab = 'authors' | 'disciplines' | 'topics'
+type Tab = 'authors' | 'disciplines' | 'topics' | 'series'
 
 interface FollowedTopic {
   id: number
@@ -43,13 +46,14 @@ export function MeFollows() {
       <div className="border-b pb-4">
         <h2 className="mt-1 text-xl tracking-tight">关注与订阅</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          作者、方向和正在追的主题帖，集中在一页管理。
+          作者、方向、系列和正在追的主题帖，集中在一页管理。
         </p>
       </div>
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList className="w-full justify-start overflow-x-auto">
           <TabsTrigger value="authors" className="shrink-0">我关注的作者</TabsTrigger>
           <TabsTrigger value="disciplines" className="shrink-0">我订阅的方向</TabsTrigger>
+          <TabsTrigger value="series" className="shrink-0">我订阅的系列</TabsTrigger>
           <TabsTrigger value="topics" className="shrink-0">我追的帖子</TabsTrigger>
         </TabsList>
       </Tabs>
@@ -57,6 +61,8 @@ export function MeFollows() {
         <AuthorsTab />
       ) : tab === 'disciplines' ? (
         <DisciplinesTab />
+      ) : tab === 'series' ? (
+        <SeriesTab />
       ) : (
         <TopicsTab />
       )}
@@ -65,6 +71,100 @@ export function MeFollows() {
 }
 
 const PAGE_SIZE = 20
+
+function SeriesTab() {
+  const [page, setPage] = useState(1)
+  const { data, isLoading, isError, refetch } = useSubscribedSeries(page, 12)
+  const unsubscribeMut = useUnsubscribeSeries()
+
+  const onUnsubscribe = async (row: ReadingListResponse) => {
+    try {
+      await unsubscribeMut.mutateAsync(row.id)
+      toast.success(`已取消订阅《${row.name}》`)
+      setPage(1)
+    } catch (err) {
+      toast.error(extractError(err, '没能取消订阅，可再试一次'))
+    }
+  }
+
+  if (isLoading) return <Loading />
+  if (isError) {
+    return <ErrorState message="订阅系列加载失败，可重试。" onRetry={() => refetch()} />
+  }
+  if (!data || data.data.length === 0) {
+    return (
+      <EmptyState
+        title="还没有订阅系列"
+        description="在公开系列页点“订阅更新”，作者新增作品时会在这里收到入口，不必自己记住回来。"
+        action={
+          <Button size="sm" asChild>
+            <Link to="/issues" search={{ tab: 'reader' }}>去发现系列</Link>
+          </Button>
+        }
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b pb-3">
+        <p className="text-xs text-muted-foreground">
+          按最近订阅排序；系列转私有时会暂时从这张架子上收起。
+        </p>
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {data.meta.total} 个系列
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {data.data.map((row) => (
+          <Card key={row.id}>
+            <CardContent className="flex h-full flex-col gap-3 py-4">
+              <div className="min-w-0 flex-1">
+                <Link
+                  to="/series/$listId"
+                  params={{ listId: String(row.id) }}
+                  className="group flex items-center gap-2 font-medium"
+                >
+                  <BookOpen className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="truncate group-hover:text-primary">{row.name}</span>
+                </Link>
+                {row.description ? (
+                  <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                    {row.description}
+                  </p>
+                ) : null}
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  {row.owner_display_name || row.owner_username || '作者'} · {row.item_count} 篇 ·{' '}
+                  {row.subscriber_count ?? 0} 人订阅
+                </p>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t pt-3">
+                <span className="text-[10px] text-muted-foreground" data-i18n-skip>
+                  更新于 {new Date(row.updated_at).toLocaleDateString('zh-CN')}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={unsubscribeMut.isPending}
+                  onClick={() => void onUnsubscribe(row)}
+                >
+                  <BellOff className="h-3.5 w-3.5" />
+                  取消订阅
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Pagination
+        page={data.meta.page}
+        totalPages={data.meta.total_pages}
+        onPageChange={setPage}
+      />
+    </div>
+  )
+}
+
 
 function AuthorsTab() {
   const [page, setPage] = useState(1)

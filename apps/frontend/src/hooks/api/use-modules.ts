@@ -359,6 +359,17 @@ export function useReadingList(id: number) {
   })
 }
 
+export function useSubscribedSeries(page = 1, pageSize = 12, enabled = true) {
+  return useQuery<ReadingListListResponse>({
+    enabled,
+    queryKey: keys.library.subscribed(page, pageSize),
+    queryFn: async () =>
+      (await api.get<ReadingListListResponse>('/reading-lists/subscribed', {
+        params: { page, page_size: pageSize },
+      })).data,
+  })
+}
+
 export function useSeriesSubscription(id: number, enabled = true) {
   return useQuery<SeriesSubscriptionStatus>({
     queryKey: keys.library.subscription(id),
@@ -377,6 +388,7 @@ export function useSubscribeSeries() {
       qc.setQueryData(keys.library.subscription(id), data)
       void qc.invalidateQueries({ queryKey: keys.library.detail(id) })
       void qc.invalidateQueries({ queryKey: ['library', 'list'] })
+      void qc.invalidateQueries({ queryKey: ['library', 'subscribed'] })
     },
   })
 }
@@ -390,6 +402,7 @@ export function useUnsubscribeSeries() {
       qc.setQueryData(keys.library.subscription(id), data)
       void qc.invalidateQueries({ queryKey: keys.library.detail(id) })
       void qc.invalidateQueries({ queryKey: ['library', 'list'] })
+      void qc.invalidateQueries({ queryKey: ['library', 'subscribed'] })
     },
   })
 }

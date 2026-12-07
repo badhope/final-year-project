@@ -523,3 +523,39 @@ async def test_series_update_notifies_subscribers(
     assert cards[0]["related_id"] == str(created["id"])
     assert cards[0]["title"] == "系列更新：Reading-list test resource"
 
+
+async def test_subscribed_series_shelf_lists_only_public_active_subscriptions(
+    client: AsyncClient, test_user: dict
+) -> None:
+    """The reader's own shelf is not a back door to private series or stale rows."""
+    public = await _create_list(client, test_user, name="Shelf Public", visibility="public")
+    private = await _create_list(client, test_user, name="Shelf Private")
+    reader = await register_user(
+        client, email="series-shelf@example.com", username="seriesshelf"
+    )
+
+    anonymous = await client.get("/api/reading-lists/subscribed")
+    assert anonymous.status_code == 401
+
+    subscribed = await client.post(
+        f"/api/reading-lists/{public['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert subscribed.status_code == 200
+
+    shelf = await client.get("/api/reading-lists/subscribed", headers=auth_headers(reader))
+    assert shelf.status_code == 200
+    names = [row["name"] for row in shelf.json()["data"]]
+    assert names == ["Shelf Public"]
+    row = shelf.json()["data"][0]
+    assert row["subscriber_count"] == 1
+    assert row["owner_username"] == test_user["username"]
+    assert private["name"] not in names
+
+    removed = await client.delete(
+        f"/api/reading-lists/{public['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert removed.status_code == 200
+    empty = await client.get("/api/reading-lists/subscribed", headers=auth_headers(reader))
+    assert empty.json()["data"] == []
+
+
