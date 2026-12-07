@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.31.0（2026-12-07）
+> 版本：1.32.0（2026-12-07）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,7 +16,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.31.0`，`active=blue`，迁移 `099_page_view_source`（2026-12-07 验收） |
+| 当前生产 | `1.32.0`，`active=green`，迁移 `099_page_view_source`（2026-12-07 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
 | 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `099_page_view_source` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
@@ -37,7 +37,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - `/tags`、`/collections`、`/discover`：标签、合集、发现
 - `/series/$id`：公开系列页，按作者顺序读；登录读者可订阅更新，作者新增公开作品时发站内通知
 - `/me?tab=library&section=following`：关注与订阅，新增“我订阅的系列”标签，可打开系列或取消订阅
-- `/workbench`：创作台首屏，含阅读、收藏、回应、关注者、访问趋势、待办与系列表现
+- `/workbench`：创作台首屏，含阅读、收藏、回应、关注者、访问趋势、来源占比、完读率、待办与系列表现
 
 ### 写作与评审
 
