@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.28.0（2026-12-07）
+> 版本：1.29.0（2026-12-07）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,9 +16,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.28.0`，`active=green`，迁移 `096_series_subscriptions`（2026-12-07 验收） |
+| 当前生产 | `1.29.0`，`active=blue`，迁移 `097_submission_publish_at`（2026-12-07 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
-| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `096_series_subscriptions` |
+| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `097_submission_publish_at` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
 | 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |
 | 权限 | 租户隔离 + RLS；管理员/编辑/互评/作者角色链 |
@@ -41,10 +41,10 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 ### 写作与评审
 
-- `/submissions/new`：三步投稿向导（给稿 → 校对信息 → 预览并确认）
+- `/submissions/new`：三步投稿向导（给稿 → 校对信息 → 预览并确认）；最后一步可预约公开时间，通过审稿后到点公开
 - 作品类型由 `lib/submission-kinds.ts` 配置，当前为研究长文、荒诞写作、自由创作；新增赛道只加一条配置
 - 封面按 10 个主题合集选图，也支持按学科自动配图；大图预览默认收起
-- `/submissions`：我的投稿与状态
+- `/submissions`：我的投稿与状态；已通过且排期的稿件显示“已排期，将于 … 自动公开”
 - `/review`：互评台、评审任务与编辑终决
 - `/editor`：编辑工作台、分派、终决与内容整理
 
