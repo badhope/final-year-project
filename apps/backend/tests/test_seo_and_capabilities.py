@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from conftest import auth_headers
 from httpx import AsyncClient
 
 from app.api.seo import build_index_html
@@ -41,6 +44,7 @@ async def test_robots_advertises_sitemap(client: AsyncClient) -> None:
     assert "Sitemap:" in r.text
     assert "/sitemap.xml" in r.text
     assert "Disallow: /api/" in r.text
+    assert "Disallow: /search" in r.text
     assert "/oai" not in r.text
 
 
@@ -49,7 +53,10 @@ def test_spa_shell_carries_search_verification_and_browser_discovery() -> None:
     frontend = Path(__file__).parents[2] / "frontend"
     shell = (frontend / "index.html").read_text(encoding="utf-8")
     assert '<meta name="baidu-site-verification" content="codeva-LyvE4swGEZ" />' in shell
-    assert '<meta name="google-site-verification" content="c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig" />' in shell
+    assert (
+        '<meta name="google-site-verification" content="c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig" />'
+        in shell
+    )
     assert 'href="/opensearch.xml"' in shell
     assert 'content="/browserconfig.xml"' in shell
     assert (frontend / "public" / "opensearch.xml").is_file()
@@ -91,12 +98,14 @@ async def test_head_metadata_carries_community_metadata(
 
     body, status = await build_index_html(index_html, f"catalog/{rid}", request, db_session)
     assert status == "200"
-    assert '"@type": "CreativeWork"' in body
+    assert '"@type": "Article"' in body
     assert '"@type": "BreadcrumbList"' in body
     assert "citation_" not in body
     assert "<title>SEO 可见论文 &lt;script&gt;alert(1)&lt;/script&gt; — Rubbish</title>" in body
     # Escaped, never raw: a title must not be able to close the tag.
     assert "<script>alert(1)</script>" not in body
+    assert body.count('property="og:title"') == 1
+    assert body.count('name="description"') == 1
 
 
 async def test_head_metadata_noindex_for_draft(
@@ -106,7 +115,7 @@ async def test_head_metadata_noindex_for_draft(
     index_html = "<html><head><title>Rubbish — 荒诞科研社区</title></head><body></body></html>"
     body, _ = await build_index_html(index_html, f"catalog/{rid}", _FakeRequest(), db_session)
     assert 'name="robots" content="noindex"' in body
-    assert '"@type": "CreativeWork"' not in body
+    assert '"@type": "Article"' not in body
 
 
 async def test_capabilities_reports_console_email(client: AsyncClient, monkeypatch) -> None:
@@ -251,3 +260,97 @@ async def test_article_schema_has_breadcrumb(
     assert '"isAccessibleForFree": true' in body
     assert '"@type": "Periodical"' not in body
     assert "citation_" not in body
+
+
+async def test_head_metadata_for_public_forum_topic(
+    client: AsyncClient, test_user: dict, db_session
+) -> None:
+    r = await client.post(
+        "/api/forum/topics",
+        json={"title": "论坛收录测试", "body": "这是一个可以在搜索结果里读到的公开讨论。"},
+        headers=auth_headers(test_user),
+    )
+    assert r.status_code == 201, r.text
+    topic = r.json()
+    body, status = await build_index_html(
+        "<html><head><title>Rubbish</title></head><body></body></html>",
+        f"forum/{topic['id']}",
+        _FakeRequest(),
+        db_session,
+    )
+    assert status == "200"
+    assert "<title>论坛收录测试 — 主题论坛 · Rubbish</title>" in body
+    assert '"@type": "DiscussionForumPosting"' in body
+    assert f'rel="canonical" href="https://rubbish.argjiemi.cn/forum/{topic["id"]}"' in body
+    assert 'content="index,follow,max-image-preview:large"' in body
+
+
+async def test_head_metadata_for_public_author(
+    client: AsyncClient, test_user: dict, db_session
+) -> None:
+    body, status = await build_index_html(
+        "<html><head><title>Rubbish</title></head><body></body></html>",
+        f"u/{test_user['username']}",
+        _FakeRequest(),
+        db_session,
+    )
+    assert status == "200"
+    assert f"<title>{test_user['username']} — Rubbish</title>" in body
+    assert '"@type": "ProfilePage"' in body
+    assert f'rel="canonical" href="https://rubbish.argjiemi.cn/u/{test_user["username"]}"' in body
+
+
+async def test_sitemap_lists_public_forum_topics(client: AsyncClient, test_user: dict) -> None:
+    r = await client.post(
+        "/api/forum/topics",
+        json={"title": "进入地图的公开讨论", "body": "公开主题应被搜索引擎发现。"},
+        headers=auth_headers(test_user),
+    )
+    assert r.status_code == 201, r.text
+    topic_id = r.json()["id"]
+    root = ET.fromstring((await client.get("/sitemap.xml")).text)
+    locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
+    assert any(loc.endswith(f"/forum/{topic_id}") for loc in locs)
+
+
+async def test_search_and_tool_pages_are_noindex(db_session) -> None:
+    index_html = "<html><head><title>Rubbish</title></head><body></body></html>"
+    for path in ("search", "status", "messages", "moderation"):
+        body, _ = await build_index_html(index_html, path, _FakeRequest(), db_session)
+        assert 'name="robots" content="noindex"' in body, path
+
+
+async def test_unknown_catalog_slug_is_soft_404(db_session) -> None:
+    body, status = await build_index_html(
+        "<html><head><title>Rubbish</title></head><body></body></html>",
+        "catalog/not-a-number",
+        _FakeRequest(),
+        db_session,
+    )
+    assert status == "404"
+    assert 'name="robots" content="noindex"' in body
+
+
+async def test_structured_data_blocks_are_valid_json(
+    client: AsyncClient, admin_user: dict, test_user: dict, db_session
+) -> None:
+    rid = await _create(client, admin_user)
+    topic_response = await client.post(
+        "/api/forum/topics",
+        json={"title": "结构化数据测试", "body": "每个 JSON-LD 块都必须是合法 JSON。"},
+        headers=auth_headers(test_user),
+    )
+    assert topic_response.status_code == 201, topic_response.text
+    topic_id = topic_response.json()["id"]
+
+    for path in ("", f"catalog/{rid}", f"forum/{topic_id}", f"u/{test_user['username']}"):
+        body, _ = await build_index_html(
+            "<html><head><title>Rubbish</title></head><body></body></html>",
+            path,
+            _FakeRequest(),
+            db_session,
+        )
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', body, re.DOTALL)
+        assert blocks, path
+        for block in blocks:
+            json.loads(block)

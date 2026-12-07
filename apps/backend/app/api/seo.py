@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -27,7 +28,8 @@ from app.core.db import get_db
 from app.core.site_settings import get_access_policy
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions
-from app.models import Tenant
+from app.domain.forum.models import ForumTopic
+from app.models import Tenant, User
 
 router = APIRouter(tags=["seo"])
 
@@ -123,14 +125,19 @@ PAGE_META: dict[str, tuple[str, str]] = {
 # indexed as public pages.
 NOINDEX_PATHS = frozenset(
     {
+        "403",
         "admin",
         "editor",
         "forgot-password",
         "login",
         "me",
+        "messages",
+        "moderation",
         "register",
         "reset-password",
         "restore-account",
+        "search",
+        "status",
         "submissions",
         "submissions/new",
         "submissions/pending",
@@ -139,6 +146,28 @@ NOINDEX_PATHS = frozenset(
     }
 )
 NOINDEX_PREFIXES = ("admin/", "editor/", "me/", "submissions/", "workbench/")
+
+VISIBLE_FORUM_STATUSES = ("published", "auto_approved", "approved")
+
+
+def _public_forum_clause() -> Any:
+    """与论坛公开列表同口径；历史空值按 published 处理。"""
+    return or_(
+        ForumTopic.moderation_status.in_(VISIBLE_FORUM_STATUSES),
+        ForumTopic.moderation_status.is_(None),
+    )
+
+
+def _excerpt(value: str | None, limit: int = 160) -> str:
+    """Strip lightweight Markdown/HTML so descriptions read as plain sentences."""
+    if not value:
+        return ""
+    text = re.sub(r"!\[[^\]]*\]\([^)]+\)", " ", value)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"[#>*_`~]+", " ", text)
+    text = " ".join(text.split())
+    return text[:limit].rstrip()
 
 
 def _root(request: Request) -> str:
@@ -180,7 +209,11 @@ CRAWLER_RULES = [
     "Disallow: /dashboard",
     "Disallow: /editor",
     "Disallow: /me",
+    "Disallow: /messages",
+    "Disallow: /moderation",
     "Disallow: /notifications",
+    "Disallow: /search",
+    "Disallow: /status",
     "Disallow: /submissions",
     "Disallow: /workbench",
 ]
@@ -285,6 +318,34 @@ async def _published_sitemap_rows(db: AsyncSession) -> list[Any]:
     return rows
 
 
+async def _published_forum_sitemap_rows(db: AsyncSession, limit: int = 5000) -> list[Any]:
+    """公开主题帖只取 id 与时间戳，避免为 sitemap 加载正文。"""
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    return list(
+        (
+            await db.execute(
+                select(
+                    ForumTopic.id,
+                    ForumTopic.published_at,
+                    ForumTopic.last_reply_at,
+                    ForumTopic.created_at,
+                )
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.deleted_at.is_(None),
+                    _public_forum_clause(),
+                )
+                .order_by(ForumTopic.created_at.desc())
+                .limit(limit)
+            )
+        ).all()
+    )
+
+
 @router.get("/sitemap.xml", response_class=Response, include_in_schema=False)
 async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     if get_access_policy().auth_wall_enabled:
@@ -319,6 +380,16 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
                 f"{root}/catalog/{rid}",
                 "monthly",
                 "0.7",
+                lastmod.date().isoformat() if lastmod else None,
+            )
+        )
+    for tid, published_at, last_reply_at, created_at in await _published_forum_sitemap_rows(db):
+        lastmod = last_reply_at or published_at or created_at
+        urls.append(
+            (
+                f"{root}/forum/{tid}",
+                "daily",
+                "0.6",
                 lastmod.date().isoformat() if lastmod else None,
             )
         )
@@ -522,11 +593,59 @@ def _meta_tags(
     )
 
 
+_SHELL_SEO_META = re.compile(
+    r'\s*<meta\s+(?:name|property)="(?:description|og:[^"]+|twitter:[^"]+)"[^>]*?/?>',
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _strip_shell_seo_meta(value: str) -> str:
+    """Drop fallback homepage SEO tags before injecting the per-route block."""
+    return _SHELL_SEO_META.sub("", value)
+
+
 def _record_date(r: Resource) -> str:
     """Use the real publish date when present; fall back to the year."""
     if r.publish_at is not None:
         return r.publish_at.date().isoformat()
     return str(int(r.year))
+
+
+async def _head_topic(db: AsyncSession, topic_id: int) -> ForumTopic | None:
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return None
+    return (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant.id,
+                ForumTopic.deleted_at.is_(None),
+                _public_forum_clause(),
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def _head_user(db: AsyncSession, username: str) -> User | None:
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return None
+    return (
+        await db.execute(
+            select(User).where(
+                User.tenant_id == tenant.id,
+                User.username == username,
+                User.deleted_at.is_(None),
+                User.is_active.is_(True),
+                User.profile_visibility == "public",
+            )
+        )
+    ).scalar_one_or_none()
 
 
 async def build_index_html(
@@ -547,6 +666,12 @@ async def build_index_html(
     extra = ""
     status = "200"
     og_type = "website"
+
+    if path.startswith("catalog/") and not path.split("/", 1)[1].isdigit():
+        title = f"未找到这条记录 — {SITE_NAME}"
+        description = DEFAULT_DESCRIPTION
+        extra = '<meta name="robots" content="noindex" />\n'
+        status = "404"
 
     if path.startswith("catalog/") and path.split("/", 1)[1].isdigit():
         tenant = (
@@ -571,22 +696,24 @@ async def build_index_html(
             status = "404"
         else:
             title = f"{resource.title} — {SITE_NAME}"
-            description = (resource.abstract or DEFAULT_DESCRIPTION)[:300]
+            description = _excerpt(resource.abstract or DEFAULT_DESCRIPTION, 200)
             og_type = "article"
             updated_at = resource.updated_at or resource.created_at or resource.publish_at
             published = _record_date(resource)
             payload: dict[str, Any] = {
                 "@context": "https://schema.org",
-                "@type": "CreativeWork",
+                "@type": "Article",
                 "headline": resource.title,
+                "description": _excerpt(resource.abstract or "", 300),
                 "author": [{"@type": "Person", "name": str(a)} for a in resource.authors or []],
                 "datePublished": published,
                 "dateModified": (updated_at.date().isoformat() if updated_at else published),
                 "abstract": (resource.abstract or "")[:2000],
+                "articleSection": resource.discipline or "内容",
                 "url": f"{root}/catalog/{resource.id}",
                 "mainEntityOfPage": {"@type": "WebPage", "@id": f"{root}/catalog/{resource.id}"},
-                "isPartOf": {"@type": "WebSite", "name": SITE_NAME, "url": f"{root}/"},
-                "publisher": {"@type": "Organization", "name": SITE_NAME, "url": f"{root}/"},
+                "isPartOf": {"@id": f"{root}/#website"},
+                "publisher": {"@id": f"{root}/#organization"},
                 "isAccessibleForFree": True,
                 "inLanguage": resource.language or "zh",
                 "image": f"{root}/brand/rubbish-og.png",
@@ -595,7 +722,8 @@ async def build_index_html(
                 payload["keywords"] = ", ".join(str(k) for k in resource.keywords)
             extra = (
                 f'<meta property="article:published_time" content="{html.escape(published, quote=True)}" />'
-                '<meta property="article:section" content="内容" />\n'
+                f'<meta property="article:modified_time" content="{html.escape(payload["dateModified"], quote=True)}" />'
+                f'<meta property="article:section" content="{html.escape(resource.discipline or "内容", quote=True)}" />\n'
             )
             breadcrumb = {
                 "@context": "https://schema.org",
@@ -623,28 +751,185 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if path.startswith("forum/"):
+        topic_part = path.split("/", 1)[1]
+        if not topic_part.isdigit() or "/" in topic_part:
+            title = f"未找到这个主题 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            topic = await _head_topic(db, int(topic_part))
+            if topic is None:
+                title = f"未找到这个主题 — {SITE_NAME}"
+                description = DEFAULT_DESCRIPTION
+                extra = '<meta name="robots" content="noindex" />\n'
+                status = "404"
+            else:
+                author = (
+                    await db.execute(select(User).where(User.id == topic.author_id))
+                ).scalar_one_or_none()
+                author_name = (
+                    (author.display_name or author.username)
+                    if author is not None
+                    else "Rubbish 用户"
+                )
+                published_dt = topic.published_at or topic.created_at
+                modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
+                published = published_dt.date().isoformat()
+                modified = modified_dt.date().isoformat()
+                title = f"{topic.title} — 主题论坛 · {SITE_NAME}"
+                description = (
+                    _excerpt(
+                        topic.body,
+                        200,
+                    )
+                    or f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
+                )
+                og_type = "article"
+                payload = {
+                    "@context": "https://schema.org",
+                    "@type": "DiscussionForumPosting",
+                    "headline": topic.title,
+                    "text": _excerpt(topic.body, 2000),
+                    "datePublished": published,
+                    "dateModified": modified,
+                    "author": {"@type": "Person", "name": author_name},
+                    "commentCount": topic.reply_count,
+                    "url": f"{root}/forum/{topic.id}",
+                    "mainEntityOfPage": {
+                        "@type": "WebPage",
+                        "@id": f"{root}/forum/{topic.id}",
+                    },
+                    "isPartOf": {"@id": f"{root}/#website"},
+                    "publisher": {"@id": f"{root}/#organization"},
+                    "isAccessibleForFree": True,
+                    "inLanguage": "zh-CN",
+                    "image": f"{root}/brand/rubbish-og.png",
+                }
+                if topic.view_count:
+                    payload["interactionStatistic"] = {
+                        "@type": "InteractionCounter",
+                        "interactionType": "https://schema.org/ViewAction",
+                        "userInteractionCount": topic.view_count,
+                    }
+                breadcrumb = {
+                    "@context": "https://schema.org",
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": 1, "name": "首页", "item": f"{root}/"},
+                        {
+                            "@type": "ListItem",
+                            "position": 2,
+                            "name": "主题论坛",
+                            "item": f"{root}/forum",
+                        },
+                        {
+                            "@type": "ListItem",
+                            "position": 3,
+                            "name": topic.title,
+                            "item": f"{root}/forum/{topic.id}",
+                        },
+                    ],
+                }
+                json_ld = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+                crumb_ld = json.dumps(breadcrumb, ensure_ascii=False).replace("</", "<\\/")
+                extra = (
+                    f'<meta property="article:published_time" content="{html.escape(published, quote=True)}" />'
+                    f'<meta property="article:modified_time" content="{html.escape(modified, quote=True)}" />'
+                    '<meta property="article:section" content="主题论坛" />\n'
+                    f'\n<script type="application/ld+json">{json_ld}</script>'
+                    f'\n<script type="application/ld+json">{crumb_ld}</script>'
+                )
+
+    if path.startswith("u/"):
+        username = path.split("/", 1)[1]
+        if not username or "/" in username:
+            user = None
+        else:
+            user = await _head_user(db, username)
+        if user is None:
+            title = f"未找到这位作者 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            public_name = user.display_name or user.username
+            title = f"{public_name} — {SITE_NAME}"
+            description = (
+                _excerpt(
+                    user.bio,
+                    160,
+                )
+                or f"{public_name} 在 Rubbish 的公开主页：作品、主题讨论与近况。"
+            )
+            og_type = "profile"
+            person: dict[str, Any] = {
+                "@type": "Person",
+                "name": public_name,
+                "alternateName": user.username,
+                "url": f"{root}/u/{user.username}",
+            }
+            if user.bio:
+                person["description"] = _excerpt(user.bio, 300)
+            same_as = [
+                link
+                for link in (user.website, user.google_scholar)
+                if link and link.startswith(("https://", "http://"))
+            ]
+            if same_as:
+                person["sameAs"] = same_as
+            payload = {
+                "@context": "https://schema.org",
+                "@type": "ProfilePage",
+                "url": f"{root}/u/{user.username}",
+                "mainEntity": person,
+                "isPartOf": {"@id": f"{root}/#website"},
+                "inLanguage": "zh-CN",
+            }
+            breadcrumb = {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "首页", "item": f"{root}/"},
+                    {
+                        "@type": "ListItem",
+                        "position": 2,
+                        "name": public_name,
+                        "item": f"{root}/u/{user.username}",
+                    },
+                ],
+            }
+            json_ld = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+            crumb_ld = json.dumps(breadcrumb, ensure_ascii=False).replace("</", "<\\/")
+            extra = (
+                f'<meta property="profile:username" content="{html.escape(user.username, quote=True)}" />\n'
+                f'\n<script type="application/ld+json">{json_ld}</script>'
+                f'\n<script type="application/ld+json">{crumb_ld}</script>'
+            )
+
     if path in NOINDEX_PATHS or any(path.startswith(prefix) for prefix in NOINDEX_PREFIXES):
         extra += '<meta name="robots" content="noindex" />\n'
+
+    if 'name="robots"' not in extra:
+        extra += '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
 
     if not path:
         website = {
             "@context": "https://schema.org",
             "@type": "WebSite",
+            "@id": f"{root}/#website",
             "name": SITE_NAME,
             "alternateName": "Rubbish Community",
             "url": f"{root}/",
             "description": DEFAULT_DESCRIPTION,
+            "inLanguage": "zh-CN",
             "potentialAction": {
                 "@type": "SearchAction",
                 "target": f"{root}/catalog?q={{search_term_string}}",
                 "query-input": "required name=search_term_string",
             },
-            "publisher": {
-                "@type": "Organization",
-                "name": SITE_NAME,
-                "url": f"{root}/",
-                "logo": f"{root}/brand/rubbish-r-512.png",
-            },
+            "publisher": {"@id": f"{root}/#organization"},
         }
         extra += (
             '<script type="application/ld+json">'
@@ -660,7 +945,7 @@ async def build_index_html(
         root=root,
         og_type=og_type,
     )
-    out = index_html
+    out = _strip_shell_seo_meta(index_html)
     start = out.find("<title>")
     end = out.find("</title>", start) if start >= 0 else -1
     if start >= 0 and end >= 0:

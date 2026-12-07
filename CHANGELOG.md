@@ -1,3 +1,13 @@
+## [1.35.0] — 2026-12-08
+
+- 变化（论坛收录）：`/forum/{id}` 逐页生成标题、描述、canonical、`DiscussionForumPosting` 与面包屑；公开主题加入 `sitemap.xml`，未公开或不存在主题返回 404 + noindex。
+- 变化（作者主页收录）：`/u/{username}` 逐页生成标题、描述、canonical、`ProfilePage` 与 `Person`；仅公开、活跃且未注销的主页可索引，其余 404 + noindex。
+- 变化（文章结构化数据）：作品页从泛化的 `CreativeWork` 升级为 `Article`，补 `description`、`articleSection`、`article:modified_time`，并把 `isPartOf` / `publisher` 指向统一的 `#website` / `#organization`。
+- 变化（头部去重）：路由级 meta 注入前先移除 SPA 壳里的首页 OG / Twitter / description 兜底，避免文章页同时出现首页 `og:title`；静态壳保留一个全局 `Organization`，首页再补 `WebSite`。
+- 变化（抓取边界）：`search`、`status`、`messages`、`moderation` 明确 noindex，`robots.txt` 同步 Disallow；公开页补 `index,follow,max-image-preview:large`，首页补 `applicable-device=pc,mobile`。
+- 技术（缓存）：公开论坛主题沿用 5 分钟 sitemap 缓存，不新增表、不改数据库。
+- 测试（接口）：新增论坛页、作者页、论坛 sitemap、soft 404、noindex、JSON-LD 合法性、OG 去重用例，相关后端 `24 passed`。
+
 ## [1.34.1] — 2026-12-08
 
 - 变化（Google 收录）：首页写入 Google Search Console HTML 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`，验证通过后长期保留。

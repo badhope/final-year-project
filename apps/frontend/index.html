@@ -29,6 +29,7 @@
     <link rel="search" type="application/opensearchdescription+xml" title="搜索 Rubbish" href="/opensearch.xml" />
     <link rel="alternate" type="application/rss+xml" title="Rubbish 最新公开内容" href="/feed.xml" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="applicable-device" content="pc,mobile" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Rubbish — 公开写作与讨论</title>
     <meta
@@ -36,6 +37,9 @@
       content="Rubbish 是一个公开写作与讨论社区。长文、短帖、合集与讨论都在这里；可以认真，也可以荒诞。内容只代表作者本人，站点不做学术评价。"
     />
     <meta property="og:site_name" content="Rubbish" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:title" content="Rubbish — 公开写作与讨论" />
     <meta property="og:description" content="把一个问题，写到它有了光。长文、短帖、合集与讨论。" />
     <meta property="og:url" content="https://rubbish.argjiemi.cn/" />
@@ -49,12 +53,18 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebSite",
+        "@type": "Organization",
+        "@id": "https://rubbish.argjiemi.cn/#organization",
         "name": "Rubbish",
         "alternateName": "Rubbish 公开写作与讨论社区",
-        "inLanguage": "zh-CN",
+        "url": "https://rubbish.argjiemi.cn/",
         "description": "公开写作与讨论社区：短帖留在讨论区，长文放进内容库。可以认真，也可以荒诞；内容只代表作者本人。",
-        "publisher": { "@type": "Organization", "name": "Rubbish 社区" }
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://rubbish.argjiemi.cn/brand/rubbish-r-512.png",
+          "width": 512,
+          "height": 512
+        }
       }
     </script>
     <link rel="preload" href="/src/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
