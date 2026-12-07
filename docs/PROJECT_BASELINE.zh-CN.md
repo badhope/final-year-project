@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.35.2（2026-12-08）
+> 版本：1.35.3（2026-12-08）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,7 +16,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.35.2`，`active=green`，迁移 `099_page_view_source`（2026-12-08 验收） |
+| 当前生产 | `1.35.3`，`active=blue`，迁移 `099_page_view_source`（2026-12-08 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
 | 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `099_page_view_source` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
@@ -25,7 +25,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 生产验收以当前 active 槽健康、`/api/health` 版本号、关键页面可打开为准。
 
-搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-LyvE4swGEZ` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前含 285 篇公开作品与 28 个公开论坛主题；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical 与 `DiscussionForumPosting` / `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
+搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前含 285 篇公开作品与 28 个公开论坛主题；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical 与 `DiscussionForumPosting` / `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
 
 ## 三、当前信息架构
 
