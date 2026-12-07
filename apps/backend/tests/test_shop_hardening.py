@@ -28,6 +28,13 @@ async def _set_balance(db_session: AsyncSession, username: str, amount: int) -> 
     await db_session.commit()
 
 
+async def _set_xp(db_session: AsyncSession, username: str, amount: int) -> None:
+    from sqlalchemy import update
+
+    await db_session.execute(update(User).where(User.username == username).values(xp=amount))
+    await db_session.commit()
+
+
 async def _create_item(
     client: AsyncClient, admin_user: dict, *, price: int, stock: int | None, effect: str = "none"
 ) -> int:
@@ -380,3 +387,49 @@ async def test_cosmetic_frame_and_title_are_fulfilled_and_switchable(
         f"/api/gamification/shop/items/{title_id}/purchase", headers=auth_headers(test_user)
     )
     assert duplicate_title.status_code == 400, duplicate_title.text
+
+
+@pytest.mark.asyncio
+async def test_level_frames_unlock_with_activity_and_do_not_need_purchase(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    """等级框是展示权益：达到档位即可切换，未达到 400；不写订单、不扣经验。"""
+    username = str(test_user["username"])
+    await _set_xp(db_session, username, 0)
+    denied = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": "level-brass", "custom_title": None},
+        headers=auth_headers(test_user),
+    )
+    assert denied.status_code == 400, denied.text
+
+    await _set_xp(db_session, username, 500)
+    brass = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": "level-brass", "custom_title": None},
+        headers=auth_headers(test_user),
+    )
+    assert brass.status_code == 200, brass.text
+    assert brass.json()["profile_frame"] == "level-brass"
+
+    silver_early = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": "level-silver", "custom_title": None},
+        headers=auth_headers(test_user),
+    )
+    assert silver_early.status_code == 400, silver_early.text
+
+    await _set_xp(db_session, username, 1700)
+    silver = await client.post(
+        "/api/gamification/profile/look",
+        json={"profile_frame": "level-silver", "custom_title": None},
+        headers=auth_headers(test_user),
+    )
+    assert silver.status_code == 200, silver.text
+    assert silver.json()["profile_frame"] == "level-silver"
+
+    profile = await client.get("/api/gamification/me", headers=auth_headers(test_user))
+    assert profile.status_code == 200, profile.text
+    body = profile.json()
+    assert body["level"]["activity"]["level_frames"] == ["level-brass", "level-silver"]
+    assert body["owned_frames"] == []

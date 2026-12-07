@@ -51,6 +51,27 @@ ACTIVITY_TITLES: tuple[str, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class LevelFrame:
+    """达到活跃等级后自动可用的头像框；只是展示，不是权限。"""
+
+    level: int
+    key: str
+
+
+# 只给看得见的装扮，不给读、写、审、管的任何额外能力。
+LEVEL_FRAMES: tuple[LevelFrame, ...] = (
+    LevelFrame(5, "level-brass"),
+    LevelFrame(8, "level-silver"),
+    LevelFrame(10, "level-lamp"),
+)
+
+
+def level_frame_keys(level: int) -> tuple[str, ...]:
+    current = max(1, int(level or 1))
+    return tuple(frame.key for frame in LEVEL_FRAMES if current >= frame.level)
+
+
 def title_key_for_level(level: int) -> str:
     index = max(1, min(MAX_LEVEL, int(level or 1))) - 1
     return ACTIVITY_TITLES[index]
@@ -87,6 +108,7 @@ def activity_snapshot(xp: int) -> dict[str, object]:
         "next_threshold": next_band.floor if next_band else None,
         "to_next": to_next,
         "progress": progress,
+        "level_frames": list(level_frame_keys(level)),
     }
 
 
@@ -96,9 +118,11 @@ def bands_payload() -> list[dict[str, int]]:
 
 __all__ = [
     "ACTIVITY_BANDS",
+    "LEVEL_FRAMES",
     "MAX_LEVEL",
     "activity_snapshot",
     "bands_payload",
     "level_for_xp",
+    "level_frame_keys",
     "title_key_for_level",
 ]

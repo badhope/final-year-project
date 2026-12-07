@@ -12,7 +12,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader } from '@/components/common/page-header'
 import { RoleApplicationPanel } from '@/components/levels/role-application-panel'
 import { ACTIVITY_BANDS, levelForXp, nextBand } from '@/lib/activity-levels'
-import { LEVEL_COPY, titleLine, titleText } from '@/lib/growth'
+import { LEVEL_COPY, LEVEL_FRAMES, titleLine, titleText } from '@/lib/growth'
 import { useLang } from '@/lib/i18n'
 
 export const Route = createFileRoute('/levels')({
@@ -202,6 +202,57 @@ function LevelsPage() {
                     {en ? 'You are here' : '你在这里'}
                   </Badge>
                 ) : null}
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[13px] text-muted-foreground">{en ? 'LEVEL PERKS' : '等级权益'}</p>
+            <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Only edges you can see' : '只换看得见的边线'}</h2>
+            <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+              {en
+                ? 'Reaching a band unlocks a profile frame you can switch to in “Look”. It does not unlock reading, writing, review, or moderation rights. The ladder stays a record of participation, not a second permission system.'
+                : '到档位就自动解锁一款头像框，可在「身份装扮」里直接切换。它不解锁阅读、投稿、互评或管理权限——等级仍然只记录参与，不是第二套权限。'}
+            </p>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/me" search={{ tab: 'points' }}>
+              {en ? 'Open look settings' : '去身份装扮'}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
+        <div className="mt-5 grid gap-2 sm:grid-cols-3">
+          {LEVEL_FRAMES.map((frame) => {
+            const band = ACTIVITY_BANDS.find((item) => item.level === frame.level)!
+            const unlocked = currentLevel >= frame.level
+            const gap = Math.max(0, band.floor - xp)
+            return (
+              <div
+                key={frame.key}
+                className={`border px-4 py-4 ${unlocked ? 'border-primary/30 bg-primary/[0.04]' : 'bg-muted/10'}`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="font-mono text-lg font-semibold leading-none">Lv.{String(frame.level).padStart(2, '0')}</p>
+                  <span className={`text-[10px] ${unlocked ? 'text-primary' : 'text-muted-foreground'}`}>
+                    {unlocked ? (en ? 'Unlocked' : '已解锁') : (en ? `${gap} XP to go` : `还差 ${gap} 经验`)}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-start gap-3">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[10px] text-primary avatar-frame-${frame.key}`}
+                  >
+                    {String(frame.level).padStart(2, '0')}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{en ? frame.en : frame.zh}</p>
+                    <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{en ? frame.lineEn : frame.line}</p>
+                  </div>
+                </div>
               </div>
             )
           })}

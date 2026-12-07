@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from app.domain.gamification.activity import activity_snapshot, level_for_xp, title_key_for_level
+from app.domain.gamification.activity import (
+    activity_snapshot,
+    level_for_xp,
+    level_frame_keys,
+    title_key_for_level,
+)
 
 
 def test_level_thresholds_are_stable_and_capped() -> None:
@@ -36,3 +41,12 @@ def test_snapshot_carries_title_key() -> None:
     snap = activity_snapshot(500)
     assert snap["level"] == 5
     assert snap["title_key"] == "collator"
+
+
+def test_level_frames_are_unlocked_by_level_and_never_grant_permissions() -> None:
+    assert level_frame_keys(4) == ()
+    assert level_frame_keys(5) == ("level-brass",)
+    assert level_frame_keys(8) == ("level-brass", "level-silver")
+    assert level_frame_keys(10) == ("level-brass", "level-silver", "level-lamp")
+    assert level_frame_keys(999) == ("level-brass", "level-silver", "level-lamp")
+    assert activity_snapshot(1700)["level_frames"] == ["level-brass", "level-silver"]

@@ -73,13 +73,31 @@ export const BADGE_CATEGORY_LINE: Record<string, string> = {
 export const FRAME_TEXT: Record<string, string> = {
   manuscript: '手稿边',
   seal: '朱印',
+  'level-brass': '铜线',
+  'level-silver': '银线',
+  'level-lamp': '灯环',
+}
+
+export const LEVEL_FRAMES = [
+  { level: 5, key: 'level-brass', zh: '铜线', en: 'Brass rule', line: '校勘者的边线，给愿意回头核原文的人。', lineEn: 'A collator’s edge for those who go back to the source.' },
+  { level: 8, key: 'level-silver', zh: '银线', en: 'Silver rule', line: '守夜人的边线，别人不看时你还在。', lineEn: 'A night watch edge for staying when others look away.' },
+  { level: 10, key: 'level-lamp', zh: '灯环', en: 'Lamp ring', line: '档案管理员的灯环，给后来的人留一点路。', lineEn: 'A lamp ring for leaving a little light for whoever comes next.' },
+] as const
+
+export function levelFrameKeys(level: number): string[] {
+  return LEVEL_FRAMES.filter((frame) => level >= frame.level).map((frame) => frame.key)
 }
 
 export function frameText(key: string | null | undefined, lang: 'zh' | 'en' = 'zh') {
   if (!key) return lang === 'en' ? 'Default' : '默认'
-  const zh = FRAME_TEXT[key] ?? key
-  if (lang === 'en') return key === 'manuscript' ? 'Manuscript edge' : key === 'seal' ? 'Red seal' : key
-  return zh
+  if (lang === 'en') {
+    if (key === 'manuscript') return 'Manuscript edge'
+    if (key === 'seal') return 'Red seal'
+    const level = LEVEL_FRAMES.find((frame) => frame.key === key)
+    if (level) return level.en
+    return key
+  }
+  return FRAME_TEXT[key] ?? key
 }
 
 export const LEVEL_COPY = [

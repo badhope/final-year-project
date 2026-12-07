@@ -1440,6 +1440,7 @@ export interface LevelSnapshot extends LevelCapability {
     to_next: number
     progress: number
     title_key?: string
+    level_frames?: string[]
   }
   /** 已确认当版投稿规范 = 可投稿（合规状态，不是等级） */
   author_eligible?: boolean

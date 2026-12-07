@@ -146,6 +146,12 @@
 /* Before a page knows its title it already has its board, so nothing jumps when the title arrives. */
 .masthead-slot:empty { height: 152px; background: radial-gradient(86% 170% at 96% 122%, var(--board-glow), transparent 64%), var(--board); }
 .masthead { position: relative; background: radial-gradient(86% 170% at 96% 122%, var(--board-glow), transparent 64%), var(--board); }
+/* 身份卡与主页共用：框只改展示，不影响任何权限。 */
+.avatar-frame-manuscript { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #8b6a45; outline: 1px dashed rgba(139, 106, 69, .72); outline-offset: 5px; }
+.avatar-frame-seal { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #9a3030; }
+.avatar-frame-level-brass { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #b08d57, 0 0 0 7px rgba(176, 141, 87, .18); }
+.avatar-frame-level-silver { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #9aa3ad, 0 0 0 7px rgba(154, 163, 173, .18); }
+.avatar-frame-level-lamp { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #c9a227, 0 0 0 7px rgba(201, 162, 39, .22), 0 0 16px rgba(201, 162, 39, .24); }
 .masthead-in { position: relative; z-index: 1; }
 .ground-plates { position: absolute; pointer-events: none; width: 460px; right: max(-70px, calc(50% - var(--page) / 2 - 90px)); bottom: -72px; overflow: visible; }
 :is(.home-board, .paper-board) > .ground-plates { width: 290px; bottom: -58px; }

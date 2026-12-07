@@ -33,7 +33,7 @@ import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
 import { useLang } from '@/lib/i18n'
-import { titleText } from '@/lib/growth'
+import { titleText, frameText } from '@/lib/growth'
 
 function fmtDate(value: string | null): string {
   if (!value) return ''
@@ -63,7 +63,8 @@ export function PublicProfileView({
   footer?: ReactNode
 }) {
   const user = profile.user
-  const en = useLang() === 'en'
+  const lang = useLang()
+  const en = lang === 'en'
   const accent = user.accent_color || '#2f5d46'
   const name = user.display_name || user.username
   const title = user.custom_title?.trim() || titleText(user.title_key)
@@ -178,7 +179,7 @@ export function PublicProfileView({
                 ) : null}
                 {frame ? (
                   <span className="inline-flex items-center gap-1 border bg-muted/20 px-1.5 py-0.5 text-muted-foreground">
-                    头像框 · {frame === 'seal' ? '朱印' : frame === 'manuscript' ? '手稿边' : frame}
+                    头像框 · {frameText(frame, lang)}
                   </span>
                 ) : null}
               </div>

@@ -8,7 +8,7 @@ import { useMyPurchases, usePurchaseItem, useShopItems } from '@/hooks/api/use-s
 import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { useSetProfileLook } from '@/hooks/api/use-growth'
 import { BadgeWall } from '@/components/growth/badge-wall'
-import { frameText, titleText } from '@/lib/growth'
+import { frameText, LEVEL_FRAMES, levelFrameKeys, titleText } from '@/lib/growth'
 import { Button } from '@/components/ui/button'
 import { extractError } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
@@ -50,6 +50,13 @@ export function MePoints() {
   const currentTitle = growth.data?.custom_title ?? ''
   const ownedFrames = growth.data?.owned_frames ?? []
   const ownedTitles = growth.data?.owned_titles ?? []
+  const activityLevel = growth.data?.level?.activity?.level ?? 1
+  const levelFrames =
+    growth.data?.level?.activity?.level_frames ?? levelFrameKeys(activityLevel)
+  const availableFrames = [
+    ...ownedFrames,
+    ...levelFrames.filter((item) => !ownedFrames.includes(item)),
+  ]
   const onLook = async (nextFrame: string, nextTitle: string) => {
     try {
       await setLook.mutateAsync({ profile_frame: nextFrame || null, custom_title: nextTitle || null })
@@ -175,9 +182,11 @@ export function MePoints() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">当前头像框</p>
-              <p className="mt-1 text-xl">{frameText(currentFrame)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">只在身份卡和公开主页生效，不改变头像本身。</p>
-              {ownedFrames.length > 0 ? (
+              <p className="mt-1 text-xl">{frameText(currentFrame, lang)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                只在身份卡和公开主页生效，不改变头像本身。等级到 5 / 8 / 10 会自动解锁三款，兑换台的款式兑完也能反复切换。
+              </p>
+              {availableFrames.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <button
                     type="button"
@@ -188,21 +197,27 @@ export function MePoints() {
                   >
                     默认
                   </button>
-                  {ownedFrames.map((item) => (
-                    <button
-                      key={item}
-                      type="button"
-                      onClick={() => {
-                        void onLook(item, currentTitle)
-                      }}
-                      className={`border px-2 py-1 text-[11px] ${currentFrame === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
-                    >
-                      {frameText(item)}
-                    </button>
-                  ))}
+                  {availableFrames.map((item) => {
+                    const perk = LEVEL_FRAMES.find((frame) => frame.key === item)
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => {
+                          void onLook(item, currentTitle)
+                        }}
+                        className={`border px-2 py-1 text-[11px] ${currentFrame === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                      >
+                        {frameText(item, lang)}
+                        {perk ? <span className="ml-1 font-mono text-[9px] text-primary">Lv.{perk.level}</span> : null}
+                      </button>
+                    )
+                  })}
                 </div>
               ) : (
-                <p className="mt-3 text-xs text-muted-foreground">还没有头像框；兑换台有两款，兑完可反复切换。</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  还没有头像框；升到 5 级会解锁「铜线」，兑换台也有「手稿边」和「朱印」。
+                </p>
               )}
             </div>
           </div>

@@ -28,6 +28,7 @@ from app.core.db import get_db, paginate
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
 from app.domain.gamification import applications, currency, service, shop
+from app.domain.gamification.activity import level_for_xp, level_frame_keys
 from app.domain.gamification.ladder import (
     SCORING_VERSION,
     identities_payload,
@@ -340,9 +341,12 @@ async def set_profile_look(
     frame = (body.profile_frame or "").strip()
     title = (body.custom_title or "").strip()
     if frame:
-        if frame not in list(current_user.owned_frames or []):
+        allowed = set(current_user.owned_frames or []) | set(
+            level_frame_keys(level_for_xp(current_user.xp or 0))
+        )
+        if frame not in allowed:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="这个头像框还没拥有"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="这个头像框还没拥有或等级未到"
             )
     if title:
         if title not in list(current_user.owned_titles or []):
