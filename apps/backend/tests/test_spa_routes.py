@@ -17,6 +17,7 @@ EXPECTED = {
     "library",
     "levels",
     "me",
+    "moderation",
     "more",
     "privacy",
     "restore-account",

@@ -34,7 +34,7 @@ import { cn } from '@/lib/utils'
 import { MastheadFrame } from '@/components/layout/masthead'
 import { SiteMark } from '@/components/layout/site-mark'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
-import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
+import { CHIEF_EDITOR_ROLES, EDITOR_ROLES } from '@/lib/editor-roles'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -74,6 +74,7 @@ const NAV: NavItem[] = [
   },
   { to: '/messages', label: '消息', icon: Bell, auth: true, group: '一级入口' },
   { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '一级入口' },
+  { to: '/moderation', label: '治理台', icon: ShieldCheck, auth: true, roles: [...EDITOR_ROLES], group: '工作台' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
   { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
@@ -99,6 +100,7 @@ const NAV: NavItem[] = [
 const WORK_ROUTE_PREFIXES = [
   '/admin',
   '/editor',
+  '/moderation',
   '/submissions/pending',
   '/workbench',
 ]
@@ -142,6 +144,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/messages') return '/messages'
   if (pathname === '/workbench') return '/workbench'
+  if (pathname === '/moderation') return '/moderation'
   if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
     return '/me'
   }

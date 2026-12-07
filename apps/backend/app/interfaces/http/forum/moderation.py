@@ -389,6 +389,40 @@ async def moderation_insights(
                     code = str(signal.get("code") or "unknown")
                     by_signal.setdefault(code, {"hits": 0, "false_positive": 0})["hits"] += 1
     total_decisions = sum(decisions.values())
+    first_by_topic: dict[int, ForumModerationEvent] = {}
+    for event in events:
+        if event.action in decisions:
+            first_by_topic.setdefault(event.topic_id, event)
+    first_response_minutes: list[float] = []
+    if first_by_topic:
+        topic_created = {
+            int(topic_id): created_at
+            for topic_id, created_at in (
+                await db.execute(
+                    select(ForumTopic.id, ForumTopic.created_at).where(
+                        ForumTopic.tenant_id == tenant_id,
+                        ForumTopic.id.in_(first_by_topic),
+                    )
+                )
+            ).all()
+        }
+        for topic_id, event in first_by_topic.items():
+            created_at = topic_created.get(topic_id)
+            if created_at is None:
+                continue
+            minutes = (event.created_at - created_at).total_seconds() / 60
+            if minutes >= 0:
+                first_response_minutes.append(minutes)
+    first_response_minutes.sort()
+    first_response_median = None
+    if first_response_minutes:
+        middle = len(first_response_minutes) // 2
+        if len(first_response_minutes) % 2:
+            first_response_median = round(first_response_minutes[middle])
+        else:
+            first_response_median = round(
+                (first_response_minutes[middle - 1] + first_response_minutes[middle]) / 2
+            )
     return {
         "days": days,
         "decisions": decisions,
@@ -396,6 +430,7 @@ async def moderation_insights(
         "false_positive_rate": round(feedback.get("false_positive", 0) / total_decisions * 100, 1)
         if total_decisions
         else 0.0,
+        "first_response_median_minutes": first_response_median,
         "signals": [
             {
                 "code": code,

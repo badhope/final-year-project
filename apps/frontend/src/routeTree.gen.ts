@@ -23,6 +23,7 @@ import { Route as LevelsRouteImport } from './routes/levels'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -123,6 +124,11 @@ const MeRoute = MeRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModerationRoute = ModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoreRoute = MoreRouteImport.update({
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -342,6 +349,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -439,6 +448,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
+    | '/moderation'
     | '/more'
     | '/privacy'
     | '/register'
@@ -485,6 +495,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
+    | '/moderation'
     | '/more'
     | '/privacy'
     | '/register'
@@ -532,6 +543,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
+    | '/moderation'
     | '/more'
     | '/privacy'
     | '/register'
@@ -580,6 +592,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
+  ModerationRoute: typeof ModerationRoute
   MoreRoute: typeof MoreRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
@@ -706,6 +719,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/moderation': {
+      id: '/moderation'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof ModerationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/more': {
@@ -961,6 +981,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
+  ModerationRoute: ModerationRoute,
   MoreRoute: MoreRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,

@@ -197,6 +197,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "library",
         "me",
         "messages",
+        "moderation",
         "login",
         "more",
         "notifications",
