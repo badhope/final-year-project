@@ -459,8 +459,11 @@ class Appeal(Base, TenantScopedMixin):
 class PageView(Base, TenantScopedMixin):
     """匿名页面访问事件（第一方统计，不依赖第三方 SDK）。
 
-    只记 path / referrer / 时间，不写 IP、不写 UA、不关联 user_id；
+    只记 path / referrer / source / 时间，不写 IP、不写 UA、不关联 user_id；
     用于回答“哪些文章与入口真的有人来”，不能反查个人。
+
+    ``source`` 是前端在站内跳转时给出的入口分类（首页、搜索、关注等），
+    老数据没有这一列时仍可按 referrer 推断，不影响原有访问计数。
     """
 
     __tablename__ = "page_views"
@@ -474,6 +477,7 @@ class PageView(Base, TenantScopedMixin):
     )
     path: Mapped[str] = mapped_column(String(300), nullable=False)
     referrer: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

@@ -1,25 +1,32 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import {
   isPrivatePath,
   trackProductEventOnce,
 } from '@/lib/product-events'
+import { resolveTrafficSource } from '@/lib/traffic-source'
 
 /**
- * 第一方匿名访问统计：只上报路径与来源，不采集 IP / UA / 用户 ID。
+ * 第一方匿名访问统计：只上报路径、来源与入口分类，不采集 IP / UA / 用户 ID。
  * 管理端、审稿台、个人中心等私密路径不上报。
  */
 export function PageViewTracker() {
   const location = useLocation()
+  const lastPathRef = useRef<string | null>(null)
 
   useEffect(() => {
+    const currentPath = `${location.pathname}${location.searchStr || ''}`
+    const previousPath = lastPathRef.current
+    lastPathRef.current = currentPath
     const path = location.pathname
     if (isPrivatePath(path)) return
     const key = `pv:${path}`
     if (sessionStorage.getItem(key)) return
     sessionStorage.setItem(key, '1')
 
-    const body = JSON.stringify({ path, referrer: document.referrer || null })
+    const referrer = document.referrer || null
+    const source = resolveTrafficSource(previousPath, referrer)
+    const body = JSON.stringify({ path, referrer, source })
     // keepalive 让页面切换/关闭时也能把最后一个事件发出去。
     void fetch('/api/telemetry/pageview', {
       method: 'POST',
@@ -41,7 +48,7 @@ export function PageViewTracker() {
         resourceId,
       })
     }
-  }, [location.pathname])
+  }, [location.pathname, location.searchStr])
 
   return null
 }

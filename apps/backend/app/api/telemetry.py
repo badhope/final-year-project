@@ -1,14 +1,15 @@
 """First-party anonymous page-view collection.
 
-No IP, no User-Agent, no user id: only the public path and the referrer
-the browser already sends. The table is tenant-scoped and RLS-protected.
+No IP, no User-Agent, no user id: only the public path, the referrer
+the browser already sends, and a narrow same-tab entry source. The table
+is tenant-scoped and RLS-protected.
 """
 
 from __future__ import annotations
 
 import re
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any, Literal, cast
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -53,9 +54,13 @@ FUNNEL_STEPS = (
 _SESSION_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 
 
+TrafficSource = Literal["home", "search", "following", "series", "internal", "external", "direct"]
+
+
 class PageViewIn(BaseModel):
     path: str = Field(min_length=1, max_length=300)
     referrer: str | None = Field(default=None, max_length=500)
+    source: TrafficSource | None = None
 
 
 class ProductEventIn(BaseModel):
@@ -133,6 +138,7 @@ async def record_page_view(
             tenant_id=tenant_id,
             path=path,
             referrer=(payload.referrer or None),
+            source=payload.source,
         )
     )
     await db.commit()

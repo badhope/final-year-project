@@ -14,6 +14,7 @@ import { useCreatorOverview } from '@/hooks/api/use-creator'
 import { useAuthorWorkbench } from '@/hooks/api/use-submissions'
 import { useReadingLists } from '@/hooks/api/use-modules'
 import { Button } from '@/components/ui/button'
+import { TrafficSources } from './traffic-sources'
 import { cn } from '@/lib/utils'
 
 function compact(n: number): string {
@@ -131,6 +132,7 @@ export function CreatorCenter() {
               <span className="font-mono text-[1.25rem] tabular-nums">{compact(data.page_views.total)}</span>
             </div>
             <Trend daily={data.page_views.daily} />
+            <TrafficSources sources={data.page_views.sources ?? []} total={data.page_views.total} />
           </div>
         </div>
 

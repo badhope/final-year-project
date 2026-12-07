@@ -39,6 +39,12 @@ export interface CreatorOverview {
     days: number
     total: number
     daily: Array<{ date: string; views: number }>
+    sources: Array<{
+      key: string
+      label: string
+      views: number
+      percent: number
+    }>
   }
   works: CreatorWork[]
   recent_comments: CreatorComment[]

@@ -24,6 +24,7 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.domain.catalog.models import PageView, Resource
+from app.domain.catalog.traffic import summarize_sources
 from app.domain.catalog.visibility import in_public_issue, public_conditions
 from app.domain.gamification.activity import activity_snapshot
 from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
@@ -310,6 +311,20 @@ async def creator_overview(
         if resource.slug:
             paths.append(f"/catalog/{resource.slug}")
     _since, page_views_30d, daily_views = await _pageview_series(db, tenant_id, paths, 30)
+    source_rows = (
+        await db.execute(
+            select(PageView.source, PageView.referrer, func.count(PageView.id))
+            .where(
+                PageView.tenant_id == tenant_id,
+                PageView.created_at >= _since,
+                PageView.path.in_(paths),
+            )
+            .group_by(PageView.source, PageView.referrer)
+        )
+    ).all()
+    sources = summarize_sources(
+        (source, referrer, int(count or 0)) for source, referrer, count in source_rows
+    )
     comment_rows: list[tuple[int, int]] = []
     if resources:
         comment_rows = [
@@ -433,6 +448,7 @@ async def creator_overview(
             "days": 30,
             "total": int(page_views_30d),
             "daily": daily_views,
+            "sources": sources,
         },
         "works": works[:10],
         "recent_comments": recent_comments,

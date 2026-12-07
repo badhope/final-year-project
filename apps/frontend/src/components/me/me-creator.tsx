@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Bookmark, Download, Eye, MessageSquare, PenLine, 
 import { useCreatorOverview } from '@/hooks/api/use-creator'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
+import { TrafficSources } from './traffic-sources'
 
 function count(n: number): string {
   if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
@@ -118,6 +119,10 @@ export function MeCreator() {
       </section>
 
       <PageViewTrend daily={data.page_views?.daily ?? []} total={data.page_views?.total ?? 0} />
+      <TrafficSources
+        sources={data.page_views?.sources ?? []}
+        total={data.page_views?.total ?? 0}
+      />
 
       <section>
         <div className="flex items-end justify-between gap-3 border-b pb-3">
