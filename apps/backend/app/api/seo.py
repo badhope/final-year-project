@@ -578,6 +578,7 @@ def _meta_tags(
         f'<link rel="alternate" type="application/atom+xml" title="{SITE_NAME} Atom" href="{root.rstrip("/")}/feed.atom" />\n'
         f'<meta property="og:type" content="{og_type}" />\n'
         '<meta property="og:locale" content="zh_CN" />\n'
+        '<meta property="og:locale:alternate" content="en_US" />\n'
         f'<meta property="og:site_name" content="{SITE_NAME}" />\n'
         f'<meta property="og:title" content="{t}" />\n'
         f'<meta property="og:description" content="{d}" />\n'
@@ -855,7 +856,7 @@ async def build_index_html(
             status = "404"
         else:
             public_name = user.display_name or user.username
-            title = f"{public_name} — {SITE_NAME}"
+            title = f"{public_name} 的主页 — {SITE_NAME}"
             description = (
                 _excerpt(
                     user.bio,

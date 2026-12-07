@@ -1,3 +1,9 @@
+## [1.35.1] — 2026-12-08
+
+- 变化（分享卡片）：路由级 meta 补 `og:locale:alternate=en_US`，与站点中英双语一致。
+- 变化（作者标题）：作者主页标题改为「{昵称} 的主页 — Rubbish」，避免「Rubbish 编辑部 — Rubbish」这类重复品牌词。
+- 测试（接口）：SEO 定向 `24 passed`，覆盖标签、论坛/作者结构化数据、JSON-LD 合法性与 OG 去重。
+
 ## [1.35.0] — 2026-12-08
 
 - 变化（论坛收录）：`/forum/{id}` 逐页生成标题、描述、canonical、`DiscussionForumPosting` 与面包屑；公开主题加入 `sitemap.xml`，未公开或不存在主题返回 404 + noindex。
