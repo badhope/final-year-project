@@ -994,6 +994,27 @@ async def _appeal_decision(
                         else "通过后作品会立即从公开目录下架并改为草稿。",
                     )
                 )
+        if status == "accepted" and row.kind == "correction":
+            if resource is None:
+                items.append(_item("resource", "作品", "fail", "作品已不存在，无法登记更正。"))
+            elif resource.publication_status != "published":
+                items.append(
+                    _item(
+                        "correction",
+                        "更正向导",
+                        "fail",
+                        "作品当前不在公开目录，更正说明无法公开登记。",
+                    )
+                )
+            else:
+                items.append(
+                    _item(
+                        "correction",
+                        "更正后果",
+                        "ok",
+                        "通过后会写入“版本与公开记录”，并通知关注作者或学科的读者。",
+                    )
+                )
     return items
 
 

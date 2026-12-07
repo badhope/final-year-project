@@ -9,6 +9,7 @@ const KIND_LABEL: Record<AppealKind, string> = {
   withdraw: '撤回作品',
   rescore: '复核作品判断',
   rescore_zone: '复核分区',
+  correction: '更正说明',
 }
 
 const STATUS_LABEL: Record<AppealStatus, string> = {
@@ -79,6 +80,7 @@ export function MeAppeals({ highlightAppealId }: { highlightAppealId?: number })
                 </Link>
               </div>
               <p className="mt-1 text-[11px] text-muted-foreground">
+                {item.kind === 'correction' && item.title ? `${item.title} · ` : ''}
                 #{item.id} · {item.created_at ? new Date(item.created_at).toLocaleString() : '—'}
               </p>
               {item.editor_note ? (

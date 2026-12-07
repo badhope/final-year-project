@@ -448,7 +448,7 @@ export interface ClaimStatusResponse {
 export type ClaimEvidenceType = 'email' | 'orcid' | 'manuscript_id'
 
 // --- Appeals ---
-export type AppealKind = 'withdraw' | 'rescore' | 'rescore_zone'
+export type AppealKind = 'withdraw' | 'rescore' | 'rescore_zone' | 'correction'
 export type AppealStatus = 'pending' | 'accepted' | 'rejected'
 
 export interface AppealItem {
@@ -458,6 +458,8 @@ export interface AppealItem {
   username: string
   resource_title: string
   kind: AppealKind
+  /** 更正的公开短标题；其他请求为空。 */
+  title?: string | null
   reason: string
   status: AppealStatus
   editor_note?: string | null

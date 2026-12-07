@@ -839,7 +839,7 @@ export function useMyAppeals() {
 
 export function useCreateAppeal(resourceId: number) {
   const qc = useQueryClient()
-  return useMutation<AppealItem, Error, { kind: AppealKind; reason: string }>({
+  return useMutation<AppealItem, Error, { kind: AppealKind; title?: string; reason: string }>({
     mutationFn: async (body) =>
       (await api.post<AppealItem>(`/catalog/${resourceId}/appeal`, body)).data,
     onSuccess: () => {

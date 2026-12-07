@@ -10,7 +10,7 @@ precedence (``/appeals/mine`` and ``/admin/appeals`` before the
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,17 +22,37 @@ from app.api.deps import (
 from app.core import search as fulltext
 from app.core.db import get_db
 from app.core.time import utcnow
-from app.domain.catalog.models import Appeal, Resource
+from app.domain.catalog.models import Appeal, Resource, ResourcePublicEvent
+from app.domain.follows.fanout import notify_publication
 from app.models import AuditLog, User
 
 router = APIRouter()
 
 
 class AppealIn(BaseModel):
-    """作者申诉：撤回 / 重审分数 / 重审分区。理由必须写完整。"""
+    """作者请求：更正 / 撤回 / 重审分数 / 重审分区。
 
-    kind: str = Field(pattern=r"^(withdraw|rescore|rescore_zone)$")
-    reason: str = Field(min_length=100, max_length=3000)
+    更正说明会以短标题 + 说明公开到文章记录页，所以要求具体；撤回与复核
+    仍要求完整理由。只有更正允许同一作品多次提交（每次更正都是新事件），
+    但同一时间只能有一条待处理申请。
+    """
+
+    kind: str = Field(pattern=r"^(withdraw|rescore|rescore_zone|correction)$")
+    title: str | None = Field(default=None, max_length=120)
+    reason: str = Field(min_length=20, max_length=3000)
+
+    @model_validator(mode="after")
+    def _check_lengths(self) -> AppealIn:
+        title = (self.title or "").strip()
+        reason = self.reason.strip()
+        if self.kind == "correction":
+            if len(title) < 4:
+                raise ValueError("更正标题至少 4 个字")
+            if len(reason) < 20:
+                raise ValueError("更正说明至少 20 个字")
+        elif len(reason) < 100:
+            raise ValueError("申诉理由至少 100 个字")
+        return self
 
 
 class AppealDecisionIn(BaseModel):
@@ -48,6 +68,7 @@ def _appeal_row(a: Appeal, username: str, title: str) -> dict[str, object]:
         "username": username,
         "resource_title": title,
         "kind": a.kind,
+        "title": a.title,
         "reason": a.reason,
         "status": a.status,
         "editor_note": a.editor_note,
@@ -64,6 +85,7 @@ APPEAL_KIND_LABEL = {
     "withdraw": "撤回作品",
     "rescore": "重审评分",
     "rescore_zone": "重审分区",
+    "correction": "更正说明",
 }
 
 
@@ -119,15 +141,27 @@ async def create_appeal(
             )
         )
         .scalars()
-        .first()
+        .all()
     )
-    if existing is not None:
+    # 更正可以反复做（每次都是独立公开事件），但同一时间只能有一条待处理，
+    # 否则作者连点两次会有两条重复更正。撤回/复核仍只允许一次。
+    blocking = (
+        next((row for row in existing if row.status == "pending"), None)
+        if payload.kind == "correction"
+        else existing[0] if existing else None
+    )
+    if blocking is not None:
+        message = (
+            "这件作品已有一条待处理更正，请等编辑处理后再提交新的更正。"
+            if payload.kind == "correction"
+            else "这件作品同一诉求已经申诉过，请在「我的」查看处理进度。"
+        )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "code": "appeal_exists",
-                "message": "这件作品同一诉求已经申诉过，请在「我的」查看处理进度。",
-                "appeal_id": existing.id,
+                "message": message,
+                "appeal_id": blocking.id,
             },
         )
 
@@ -152,6 +186,7 @@ async def create_appeal(
         user_id=current_user.id,
         submission_id=submission_id,
         kind=payload.kind,
+        title=(payload.title or "").strip() if payload.kind == "correction" else None,
         reason=payload.reason.strip(),
         status="pending",
     )
@@ -164,7 +199,7 @@ async def create_appeal(
             action="catalog.appeal.create",
             target_type="appeal",
             target_id=str(row.id),
-            payload={"resource_id": resource_id, "kind": payload.kind},
+            payload={"resource_id": resource_id, "kind": payload.kind, "title": row.title},
         )
     )
 
@@ -190,8 +225,8 @@ async def create_appeal(
             tenant_id=tenant_id,
             user_id=admin.id,
             type_="appeal.created",
-            title=f"新的作者申诉：{APPEAL_KIND_LABEL.get(payload.kind, payload.kind)}",
-            body=f"{current_user.username} 对《{resource.title}》提交了{APPEAL_KIND_LABEL.get(payload.kind, payload.kind)}申诉。",
+            title=f"新的作者请求：{APPEAL_KIND_LABEL.get(payload.kind, payload.kind)}",
+            body=f"{current_user.username} 对《{resource.title}》提交了{APPEAL_KIND_LABEL.get(payload.kind, payload.kind)}请求。",
             related_type="appeal",
             related_id=str(row.id),
         )
@@ -293,6 +328,12 @@ async def decide_appeal(
     ).scalar_one_or_none()
 
     withdrawn = bool(payload.status == "accepted" and row.kind == "withdraw")
+    corrected = bool(payload.status == "accepted" and row.kind == "correction")
+    if corrected and resource.publication_status != "published":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="作品当前不在公开目录，更正说明无法公开登记。",
+        )
     row.status = payload.status
     row.editor_note = payload.editor_note.strip()
     row.decided_by = current_admin.id
@@ -301,6 +342,29 @@ async def decide_appeal(
         # “撤回”申诉通过不是一句口头决定：作品必须立即离开公开目录。
         resource.publication_status = "draft"
         resource.publish_at = None
+
+    public_event: ResourcePublicEvent | None = None
+    if corrected:
+        # 作者提出、编辑放行之后才写公开记录；说明与标题都来自作者请求，
+        # 编辑的处理说明仍只发给作者，不混进公开事件里。
+        public_event = ResourcePublicEvent(
+            tenant_id=tenant_id,
+            resource_id=row.resource_id,
+            event_type="correction",
+            title=(row.title or "").strip() or "更正说明",
+            body=row.reason,
+            effective_at=utcnow(),
+            created_by=current_admin.id,
+        )
+        db.add(public_event)
+        await db.flush()
+        await notify_publication(
+            db,
+            tenant_id=tenant_id,
+            resources=[resource],
+            notify_authors=False,
+            event_type="correction",
+        )
 
     db.add(
         AuditLog(
@@ -314,6 +378,8 @@ async def decide_appeal(
                 "kind": row.kind,
                 "status": row.status,
                 "withdrawn": withdrawn,
+                "corrected": corrected,
+                "public_event_id": public_event.id if public_event is not None else None,
             },
         )
     )

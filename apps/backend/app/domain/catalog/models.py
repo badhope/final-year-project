@@ -440,6 +440,8 @@ class Appeal(Base, TenantScopedMixin):
         Integer, ForeignKey("submissions.id", ondelete="SET NULL"), nullable=True
     )
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    # 更正申请公开到文章记录页时用的短标题；撤回/复核类申诉为空。
+    title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="pending", server_default="pending"

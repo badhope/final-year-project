@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -23,6 +24,11 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 const KIND_OPTIONS: { value: AppealKind; label: string; hint: string }[] = [
+  {
+    value: 'correction',
+    label: '更正说明',
+    hint: '发现事实或数据需要修正时用。编辑通过后会写进“版本与公开记录”，关注者会收到一条更正通知。',
+  },
   {
     value: 'withdraw',
     label: '撤回作品',
@@ -40,7 +46,7 @@ const KIND_OPTIONS: { value: AppealKind; label: string; hint: string }[] = [
   },
 ]
 
-/** 作者对自己已发布作品的申诉入口；同一作品同一诉求只能提交一次。 */
+/** 作者对自己已发布作品的申诉入口；撤回/复核同一诉求只能提交一次，更正可多次但只能有一条待处理。 */
 export function AppealDialog({
   resourceId,
   open,
@@ -51,24 +57,39 @@ export function AppealDialog({
   onOpenChange: (open: boolean) => void
 }) {
   const create = useCreateAppeal(resourceId)
-  const [kind, setKind] = useState<AppealKind>('withdraw')
+  const [kind, setKind] = useState<AppealKind>('correction')
+  const [title, setTitle] = useState('')
   const [reason, setReason] = useState('')
   const [error, setError] = useState('')
 
   const selected = KIND_OPTIONS.find((item) => item.value === kind) ?? KIND_OPTIONS[0]
-  const valid = reason.trim().length >= 100 && reason.trim().length <= 3000
+  const correcting = kind === 'correction'
+  const minimum = correcting ? 20 : 100
+  const valid =
+    reason.trim().length >= minimum &&
+    reason.trim().length <= 3000 &&
+    (!correcting || title.trim().length >= 4)
 
   const submit = async () => {
     setError('')
     if (!valid) {
-      setError('请把理由写完整，至少 100 字；站务组需要据此核对作品。')
+      setError(
+        correcting
+          ? '请写清标题（至少 4 字）和更正说明（至少 20 字）；编辑需要据此核对。'
+          : '请把理由写完整，至少 100 字；站务组需要据此核对作品。',
+      )
       return
     }
     try {
-      await create.mutateAsync({ kind, reason: reason.trim() })
-      toast.success('申诉已提交，站务组会处理；进度可在「我的」查看')
+      await create.mutateAsync({
+        kind,
+        reason: reason.trim(),
+        ...(correcting ? { title: title.trim() } : {}),
+      })
+      toast.success(correcting ? '更正已提交，编辑通过后会公开记录' : '申诉已提交，站务组会处理；进度可在「我的」查看')
       setReason('')
-      setKind('withdraw')
+      setTitle('')
+      setKind('correction')
       onOpenChange(false)
     } catch (err) {
       setError(extractError(err, '提交失败，请稍后再试'))
@@ -79,9 +100,11 @@ export function AppealDialog({
     <Dialog open={open} onOpenChange={(next) => { if (!next) setError(''); onOpenChange(next) }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>作者申诉</DialogTitle>
+          <DialogTitle>{correcting ? '提交更正' : '作者申诉'}</DialogTitle>
           <DialogDescription>
-            申诉会进入站务组队列，处理结果会以站内通知和邮件副本送达。同一作品同一诉求只能提交一次。
+            {correcting
+              ? '更正由编辑核对后公开。说明会写进“版本与公开记录”，关注作者或学科的读者会收到通知。'
+              : '申诉会进入站务组队列，处理结果会以站内通知和邮件副本送达。撤回与复核同一诉求只能提交一次。'}
           </DialogDescription>
         </DialogHeader>
 
@@ -103,18 +126,35 @@ export function AppealDialog({
             <p className="text-[11px] leading-relaxed text-muted-foreground">{selected.hint}</p>
           </div>
 
+          {correcting ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="appeal-title">公开记录标题</Label>
+              <Input
+                id="appeal-title"
+                maxLength={120}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="例如：更正图 2 的样本量标注（至少 4 字）"
+              />
+            </div>
+          ) : null}
+
           <div className="space-y-1.5">
-            <Label htmlFor="appeal-reason">理由与依据</Label>
+            <Label htmlFor="appeal-reason">{correcting ? '更正说明' : '理由与依据'}</Label>
             <Textarea
               id="appeal-reason"
               rows={7}
               maxLength={3000}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="写清发生了什么、你希望站务组核对哪一部分、有哪些可供核对的事实。至少 100 字。"
+              placeholder={
+                correcting
+                  ? '写清哪一处有误、改成什么、是否影响结论。至少 20 字。'
+                  : '写清发生了什么、你希望站务组核对哪一部分、有哪些可供核对的事实。至少 100 字。'
+              }
             />
             <p className={`text-right text-[11px] ${valid ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>
-              {reason.trim().length}/100 字起
+              {reason.trim().length}/{minimum} 字起
             </p>
           </div>
 
@@ -124,7 +164,7 @@ export function AppealDialog({
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>取消</Button>
           <Button disabled={create.isPending || !valid} onClick={() => void submit()}>
-            {create.isPending ? '提交中…' : '提交申诉'}
+            {create.isPending ? '提交中…' : correcting ? '提交更正' : '提交申诉'}
           </Button>
         </DialogFooter>
       </DialogContent>

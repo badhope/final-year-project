@@ -26,6 +26,7 @@ const KIND_LABEL: Record<AppealKind, string> = {
   withdraw: '撤回作品',
   rescore: '重新核对分数',
   rescore_zone: '重新核对分区',
+  correction: '更正说明',
 }
 
 const STATUS_LABEL: Record<AppealStatus, string> = {
@@ -60,6 +61,7 @@ function DecisionDialog({
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const withdraw = target.kind === 'withdraw' && decision === 'accepted'
+  const correction = target.kind === 'correction' && decision === 'accepted'
 
   const submit = async () => {
     setError('')
@@ -105,6 +107,11 @@ function DecisionDialog({
         {withdraw ? (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
             通过后会立即把作品从公开目录下架（改为草稿），不再对外展示。
+          </p>
+        ) : null}
+        {correction ? (
+          <p className="rounded-md border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-sm text-sky-800 dark:text-sky-300">
+            通过后会写入“版本与公开记录”，并给关注作者或学科的读者发更正通知。正文不会自动改动，请确认作者已说明改了什么。
           </p>
         ) : null}
         <div className="space-y-2">
@@ -184,7 +191,7 @@ export default function AppealsPage({
             作者申诉
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            申诉进入队列后按状态处理。通过“撤回作品”会立即下架；重核、重分区只记录决定，需内容整理另行核对。
+            申诉进入队列后按状态处理。通过“撤回作品”会立即下架；通过“更正说明”会写入公开版本记录；重核、重分区只记录决定，需内容整理另行核对。
           </p>
         </div>
         {meta && !focused ? <Badge variant="secondary">当前筛选 {meta.total} 条</Badge> : null}
@@ -249,6 +256,9 @@ export default function AppealsPage({
                   申请人 {item.username} · #{item.id} · {formatDateTime(item.created_at)}
                 </p>
                 <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{item.reason}</p>
+                {item.kind === 'correction' && item.title ? (
+                  <p className="mt-2 text-xs text-muted-foreground">公开标题：{item.title}</p>
+                ) : null}
                 {item.editor_note ? (
                   <div className="mt-3 rounded-md border-l-2 border-primary/40 bg-muted/25 px-3 py-2 text-xs leading-relaxed">
                     <span className="font-medium">处理说明：</span>{item.editor_note}

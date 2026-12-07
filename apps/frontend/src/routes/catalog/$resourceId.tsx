@@ -550,7 +550,7 @@ function CatalogDetailPage() {
               {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
                 <Button variant="outline" size="sm" className="min-w-0" onClick={() => { setSheet(null); setAppealOpen(true) }}>
                   <Gavel className="h-4 w-4 shrink-0" />
-                  <span className="truncate">作者申诉</span>
+                  <span className="truncate">更正 / 申诉</span>
                 </Button>
               ) : null}
               {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? (
