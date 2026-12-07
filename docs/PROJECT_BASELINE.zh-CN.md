@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.26.0（2026-12-07）
+> 版本：1.27.0（2026-12-07）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,9 +16,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.26.0`，`active=green`，迁移 `095_forum_drop_category`（2026-12-07 验收） |
+| 当前生产 | `1.27.0`，`active=blue`，迁移 `096_series_subscriptions`（2026-12-07 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
-| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `095_forum_drop_category` |
+| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `096_series_subscriptions` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
 | 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |
 | 权限 | 租户隔离 + RLS；管理员/编辑/互评/作者角色链 |
@@ -35,6 +35,8 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - `/issues`：合集与书单，`?tab=reader` 为公开书单
 - `/search`：全文检索，失败时自动回退
 - `/tags`、`/collections`、`/discover`：标签、合集、发现
+- `/series/$id`：公开系列页，按作者顺序读；登录读者可订阅更新，作者新增公开作品时发站内通知
+- `/workbench`：创作台首屏，含阅读、收藏、回应、关注者、访问趋势、待办与系列表现
 
 ### 写作与评审
 
