@@ -36,16 +36,16 @@ def _resource(tenant: Tenant, *, title: str, publish_at: datetime | None) -> Res
 
 
 async def test_sort_at_equals_coalesce_publish_or_created(
-    client: AsyncClient, fresh_database, db_session: AsyncSession  # type: ignore[no-untyped-def]
+    client: AsyncClient,
+    fresh_database,
+    db_session: AsyncSession,  # type: ignore[no-untyped-def]
 ) -> None:
     # 单租户模式在第一次请求时才 bootstrap 出 default 租户。
     assert (await client.get("/api/health")).status_code == 200
     tenant = await _tenant(db_session)
     created = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
 
-    scheduled = _resource(
-        tenant, title="已排期但已发布", publish_at=created + timedelta(days=2)
-    )
+    scheduled = _resource(tenant, title="已排期但已发布", publish_at=created + timedelta(days=2))
     scheduled.created_at = created
     plain = _resource(tenant, title="没有 publish_at", publish_at=None)
     plain.created_at = created + timedelta(days=5)

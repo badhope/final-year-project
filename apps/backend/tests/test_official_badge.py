@@ -21,7 +21,9 @@ def test_badge_rule() -> None:
 async def test_comment_author_badge_flag(client: AsyncClient, admin_user: dict) -> None:
     resource = (
         await client.post(
-            "/api/catalog", json={**_SAMPLE, "title": "Badge Target"}, headers=auth_headers(admin_user)
+            "/api/catalog",
+            json={**_SAMPLE, "title": "Badge Target"},
+            headers=auth_headers(admin_user),
         )
     ).json()
     reader = await register_user(client, email="badge-reader@example.com", username="badge_reader")

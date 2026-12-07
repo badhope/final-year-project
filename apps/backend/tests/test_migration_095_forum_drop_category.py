@@ -30,7 +30,9 @@ def test_upgrade_drops_category_and_downgrade_restores_it() -> None:
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     with engine.begin() as conn:
-        conn.execute(text("CREATE TABLE forum_boards (id INTEGER PRIMARY KEY, tenant_id TEXT, slug TEXT)"))
+        conn.execute(
+            text("CREATE TABLE forum_boards (id INTEGER PRIMARY KEY, tenant_id TEXT, slug TEXT)")
+        )
         conn.execute(
             text(
                 """

@@ -45,6 +45,8 @@ def _email_ok(value: str) -> bool:
     except ValidationError:
         return False
     return True
+
+
 APPLICATION_ROLES = {"reviewer", "senior_reviewer"}
 
 

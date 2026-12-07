@@ -73,7 +73,7 @@ async def _execute(job: Any) -> None:
         root.mkdir(parents=True, exist_ok=True)  # noqa: ASYNC240 - 一次建目录，可忽略
         extension = str(built.get("extension") or "bin")
         path = root / f"{job.id}.{extension}"
-        await asyncio.to_thread(path.write_bytes, built["content"])  # type: ignore[arg-type]
+        await asyncio.to_thread(path.write_bytes, built["content"])
         result = {
             "path": str(path),
             "filename": built.get("filename"),

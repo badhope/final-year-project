@@ -26,7 +26,7 @@ ALEMBIC_POST_TARGET="${ALEMBIC_POST_TARGET:-}"
 
 cd "$(dirname "$0")/../apps/backend"
 tar czf "$TGZ" --exclude='__pycache__' --exclude='*.pyc' --exclude='*.db*' \
-  app alembic alembic.ini deploy_server.py pyproject.toml
+  app alembic alembic.ini deploy_server.py pyproject.toml uv.lock
 
 retry() { local n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; n=$((n+1)); sleep 3; done; }
 retry scp -q "$TGZ" "$HOST:/tmp/"
@@ -59,15 +59,44 @@ ROLLBACK="${BLUE}/rollback-code-${STAMP}"
 sudo -n mkdir -p "$ROLLBACK"
 sudo -n cp -a "$tgt_dir/app" "$tgt_dir/alembic" "$tgt_dir/alembic.ini" "$tgt_dir/deploy_server.py" "$tgt_dir/pyproject.toml" "$ROLLBACK/" 2>/dev/null || true
 
+# 依赖升级不能改共享 venv：旧槽还挂在 /opt/rubbish-app/.venv 上，原地升级会让
+# 旧进程的延迟 import 读到新版本。这里按版本建独立 venv，目标槽只在自己的
+# systemd drop-in 里指向它；旧槽继续用旧解释器，切流期间互不影响。
+VENV_ROOT="${BLUE}/venvs"
+NEW_VENV="${VENV_ROOT}/${EXPECT}"
+UV_BIN="${UV_BIN:-/usr/local/bin/uv}"
+if [ ! -x "$UV_BIN" ]; then
+  echo "UV_MISSING: install uv at $UV_BIN before dependency rollout"
+  exit 1
+fi
+sudo -n -u deploy mkdir -p "$VENV_ROOT"
+if [ ! -x "$NEW_VENV/bin/python" ]; then
+  echo "building venv $NEW_VENV"
+  sudo -n -u deploy env UV_PROJECT_ENVIRONMENT="$NEW_VENV" "$UV_BIN" sync \
+    --frozen --no-dev --no-install-project --extra monitoring --extra search \
+    --project "$NEW" || { echo "VENV_BUILD_FAILED"; exit 1; }
+fi
+
 sudo -n rsync -a --delete "$NEW/app/" "$tgt_dir/app/"
 sudo -n rsync -a --delete "$NEW/alembic/" "$tgt_dir/alembic/"
 sudo -n cp "$NEW/alembic.ini" "$NEW/deploy_server.py" "$NEW/pyproject.toml" "$tgt_dir/"
 sudo -n chown -R deploy:deploy "$tgt_dir"
 
-# 迁移：共享 venv + 新代码的 migration 目录；失败就别启动新槽。
+# 目标槽的 systemd drop-in：只替换 ExecStart，指向本版本 venv；旧槽单元不动。
+DROPIN="/etc/systemd/system/${tgt_unit}.service.d/20-venv.conf"
+sudo -n mkdir -p "$(dirname "$DROPIN")"
+sudo -n tee "$DROPIN" >/dev/null <<UNIT
+[Service]
+Environment=VENV=${NEW_VENV}
+ExecStart=
+ExecStart=/bin/bash -lc 'set -a; . ${ENVFILE}; set +a; export RUBBISH_STORAGE_PATH=/www/wwwroot/rubbish.argjiemi.cn/uploads; export RUBBISH_STATIC_DIR=${BLUE}/static; export RUBBISH_JOB_DIR=${BLUE}/jobs; export PORT=${tgt_port}; exec \$VENV/bin/python deploy_server.py'
+UNIT
+sudo -n systemctl daemon-reload
+
+# 迁移：本版本 venv + 新代码的 migration 目录；失败就别启动新槽。
 # 迁移必须用「迁移角色」跑：应用角色没有 schema public 的 CREATE 权限
 # （RLS 也正因如此才拦得住它）；.env 里的 RUBBISH_MIGRATE_DATABASE_URL 才有。
-sudo -n -u deploy bash -lc "set -a; . $ENVFILE; set +a; cd $tgt_dir && RUBBISH_DATABASE_URL=\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL} /opt/rubbish-app/.venv/bin/python -m alembic upgrade '$PRE_TARGET'" \
+sudo -n -u deploy bash -lc "set -a; . $ENVFILE; set +a; cd $tgt_dir && RUBBISH_DATABASE_URL=\${RUBBISH_MIGRATE_DATABASE_URL:-\$RUBBISH_DATABASE_URL} $NEW_VENV/bin/python -m alembic upgrade '$PRE_TARGET'" \
   || { echo "MIGRATION_FAILED"; exit 1; }
 
 if ! sudo -n systemctl start "$tgt_unit"; then

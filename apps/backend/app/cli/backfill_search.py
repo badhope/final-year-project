@@ -93,9 +93,7 @@ async def backfill(batch: int, dry_run: bool) -> int:
             # Wait for the batch to be processed so progress is observable;
             # raise_for_status makes a rejected batch (e.g. bad primary key)
             # fail loudly instead of leaving a silently empty index.
-            await client.wait_for_task(
-                task.task_uid, timeout_in_ms=60_000, raise_for_status=True
-            )
+            await client.wait_for_task(task.task_uid, timeout_in_ms=60_000, raise_for_status=True)
             total += len(docs)
             print(f"  indexed {start + len(docs)}/{len(ids)}")
     if not dry_run:

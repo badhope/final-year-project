@@ -35,7 +35,7 @@ services:
       retries: 5
 
   meilisearch:
-    image: getmeili/meilisearch:v1.12
+    image: getmeili/meilisearch:v1.59.0
     environment:
       MEILI_MASTER_KEY: ${RUBBISH_MEILISEARCH_API_KEY:?RUBBISH_MEILISEARCH_API_KEY is required — set it in repo-root .env}
       MEILI_NO_ANALYTICS: "true"

@@ -18,6 +18,7 @@ Create Date: 2026-12-06
 from __future__ import annotations
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "093_forum_board_only"
@@ -30,7 +31,9 @@ def _backfill_board_id(bind: sa.engine.Connection) -> None:
     if bind.dialect.name == "postgresql":
         # forum_topics uses FORCE RLS: the UPDATE must run once per tenant with
         # the transaction-local tenant GUC, otherwise other tenants are filtered.
-        tenant_ids = [str(row[0]) for row in bind.execute(sa.text("SELECT id FROM tenants")).fetchall()]
+        tenant_ids = [
+            str(row[0]) for row in bind.execute(sa.text("SELECT id FROM tenants")).fetchall()
+        ]
         for tenant_id in tenant_ids:
             bind.execute(
                 sa.text("SELECT set_config('app.current_tenant_id', :tid, true)"),
@@ -79,7 +82,9 @@ def upgrade() -> None:
 
     if bind.dialect.name == "postgresql":
         op.alter_column("forum_topics", "board_id", existing_type=sa.Integer(), nullable=False)
-        op.alter_column("forum_topics", "category", existing_type=sa.String(length=20), nullable=True)
+        op.alter_column(
+            "forum_topics", "category", existing_type=sa.String(length=20), nullable=True
+        )
     else:
         with op.batch_alter_table("forum_topics") as batch:
             batch.alter_column("board_id", existing_type=sa.Integer(), nullable=False)

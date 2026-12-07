@@ -32,7 +32,9 @@ def upgrade() -> None:
         )
         """
     )
-    op.execute("CREATE INDEX IF NOT EXISTS ix_background_jobs_tenant_id ON background_jobs (tenant_id)")
+    op.execute(
+        "CREATE INDEX IF NOT EXISTS ix_background_jobs_tenant_id ON background_jobs (tenant_id)"
+    )
     op.execute(
         "CREATE INDEX IF NOT EXISTS ix_background_jobs_pick ON background_jobs (status, created_at)"
     )

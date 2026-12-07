@@ -1,6 +1,6 @@
 [project]
 name = "rubbish-backend"
-version = "1.22.1"
+version = "1.22.2"
 description = "Rubbish backend — modular multi-tenant academic platform base"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"
@@ -9,53 +9,53 @@ authors = [{ name = "Rubbish Contributors" }]
 # 依赖全部 == 精确锁定（版本来自 uv.lock，与 lock 文件双保险）。
 # 升级方式：改这里 + `uv lock` 刷新 lock 后提交，禁止单独漂移。
 dependencies = [
-    "fastapi[standard]==0.139.0",
-    "uvicorn[standard]==0.51.0",
+    "fastapi[standard]==0.165.2",
+    "uvicorn[standard]==0.55.0",
     "sqlalchemy[asyncio]==2.0.51",
-    "asyncpg==0.31.0",
-    "alembic==1.18.5",
-    "pydantic[email]==2.13.4",
-    "pydantic-settings==2.14.2",
-    "PyJWT==2.15.0",
-    "bcrypt==5.0.0",
+    "asyncpg==0.32.0",
+    "alembic==1.20.1",
+    "pydantic[email]==2.14.4",
+    "pydantic-settings==2.16.4",
+    "PyJWT==2.15.1",
+    "bcrypt==5.1.0",
     "structlog==26.1.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     # 直接钉住 certifi：它由 httpx 传递引入，安全审计要求 >=2026.10.19
     # （PYSEC-2026-4320）；显式声明避免下一次被动升级又落后一版。
-    "certifi==2026.10.19",
+    "certifi==2026.11.20",
     "h2==4.4.1",
-    "tenacity==9.1.4",
-    "authlib==1.9.1",
+    "tenacity==9.2.1",
+    "authlib==1.9.11",
     "bibtexparser==1.4.4",
     "rispy==0.10.0",
-    "pyotp==2.10.0",
+    "pyotp==2.12.4",
     "webauthn==2.8.0",
     "defusedxml==0.7.1",
     "prometheus-client==0.26.0",
     # 跨进程限流桶与转换租约；未配置 RUBBISH_REDIS_URL 时退回进程内实现。
     "redis==8.2.0",
-    "cryptography==50.0.0",
+    "cryptography==51.0.1",
     # 传递依赖下限：uv.lock 里 botocore/requests 会带 urllib3，
     # 2.7.x 有 3 条 PYSEC 通告（PYSEC-2026-4175/4176/4177），锁到 2.8+。
     "urllib3>=2.8.0",
     # Studio 服务端 PDF：按实际字符裁剪 Noto Serif，避免 20MB 全量嵌入。
-    "fonttools>=4.56",
-    "pymupdf>=1.25",
-    "pymupdf4llm>=0.0.20",
-    "mammoth>=1.9",
+    "fonttools>=4.69",
+    "pymupdf>=2.2",
+    "pymupdf4llm>=2.2",
+    "mammoth>=1.13.1",
     # Word OMML 公式转 LaTeX；mammoth 会静默丢公式。binary 包自带 pandoc，
     # 生产机无需再装系统 pandoc（体积约 155MB，仅在转换进程加载）。
     "pypandoc-binary==1.17",
-    "markdownify>=0.14",
+    "markdownify>=1.2.4",
     # 直接 import：export_docs 使用 markdown-it-py 做正文 HTML 渲染；
     # 之前只靠 markdownify 的传递依赖，显式锁定避免上游换实现后断链。
-    "markdown-it-py==4.2.0",
+    "markdown-it-py==4.3.0",
     # 直接 import 的两个传递依赖：中间件用 starlette.BaseHTTPMiddleware/
     # types（8 处），线程池用 anyio.to_thread（2 处）。显式钉住，避免上游
     # fastapi 改绑版本后直接断链（沿用 markdown-it-py / certifi 的处理）。
-    "starlette==1.9.0",
-    "anyio==4.15.1",
-    "python-docx>=1.1",
+    "starlette==1.10.0",
+    "anyio==4.16.0",
+    "python-docx>=1.2.0",
     "docxcompose>=2.2.0",
 ]
 
@@ -70,21 +70,21 @@ monitoring = [
 # DB ILIKE；配置后由 Meilisearch 提供容错拼写 + 相关性排序。
 # 启用：uv sync --extra search
 search = [
-    "meilisearch-python-sdk==4.11.0",
+    "meilisearch-python-sdk==8.1.6",
 ]
 # 可选：S3 兼容对象存储（AWS S3 / MinIO / R2 / OSS）。默认 local
 # 文件系统零依赖；RUBBISH_STORAGE_BACKEND=s3 时需要本组。
 # 启用：uv sync --extra s3
 s3 = [
-    "boto3==1.43.60",
+    "boto3==1.44.19",
 ]
 
 [dependency-groups]
 dev = [
     "ruff==0.15.21",
     "mypy==1.20.2",
-    "pytest==9.1.1",
-    "pytest-asyncio==1.4.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "pytest-xdist==3.8.0",
     "aiosqlite==0.22.1",

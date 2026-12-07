@@ -42,6 +42,7 @@ def clear_sitemap_cache() -> None:
     """Drop the rendered sitemap cache (tests / manual invalidation)."""
     _sitemap_cache.clear()
 
+
 SITE_NAME = "Rubbish"
 SITE_TITLE = "Rubbish — 公开写作与讨论社区"
 DEFAULT_DESCRIPTION = (
@@ -262,9 +263,7 @@ async def _published_sitemap_rows(db: AsyncSession) -> list[Any]:
     """Rows the sitemap needs: id + timestamps only, no full ORM records."""
     # 只取 id 与时间戳，避免为全量条目加载整条 ORM 记录（含摘要与标签）。
     tenant_id = (
-        await db.execute(
-            select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug)
-        )
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
     ).scalar_one_or_none()
     rows: list[Any] = []
     if tenant_id is not None:

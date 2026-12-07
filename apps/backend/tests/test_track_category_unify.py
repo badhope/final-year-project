@@ -94,9 +94,7 @@ async def test_create_essay_with_rant_preserved(client: AsyncClient, admin_user:
 
 
 @pytest.mark.asyncio
-async def test_create_without_track_ignores_category(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_create_without_track_ignores_category(client: AsyncClient, admin_user: dict) -> None:
     """只传 category=fun → 不再回推赛道，按默认 paper 落库。"""
     r = await client.post(
         "/api/catalog",

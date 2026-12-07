@@ -337,17 +337,21 @@ async def search(
             page_ids = ranked_ids[offset : offset + per_kind]
             fetched = (
                 (
-                    await db.execute(
-                        select(Resource).where(
-                            Resource.tenant_id == require_tenant_id(),
-                            *public_conditions(),
-                            Resource.id.in_(page_ids),
+                    (
+                        await db.execute(
+                            select(Resource).where(
+                                Resource.tenant_id == require_tenant_id(),
+                                *public_conditions(),
+                                Resource.id.in_(page_ids),
+                            )
                         )
                     )
+                    .scalars()
+                    .all()
                 )
-                .scalars()
-                .all()
-            ) if page_ids else []
+                if page_ids
+                else []
+            )
             by_id = {row.id: row for row in fetched}
             resource_rows = [by_id[i] for i in page_ids if i in by_id]
         else:

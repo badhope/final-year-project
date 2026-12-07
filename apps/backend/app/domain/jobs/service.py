@@ -50,7 +50,7 @@ async def claim(db: AsyncSession) -> BackgroundJob | None:
     for job in stale:
         job.status = "queued"
 
-    job = (
+    candidate = (
         await db.execute(
             select(BackgroundJob)
             .where(BackgroundJob.status == "queued")
@@ -59,12 +59,12 @@ async def claim(db: AsyncSession) -> BackgroundJob | None:
             .with_for_update()
         )
     ).scalar_one_or_none()
-    if job is None:
+    if candidate is None:
         return None
-    job.status = "running"
-    job.started_at = utcnow()
-    job.attempts += 1
-    return job
+    candidate.status = "running"
+    candidate.started_at = utcnow()
+    candidate.attempts += 1
+    return candidate
 
 
 async def succeed(db: AsyncSession, job_id: str, result: dict[str, Any]) -> None:

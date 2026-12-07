@@ -46,7 +46,9 @@ async def test_prune_deletes_old_rows_only(fresh_database) -> None:  # type: ign
     async with db_module.async_session_factory() as session:
         session.add(PageView(tenant_id=tenant_id, path="/old", created_at=old))
         session.add(PageView(tenant_id=tenant_id, path="/new", created_at=fresh))
-        session.add(ProductEvent(tenant_id=tenant_id, event="page_view", path="/old", created_at=old))
+        session.add(
+            ProductEvent(tenant_id=tenant_id, event="page_view", path="/old", created_at=old)
+        )
         await session.commit()
 
     # dry-run 只报数，不动数据。

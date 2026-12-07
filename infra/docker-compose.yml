@@ -31,7 +31,7 @@ services:
       retries: 10
 
   meilisearch:
-    image: getmeili/meilisearch:v1.12
+    image: getmeili/meilisearch:v1.59.0
     environment:
       MEILI_MASTER_KEY: rubbish_dev_meili_key
       MEILI_NO_ANALYTICS: "true"
@@ -72,7 +72,7 @@ services:
   # edits on the host land instantly; node_modules stays in an anonymous
   # volume so the Linux container doesn't clobber a host install.
   frontend:
-    image: node:20-alpine
+    image: node:26-alpine
     working_dir: /app
     command: sh -c "npm ci && npm run dev -- --port 5173"
     environment:

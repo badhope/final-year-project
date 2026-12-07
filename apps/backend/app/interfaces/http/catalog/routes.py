@@ -1833,6 +1833,7 @@ async def export_resource_manuscript(
         # 预览页仍复用同一份 PDF 产物：先按 pdf 取缓存，再把指定页
         # 渲染成 PNG。这样不会出现“预览版式与下载件不一致”。
         import asyncio
+
         pdf_response = await export_resource_manuscript(
             resource_id=resource_id,
             request=request,

@@ -12,9 +12,7 @@ from __future__ import annotations
 STAFF_ROLES = ("editor", "editor_in_chief")
 
 
-def is_verified_badge(
-    is_verified: bool | None, role: str | None, is_admin: bool | None
-) -> bool:
+def is_verified_badge(is_verified: bool | None, role: str | None, is_admin: bool | None) -> bool:
     if is_verified:
         return True
     if is_admin:

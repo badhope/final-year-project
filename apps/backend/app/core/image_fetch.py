@@ -70,7 +70,9 @@ class _NoRedirectHandler(HTTPRedirectHandler):
     只校验一次入口地址是不够的。导出里丢一张会跳转的图远好过开一个盲 SSRF。
     """
 
-    def redirect_request(self, req: Request, fp: object, code: int, msg: str, headers: object, newurl: str) -> None:
+    def redirect_request(
+        self, req: Request, fp: object, code: int, msg: str, headers: object, newurl: str
+    ) -> None:
         return None
 
 
@@ -102,4 +104,10 @@ def fetch_remote_image(url: str, *, max_bytes: int = MAX_IMAGE_BYTES) -> bytes |
     return data if sniff_image_mime(data) else None
 
 
-__all__ = ["MAX_IMAGE_BYTES", "TIMEOUT_SECONDS", "fetch_remote_image", "host_is_public", "sniff_image_mime"]
+__all__ = [
+    "MAX_IMAGE_BYTES",
+    "TIMEOUT_SECONDS",
+    "fetch_remote_image",
+    "host_is_public",
+    "sniff_image_mime",
+]

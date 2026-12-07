@@ -80,7 +80,6 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-
 def _create_token(
     data: dict[str, Any],
     expires_delta: timedelta,

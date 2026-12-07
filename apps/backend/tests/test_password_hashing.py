@@ -50,9 +50,7 @@ def test_malformed_hash_returns_false() -> None:
 
 
 @pytest.mark.parametrize("password", [LONG_CJK, LONG_ASCII])
-async def test_register_and_login_with_long_password(
-    client: AsyncClient, password: str
-) -> None:
+async def test_register_and_login_with_long_password(client: AsyncClient, password: str) -> None:
     """表单允许 128 字符，中文口令 24 字即超 72 字节：注册/登录不能 500。"""
     suffix = uuid.uuid4().hex[:10]
     register = await client.post(

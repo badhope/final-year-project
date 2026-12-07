@@ -83,7 +83,9 @@ def test_upgrade_backfills_and_keeps_category_for_old_slot() -> None:
         migration.op = Operations(MigrationContext.configure(conn))
         migration.upgrade()
 
-        rows = conn.execute(text("SELECT board_id, COUNT(*) FROM forum_topics GROUP BY board_id")).all()
+        rows = conn.execute(
+            text("SELECT board_id, COUNT(*) FROM forum_topics GROUP BY board_id")
+        ).all()
         assert [(row[0], row[1]) for row in rows] == [(1, 1), (2, 1)]
         columns = {col["name"]: col for col in inspect(conn).get_columns("forum_topics")}
         assert "category" in columns
@@ -96,9 +98,7 @@ def test_upgrade_refuses_unresolved_board() -> None:
     engine = _engine()
     with engine.begin() as conn:
         _seed(conn)
-        conn.execute(
-            text("UPDATE forum_topics SET category = 'unknown' WHERE board_id IS NULL")
-        )
+        conn.execute(text("UPDATE forum_topics SET category = 'unknown' WHERE board_id IS NULL"))
         migration.op = Operations(MigrationContext.configure(conn))
         with pytest.raises(RuntimeError, match="still have no board"):
             migration.upgrade()

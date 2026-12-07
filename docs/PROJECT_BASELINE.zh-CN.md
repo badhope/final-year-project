@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.22.1（2026-12-06）
+> 版本：1.22.2（2026-12-07）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,9 +16,10 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.22.1`，`active=green`，迁移 `095_forum_drop_category`（2026-12-06 验收） |
-| 数据库 | PostgreSQL；迁移从 `001` 到 `095_forum_drop_category` |
-| 搜索 | Meilisearch；不可用时回退数据库检索 |
+| 当前生产 | `1.22.2`，`active=green`，迁移 `095_forum_drop_category`（2026-12-07 验收） |
+| 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
+| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `095_forum_drop_category` |
+| 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
 | 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |
 | 权限 | 租户隔离 + RLS；管理员/编辑/互评/作者角色链 |
 
@@ -65,6 +66,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 前端为 Vite + React + TanStack Router；路由文件即页面，共享组件在 `components`，请求 hooks 在 `hooks/api`。
 - 迁移只前进，不靠删历史迁移“整理”数据库；不可逆的数据修复在 `downgrade` 中明确说明。
 - 旧接口、旧字段、旧入口不保留“仅旧客户端命中”的分支；历史内容必需的只读路径单独标注。
+- 运行时：Node.js 26.14 LTS（Docker/CI 同版本）；Python 3.12 系列（有意锁定，升级见技术栈审计）。
+- 前端：React 19.3、Vite 8.4、TanStack Router 1.171、TanStack Query 5.108、Tailwind CSS 4.3。
+- 后端：FastAPI 0.165、Pydantic 2.14、SQLAlchemy 2.0、Alembic 1.20。
 - 发布前至少跑后端全量测试、前端类型检查、ESLint、构建与前端单测。
 
 ## 五、版本与发布

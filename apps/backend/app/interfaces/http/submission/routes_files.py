@@ -874,12 +874,7 @@ async def select_submission_cover(
 
     await db.commit()
     await db.refresh(entry)
-    if (
-        cover_was_provided
-        and old
-        and old != entry.cover_image
-        and not old.startswith("/covers/")
-    ):
+    if cover_was_provided and old and old != entry.cover_image and not old.startswith("/covers/"):
         await _try_delete_storage(old)
     return _to_response(entry)
 

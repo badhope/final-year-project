@@ -408,7 +408,7 @@ async def export_issue_package(
             f'attachment; filename="rubbish-collection-{volume}-{issue}.zip"; '
             f"filename*=UTF-8''{quote(f'Rubbish-Collection-{volume}-{issue}.zip')}"
         ),
-        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in built["skipped_ids"]),  # type: ignore[arg-type]
+        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in cast(list[object], built["skipped_ids"])),
         "Cache-Control": "private, max-age=3600",
     }
     return Response(content=built["content"], media_type="application/zip", headers=headers)

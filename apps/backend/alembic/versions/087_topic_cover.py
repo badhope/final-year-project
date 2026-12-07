@@ -20,9 +20,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute(
-        "ALTER TABLE forum_topics ADD COLUMN IF NOT EXISTS cover_image_url VARCHAR(300)"
-    )
+    op.execute("ALTER TABLE forum_topics ADD COLUMN IF NOT EXISTS cover_image_url VARCHAR(300)")
 
 
 def downgrade() -> None:

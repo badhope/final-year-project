@@ -167,7 +167,6 @@ async def test_private_pages_are_noindex(client: AsyncClient, db_session) -> Non
     assert 'name="robots" content="noindex"' not in body
 
 
-
 async def test_sitemap_has_lastmod(client: AsyncClient, admin_user: dict) -> None:
     await _create(client, admin_user)
     root = ET.fromstring((await client.get("/sitemap.xml")).text)
@@ -206,7 +205,6 @@ async def test_public_page_metadata_covers_accessibility_and_status(
         body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert status == "200"
         assert f"<title>{needle}" in body
-
 
 
 async def test_llms_txt_lists_public_entries(client: AsyncClient, admin_user: dict) -> None:

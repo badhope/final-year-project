@@ -12,6 +12,7 @@ Create Date: 2026-12-06
 from __future__ import annotations
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "094_submission_status"
@@ -23,7 +24,9 @@ depends_on = None
 def upgrade() -> None:
     bind = op.get_bind()
     if bind.dialect.name == "postgresql":
-        tenant_ids = [str(row[0]) for row in bind.execute(sa.text("SELECT id FROM tenants")).fetchall()]
+        tenant_ids = [
+            str(row[0]) for row in bind.execute(sa.text("SELECT id FROM tenants")).fetchall()
+        ]
         for tenant_id in tenant_ids:
             bind.execute(
                 sa.text("SELECT set_config('app.current_tenant_id', :tid, true)"),

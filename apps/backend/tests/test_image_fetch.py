@@ -36,7 +36,9 @@ def _fake_addrinfo(ip: str) -> list[tuple[Any, ...]]:
 )
 def test_host_is_public(monkeypatch: pytest.MonkeyPatch, ip: str, expected: bool) -> None:
     monkeypatch.setattr(
-        image_fetch.socket, "getaddrinfo", lambda *a, **k: _fake_addrinfo(ip)  # type: ignore[arg-type]
+        image_fetch.socket,
+        "getaddrinfo",
+        lambda *a, **k: _fake_addrinfo(ip),  # type: ignore[arg-type]
     )
     assert image_fetch.host_is_public("example.com") is expected
 
@@ -52,7 +54,9 @@ def test_host_is_public_rejects_unresolvable(monkeypatch: pytest.MonkeyPatch) ->
 def test_fetch_rejects_private_host(monkeypatch: pytest.MonkeyPatch) -> None:
     """即使能解析，指向内网也不取：连 opener 都不许开。"""
     monkeypatch.setattr(
-        image_fetch.socket, "getaddrinfo", lambda *a, **k: _fake_addrinfo("169.254.169.254")  # type: ignore[arg-type]
+        image_fetch.socket,
+        "getaddrinfo",
+        lambda *a, **k: _fake_addrinfo("169.254.169.254"),  # type: ignore[arg-type]
     )
 
     def fail(*_a: Any, **_k: Any) -> Any:
@@ -90,24 +94,32 @@ class _FakeResp:
 
 def test_fetch_enforces_size_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        image_fetch.socket, "getaddrinfo", lambda *a, **k: _fake_addrinfo("8.8.8.8")  # type: ignore[arg-type]
+        image_fetch.socket,
+        "getaddrinfo",
+        lambda *a, **k: _fake_addrinfo("8.8.8.8"),  # type: ignore[arg-type]
     )
     monkeypatch.setattr(
         image_fetch,
         "build_opener",
-        lambda *a, **k: type("O", (), {"open": lambda self, req, timeout: _FakeResp([PNG_BYTES, b"x" * 9000])})(),
+        lambda *a, **k: type(
+            "O", (), {"open": lambda self, req, timeout: _FakeResp([PNG_BYTES, b"x" * 9000])}
+        )(),
     )
     assert image_fetch.fetch_remote_image("https://example.com/big.png", max_bytes=8000) is None
 
 
 def test_fetch_rejects_non_image_body(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        image_fetch.socket, "getaddrinfo", lambda *a, **k: _fake_addrinfo("8.8.8.8")  # type: ignore[arg-type]
+        image_fetch.socket,
+        "getaddrinfo",
+        lambda *a, **k: _fake_addrinfo("8.8.8.8"),  # type: ignore[arg-type]
     )
     monkeypatch.setattr(
         image_fetch,
         "build_opener",
-        lambda *a, **k: type("O", (), {"open": lambda self, req, timeout: _FakeResp([b"<html>hi</html>"])})(),
+        lambda *a, **k: type(
+            "O", (), {"open": lambda self, req, timeout: _FakeResp([b"<html>hi</html>"])}
+        )(),
     )
     assert image_fetch.fetch_remote_image("https://example.com/x.png") is None
 

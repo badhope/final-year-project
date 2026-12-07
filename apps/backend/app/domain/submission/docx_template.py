@@ -353,9 +353,8 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
             if len(raw) > MAX_IMAGE_BYTES or not sniff_image_mime(raw):
                 return False
             doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
-        elif (
-            src.startswith("/api/catalog/")
-            or src.startswith("https://rubbish.argjiemi.cn/api/catalog/")
+        elif src.startswith("/api/catalog/") or src.startswith(
+            "https://rubbish.argjiemi.cn/api/catalog/"
         ):
             # 网页正文里的图片常写成 `/api/catalog/{rid}/img/{n}`。此前模板
             # 只认 data URI 和本地路径，这类引用会在 Word/PDF 里静默丢图，
