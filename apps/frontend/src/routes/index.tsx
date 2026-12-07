@@ -14,6 +14,8 @@ import { PageOpening } from '@/components/common/page-opening'
 import { HomeBoard } from '@/components/layers/home-board'
 import { WorkShelf } from '@/components/layers/work-shelf'
 import { translateText, useLang } from '@/lib/i18n'
+import { dailyDateLabel, quoteForDay, topicForDay } from '@/lib/daily-home'
+import { dailyQuotes } from '@/data/daily-quotes'
 import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
@@ -67,7 +69,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
-          params: { page: 1, page_size: 4, sort: 'latest' },
+          params: { page: 1, page_size: 8, sort: 'latest' },
         })
       ).data,
   })
@@ -75,6 +77,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   // 编辑精选只在真的有精选时出现；没有精选的日子不摆一个“正在整理”的空架子。
   const picks = editorialQuery.data?.data ?? []
   const topics: HomeTopic[] = forumQ.data?.data ?? []
+  const today = new Date()
+  const quote = quoteForDay(dailyQuotes, today)
+  const quoteDate = dailyDateLabel(today, en)
+  const quoteIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const todayTopic = topicForDay(topics, today)
+  const otherTopics = todayTopic ? topics.filter((topic) => topic.id !== todayTopic.id).slice(0, 3) : topics.slice(0, 3)
 
   return (
     <>
@@ -97,13 +105,32 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           : research.data?.data.length ? research.data.data.map((item, index) => <CatalogIndexRow index={index} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)
           : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
       </section>}
+      <section className="home-quote" aria-label={en ? 'A line for today' : '今日一句'}>
+        <div className="home-quote-kicker">
+          <span>{en ? 'A line for today' : '今日一句'}</span>
+          <time dateTime={quoteIso}>{quoteDate}</time>
+        </div>
+        <blockquote className="home-quote-text" data-i18n-skip>{quote.text}</blockquote>
+        <cite className="home-quote-source" data-i18n-skip>
+          —— {quote.author}《{quote.source}》
+        </cite>
+      </section>
       {topics.length > 0 && <section className="sheet home-talk">
         <div className="sheet-head"><h2>{en ? 'In discussion' : '正在讨论'}</h2><Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link></div>
-        <div className="home-talk-list">{topics.map((topic) => (
+        {todayTopic && (
+          <Link className="home-talk-today" to="/forum/$topicId" params={{ topicId: String(todayTopic.id) }}>
+            <span className="home-talk-kicker">{en ? 'Today’s topic' : '今日话题'}</span>
+            <span className="home-talk-today-body">
+              <span className="home-talk-today-title" data-i18n-skip>{todayTopic.title}</span>
+              <small data-i18n-skip>{[todayTopic.board_name && translateText(todayTopic.board_name, lang), en ? `${todayTopic.reply_count} ${todayTopic.reply_count === 1 ? 'reply' : 'replies'}` : `${todayTopic.reply_count} 条回应`].filter(Boolean).join(' · ')}</small>
+            </span>
+          </Link>
+        )}
+        {otherTopics.length > 0 && <div className="home-talk-list">{otherTopics.map((topic) => (
           <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }} key={topic.id}>
             <span data-i18n-skip>{topic.title}</span>
             <small data-i18n-skip>{[topic.board_name && translateText(topic.board_name, lang), en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`].filter(Boolean).join(' · ')}</small>
-          </Link>))}</div>
+          </Link>))}</div>}
       </section>}
       {absurd.length > 0 && <section className="sheet">
         <div className="sheet-head"><h2>{en ? 'New absurd writing' : '最近的荒诞写作'}</h2><Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All absurd writing' : '全部荒诞写作'} →</Link></div>
