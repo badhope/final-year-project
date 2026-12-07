@@ -49,6 +49,7 @@ def test_spa_shell_carries_search_verification_and_browser_discovery() -> None:
     frontend = Path(__file__).parents[2] / "frontend"
     shell = (frontend / "index.html").read_text(encoding="utf-8")
     assert '<meta name="baidu-site-verification" content="codeva-LyvE4swGEZ" />' in shell
+    assert '<meta name="google-site-verification" content="c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig" />' in shell
     assert 'href="/opensearch.xml"' in shell
     assert 'content="/browserconfig.xml"' in shell
     assert (frontend / "public" / "opensearch.xml").is_file()
