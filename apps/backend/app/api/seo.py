@@ -856,7 +856,7 @@ async def build_index_html(
             status = "404"
         else:
             public_name = user.display_name or user.username
-            title = f"{public_name} 的主页 — {SITE_NAME}"
+            title = f"{public_name} · 个人主页 — {SITE_NAME}"
             description = (
                 _excerpt(
                     user.bio,

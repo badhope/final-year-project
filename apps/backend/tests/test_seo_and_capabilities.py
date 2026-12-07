@@ -295,7 +295,7 @@ async def test_head_metadata_for_public_author(
         db_session,
     )
     assert status == "200"
-    assert f"<title>{test_user['username']} 的主页 — Rubbish</title>" in body
+    assert f"<title>{test_user['username']} · 个人主页 — Rubbish</title>" in body
     assert '"@type": "ProfilePage"' in body
     assert f'rel="canonical" href="https://rubbish.argjiemi.cn/u/{test_user["username"]}"' in body
 
