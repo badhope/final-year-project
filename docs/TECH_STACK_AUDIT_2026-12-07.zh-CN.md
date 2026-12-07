@@ -30,7 +30,7 @@
 | 后端对象存储 | boto3 | 1.43.60 | **1.44.19** | 同 major |
 | 后端安全 | certifi / filelock | 2026.10.19 / 4.2.4 | **2026.11.20 / 4.3.3** | `pip-audit` 已清零 |
 | 搜索服务 | Meilisearch | v1.12（仅开发 compose） | **v1.59.0** | 生产本来就是 1.59.0，现在开发栈对齐 |
-| CI | GitHub Actions | checkout@v4 / setup-node@v4 / setup-uv@v6 / upload-artifact@v4 / Pages v5/v3/v4 / buildx@v3 / build-push@v6 | **checkout@v7 / setup-node@v6 / setup-uv@v10 / upload-artifact@v7 / Pages v6/v5/v5 / buildx@v4 / build-push@v7** | 摆脱 Node 20 运行时 |
+| CI | GitHub Actions | checkout@v4 / setup-node@v4 / setup-uv@v6 / upload-artifact@v4 / Pages v5/v3/v4 / buildx@v3 / build-push@v6 | **checkout@v7 / setup-node@v6 / setup-uv@v9.0.0 / upload-artifact@v7 / Pages v6/v5/v5 / buildx@v4 / build-push@v7** | 摆脱 Node 20 运行时 |
 
 安全审计：
 

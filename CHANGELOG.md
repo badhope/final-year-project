@@ -3,7 +3,7 @@
 - 维护（运行时）：Node.js 从 22 升到 26.14 LTS；`.nvmrc`、`engines.node`、前端 Docker、开发 compose、CI 与后端镜像的前端构建层全部对齐，避免 Docker 仍用 Node 20 的错配。
 - 维护（前端依赖）：Vite 8.4.1、Vitest 5.1.2、TanStack Router 1.171、TanStack Query 5.108、Tailwind CSS 4.3.5、Sentry React 11.23、Playwright 1.65.2 等同 major 兼容版本刷新；`happy-dom`/`minimatch` 漏洞用 overrides 固定，`npm audit` 清零。
 - 维护（后端依赖）：FastAPI 0.165.2、Uvicorn 0.55、Pydantic 2.14.4、Alembic 1.20.1、asyncpg 0.32、httpx 0.29、Authlib 1.9.11、cryptography 51、PyMuPDF 2.2、Meilisearch SDK 8.1.6、boto3 1.44.19 等同 major 兼容版本刷新；`pip-audit` 清零。
-- 维护（CI/搜索）：GitHub Actions 升到 checkout@v7、setup-node@v6、setup-uv@v10、upload-artifact@v7、Pages v6/v5/v5、buildx@v4、build-push@v7；开发 Meilisearch 从 v1.12 对齐到生产在用的 v1.59.0。
+- 维护（CI/搜索）：GitHub Actions 升到 checkout@v7、setup-node@v6、setup-uv@v9.0.0、upload-artifact@v7、Pages v6/v5/v5、buildx@v4、build-push@v7；开发 Meilisearch 从 v1.12 对齐到生产在用的 v1.59.0。
 - 修复（类型/格式）：补齐 jobs、storage、export 的类型标注，`ruff check`、`ruff format --check`、`mypy app` 全绿；后端 `1239 passed, 3 skipped`，前端 `382 passed`。
 - 说明（暂不升级）：Python 3.12、SQLAlchemy 2.0、Sentry 2、TypeScript 5.9 与 PostgreSQL 17 不在本批强跳；原因与下一批顺序写入 `docs/TECH_STACK_AUDIT_2026-12-07.zh-CN.md`。
 
