@@ -806,22 +806,44 @@ function SubmissionsPage() {
                   处于发布前阶段，仅内容整理与作者本人可预览（对外 404） */}
               {detail.resource_id != null &&
                 (detail.resource_publication_status === 'published' ? (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3">
+                  <div
+                    className={`rounded-md border p-3 ${
+                      detail.publish_at &&
+                      new Date(detail.publish_at).getTime() > Date.now()
+                        ? 'border-sky-500/30 bg-sky-500/5'
+                        : 'border-emerald-500/30 bg-emerald-500/5'
+                    }`}
+                  >
                     <div className="mb-2 flex items-center gap-2">
                       <ExternalLink className="h-4 w-4" />
-                      <span className="font-medium">已公开</span>
+                      <span className="font-medium">
+                        {detail.publish_at &&
+                        new Date(detail.publish_at).getTime() > Date.now()
+                          ? '已排期'
+                          : '已公开'}
+                      </span>
                     </div>
-                    <p className="mb-2 text-xs text-muted-foreground">
-                      这篇作品已经公开，登录后可读。
-                    </p>
-                    <Button size="sm" variant="outline" asChild>
-                      <Link
-                        to="/catalog/$resourceId"
-                        params={{ resourceId: String(detail.resource_id) }}
-                      >
-                        查看作品页面
-                      </Link>
-                    </Button>
+                    {detail.publish_at &&
+                    new Date(detail.publish_at).getTime() > Date.now() ? (
+                      <p className="mb-2 text-xs text-muted-foreground">
+                        通过审稿后已排期，将于 {formatDateTime(detail.publish_at)} 自动公开。
+                        到点前目录页对访客不可见。
+                      </p>
+                    ) : (
+                      <>
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          这篇作品已经公开，登录后可读。
+                        </p>
+                        <Button size="sm" variant="outline" asChild>
+                          <Link
+                            to="/catalog/$resourceId"
+                            params={{ resourceId: String(detail.resource_id) }}
+                          >
+                            查看作品页面
+                          </Link>
+                        </Button>
+                      </>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3">

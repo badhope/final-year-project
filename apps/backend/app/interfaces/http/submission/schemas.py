@@ -7,14 +7,32 @@ without value re-validation surprises.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.lists import normalize_string_list
 from app.core.schemas import Authors, MessageResponse, PaginationMeta
+from app.core.time import utcnow
 from app.core.tracks import Track, normalize_track
+
+
+def _future_publish_at(value: datetime | None) -> datetime | None:
+    """Normalise an author-chosen release moment.
+
+    A past moment would make the editor decision publish instantly while the
+    author believes the work is queued; reject it instead of silently
+    changing the meaning.  Naive input is treated as UTC because storage and
+    the scheduler compare in UTC.
+    """
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    if value <= utcnow():
+        raise ValueError("预约公开时间必须晚于当前时间；不预约请留空")
+    return value
 
 # 完整 workflow 状态机：
 #   pending → under_review → (major_revision | minor_revision | rework_requested | accepted | rejected)
@@ -108,6 +126,15 @@ class SubmissionCreate(BaseModel):
     @classmethod
     def _clean_author_affiliations(cls, values: list[str] | None) -> list[str]:
         return _normalize_affiliations(values) or []
+
+    # 作者希望作品通过后公开的时间；空 = 通过即公开。只影响录用后的
+    # catalog.resources.publish_at，不绕过评审。
+    publish_at: datetime | None = None
+
+    @field_validator("publish_at")
+    @classmethod
+    def _clean_publish_at(cls, value: datetime | None) -> datetime | None:
+        return _future_publish_at(value)
 
     @field_validator("tags", "keywords", mode="before")
     @classmethod
@@ -338,6 +365,10 @@ class SubmissionResponse(BaseModel):
     # 前端据此区分「已发表」与「发布前预览（暂存草稿）」。
     resource_publication_status: str | None = None
     resource_id: int | None = None
+    # 作者预约公开时间；已录用且已公开时，资源的 publish_at 与这里一致。
+    # 公开后过期时间仍保留，供作者与编辑查看“当初约的是几点”。
+    publish_at: datetime | None = None
+    publish_notified_at: datetime | None = None
     # 站内相似度（0–100）与 Top 3 命中；null 表示尚未计算。
     similarity_score: float | None = None
     similarity_matches: list[dict[str, Any]] = Field(default_factory=list)
@@ -529,6 +560,8 @@ class SubmissionUpdate(BaseModel):
     funding: str | None = Field(default=None, max_length=5000)
     coi_statement: str | None = Field(default=None, max_length=5000)
     data_availability: str | None = Field(default=None, max_length=5000)
+    # None = 清空预约（通过后立即公开）；传未来时间 = 改期。
+    publish_at: datetime | None = None
 
     @field_validator("track", mode="before")
     @classmethod
@@ -537,6 +570,11 @@ class SubmissionUpdate(BaseModel):
         if v is None:
             return None
         return normalize_track(v) if isinstance(v, str) else v
+
+    @field_validator("publish_at")
+    @classmethod
+    def _clean_publish_at(cls, value: datetime | None) -> datetime | None:
+        return _future_publish_at(value)
 
 
 class ResubmitRequest(BaseModel):

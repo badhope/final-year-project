@@ -86,6 +86,8 @@ def _to_response(
         author_response=getattr(entry, "author_response", None),
         author_response_at=getattr(entry, "author_response_at", None),
         resource_id=entry.resource_id,
+        publish_at=getattr(entry, "publish_at", None),
+        publish_notified_at=getattr(entry, "publish_notified_at", None),
         similarity_score=getattr(entry, "similarity_score", None),
         similarity_matches=getattr(entry, "similarity_matches", None) or [],
         cover_image=entry.cover_image,

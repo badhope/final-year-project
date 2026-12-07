@@ -644,6 +644,8 @@ export interface SubmissionCreate {
   funding?: string | null
   coi_statement?: string | null
   data_availability?: string | null
+  /** 预约公开时间（ISO）；null = 通过后立即公开。只影响录用后的目录排期。 */
+  publish_at?: string | null
 }
 
 export interface SubmissionBatchCreate {
@@ -756,6 +758,10 @@ export interface SubmissionResponse {
   /** 关联目录条目的刊出状态（published/draft/in_review）；无关联时为 null。前端据此区分「已发表」与「刊前预览」 */
   resource_publication_status?: string | null
   resource_id?: number | null
+  /** 作者预约公开时间；录用且公开后资源沿用同一时间。 */
+  publish_at?: string | null
+  /** 到点上线通知已发；null = 尚未发。 */
+  publish_notified_at?: string | null
   /** 站内相似度（0–100）；不是外部查重库结论 */
   similarity_score?: number | null
   similarity_matches?: Array<{ kind: 'resource' | 'submission'; id: number; title: string; score: number }>

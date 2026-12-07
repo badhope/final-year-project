@@ -24,6 +24,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -57,6 +58,11 @@ class Submission(Base, TenantScopedMixin):
     """
 
     __tablename__ = "submissions"
+    __table_args__ = (
+        # 定时公开扫描只查 (tenant_id, publish_at <= now)。没有这个索引，
+        # 30 秒一次的任务会把整张 submissions 表扫一遍。
+        Index("ix_submissions_tenant_publish_at", "tenant_id", "publish_at"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     # Author / submitter. CASCADE so deleting a user removes their
@@ -254,6 +260,15 @@ class Submission(Base, TenantScopedMixin):
         DateTime(timezone=True), default=utcnow, nullable=False
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 作者预约公开时间。只在录用且资源已公开时写入 catalog.resources.publish_at；
+    # 未录用、被退回或不公开的稿件永远看不到这个时间。
+    # 时间已过仍处在评审中：录用后按“立即公开”处理，不会补一条迟到的上线通知。
+    publish_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 到点上线通知的发件标记。只有调度器越过公开时间、且资源确实可见后才写入；
+    # 写入后不再重复发作者卡与关注者卡。为空 = 还没发过。
+    publish_notified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
     )

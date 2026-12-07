@@ -33,6 +33,8 @@ from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
+from app.domain.catalog.visibility import as_aware, is_public_resource
+from app.domain.follows.fanout import notify_publication
 from app.domain.notifications import services as notifications
 from app.domain.review.models import ReviewAssignment, ReviewReport
 from app.domain.submission._helpers import (
@@ -1290,6 +1292,7 @@ async def editor_decision(
     entry.reviewed_at = now
 
     if decision == "accept":
+        created_resource: Resource | None = None
         if body.resource_id is not None:
             existing = (
                 await db.execute(
@@ -1309,7 +1312,16 @@ async def editor_decision(
             new_resource = await _materialize_resource_from_submission(
                 db, entry, publication_status=body.publication_status
             )
+            created_resource = new_resource
             entry.resource_id = new_resource.id
+            # 作者预约的公开时间随录用写进目录行。即使这次选择“暂存草稿”，
+            # 也保留未来时间：管理员之后把草稿转公开时，排期继续有效，
+            # 不必让作者重填。已经过期的时间按“立即公开”处理，不补发迟到卡。
+            requested = as_aware(entry.publish_at)
+            if requested is not None and requested > now:
+                new_resource.publish_at = entry.publish_at
+            else:
+                new_resource.publish_at = None
         # 评分低于 40（不合格）不能直接通过：rubric v3.0 的处置语义是
         # "<40 = rejected"。这不是提示而是硬约束——否则评分体系对最终
         # 处置没有任何约束力，编辑部可以一边给不合格分一边照发，分数
@@ -1341,6 +1353,29 @@ async def editor_decision(
                 },
             )
         entry.status = "accepted"
+        # 立即公开的稿子补一次上线扇出。此前录用只给作者发“决定”，关注者
+        # 收不到新作品卡；预约未来时间的稿子交给发布调度器，到点再发。
+        if (
+            created_resource is not None
+            and body.publication_status == "published"
+            and new_resource.publish_at is None
+        ):
+            try:
+                if await is_public_resource(
+                    db, created_resource, entry.tenant_id, now
+                ):
+                    await notify_publication(
+                        db,
+                        tenant_id=entry.tenant_id,
+                        resources=[created_resource],
+                        notify_authors=True,
+                        event_type="published",
+                    )
+                    entry.publish_notified_at = now
+            except Exception:
+                # 通知失败不能回滚已经完成的录用与物化；作者仍能在目录看到
+                # 作品，关注者少一张卡比“决定没落库”轻得多。
+                logger.warning("submission_accept_notify_failed", exc_info=True)
     elif decision in ("major_revision", "minor_revision"):
         entry.status = decision
     elif decision == "reject":
@@ -1476,6 +1511,8 @@ async def editor_decision(
                 "accept_after_revision": direct_accept_after_revision,
                 "force_accept_d_grade": bool(body.force_accept_d_grade),
                 "latest_version": latest_version,
+                "publication_status": body.publication_status,
+                "publish_at": entry.publish_at.isoformat() if entry.publish_at else None,
             },
         )
     )

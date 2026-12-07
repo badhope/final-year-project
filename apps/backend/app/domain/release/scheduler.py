@@ -24,6 +24,10 @@ from app.core.logging import get_logger
 from app.core.tenant import TENANT_CONTEXT_VAR
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
+from app.domain.catalog.scheduled import (
+    mark_author_works_notified,
+    publish_due_author_works,
+)
 from app.domain.follows.fanout import notify_publication
 from app.domain.release.alerts import alert_release_failure
 from app.domain.release.gate import check_issue
@@ -80,7 +84,14 @@ async def publish_due_manifests() -> dict[str, int]:
     """Publish every due, still-valid manifest.  Idempotent."""
     _state["running"] = True
     _state["last_run_at"] = utcnow()
-    totals = {"due": 0, "published": 0, "failed": 0, "tenants": 0}
+    totals = {
+        "due": 0,
+        "published": 0,
+        "failed": 0,
+        "tenants": 0,
+        "author_due": 0,
+        "author_notified": 0,
+    }
     async with async_session_factory() as tenant_session:
         tenant_ids = list((await tenant_session.execute(select(Tenant.id))).scalars().all())
 
@@ -179,6 +190,13 @@ async def publish_due_manifests() -> dict[str, int]:
                         notify_authors=True,
                         event_type="published",
                     )
+                    # 整期发布已经发过扇出；把其中带预约时间的单篇稿件标成
+                    # 已通知，避免 30 秒后的单篇扫描再补一张重复卡。
+                    await mark_author_works_notified(
+                        session,
+                        tenant_id=tenant_id,
+                        resource_ids=[int(item.id) for item in resources],
+                    )
                     session.add(
                         AuditLog(
                             tenant_id=tenant_id,
@@ -197,6 +215,24 @@ async def publish_due_manifests() -> dict[str, int]:
                     )
                     totals["published"] += 1
                 await session.commit()
+                # 单篇预约公开与整期发布共用这个 30 秒节拍：作者按日/按周
+                # 排自己的稿子，不该等到 15 分钟一次的重活任务。单独开会话：
+                # 单篇通知失败不能把已经完成的整期发布回滚。
+                try:
+                    async with async_session_factory() as author_session:
+                        author_stats = await publish_due_author_works(
+                            author_session, tenant_id=tenant_id
+                        )
+                        await author_session.commit()
+                except Exception:
+                    logger.warning(
+                        "author_scheduled_sweep_failed",
+                        tenant_id=str(tenant_id),
+                        exc_info=True,
+                    )
+                else:
+                    totals["author_due"] += author_stats["due"]
+                    totals["author_notified"] += author_stats["notified"]
             finally:
                 TENANT_CONTEXT_VAR.reset(token)
     _state["last_stats"] = dict(totals)
@@ -219,7 +255,7 @@ async def _loop() -> None:
             while await release_elector.heartbeat():
                 try:
                     stats = await publish_due_manifests()
-                    if stats["due"]:
+                    if stats["due"] or stats["author_due"]:
                         logger.info("release_scheduler_done", **stats)
                 except asyncio.CancelledError:
                     raise

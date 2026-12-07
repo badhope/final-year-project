@@ -68,6 +68,8 @@ export interface WizardForm {
   funding: string
   coiStatement: string
   dataAvailability: string
+  /** 预约公开时间（datetime-local 字符串）；空 = 通过后立即公开。 */
+  publishAt: string
 }
 
 export const EMPTY_FORM: WizardForm = {
@@ -103,6 +105,7 @@ export const EMPTY_FORM: WizardForm = {
   funding: '',
   coiStatement: '',
   dataAvailability: '',
+  publishAt: '',
 }
 
 const DRAFT_STRING_FIELDS = [
@@ -129,6 +132,7 @@ const DRAFT_STRING_FIELDS = [
   'funding',
   'coiStatement',
   'dataAvailability',
+  'publishAt',
 ] as const
 
 const DRAFT_BOOLEAN_FIELDS = [
@@ -174,6 +178,23 @@ export function draftPayloadToForm(
   return next
 }
 
+/** 服务端时间（ISO/UTC）→ `<input type="datetime-local">` 的本地值。 */
+export function toLocalDateTimeInput(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}
+
+/** `datetime-local` 字符串 → 服务端 ISO；空值表示不预约。 */
+export function toPublishAtISO(value: string): string | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const date = new Date(trimmed)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
 export function submissionToForm(
   s: SubmissionResponse,
   body: string,
@@ -214,6 +235,7 @@ export function submissionToForm(
     funding: s.funding ?? '',
     coiStatement: s.coi_statement ?? '',
     dataAvailability: s.data_availability ?? '',
+    publishAt: toLocalDateTimeInput(s.publish_at),
     // 发布规范确认是账号级门禁（rules_ack_version），按账号当前确认状态回填；
     // 原创性 / 隐私合规 / 发布授权三项承诺后端无逐篇字段，旧作品没有可回填的存档，留空待作者重勾。
     declRules: rulesAccepted,

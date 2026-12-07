@@ -75,6 +75,8 @@ import {
   presetToForm,
   saveLastSubmissionConfig,
   submissionToForm,
+  toLocalDateTimeInput,
+  toPublishAtISO,
   type WizardForm,
   type WizardSearch,
 } from './-wizard/model'
@@ -481,6 +483,7 @@ function SubmissionWizardPage() {
       funding: form.funding.trim() || undefined,
       coi_statement: form.coiStatement.trim() || undefined,
       data_availability: form.dataAvailability.trim() || undefined,
+      publish_at: toPublishAtISO(form.publishAt),
     }
 
     try {
@@ -770,6 +773,7 @@ function SubmissionWizardPage() {
                 uploadMaxMb={uploadMaxMb}
                 onCoverChange={(value) => set('coverImage', value)}
                 onCoverOpacityChange={(value) => set('coverOpacity', value)}
+                onPublishAtChange={(value) => set('publishAt', value)}
               />
             )}
 
@@ -1569,6 +1573,7 @@ function StepReview({
   uploadMaxMb,
   onCoverChange,
   onCoverOpacityChange,
+  onPublishAtChange,
 }: {
   form: WizardForm
   missing: { key: string; label: string }[]
@@ -1579,6 +1584,7 @@ function StepReview({
   uploadMaxMb: number
   onCoverChange: (value: string) => void
   onCoverOpacityChange: (value: number) => void
+  onPublishAtChange: (value: string) => void
 }) {
   const authors = parseListField(form.authors)
   const keywords = parseListField(form.keywords)
@@ -1627,6 +1633,44 @@ function StepReview({
           </ul>
         </div>
       )}
+
+      <div className="rounded-lg border p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Label htmlFor="publish-at" className="text-sm font-medium">
+              预约公开（可选）
+            </Label>
+            <p className="mt-1 max-w-lg text-xs leading-relaxed text-muted-foreground">
+              通过审稿后，到点自动公开并给关注你的读者发一条更新；
+              留空则通过后立即公开。预约时间不会绕过评审。
+            </p>
+          </div>
+          {form.publishAt ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={() => onPublishAtChange('')}
+            >
+              不预约
+            </Button>
+          ) : null}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Input
+            id="publish-at"
+            type="datetime-local"
+            className="w-full sm:w-64"
+            min={toLocalDateTimeInput(new Date().toISOString())}
+            value={form.publishAt}
+            onChange={(event) => onPublishAtChange(event.target.value)}
+          />
+          <span className="text-xs text-muted-foreground">
+            本地时区 {Intl.DateTimeFormat().resolvedOptions().timeZone}
+          </span>
+        </div>
+      </div>
 
       <div className="space-y-3 rounded-lg border p-4 text-sm">
         <div>

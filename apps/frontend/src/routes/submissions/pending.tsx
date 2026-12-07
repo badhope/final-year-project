@@ -159,6 +159,7 @@ function statusBadge(
   status: string,
   resourcePublicationStatus?: string | null,
   latestVersion?: number,
+  resourcePublishAt?: string | null,
 ) {
   switch (status) {
     case 'pending':
@@ -183,6 +184,13 @@ function statusBadge(
     case 'accepted':
       if (resourcePublicationStatus === 'draft') {
         return <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300">已通过 · 草稿</Badge>
+      }
+      if (
+        resourcePublicationStatus === 'published' &&
+        resourcePublishAt &&
+        new Date(resourcePublishAt).getTime() > Date.now()
+      ) {
+        return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">已通过 · 待公开</Badge>
       }
       if (resourcePublicationStatus === 'published') {
         return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已公开</Badge>
@@ -515,7 +523,7 @@ function PendingSubmissionsPage() {
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">{s.title}</h3>
-                    {statusBadge(s.status, s.resource_publication_status, s.latest_version)}
+                    {statusBadge(s.status, s.resource_publication_status, s.latest_version, s.publish_at)}
                     {['pending', 'under_review', 'resubmitted'].includes(s.status) &&
                       waitingChip(s.submitted_at)}
                     {s.status === 'accepted' &&
@@ -542,6 +550,11 @@ function PendingSubmissionsPage() {
                     <span>
                       提交于 {new Date(s.submitted_at).toLocaleDateString()}
                     </span>
+                    {s.publish_at && (
+                      <span className="text-sky-700 dark:text-sky-300">
+                        预约公开 {formatDateTime(s.publish_at)}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">

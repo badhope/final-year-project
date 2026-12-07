@@ -272,6 +272,7 @@ async def _create_submission_record(
         funding=body.funding,
         coi_statement=body.coi_statement,
         data_availability=body.data_availability,
+        publish_at=body.publish_at,
         similarity_score=similarity_score,
         similarity_matches=similarity_matches,
     )
