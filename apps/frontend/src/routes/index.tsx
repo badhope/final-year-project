@@ -16,6 +16,7 @@ import { WorkShelf } from '@/components/layers/work-shelf'
 import { translateText, useLang } from '@/lib/i18n'
 import { dailyDateLabel, quoteForDay, topicForDay } from '@/lib/daily-home'
 import { dailyQuotes } from '@/data/daily-quotes'
+import { useFollowingFeed } from '@/hooks/api/use-explore'
 import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
@@ -77,6 +78,10 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   // 编辑精选只在真的有精选时出现；没有精选的日子不摆一个“正在整理”的空架子。
   const picks = editorialQuery.data?.data ?? []
   const topics: HomeTopic[] = forumQ.data?.data ?? []
+  const following = useFollowingFeed(!publicViewer)
+  const followedResources = following.data?.resources.slice(0, 2) ?? []
+  const followedTopics = following.data?.topics.slice(0, 1) ?? []
+  const hasFollowing = !publicViewer && (followedResources.length > 0 || followedTopics.length > 0)
   const today = new Date()
   const quote = quoteForDay(dailyQuotes, today)
   const quoteDate = dailyDateLabel(today, en)
@@ -97,6 +102,42 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
+
+      {hasFollowing && <section className="home-follow" aria-label={en ? 'Following' : '关注动态'}>
+        <div className="home-follow-head">
+          <span className="home-follow-kicker">{en ? 'Following' : '关注动态'}</span>
+          <Link to="/explore" search={{ tab: 'following' }}>{en ? 'See all' : '全部'} →</Link>
+        </div>
+        <div className="home-follow-list">
+          {followedResources.map((resource) => (
+            <Link
+              className="home-follow-item"
+              key={`r-${resource.id}`}
+              to="/catalog/$resourceId"
+              params={{ resourceId: String(resource.id) }}
+            >
+              <span className="home-follow-type">{en ? 'Work' : '作品'}</span>
+              <span className="home-follow-title" data-i18n-skip>{resource.short_title?.trim() || resource.title}</span>
+              <small data-i18n-skip>{resource.author_name}</small>
+            </Link>
+          ))}
+          {followedTopics.map((topic) => (
+            <Link
+              className="home-follow-item"
+              key={`t-${topic.id}`}
+              to="/forum/$topicId"
+              params={{ topicId: String(topic.id) }}
+            >
+              <span className="home-follow-type">
+                {topic.viewer_unread && <span className="home-follow-dot" aria-label={en ? 'Unread' : '未读'} />}
+                {en ? 'Discussion' : '讨论'}
+              </span>
+              <span className="home-follow-title" data-i18n-skip>{topic.title}</span>
+              <small>{en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`}</small>
+            </Link>
+          ))}
+        </div>
+      </section>}
 
       {!recentOpen && <section className="sheet">
         <div className="sheet-head"><h2>{en ? 'Newest research on the site' : '最近公开的研究'}</h2>

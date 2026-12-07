@@ -89,6 +89,15 @@ export const Route = createFileRoute('/catalog/$resourceId')({
   component: CatalogDetailPage,
 })
 
+interface DiscussionPreviewTopic {
+  id: number
+  title: string
+  board_name?: string | null
+  reply_count: number
+  last_reply_at?: string | null
+  author?: { display_name?: string | null; username: string } | null
+}
+
 function CatalogDetailPage() {
   const { resourceId } = Route.useParams()
   const id = Number(resourceId)
@@ -110,11 +119,13 @@ function CatalogDetailPage() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [resourceReady, id, locatorToken, data?.content_track])
   const forumQ = useQuery({
-    queryKey: ['forum', 'paper-count', id],
-    queryFn: async () => (await api.get('/forum/topics', { params: { paper_id: id, page_size: 1 } })).data,
+    queryKey: ['forum', 'paper-discussion', id],
+    queryFn: async () =>
+      (await api.get('/forum/topics', { params: { paper_id: id, page_size: 3, sort: 'latest' } })).data,
     enabled: resourceReady,
   })
   const discussCount: number = forumQ.data?.meta?.total ?? 0
+  const discussTopics: DiscussionPreviewTopic[] = forumQ.data?.data ?? []
   const { isAdmin, isAuthenticated, user } = useAuth()
   const historyQ = useQuery<ResourceHistory>({
     queryKey: ['catalog', 'history', id],
@@ -379,6 +390,42 @@ function CatalogDetailPage() {
             本文由社区成员发布，观点、数据与出处由作者负责。
             Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。
           </p>
+
+          {discussTopics.length > 0 && (
+            <section className="paper-discussion" aria-label={en ? 'Recent discussion' : '最近讨论'}>
+              <div className="paper-discussion-head">
+                <h2>{en ? 'Recent discussion' : '最近讨论'}</h2>
+                <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title }}>
+                  {en ? `All ${discussCount}` : `全部 ${discussCount} 条`} →
+                </Link>
+              </div>
+              <div className="paper-discussion-list">
+                {discussTopics.map((topic) => {
+                  const authorName = topic.author?.display_name || topic.author?.username
+                  return (
+                    <Link
+                      key={topic.id}
+                      to="/forum/$topicId"
+                      params={{ topicId: String(topic.id) }}
+                    >
+                      <span data-i18n-skip>{topic.title}</span>
+                      <small data-i18n-skip>
+                        {[
+                          authorName,
+                          en
+                            ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}`
+                            : `${topic.reply_count} 条回应`,
+                        ].filter(Boolean).join(' · ')}
+                      </small>
+                    </Link>
+                  )
+                })}
+              </div>
+              <div className="paper-discussion-foot">
+                {discussionLink}
+              </div>
+            </section>
+          )}
 
         </div>
 

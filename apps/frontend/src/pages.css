@@ -78,6 +78,28 @@
 .home-talk-kicker { grid-row: 1 / 3; align-self: center; color: var(--muted-foreground); font: 600 11px/1.45 var(--font-figure); letter-spacing: .08em; text-transform: uppercase; }
 .home-talk-today-title { display: block; font: 650 clamp(19px, 2vw, 24px)/1.45 var(--font-title); }
 .home-talk-today small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.home-follow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 28px; padding: 18px 0 20px; border-bottom: 1px solid var(--border); }
+.home-follow-head { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; color: var(--muted-foreground); font: 600 11px/1.4 var(--font-figure); letter-spacing: .09em; text-transform: uppercase; }
+.home-follow-head a { color: var(--muted-foreground); font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.home-follow-head a:hover { color: var(--foreground); }
+.home-follow-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+.home-follow-item { display: flex; min-width: 0; flex-direction: column; gap: 2px; padding-left: 12px; border-left: 2px solid color-mix(in oklab, var(--foreground) 18%, transparent); text-decoration: none; }
+.home-follow-item:hover .home-follow-title { text-decoration: underline; text-underline-offset: .2em; }
+.home-follow-type { display: inline-flex; align-items: center; gap: 5px; color: var(--muted-foreground); font: 600 10px/1.4 var(--font-figure); letter-spacing: .08em; text-transform: uppercase; }
+.home-follow-dot { display: inline-block; width: 5px; height: 5px; border-radius: 999px; background: var(--primary); }
+.home-follow-title { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 15px; font-weight: 600; line-height: 1.45; }
+.home-follow-item small { overflow: hidden; color: var(--muted-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.paper-discussion { margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--border); }
+.paper-discussion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.paper-discussion-head h2 { margin: 0; font: 650 18px/1.4 var(--font-title); }
+.paper-discussion-head a { color: var(--muted-foreground); font-size: 12px; text-decoration: none; }
+.paper-discussion-head a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .2em; }
+.paper-discussion-list { margin-top: 10px; border-top: 1px solid var(--border); }
+.paper-discussion-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--border); text-decoration: none; }
+.paper-discussion-list a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.paper-discussion-list span { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.paper-discussion-list small { flex-shrink: 0; color: var(--muted-foreground); font-size: 12px; }
+.paper-discussion-foot { margin-top: 12px; font-size: 13px; font-weight: 600; }
 
 /* ── Rows and shelves ── */
 .locator-page { max-width: none; }
@@ -272,6 +294,12 @@ main:has(.paper-board) { overflow-x: clip; }
   .home-quote { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 2px 0 0; padding: 18px 0 20px; }
   .home-quote-kicker { grid-row: auto; flex-direction: row; justify-content: space-between; }
   .home-quote-source { justify-self: start; margin-top: 0; }
+  .home-follow { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0 18px; }
+  .home-follow-head { grid-row: auto; flex-direction: row; justify-content: space-between; }
+  .home-follow-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .home-follow-item { padding-left: 10px; }
+  .paper-discussion-list a { flex-direction: column; gap: 3px; }
+  .paper-discussion-list small { flex-shrink: 1; }
   .home-talk-today { grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 14px; }
   .home-talk-kicker { grid-row: auto; }
   .locator-row { padding: 16px 0; }

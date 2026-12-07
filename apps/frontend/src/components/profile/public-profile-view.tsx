@@ -18,8 +18,9 @@ import {
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useDisciplines } from '@/hooks/api/use-modules'
+import { useDisciplines, usePublicReadingLists } from '@/hooks/api/use-modules'
 import type { PublicProfile } from '@/hooks/api/use-profile'
+import type { ReadingListResponse } from '@/lib/types'
 import { Badge } from '@/components/ui/badge'
 import { Masthead } from '@/components/layout/masthead'
 import { WorkLayers } from '@/components/layers/layer-stack'
@@ -49,7 +50,7 @@ const STAT_ITEMS = [
   { key: 'following', zh: '关注', en: 'Following', icon: UserPlus },
 ] as const
 
-const TABS = ['works', 'topics', 'about'] as const
+const TABS = ['works', 'topics', 'collections', 'about'] as const
 type ProfileTab = (typeof TABS)[number]
 
 export function PublicProfileView({
@@ -77,6 +78,11 @@ export function PublicProfileView({
   const lastSpokeAt = profile.topics[0]?.created_at ?? null
   const disciplines = useDisciplines()
   const disciplineNames = new Map((disciplines.data ?? []).map((item) => [item.slug, item.name]))
+  // 公开合集是站内已有的“系列/专栏”容器；作者主页把它列出来，读者才能顺着一路读。
+  const publicLists = usePublicReadingLists(1, 100)
+  const authorLists = (publicLists.data?.data ?? []).filter(
+    (list) => list.owner_username === user.username,
+  )
   const subjectAreas = (user.subject_disciplines ?? []).map((slug) => ({
     slug,
     name: disciplineNames.get(slug) ?? slug,
@@ -113,6 +119,7 @@ export function PublicProfileView({
   const tabCounts: Record<ProfileTab, number> = {
     works: profile.stats.works,
     topics: profile.stats.forum_topics,
+    collections: authorLists.length,
     about: profile.stats.badges,
   }
 
@@ -281,8 +288,8 @@ export function PublicProfileView({
         <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
           {TABS.map((key) => {
             const label = en
-              ? key === 'works' ? 'Works' : key === 'topics' ? 'Threads' : 'About'
-              : key === 'works' ? '作品' : key === 'topics' ? '主题帖' : '关于'
+              ? key === 'works' ? 'Works' : key === 'topics' ? 'Threads' : key === 'collections' ? 'Series' : 'About'
+              : key === 'works' ? '作品' : key === 'topics' ? '主题帖' : key === 'collections' ? '系列' : '关于'
             const active = tab === key
             return (
               <button
@@ -307,7 +314,58 @@ export function PublicProfileView({
 
       <div>
         <div>
-          {tab === 'works' ? (
+          {tab === 'collections' ? (
+            <Card>
+              <CardContent className="pt-4 sm:pt-5">
+                {authorLists.length === 0 ? (
+                  <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
+                    <BookOpen className="mx-auto h-5 w-5 text-muted-foreground" />
+                    <p className="mt-2 text-sm font-medium">还没有公开系列</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {profile.is_owner
+                        ? '把几篇作品编成一个系列，读者就能顺着读。'
+                        : '作者公开系列后会出现在这里。'}
+                    </p>
+                    {profile.is_owner ? (
+                      <Button size="sm" className="mt-3" asChild>
+                        <Link to="/me" search={{ tab: 'library' }}>管理我的系列</Link>
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {authorLists.map((list: ReadingListResponse) => (
+                      <Link
+                        key={list.id}
+                        to="/library/$listId"
+                        params={{ listId: String(list.id) }}
+                        className="group rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
+                      >
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="line-clamp-2 text-sm font-medium leading-5 group-hover:text-primary">
+                            {list.name}
+                          </span>
+                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                            {list.item_count} 篇
+                          </span>
+                        </span>
+                        {list.description ? (
+                          <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
+                            {list.description}
+                          </span>
+                        ) : null}
+                        {list.preview_items?.length ? (
+                          <span className="mt-2 block truncate text-[11px] text-muted-foreground">
+                            {list.preview_items.map((item) => item.title).join(' / ')}
+                          </span>
+                        ) : null}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : tab === 'works' ? (
             <Card>
               <CardContent className="pt-4 sm:pt-5">
                 {profile.works.length === 0 ? (
