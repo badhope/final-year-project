@@ -52,7 +52,7 @@ def test_spa_shell_carries_search_verification_and_browser_discovery() -> None:
     """验证码与浏览器发现文件必须在 SPA 壳里，动态 head 注入不能把它们删掉。"""
     frontend = Path(__file__).parents[2] / "frontend"
     shell = (frontend / "index.html").read_text(encoding="utf-8")
-    assert '<meta name="baidu-site-verification" content="codeva-LyvE4swGEZ" />' in shell
+    assert '<meta name="baidu-site-verification" content="codeva-Eg1a92YhCj" />' in shell
     assert (
         '<meta name="google-site-verification" content="c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig" />'
         in shell
