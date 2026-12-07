@@ -22,6 +22,7 @@ import {
   useReviewerWorkbench,
 } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
+import { CreatorCenter } from '@/components/me/creator-center'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -74,6 +75,8 @@ function WorkbenchPage() {
           </Button>
         }
       />
+
+      <CreatorCenter />
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canReview ? (

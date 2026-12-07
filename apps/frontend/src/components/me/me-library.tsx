@@ -268,6 +268,13 @@ export function MeLibrary({ section }: { section?: string }) {
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" />
                 </Link>
+                {list.visibility === 'public' ? (
+                  <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-[11px]" asChild>
+                    <Link to="/series/$listId" params={{ listId: String(list.id) }}>
+                      系列页
+                    </Link>
+                  </Button>
+                ) : null}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" aria-label={`列表操作：${list.name}`}>

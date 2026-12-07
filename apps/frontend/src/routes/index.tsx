@@ -81,7 +81,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const following = useFollowingFeed(!publicViewer)
   const followedResources = following.data?.resources.slice(0, 2) ?? []
   const followedTopics = following.data?.topics.slice(0, 1) ?? []
-  const hasFollowing = !publicViewer && (followedResources.length > 0 || followedTopics.length > 0)
+  const followedSeries = following.data?.series.slice(0, 1) ?? []
+  const hasFollowing =
+    !publicViewer &&
+    (followedResources.length > 0 ||
+      followedTopics.length > 0 ||
+      followedSeries.length > 0)
   const today = new Date()
   const quote = quoteForDay(dailyQuotes, today)
   const quoteDate = dailyDateLabel(today, en)
@@ -134,6 +139,18 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
               </span>
               <span className="home-follow-title" data-i18n-skip>{topic.title}</span>
               <small>{en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`}</small>
+            </Link>
+          ))}
+          {!followedTopics.length && followedSeries.map((series) => (
+            <Link
+              className="home-follow-item"
+              key={`s-${series.id}`}
+              to="/series/$listId"
+              params={{ listId: String(series.id) }}
+            >
+              <span className="home-follow-type">{en ? 'Series' : '系列'}</span>
+              <span className="home-follow-title" data-i18n-skip>{series.name}</span>
+              <small>{en ? `${series.item_count} ${series.item_count === 1 ? 'work' : 'works'}` : `${series.item_count} 篇`}</small>
             </Link>
           ))}
         </div>

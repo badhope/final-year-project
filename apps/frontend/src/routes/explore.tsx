@@ -18,6 +18,7 @@ import type {
   ExploreResourceCard,
   ExploreTopicCard,
   FollowingFeed,
+  FollowingSeriesCard,
 } from '@/hooks/api/use-explore'
 import { PageHeader } from '@/components/common/page-header'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
@@ -208,6 +209,52 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
   )
 }
 
+function SeriesRow({ series, index }: { series: FollowingSeriesCard; index: number }) {
+  return (
+    <Reveal asChild index={index}>
+      <Link
+        to="/series/$listId"
+        params={{ listId: String(series.id) }}
+        className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
+      >
+        <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
+          {String(index + 1).padStart(2, '0')}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-primary sm:text-[16px]">
+            {series.name}
+          </span>
+          {series.description ? (
+            <span className="mt-1 line-clamp-1 text-[12px] leading-5 text-muted-foreground">
+              {series.description}
+            </span>
+          ) : null}
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            <span>{series.owner_display_name || series.owner_username || '作者'}</span>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-0.5">
+              <BookOpen className="h-3 w-3" />
+              {series.item_count} 篇
+            </span>
+            {series.preview_titles.length ? (
+              <>
+                <span aria-hidden>·</span>
+                <span className="line-clamp-1 min-w-0 truncate">
+                  {series.preview_titles.join(' / ')}
+                </span>
+              </>
+            ) : null}
+            <span className="ml-auto inline-flex shrink-0 items-center gap-0.5">
+              <Clock3 className="h-3 w-3" />
+              {ago(series.updated_at)}
+            </span>
+          </span>
+        </span>
+      </Link>
+    </Reveal>
+  )
+}
+
 function FollowingPanel({
   following,
   onFindPeople,
@@ -216,7 +263,10 @@ function FollowingPanel({
   onFindPeople: () => void
 }) {
   if (!following) return null
-  const hasAny = following.resources.length > 0 || following.topics.length > 0
+  const hasAny =
+    following.resources.length > 0 ||
+    following.topics.length > 0 ||
+    following.series.length > 0
   if (!hasAny) {
     // 空关注流原来只有一句「还空着」，等于把刚点进「关注」的人关在空房间里。
     // 这里给三条具体的去处：站内活跃作者、按名字找人、论坛最新。
@@ -266,6 +316,17 @@ function FollowingPanel({
           />
           {following.topics.slice(0, 6).map((topic, index) => (
             <TopicRow key={topic.id} topic={topic} index={index} />
+          ))}
+        </section>
+      ) : null}
+      {following.series.length ? (
+        <section>
+          <SectionHead
+            title="关注的系列有更新"
+            note="只统计已经公开的作品，草稿不会出现在系列里。"
+          />
+          {following.series.slice(0, 6).map((series, index) => (
+            <SeriesRow key={series.id} series={series} index={index} />
           ))}
         </section>
       ) : null}
@@ -328,7 +389,11 @@ function ExplorePage() {
             </span>
             {following.isLoading ? (
               <span className="text-[11px] text-muted-foreground">正在收拢你关注的人…</span>
-            ) : following.data && following.data.resources.length + following.data.topics.length > 0 ? (
+            ) : following.data &&
+              following.data.resources.length +
+                following.data.topics.length +
+                following.data.series.length >
+                0 ? (
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
                 {following.data.resources.slice(0, 2).map((resource) => (
                   <Link
@@ -350,6 +415,17 @@ function ExplorePage() {
                   >
                     <span className="mr-1 text-[10px] text-primary">讨论</span>
                     {topic.title}
+                  </Link>
+                ))}
+                {following.data.series.slice(0, 1).map((series) => (
+                  <Link
+                    key={`s-${series.id}`}
+                    to="/series/$listId"
+                    params={{ listId: String(series.id) }}
+                    className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
+                  >
+                    <span className="mr-1 text-[10px] text-primary">系列</span>
+                    {series.name}
                   </Link>
                 ))}
               </div>

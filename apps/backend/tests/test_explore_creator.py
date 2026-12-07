@@ -33,6 +33,7 @@ async def test_explore_following_returns_grouped_feeds(
     body = r.json()
     assert body["resources"] == []
     assert body["topics"] == []
+    assert body["series"] == []
     assert body["followed_authors"] == 0
     assert body["subscribed_disciplines"] == 0
     assert body["followed_topics"] == 0

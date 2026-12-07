@@ -133,6 +133,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
     pathname === '/explore' ||
     pathname === '/tags' ||
     pathname.startsWith('/library/') ||
+    pathname.startsWith('/series/') ||
     pathname === '/catalog' ||
     pathname.startsWith('/catalog/')
   ) {

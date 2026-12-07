@@ -111,6 +111,30 @@ async def test_private_list_is_not_in_public_index(client: AsyncClient, test_use
     assert all(row["id"] != private["id"] for row in response.json()["data"])
 
 
+async def test_following_feed_includes_public_series_from_followed_author(
+    client: AsyncClient, test_user: dict, admin_user: dict
+) -> None:
+    resource_id = await _create_resource(client, admin_user, title="Series work")
+    listing = await _create_list(client, admin_user, name="Public series", visibility="public")
+    await client.post(
+        f"/api/reading-lists/{listing['id']}/items",
+        json={"resource_id": resource_id},
+        headers=auth_headers(admin_user),
+    )
+    follow = await client.post(
+        f"/api/authors/{admin_user['username']}/follow", headers=auth_headers(test_user)
+    )
+    assert follow.status_code == 200, follow.text
+
+    feed = await client.get("/api/explore/following", headers=auth_headers(test_user))
+    assert feed.status_code == 200, feed.text
+    body = feed.json()
+    row = next(item for item in body["series"] if item["id"] == listing["id"])
+    assert row["item_count"] == 1
+    assert row["owner_username"] == admin_user["username"]
+    assert row["preview_titles"] == ["Series work"]
+
+
 async def test_topic_detail_related_work_and_author_link_repair(
     client: AsyncClient, test_user: dict, admin_user: dict
 ) -> None:

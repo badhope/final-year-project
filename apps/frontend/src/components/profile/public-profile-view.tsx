@@ -337,7 +337,7 @@ export function PublicProfileView({
                     {authorLists.map((list: ReadingListResponse) => (
                       <Link
                         key={list.id}
-                        to="/library/$listId"
+                        to="/series/$listId"
                         params={{ listId: String(list.id) }}
                         className="group rounded-lg border p-3 transition-colors hover:border-primary/40 hover:bg-muted/20"
                       >

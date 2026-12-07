@@ -67,9 +67,21 @@ export interface ExploreOverview {
   generated_at: string
 }
 
+export interface FollowingSeriesCard {
+  id: number
+  name: string
+  description?: string | null
+  item_count: number
+  owner_username?: string | null
+  owner_display_name?: string | null
+  updated_at: string
+  preview_titles: string[]
+}
+
 export interface FollowingFeed {
   resources: ExploreResourceCard[]
   topics: ExploreTopicCard[]
+  series: FollowingSeriesCard[]
   followed_authors: number
   subscribed_disciplines: number
   followed_topics: number

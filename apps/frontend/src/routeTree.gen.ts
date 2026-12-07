@@ -47,6 +47,7 @@ import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as ReviewIndexRouteImport } from './routes/review/index'
+import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
@@ -244,6 +245,11 @@ const ReviewIndexRoute = ReviewIndexRouteImport.update({
   path: '/review/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SeriesListIdRoute = SeriesListIdRouteImport.update({
+  id: '/series/$listId',
+  path: '/series/$listId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SubmissionsIndexRoute = SubmissionsIndexRouteImport.update({
   id: '/submissions/',
   path: '/submissions/',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/u/$username': typeof UUsernameRoute
@@ -450,6 +459,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
@@ -541,6 +552,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
     | '/u/$username'
@@ -584,6 +596,7 @@ export interface RootRouteChildren {
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
+  SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -863,6 +876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/series/$listId': {
+      id: '/series/$listId'
+      path: '/series/$listId'
+      fullPath: '/series/$listId'
+      preLoaderRoute: typeof SeriesListIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/submissions/': {
       id: '/submissions/'
       path: '/submissions'
@@ -957,6 +977,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
+  SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
   UUsernameRoute: UUsernameRoute,

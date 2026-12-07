@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import get_current_user, get_current_user_optional, require_tenant_id
 from app.core.db import get_db
@@ -26,9 +27,15 @@ from app.core.time import utcnow
 from app.domain.catalog.engagement import load_raw_engagement
 from app.domain.catalog.models import Resource
 from app.domain.catalog.openings import openings_for
-from app.domain.catalog.visibility import public_conditions, viewer_can_read_bodies
+from app.domain.catalog.visibility import (
+    is_public,
+    public_conditions,
+    viewer_can_read_bodies,
+    visible_issue_ids,
+)
 from app.domain.follows.models import AuthorFollow, DisciplineSubscription
 from app.domain.forum.models import ForumReaction, ForumTopic, ForumTopicFollow
+from app.domain.library.models import ReadingList, ReadingListItem
 from app.models import User
 
 router = APIRouter(prefix="/explore", tags=["explore"])
@@ -140,9 +147,28 @@ class FirstLinesResponse(BaseModel):
     generated_at: datetime
 
 
+class FollowingSeriesCard(BaseModel):
+    """A public reading list owned by someone the reader follows.
+
+    This is a projection of the existing ``reading_lists`` table, not a new
+    series model. Only publicly visible works are counted so a public series
+    cannot disclose scheduled drafts.
+    """
+
+    id: int
+    name: str
+    description: str | None = None
+    item_count: int
+    owner_username: str | None = None
+    owner_display_name: str | None = None
+    updated_at: datetime
+    preview_titles: list[str] = []
+
+
 class FollowingFeedResponse(BaseModel):
     resources: list[ExploreResourceCard]
     topics: list[ExploreTopicCard]
+    series: list[FollowingSeriesCard] = []
     followed_authors: int
     subscribed_disciplines: int
     followed_topics: int
@@ -539,6 +565,67 @@ async def following(
             .all()
         )
 
+    series_cards: list[FollowingSeriesCard] = []
+    if followed_owner_ids:
+        owned_lists = list(
+            (
+                await db.execute(
+                    select(ReadingList)
+                    .where(
+                        ReadingList.tenant_id == tenant_id,
+                        ReadingList.user_id.in_(followed_owner_ids),
+                        ReadingList.visibility == "public",
+                    )
+                    .options(
+                        selectinload(ReadingList.items).selectinload(ReadingListItem.resource)
+                    )
+                    .order_by(ReadingList.updated_at.desc(), ReadingList.id.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        issue_ids = {
+            int(item.resource.issue_id)
+            for rl in owned_lists
+            for item in rl.items
+            if item.resource is not None and item.resource.issue_id is not None
+        }
+        public_issue_ids = await visible_issue_ids(db, tenant_id, issue_ids)
+        series_owners = await _user_map(
+            db, {rl.user_id for rl in owned_lists if rl.user_id}
+        )
+        for rl in owned_lists:
+            public_items = [
+                item
+                for item in rl.items
+                if item.resource is not None
+                and is_public(item.resource)
+                and (
+                    item.resource.issue_id is None
+                    or int(item.resource.issue_id) in public_issue_ids
+                )
+            ]
+            if not public_items:
+                continue
+            owner = series_owners.get(rl.user_id)
+            series_cards.append(
+                FollowingSeriesCard(
+                    id=rl.id,
+                    name=rl.name,
+                    description=rl.description,
+                    item_count=len(public_items),
+                    owner_username=owner.username if owner else None,
+                    owner_display_name=owner.display_name if owner else None,
+                    updated_at=rl.updated_at,
+                    preview_titles=[
+                        item.resource.short_title or item.resource.title
+                        for item in public_items[:3]
+                    ],
+                )
+            )
+
     return FollowingFeedResponse(
         resources=await _resource_cards(db, resources, limit=limit),
         topics=await _topic_cards(
@@ -553,6 +640,7 @@ async def following(
                 and (watch_read_at[row.id] is None or row.last_reply_at > watch_read_at[row.id])
             },
         ),
+        series=series_cards,
         followed_authors=len(followed_owner_ids),
         subscribed_disciplines=len(disciplines),
         followed_topics=len(watched_topic_ids),

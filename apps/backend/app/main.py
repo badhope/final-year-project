@@ -208,6 +208,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "restore-account",
         "review",
         "search",
+        "series",
         "settings",
         "status",
         "submissions",

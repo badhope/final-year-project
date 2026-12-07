@@ -21,6 +21,7 @@ EXPECTED = {
     "privacy",
     "restore-account",
     "review",
+    "series",
     "submissions",
     "u",
 }
