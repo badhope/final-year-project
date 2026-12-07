@@ -193,7 +193,9 @@ export function CreatorCenter() {
                     <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium group-hover:text-primary">{list.name}</span>
-                      <span className="text-[10px] text-muted-foreground">{list.item_count} 篇</span>
+                      <span className="text-[10px] text-muted-foreground">
+                        {list.item_count} 篇 · {list.subscriber_count ?? 0} 人订阅
+                      </span>
                     </span>
                     <ArrowRight className="h-3 w-3 text-muted-foreground" />
                   </Link>

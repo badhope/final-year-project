@@ -319,4 +319,16 @@ describe('notificationDestination', () => {
       label: '看举报处理结果',
     })
   })
+
+  it('sends a series update to the public series page', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'series.update', related_type: 'reading_list', related_id: '7' }),
+      ),
+    ).toMatchObject({
+      to: '/series/$listId',
+      params: { listId: '7' },
+      label: '读系列更新',
+    })
+  })
 })

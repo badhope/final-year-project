@@ -38,6 +38,7 @@ import type {
   ReadingListUpdate,
   ReadingProgressResponse,
   ReadingProgressUpdate,
+  SeriesSubscriptionStatus,
   ReadingHistoryListResponse,
   RecommendationListResponse,
   ResourceCreate,
@@ -355,6 +356,41 @@ export function useReadingList(id: number) {
     queryFn: async () =>
       (await api.get<ReadingListDetailResponse>(`/reading-lists/${id}`)).data,
     enabled: id > 0,
+  })
+}
+
+export function useSeriesSubscription(id: number, enabled = true) {
+  return useQuery<SeriesSubscriptionStatus>({
+    queryKey: keys.library.subscription(id),
+    queryFn: async () =>
+      (await api.get<SeriesSubscriptionStatus>(`/reading-lists/${id}/subscription`)).data,
+    enabled: enabled && id > 0,
+  })
+}
+
+export function useSubscribeSeries() {
+  const qc = useQueryClient()
+  return useMutation<SeriesSubscriptionStatus, Error, number>({
+    mutationFn: async (id) =>
+      (await api.post<SeriesSubscriptionStatus>(`/reading-lists/${id}/subscribe`)).data,
+    onSuccess: (data, id) => {
+      qc.setQueryData(keys.library.subscription(id), data)
+      void qc.invalidateQueries({ queryKey: keys.library.detail(id) })
+      void qc.invalidateQueries({ queryKey: ['library', 'list'] })
+    },
+  })
+}
+
+export function useUnsubscribeSeries() {
+  const qc = useQueryClient()
+  return useMutation<SeriesSubscriptionStatus, Error, number>({
+    mutationFn: async (id) =>
+      (await api.delete<SeriesSubscriptionStatus>(`/reading-lists/${id}/subscribe`)).data,
+    onSuccess: (data, id) => {
+      qc.setQueryData(keys.library.subscription(id), data)
+      void qc.invalidateQueries({ queryKey: keys.library.detail(id) })
+      void qc.invalidateQueries({ queryKey: ['library', 'list'] })
+    },
   })
 }
 

@@ -37,6 +37,7 @@ export const keys = {
     list: (page = 1, pageSize = 20) => ['library', 'list', page, pageSize] as const,
     public: (page = 1, pageSize = 12) => ['library', 'public', page, pageSize] as const,
     detail: (id: number) => ['library', 'detail', id] as const,
+    subscription: (id: number) => ['library', 'subscription', id] as const,
   },
   forum: {
     starter: () => ['forum', 'starter'] as const,

@@ -432,3 +432,94 @@ async def test_item_count_in_list_view(
     assert body["data"][0]["item_count"] == 1
     # items should NOT be in the list view (excluded)
     assert "items" not in body["data"][0]
+
+
+async def test_series_subscription_is_idempotent_and_counts_readers(
+    client: AsyncClient, test_user: dict
+) -> None:
+    """A reader can subscribe/unsubscribe; the owner cannot subscribe to self."""
+    created = await _create_list(client, test_user, name="Series A", visibility="public")
+    reader = await register_user(
+        client, email="series-reader@example.com", username="seriesreader"
+    )
+
+    anonymous = await client.get(f"/api/reading-lists/{created['id']}/subscription")
+    assert anonymous.status_code == 200
+    assert anonymous.json() == {"subscribed": False, "subscriber_count": 0}
+
+    first = await client.post(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert first.status_code == 200
+    assert first.json() == {"subscribed": True, "subscriber_count": 1}
+
+    second = await client.post(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert second.json()["subscriber_count"] == 1
+
+    detail = await client.get(
+        f"/api/reading-lists/{created['id']}", headers=auth_headers(reader)
+    )
+    assert detail.json()["is_subscribed"] is True
+    assert detail.json()["subscriber_count"] == 1
+
+    owner_detail = await client.get(
+        f"/api/reading-lists/{created['id']}", headers=auth_headers(test_user)
+    )
+    assert owner_detail.json()["is_subscribed"] is False
+    assert owner_detail.json()["subscriber_count"] == 1
+
+    self_subscribe = await client.post(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(test_user)
+    )
+    assert self_subscribe.status_code == 400
+
+    removed = await client.delete(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert removed.json() == {"subscribed": False, "subscriber_count": 0}
+
+
+async def test_private_series_cannot_be_subscribed(
+    client: AsyncClient, test_user: dict
+) -> None:
+    created = await _create_list(client, test_user, name="Private Series")
+    reader = await register_user(
+        client, email="private-reader@example.com", username="privateseriesreader"
+    )
+    response = await client.post(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert response.status_code == 403
+
+
+async def test_series_update_notifies_subscribers(
+    client: AsyncClient, test_user: dict, admin_user: dict
+) -> None:
+    """Adding a public work to a public series sends one in-app card, not none."""
+    rid = await _create_resource(client, admin_user)
+    created = await _create_list(client, test_user, name="Series Updates", visibility="public")
+    reader = await register_user(
+        client, email="series-notify@example.com", username="seriesnotify"
+    )
+    subscribe = await client.post(
+        f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
+    )
+    assert subscribe.status_code == 200
+
+    add = await client.post(
+        f"/api/reading-lists/{created['id']}/items",
+        json={"resource_id": rid},
+        headers=auth_headers(test_user),
+    )
+    assert add.status_code == 201
+
+    inbox = await client.get("/api/notifications", headers=auth_headers(reader))
+    assert inbox.status_code == 200
+    cards = [row for row in inbox.json()["data"] if row["type"] == "series.update"]
+    assert len(cards) == 1
+    assert cards[0]["related_type"] == "reading_list"
+    assert cards[0]["related_id"] == str(created["id"])
+    assert cards[0]["title"] == "系列更新：Reading-list test resource"
+

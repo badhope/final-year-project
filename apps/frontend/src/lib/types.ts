@@ -1088,6 +1088,7 @@ export interface ReadingListResponse {
   preview_items?: ResourceRef[]
   created_at: string
   updated_at: string
+  subscriber_count?: number
 }
 
 export interface ReadingListDetailResponse {
@@ -1103,6 +1104,13 @@ export interface ReadingListDetailResponse {
   is_owner?: boolean
   owner_username?: string | null
   owner_display_name?: string | null
+  subscriber_count?: number
+  is_subscribed?: boolean
+}
+
+export interface SeriesSubscriptionStatus {
+  subscribed: boolean
+  subscriber_count: number
 }
 
 export interface ReadingListListResponse {

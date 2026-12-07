@@ -1,9 +1,22 @@
 import { useEffect } from 'react'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Pencil, UserRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  BellPlus,
+  BellRing,
+  BookOpen,
+  CalendarDays,
+  Loader2,
+  Pencil,
+  UserRound,
+} from 'lucide-react'
+import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
-import { useReadingList } from '@/hooks/api/use-modules'
+import { useReadingList, useSubscribeSeries, useUnsubscribeSeries } from '@/hooks/api/use-modules'
 import { typeLabel } from '@/lib/resource-labels'
+import { extractError } from '@/lib/utils'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
@@ -18,6 +31,8 @@ function SeriesPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const auth = getAuthState()
+  const subscribe = useSubscribeSeries()
+  const unsubscribe = useUnsubscribeSeries()
   const { data, isLoading, isError, error, refetch } = useReadingList(id)
   const status = (error as { response?: { status?: number } } | null)?.response?.status
   const isPrivate = Boolean(data && data.is_owner === false && data.visibility !== 'public')
@@ -46,6 +61,23 @@ function SeriesPage() {
   const ownerName = data.owner_display_name || data.owner_username || '作者'
   const firstItem = data.items[0]
   const isOwner = data.is_owner === true
+  const isSubscribed = data.is_subscribed === true
+  const subscriberCount = data.subscriber_count ?? 0
+  const subscriptionPending = subscribe.isPending || unsubscribe.isPending
+
+  const toggleSubscription = async () => {
+    try {
+      if (isSubscribed) {
+        await unsubscribe.mutateAsync(data.id)
+        toast.success('已取消订阅，这个系列更新时不再通知你')
+      } else {
+        await subscribe.mutateAsync(data.id)
+        toast.success('已订阅，这个系列有新作品时会通知你')
+      }
+    } catch (err) {
+      toast.error(extractError(err, '订阅操作失败，可稍后重试'))
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-6 sm:px-6 sm:pb-8">
@@ -85,6 +117,38 @@ function SeriesPage() {
                 </Link>
               </Button>
             ) : null}
+            {!isOwner ? (
+              auth.isAuthenticated ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={subscriptionPending}
+                  title={isSubscribed ? '点击取消订阅' : '有新作品时通知我'}
+                  className="w-full border-primary/25 bg-transparent text-primary hover:bg-primary/10 sm:w-auto"
+                  onClick={() => void toggleSubscription()}
+                >
+                  {subscriptionPending ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : isSubscribed ? (
+                    <BellRing className="h-3.5 w-3.5" />
+                  ) : (
+                    <BellPlus className="h-3.5 w-3.5" />
+                  )}
+                  {isSubscribed ? '已订阅 · 取消' : '订阅更新'}
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full border-primary/25 bg-transparent text-primary hover:bg-primary/10 sm:w-auto"
+                >
+                  <Link to="/login" search={{ redirect: location.pathname }}>
+                    <BellPlus className="h-3.5 w-3.5" />
+                    登录后订阅
+                  </Link>
+                </Button>
+              )
+            ) : null}
             {isOwner ? (
               <Button
                 asChild
@@ -121,7 +185,15 @@ function SeriesPage() {
             <CalendarDays className="h-3.5 w-3.5" />
             更新于 {new Date(data.updated_at).toLocaleDateString('zh-CN')}
           </span>
-          <span>公开系列，所有读者都可以按顺序读；订阅更新在下一版开放。</span>
+          <span className="inline-flex items-center gap-1">
+            <Bell className="h-3.5 w-3.5" />
+            {subscriberCount} 人订阅
+          </span>
+          <span>
+            {isOwner
+              ? '公开系列；读者订阅后，新增公开作品会收到一次更新通知。'
+              : '公开系列；订阅后新增作品会通知你，随时可以取消。'}
+          </span>
         </div>
       </Masthead>
 
@@ -182,6 +254,17 @@ function SeriesPage() {
             <h3 className="text-[12px] font-semibold tracking-wide">怎么读这个系列</h3>
             <p className="mt-2 text-[11px] leading-6 text-muted-foreground">
               从第一篇开始，按顺序读；每篇都能单独打开。系列只做编排，不改变作品本身的引用和版本。
+            </p>
+          </section>
+          <section className="border-t pt-4">
+            <h3 className="text-[12px] font-semibold tracking-wide">
+              {isOwner ? '系列订阅' : '订阅情况'}
+            </h3>
+            <p className="mt-2 text-[11px] leading-6 text-muted-foreground">
+              <b className="font-mono text-[16px] text-foreground">{subscriberCount}</b> 人订阅这个系列。
+              {isOwner
+                ? '新增公开作品时会向订阅者发一次站内通知。'
+                : '订阅只收系列更新，不每天打扰，也不发邮件。'}
             </p>
           </section>
           {data.owner_username ? (

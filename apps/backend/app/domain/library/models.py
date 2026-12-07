@@ -116,4 +116,40 @@ class ReadingListItem(Base, TenantScopedMixin):
     resource: Mapped[Resource] = relationship(lazy="selectin")
 
 
-__all__ = ["ReadingList", "ReadingListItem"]
+class SeriesSubscription(Base, TenantScopedMixin):
+    """A reader's subscription to a public reading list / series.
+
+    The author owns the series but does not subscribe to it; the count and
+    notification fan-out therefore exclude the owner. The unique constraint
+    makes subscribe idempotent and a retry safe.
+    """
+
+    __tablename__ = "series_subscriptions"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "user_id",
+            "reading_list_id",
+            name="uq_series_subscriptions_tenant_user_list",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    reading_list_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("reading_lists.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+__all__ = ["ReadingList", "ReadingListItem", "SeriesSubscription"]

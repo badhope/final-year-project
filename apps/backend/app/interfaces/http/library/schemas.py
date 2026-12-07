@@ -89,6 +89,7 @@ class ReadingListResponse(BaseModel):
     owner_display_name: str | None = None
     created_at: datetime
     updated_at: datetime
+    subscriber_count: int = 0
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -119,6 +120,13 @@ class ReadingListDetailResponse(BaseModel):
     owner_display_name: str | None = None
     created_at: datetime
     updated_at: datetime
+    subscriber_count: int = 0
+    is_subscribed: bool = False
+
+
+class SeriesSubscriptionStatus(BaseModel):
+    subscribed: bool
+    subscriber_count: int
 
 
 class ReadingListListResponse(BaseModel):
@@ -137,4 +145,5 @@ __all__ = [
     "ReadingListResponse",
     "ReadingListUpdate",
     "ResourceRef",
+    "SeriesSubscriptionStatus",
 ]

@@ -25,7 +25,7 @@ hits the constraint.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import desc, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -33,6 +33,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user, get_current_user_optional
 from app.api.levels import require_reader
 from app.core.db import get_db, paginate
+from app.core.logging import get_logger
 from app.core.tenant import get_current_tenant_id
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
@@ -42,7 +43,8 @@ from app.domain.catalog.visibility import (
     public_conditions,
     visible_issue_ids,
 )
-from app.domain.library.models import ReadingList, ReadingListItem
+from app.domain.library.models import ReadingList, ReadingListItem, SeriesSubscription
+from app.domain.notifications import services as notifications
 from app.interfaces.http.library.schemas import (
     MessageResponse,
     ReadingListCreate,
@@ -52,10 +54,12 @@ from app.interfaces.http.library.schemas import (
     ReadingListListResponse,
     ReadingListResponse,
     ReadingListUpdate,
+    SeriesSubscriptionStatus,
 )
 from app.models import User
 
 router = APIRouter(prefix="/reading-lists", tags=["library"])
+logger = get_logger("rubbish.library")
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
@@ -159,14 +163,98 @@ def _visible_items(rl: ReadingList, public_issue_ids: set[int]) -> list[ReadingL
     ]
 
 
+async def _subscriber_counts(
+    db: AsyncSession, tenant_id: object, list_ids: set[int]
+) -> dict[int, int]:
+    """Bulk subscriber counts, one query for a page of lists."""
+    if not list_ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(
+                SeriesSubscription.reading_list_id,
+                func.count(SeriesSubscription.id),
+            )
+            .where(
+                SeriesSubscription.tenant_id == tenant_id,
+                SeriesSubscription.reading_list_id.in_(list_ids),
+            )
+            .group_by(SeriesSubscription.reading_list_id)
+        )
+    ).all()
+    return {int(list_id): int(count) for list_id, count in rows}
+
+
+async def _subscription_snapshot(
+    db: AsyncSession, rl: ReadingList, user: User | None
+) -> tuple[int, bool]:
+    counts = await _subscriber_counts(db, rl.tenant_id, {rl.id})
+    count = counts.get(rl.id, 0)
+    if user is None or user.id == rl.user_id:
+        return count, False
+    subscribed = (
+        await db.execute(
+            select(SeriesSubscription.id).where(
+                SeriesSubscription.tenant_id == rl.tenant_id,
+                SeriesSubscription.user_id == user.id,
+                SeriesSubscription.reading_list_id == rl.id,
+            )
+        )
+    ).scalar_one_or_none()
+    return count, subscribed is not None
+
+
+async def _notify_series_update(
+    db: AsyncSession, rl: ReadingList, resource_id: int
+) -> int:
+    """Tell subscribers about one new public work in a public series."""
+    resource = (
+        await db.execute(
+            select(Resource).where(
+                Resource.id == resource_id,
+                Resource.tenant_id == rl.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if resource is None:
+        return 0
+    subscribers = (
+        await db.execute(
+            select(SeriesSubscription.user_id).where(
+                SeriesSubscription.tenant_id == rl.tenant_id,
+                SeriesSubscription.reading_list_id == rl.id,
+            )
+        )
+    ).scalars()
+    sent = 0
+    for user_id in subscribers:
+        if int(user_id) == rl.user_id:
+            continue
+        created = await notifications.create(
+            db,
+            tenant_id=rl.tenant_id,
+            user_id=int(user_id),
+            type_="series.update",
+            title=f"系列更新：{resource.title}",
+            body=f"你订阅的《{rl.name}》新增了《{resource.title}》，可以按顺序继续读。",
+            related_type="reading_list",
+            related_id=str(rl.id),
+        )
+        if created is not None:
+            sent += 1
+    return sent
+
+
 def _list_payload(
     rl: ReadingList,
     owners: dict[int, tuple[str, str | None]] | None,
     *,
     public_view: bool,
     public_issue_ids: set[int] | None = None,
+    subscriber_count: int = 0,
 ) -> ReadingListResponse:
     payload = ReadingListResponse.model_validate(rl)
+    payload = payload.model_copy(update={"subscriber_count": subscriber_count})
     if public_view:
         payload = payload.model_copy(
             update={"items": _visible_items(rl, public_issue_ids or set())}
@@ -180,6 +268,8 @@ def _detail_payload(
     owners: dict[int, tuple[str, str | None]] | None = None,
     *,
     public_issue_ids: set[int] | None = None,
+    subscriber_count: int = 0,
+    is_subscribed: bool = False,
 ) -> ReadingListDetailResponse:
     """Serialize a list with an explicit owner flag and public-only items.
 
@@ -194,7 +284,13 @@ def _detail_payload(
         payload = payload.model_copy(
             update={"items": _visible_items(rl, public_issue_ids or set())}
         )
-    payload = payload.model_copy(update={"is_owner": is_owner})
+    payload = payload.model_copy(
+        update={
+            "is_owner": is_owner,
+            "subscriber_count": subscriber_count,
+            "is_subscribed": is_subscribed,
+        }
+    )
     return _with_owner(payload, rl, owners)
 
 
@@ -223,8 +319,17 @@ async def list_my_lists(
         order_by=(desc(ReadingList.updated_at), ReadingList.id.asc()),
     )
     owners = await _owner_map(db, {rl.user_id for rl in rows})
+    counts = await _subscriber_counts(db, current_user.tenant_id, {rl.id for rl in rows})
     return ReadingListListResponse(
-        data=[_list_payload(rl, owners, public_view=False) for rl in rows],
+        data=[
+            _list_payload(
+                rl,
+                owners,
+                public_view=False,
+                subscriber_count=counts.get(rl.id, 0),
+            )
+            for rl in rows
+        ],
         meta=meta,
     )
 
@@ -262,9 +367,20 @@ async def list_public_lists(
     public_issues = (
         await visible_issue_ids(db, tenant_id, issue_ids) if tenant_id is not None else set()
     )
+    counts = (
+        await _subscriber_counts(db, tenant_id, {rl.id for rl in rows})
+        if tenant_id is not None
+        else {}
+    )
     return ReadingListListResponse(
         data=[
-            _list_payload(rl, owners, public_view=True, public_issue_ids=public_issues)
+            _list_payload(
+                rl,
+                owners,
+                public_view=True,
+                public_issue_ids=public_issues,
+                subscriber_count=counts.get(rl.id, 0),
+            )
             for rl in rows
         ],
         meta=meta,
@@ -330,7 +446,95 @@ async def get_list(
             if item.resource is not None and item.resource.issue_id is not None
         }
         public_issues = await visible_issue_ids(db, rl.tenant_id, issue_ids)
-    return _detail_payload(rl, current_user, owners, public_issue_ids=public_issues)
+    subscriber_count, is_subscribed = await _subscription_snapshot(db, rl, current_user)
+    return _detail_payload(
+        rl,
+        current_user,
+        owners,
+        public_issue_ids=public_issues,
+        subscriber_count=subscriber_count,
+        is_subscribed=is_subscribed,
+    )
+
+
+@router.get("/{list_id}/subscription", response_model=SeriesSubscriptionStatus)
+async def get_series_subscription(
+    list_id: int,
+    current_user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> SeriesSubscriptionStatus:
+    """Public series status; anonymous callers see the count but not a subscription."""
+    rl = await _load_readable_list(db, list_id, current_user)
+    if rl.visibility != "public":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Series not found")
+    count, subscribed = await _subscription_snapshot(db, rl, current_user)
+    return SeriesSubscriptionStatus(subscribed=subscribed, subscriber_count=count)
+
+
+@router.post("/{list_id}/subscribe", response_model=SeriesSubscriptionStatus)
+async def subscribe_series(
+    list_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SeriesSubscriptionStatus:
+    """Subscribe to a public series. Idempotent: subscribing twice is a no-op."""
+    rl = await _load_readable_list(db, list_id, current_user)
+    if rl.visibility != "public":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Series is private")
+    if rl.user_id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot subscribe to your own series",
+        )
+    existing = (
+        await db.execute(
+            select(SeriesSubscription.id).where(
+                SeriesSubscription.tenant_id == current_user.tenant_id,
+                SeriesSubscription.user_id == current_user.id,
+                SeriesSubscription.reading_list_id == rl.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is None:
+        db.add(
+            SeriesSubscription(
+                tenant_id=current_user.tenant_id,
+                user_id=current_user.id,
+                reading_list_id=rl.id,
+            )
+        )
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+    count, _ = await _subscription_snapshot(db, rl, current_user)
+    return SeriesSubscriptionStatus(subscribed=True, subscriber_count=count)
+
+
+@router.delete("/{list_id}/subscribe", response_model=SeriesSubscriptionStatus)
+async def unsubscribe_series(
+    list_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SeriesSubscriptionStatus:
+    """Unsubscribe. Idempotent: unsubscribing when not subscribed is a no-op."""
+    rl = await _load_readable_list(db, list_id, current_user)
+    if rl.visibility != "public":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Series is private")
+    existing = (
+        await db.execute(
+            select(SeriesSubscription).where(
+                SeriesSubscription.tenant_id == current_user.tenant_id,
+                SeriesSubscription.user_id == current_user.id,
+                SeriesSubscription.reading_list_id == rl.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        await db.delete(existing)
+        await db.commit()
+    count, _ = await _subscription_snapshot(db, rl, current_user)
+    return SeriesSubscriptionStatus(subscribed=False, subscriber_count=count)
 
 
 @router.patch("/{list_id}", response_model=ReadingListDetailResponse)
@@ -441,6 +645,20 @@ async def add_item(
         except IntegrityError:
             # Race: another request added the same item.
             await db.rollback()
+        else:
+            # Notify series subscribers only after the item is actually public.
+            # Notification failure must not make a successful add look failed.
+            if rl.visibility == "public":
+                try:
+                    await _notify_series_update(db, rl, payload.resource_id)
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    logger.exception(
+                        "series_update_notify_failed list_id=%s resource_id=%s",
+                        rl.id,
+                        payload.resource_id,
+                    )
 
     # Reload to reflect the (possibly new) item set + eager-load resource.
     rl = await _load_owned_list(db, list_id, current_user)

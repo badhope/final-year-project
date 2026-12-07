@@ -167,6 +167,10 @@ export function notificationDestination(
   }
 
   switch (item.related_type) {
+    case 'reading_list':
+      return id
+        ? { to: '/series/$listId', params: { listId: String(id) }, label: '读系列更新' }
+        : { to: '/explore', label: '去找系列' }
     case 'resource':
       return id
         ? { to: '/catalog/$resourceId', params: { resourceId: String(id) }, label: '读作品' }
