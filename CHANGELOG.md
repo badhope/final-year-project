@@ -1,3 +1,12 @@
+## [1.34.0] — 2026-12-08
+
+- 变化（百度收录）：首页写入百度搜索资源平台 HTML 标签验证 `codeva-LyvE4swGEZ`，验证通过后长期保留。
+- 变化（浏览器发现）：新增 `opensearch.xml` 与 `browserconfig.xml`，Chrome / Edge / Firefox 可识别站内搜索，Windows 磁贴有站点图标与主题色。
+- 变化（收录清单）：整理 `rubbish-搜索收录提交清单.md`，写清百度、Google、Bing、360、搜狗、神马的验证入口、当前状态、需要补充的 token 与提交顺序。
+- 技术（已有能力）：继续使用现有动态 `robots.txt`、`sitemap.xml`、RSS / Atom、`llms.txt`、`ai.txt`、每页 canonical / Open Graph / JSON-LD；未新增数据表，不改抓取可见性规则。
+- 测试（接口与前端）：新增 SPA 壳保留百度验证标签、OpenSearch / browserconfig 发现入口与静态文件存在性用例；相关后端 `18 passed`，前端全量 `77 files / 399 tests passed`，类型检查、ESLint 与构建通过。
+- 说明（版本）：这是面向搜索引擎的收录与发现能力，按语义化版本进入 MINOR `1.34.0`；仍需各平台控制台签发自己的 token，不能用示例值代替。
+
 ## [1.33.0] — 2026-12-08
 
 - 变化（等级装扮）：活跃等级 5、8、10 自动解锁「铜线」「银线」「灯环」三款头像框，达到档位后可在“身份装扮”直接切换，不需要积分兑换。

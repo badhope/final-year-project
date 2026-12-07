@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<browserconfig>
+  <msapplication>
+    <tile>
+      <square150x150logo src="/brand/rubbish-r-square-512.png"/>
+      <square512x512logo src="/brand/rubbish-r-square-512.png"/>
+      <TileColor>#003F27</TileColor>
+    </tile>
+  </msapplication>
+</browserconfig>

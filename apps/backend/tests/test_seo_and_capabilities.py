@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from httpx import AsyncClient
 
@@ -41,6 +42,17 @@ async def test_robots_advertises_sitemap(client: AsyncClient) -> None:
     assert "/sitemap.xml" in r.text
     assert "Disallow: /api/" in r.text
     assert "/oai" not in r.text
+
+
+def test_spa_shell_carries_search_verification_and_browser_discovery() -> None:
+    """验证码与浏览器发现文件必须在 SPA 壳里，动态 head 注入不能把它们删掉。"""
+    frontend = Path(__file__).parents[2] / "frontend"
+    shell = (frontend / "index.html").read_text(encoding="utf-8")
+    assert '<meta name="baidu-site-verification" content="codeva-LyvE4swGEZ" />' in shell
+    assert 'href="/opensearch.xml"' in shell
+    assert 'content="/browserconfig.xml"' in shell
+    assert (frontend / "public" / "opensearch.xml").is_file()
+    assert (frontend / "public" / "browserconfig.xml").is_file()
 
 
 async def test_sitemap_lists_only_published(client: AsyncClient, admin_user: dict) -> None:
