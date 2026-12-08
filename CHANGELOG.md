@@ -1,3 +1,8 @@
+## [1.37.9] — 2026-12-08
+
+- 修复（并发计数）：论坛帖子浏览量原先走 `topic.view_count = topic.view_count + 1` 再 commit，属于先读后写；并发打开同一帖子时后提交的会覆盖前者，阅读数只记一次。改为 SQL 层 `UPDATE ... view_count = view_count + 1` 原子自增（与 `download_count` 同一写法），commit 后只 refresh 一次拿回本次响应值。
+- 说明（缓存方案验证后放弃）：给公开作品库 API 加匿名 micro-cache 实测不可行——每个 API 响应都带 `Set-Cookie: csrf` 且 `Cache-Control: no-store`，若忽略 `Set-Cookie` 缓存，会把一个访客的 CSRF 令牌发给另一个人。已回滚，不做会串用户数据的"看起来快"。
+
 ## [1.37.8] — 2026-12-08
 
 - 修复（SEO 重复内容）：`/me`、`/admin` 等私有页返回的仍是首页那份 `index.html`，title 与首页完全相同，canonical 指向自己。robots 补上 `/review`、`/library`、`/login`、`/register`、`/forgot-password`、`/reset-password`、`/verify-email`、`/restore-account`、`/invite`，避免被索引成首页副本或把一次性 token 带进搜索缓存。

@@ -21,7 +21,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -1088,9 +1088,17 @@ async def get_topic(
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
     # 打开详情就算一次浏览；作者自己刷新不算，避免自增热度。
+    # 必须用 SQL 层自增：先读再写（topic.view_count = topic.view_count + 1）在并发打开
+    # 同一个帖子时会丢计数，阅读数越多丢得越明显。
     if current_user is None or current_user.id != topic.author_id:
-        topic.view_count = (topic.view_count or 0) + 1
+        await db.execute(
+            update(ForumTopic)
+            .where(ForumTopic.id == topic.id)
+            .values(view_count=ForumTopic.view_count + 1)
+        )
         await db.commit()
+        # 只为本次响应展示正确数字；对象在 commit 后会过期。
+        await db.refresh(topic, ["view_count"])
     authors = await _author_map(db, {topic.author_id})
     counts, viewers = await _reaction_summary(
         db,
