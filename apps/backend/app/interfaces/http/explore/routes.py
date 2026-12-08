@@ -778,7 +778,6 @@ async def first_lines(
     )
 
 
-
 class HotCard(BaseModel):
     rank: int
     topic_id: int

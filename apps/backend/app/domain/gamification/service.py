@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.time import utcnow
@@ -302,23 +304,29 @@ async def evaluate_badges(
             )
         ).scalars()
     )
-    unlocked: list[UserAchievement] = []
+    missing = [
+        spec.key
+        for spec in BADGES
+        if spec.key not in owned and metrics.get(spec.metric, 0) >= spec.threshold
+    ]
+    if not missing:
+        return []
+    # Two profile reads can observe the same missing badges. Let their unique key choose
+    # the winner without rolling back the rest of either request's transaction.
     now = utcnow()
-    for spec in BADGES:
-        if spec.key in owned:
-            continue
-        if metrics.get(spec.metric, 0) >= spec.threshold:
-            row = UserAchievement(
-                tenant_id=user.tenant_id,
-                user_id=user.id,
-                badge_key=spec.key,
-                unlocked_at=now,
-            )
-            db.add(row)
-            unlocked.append(row)
-    if unlocked:
-        await db.flush()
-    return unlocked
+    values = [
+        {"tenant_id": user.tenant_id, "user_id": user.id, "badge_key": key, "unlocked_at": now}
+        for key in missing
+    ]
+    insert = sqlite_insert if db.get_bind().dialect.name == "sqlite" else pg_insert
+    statement = (
+        insert(UserAchievement)
+        .values(values)
+        .on_conflict_do_nothing(index_elements=["tenant_id", "user_id", "badge_key"])
+        .returning(UserAchievement)
+    )
+    inserted = {row.badge_key: row for row in (await db.scalars(statement)).all()}
+    return [inserted[key] for key in missing if key in inserted]
 
 
 async def level_snapshot(db: AsyncSession, user: User, roles: list[str]) -> dict[str, Any]:

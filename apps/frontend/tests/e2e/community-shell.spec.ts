@@ -95,10 +95,12 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    await expect(nav.getByRole('link')).toHaveCount(7)
-    for (const label of ['首页', '作品', '主题论坛', '关注', '消息', '工作台', '我的']) {
+    const destinations = ['首页', '作品', '主题论坛', '热榜', '关注', '消息', '工作台', '我的']
+    await expect(nav.getByRole('link')).toHaveCount(destinations.length)
+    for (const label of destinations) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
+    await expect(nav.getByRole('link', { name: '热榜', exact: true })).toHaveAttribute('href', '/hot')
     await nav.getByRole('link', { name: '作品' }).click()
     await page.getByRole('navigation', { name: '作品浏览层级' }).getByRole('link', { name: '合集' }).click()
     await expect(page).toHaveURL(/\/issues$/)
