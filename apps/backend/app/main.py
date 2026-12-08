@@ -190,6 +190,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "explore",
         "fields",
         "forgot-password",
+        "hot",
         "issues",
         "invite",
         "levels",
