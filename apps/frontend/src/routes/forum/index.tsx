@@ -983,7 +983,9 @@ function ForumListPage() {
                     ? '每个问题都有人接了话'
                     : keyword
                       ? '没有找到匹配的主题帖'
-                      : '这里还没有主题'
+                      : kindFilter === 'question'
+                        ? '这里还没有问题'
+                        : '这里还没有主题'
               }
               description={
                 sort === 'following'
@@ -994,7 +996,9 @@ function ForumListPage() {
                     ? '去最新一页看看，也可以自己起一个话头。'
                     : keyword
                       ? '换个更短的关键词，或清除搜索看全部主题帖。'
-                      : '来开第一帖，或者去别处看看。'
+                      : kindFilter === 'question'
+                        ? '提出第一个问题，把背景和卡点写清楚，等人回答。'
+                        : '来开第一帖，或者去别处看看。'
               }
               action={
                 sort === 'following' && !isAuthenticated ? (
@@ -1013,8 +1017,15 @@ function ForumListPage() {
                     看最新主题帖
                   </Button>
                 ) : (
-                  <Button size="sm" onClick={() => openComposer()}>
-                    写下第一句
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      openComposer({
+                        kind: kindFilter === 'question' ? 'question' : 'discussion',
+                      })
+                    }
+                  >
+                    {kindFilter === 'question' ? '提出第一个问题' : '写下第一句'}
                   </Button>
                 )
               }
