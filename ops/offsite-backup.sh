@@ -13,7 +13,7 @@ if [ -z "$REMOTE" ]; then note "SKIP rclone remote not configured"; exit 0; fi
 command -v rclone >/dev/null || { note "FAIL rclone missing"; exit 1; }
 helper=$(dirname "$0")/backup-set.py
 [ -f "$helper" ] || helper=/usr/local/lib/rubbish-ops/backup-set.py
-batch=$(python3 "$helper" select "$BACKUP_DIR" --max-age-hours "${BACKUP_MAX_AGE_HOURS:-48}") || { note "FAIL no complete fresh backup with matching checksums"; exit 1; }
+batch=$(python3 "$helper" select "$BACKUP_DIR" --data-only --max-age-hours "${BACKUP_MAX_AGE_HOURS:-48}") || { note "FAIL no complete fresh backup with matching checksums"; exit 1; }
 stamp=${batch%%$'\n'*}
 db="$BACKUP_DIR/${batch#*$'\n'}"
 up="$BACKUP_DIR/uploads-$stamp.tar.gz"

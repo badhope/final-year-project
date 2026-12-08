@@ -67,6 +67,10 @@ select_batch | grep -Fx "db-$stamp.dump"
 printf 'config' >"config-$stamp.tar.gz"
 python3 "$ops/backup-set.py" manifest "db-$stamp.dump" >"batch-$stamp.json"
 select_batch | grep -Fx "$stamp"
+mv "config-$stamp.tar.gz" "$tmp/private-config"
+python3 "$ops/backup-set.py" select . --data-only | grep -Fx "$stamp"
+if select_batch; then exit 1; fi
+mv "$tmp/private-config" "config-$stamp.tar.gz"
 printf 'corrupt' >>"uploads-$stamp.tar.gz"
 if select_batch; then exit 1; fi
 rm "db-$stamp.dump"

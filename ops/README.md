@@ -106,15 +106,9 @@ RCLONE_REMOTE=rubbish-cos:rubbish-backups
 
 ## 发版与回滚流程
 
-`ops/deploy.sh` 默认发布当前公网形态（`deploy@103.116.247.174:/opt/rubbish-app`，systemd `rubbish-app.service`）：
+在与上游主线一致的工作区运行 `bash ops/release.sh`。已有本次构建的 `apps/frontend/dist` 时可传 `--skip-frontend`。脚本将后端代码和前端构建包一起发到服务器，在远端发布锁内完成切换。
 
-1. 本地 `npm run build` → `tar` 打包 `dist` → `scp` 到服务器 `/tmp`。
-2. 服务器把旧 `static/` 复制为 `static-<stamp>` 快照，解包新构建后用 `rsync -a --delete` 整目录替换，避免旧 hash 资源残留。
-3. `systemctl restart rubbish-app`，随后在 40 秒内轮询 `/api/health`、`/`、`/catalog`；任一失败就用快照回滚并重启，再验一次。
-4. 成功后调用已安装的 `/usr/local/lib/rubbish-ops/site-refresh.sh` 预热，日志写 `/var/log/rubbish-refresh.log`。
-5. 只保留最近 3 份 `static-<stamp>` 快照；根目录旧 `static-prev-*` 不参与自动清理。
-
-回滚要点：
-
-- 自动回滚源是 `/opt/rubbish-app/static-<stamp>`；手动回滚用同一目录 `rsync -a --delete` 回 `static/` 后重启服务。
-- **`deploy.sh` 只发前端静态，不构建后端、不跑迁移**。后端代码与迁移走 `deploy-zero.sh`，发版前先在 scratch 库验证迁移链（见 `docs/p1-audit-garbage-tables.md` 与迁移 052–055 注释）。
+1. 备用槽安装代码和静态文件，并执行兼容当前线上版本的迁移。各槽保存自己的首页，带哈希的资源在两个槽中都可读取。
+2. 在备用端口核对后端版本、首页入口和脚本响应，再切换 Nginx。公网的页面、版本、脚本、站点地图和目录 API 都通过后才更新 `RELEASE`。验证失败时恢复原槽。
+3. 正常切换 100 秒后，停机任务持锁核对当前槽位和本次切换编号。手动回滚使用 `bash ops/rollback.sh`，恢复上一完整槽的前端、后端和发布记录。
+4. 分阶段迁移使用 `ALEMBIC_PRE_TARGET` 和 `ALEMBIC_POST_TARGET`。后阶段会等待旧槽排空。执行删除列等不兼容的数据库变更后，回退旧代码前需先恢复数据库兼容性。

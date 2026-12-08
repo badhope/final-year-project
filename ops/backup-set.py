@@ -47,7 +47,7 @@ def describe(db, include_config):
     }
 
 
-def latest(directory, max_age, custom_only=False):
+def latest(directory, max_age, custom_only=False, data_only=False):
     dbs = [f for f in directory.glob("db-*") if DB_NAME.fullmatch(f.name)]
     for manifest in directory.glob("batch-*.json"):
         stamp = manifest.name[6:-5]
@@ -69,9 +69,15 @@ def latest(directory, max_age, custom_only=False):
     if cutoff.exists() and stamp >= cutoff.read_text().strip() and not manifest.is_file():
         raise ValueError(f"missing manifest: {stamp}")
     # Pre-manifest archives are still recoverable. Require the matching uploads even then.
-    result = describe(db, manifest.exists() or (directory / f"config-{stamp}.tar.gz").exists())
-    if manifest.exists() and json.loads(manifest.read_text()) != result:
-        raise ValueError(f"backup checksum or metadata mismatch: {stamp}")
+    include_config = not data_only and (manifest.exists() or (directory / f"config-{stamp}.tar.gz").exists())
+    result = describe(db, include_config)
+    if manifest.exists():
+        expected = json.loads(manifest.read_text())
+        if data_only and isinstance(expected, dict) and isinstance(expected.get("sha256"), dict):
+            # The data mirror can verify its inputs without permission to read the secrets archive.
+            expected["sha256"].pop(f"config-{stamp}.tar.gz", None)
+        if expected != result:
+            raise ValueError(f"backup checksum or metadata mismatch: {stamp}")
     return result
 
 
@@ -81,11 +87,12 @@ def main():
     parser.add_argument("path", type=Path)
     parser.add_argument("--max-age-hours", type=float, default=48)
     parser.add_argument("--custom-only", action="store_true", help="Select the latest custom archive for the encrypted vault")
+    parser.add_argument("--data-only", action="store_true", help="Verify database and uploads for the data mirror")
     args = parser.parse_args()
     if args.action == "manifest":
         print(json.dumps(describe(args.path, True), indent=2))
     else:
-        result = latest(args.path, args.max_age_hours, args.custom_only)
+        result = latest(args.path, args.max_age_hours, args.custom_only, args.data_only)
         print(result["stamp"])
         print(next(iter(result["sha256"])))
 

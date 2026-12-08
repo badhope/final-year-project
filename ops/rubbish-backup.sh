@@ -65,8 +65,8 @@ done
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'batch-*Z.json' -mtime "+$RETENTION_DAYS" -delete
 # 只删自己的命名模式，且只删超过保留期的文件。
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'db-*.dump' -mtime "+$RETENTION_DAYS" -delete
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'uploads-*.tar.gz' -mtime "+$RETENTION_DAYS" -delete
-find "$BACKUP_DIR" -maxdepth 1 -type f -name 'config-*.tar.gz' -mtime "+$RETENTION_DAYS" -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'uploads-????????T??????Z.tar.gz' -mtime "+$RETENTION_DAYS" -delete
+find "$BACKUP_DIR" -maxdepth 1 -type f -name 'config-????????T??????Z.tar.gz' -mtime "+$RETENTION_DAYS" -delete
 
 echo "[$(date -u +%FT%TZ)] backup ok: db-$stamp.dump uploads-$stamp.tar.gz config-$stamp.tar.gz"
 du -sh "$BACKUP_DIR"

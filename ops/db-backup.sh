@@ -90,7 +90,7 @@ mv "$stage/batch-$TS.json" "$BACKUP_DIR/"
 
 # 4) Retention: only archives this script names; never touch other files.
 find "$BACKUP_DIR" -maxdepth 1 -type f \
-  \( -name 'batch-????????-????.json' -o -name 'db-*.sql.gz' -o -name 'uploads-*.tar.gz' -o -name 'config-*.tar.gz' \) \
+  \( -name 'batch-????????-????.json' -o -name 'db-*.sql.gz' -o -name 'uploads-????????-????.tar.gz' -o -name 'config-????????-????.tar.gz' \) \
   -mtime +"$KEEP_DAYS" -delete
 
 note "done db=$(basename "$db_file") up=$(basename "$up_file") cfg=$(basename "$cfg_file") disk=$(df -P / | awk 'NR==2{print $5}')"
