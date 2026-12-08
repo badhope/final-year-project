@@ -47,7 +47,7 @@ def describe(db, include_config):
     }
 
 
-def latest(directory, max_age):
+def latest(directory, max_age, custom_only=False):
     dbs = [f for f in directory.glob("db-*") if DB_NAME.fullmatch(f.name)]
     for manifest in directory.glob("batch-*.json"):
         stamp = manifest.name[6:-5]
@@ -55,6 +55,8 @@ def latest(directory, max_age):
         member = directory / f"db-{stamp}{suffix}"
         if DB_NAME.fullmatch(member.name):
             dbs.append(member)
+    if custom_only:
+        dbs = [db for db in dbs if db.suffix == ".dump"]
     if not dbs:
         raise ValueError("no database backups")
     db = max(dbs, key=lambda f: batch(f)[0])
@@ -78,11 +80,12 @@ def main():
     parser.add_argument("action", choices=["manifest", "select"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--max-age-hours", type=float, default=48)
+    parser.add_argument("--custom-only", action="store_true", help="Select the latest custom archive for the encrypted vault")
     args = parser.parse_args()
     if args.action == "manifest":
         print(json.dumps(describe(args.path, True), indent=2))
     else:
-        result = latest(args.path, args.max_age_hours)
+        result = latest(args.path, args.max_age_hours, args.custom_only)
         print(result["stamp"])
         print(next(iter(result["sha256"])))
 

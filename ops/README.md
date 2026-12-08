@@ -13,10 +13,10 @@
 | `deploy-zero.sh` | 由 `release.sh` 调用 | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
 | `deploy-static.sh` | 由 `release.sh` 调用 | 静态产物发布：线上旧 `assets/` 并进新产物（只增不删），回滚目录留 3 份 |
 | `rollback.sh` | 手动 | 把流量切回另一槽，更新 `RELEASE` 与 `RELEASE-LOG`；不做反向迁移 |
-| `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`/`pyproject`、前端 `package.json`/`package-lock` 共 5 处 |
+| `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`、`pyproject`、`uv.lock` 和前端两份包元数据 |
 | `dkim-setup.sh` | 一次性 | 从 `/etc/rubbish-dkim/app1.key` 导出公钥并打印 DNS TXT 记录，DNS 生效后可打开 `.env` 的 DKIM 开关 |
 | `deploy.sh` | **已弃用** | 旧的"静态替换 + `systemctl restart`"脚本，每次有 2–5 秒 502；只在蓝绿单元损坏时兜底，修好立刻回到 `release.sh` |
-| `rubbish-offsite-backup.sh` | 每日 03:45 | **实际在用的异地备份**：取最新 `db-*.dump` 与 `config-*.tar.gz`，AES-256-CBC + PBKDF2（密钥 `/etc/rubbish-vault.key`，600）加密后推私有仓 `badhope/rubbish-db-vault`，保留 14 天；不含 uploads（354MB/日，超 GitHub 单文件上限） |
+| `rubbish-offsite-backup.sh` | 每日 03:45 | **实际在用的异地备份**：按同一时间戳和校验清单取 `db-*.dump` 与 `config-*.tar.gz`，AES-256-CBC + PBKDF2（密钥 `/etc/rubbish-vault.key`，600）加密后推私有仓 `badhope/rubbish-db-vault`，保留 14 天；不含 uploads（354MB/日，超 GitHub 单文件上限） |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
@@ -81,7 +81,7 @@ RUBBISH_EMAIL_DKIM_PRIVATE_KEY_PATH=/etc/rubbish-dkim/app1.key
 RCLONE_REMOTE=rubbish-cos:rubbish-backups
 ```
 
-安装或更新以上备份脚本时，同时执行 `install -Dm755 ops/backup-set.py /usr/local/lib/rubbish-ops/backup-set.py`。恢复演练和异地复制按数据库文件的时间戳选取同批附件，默认接受 48 小时内的备份（`BACKUP_MAX_AGE_HOURS`）。每个新批次最后发布 SHA-256 清单，历史无清单的两种格式仍可读取。异地复制逐件回读核验，成功后才写入数据清单。配置包只保存在本机。
+安装或更新以上备份脚本时，同时执行 `install -Dm755 ops/backup-set.py /usr/local/lib/rubbish-ops/backup-set.py`。恢复演练和异地复制按数据库文件的时间戳选取同批附件，默认接受 48 小时内的备份（`BACKUP_MAX_AGE_HOURS`）。每个新批次最后发布 SHA-256 清单，历史无清单的两种格式仍可读取。异地复制逐件回读核验，成功后才写入数据清单。rclone 通道只传数据库和附件。03:45 的加密私有仓通道从同一批次选取数据库与配置。
 未配置时每日 04:50 只记录 `SKIP`，不会伪装成已备份。
 
 ## Token 吊销后端（RUBBISH_REDIS_URL）
