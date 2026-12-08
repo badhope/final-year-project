@@ -11,13 +11,13 @@ const CARD_STEP_MS = 45
 const CARD_DELAY_CAP_MS = 360
 
 /** Several works side by side, closed up, at one scale. */
-export function WorkShelf({ works }: { works: Array<TypedWork & { id: number; title: string; discipline?: string | null; cover_image?: string | null; cover_theme?: string | null }> }) {
+export function WorkShelf({ works, tilt = false }: { works: Array<TypedWork & { id: number; title: string; discipline?: string | null; cover_image?: string | null; cover_theme?: string | null }>; tilt?: boolean }) {
   const lang = useLang()
   const { shapes, ready } = useStructures(works.map((work) => work.id))
   return (
     <ul className="work-shelf">
       {works.map((work, index) => (
-        <li key={work.id} className="motion-reveal" data-reveal="up"
+        <li key={work.id} className="motion-reveal" data-reveal="up" data-tilt-cell={tilt ? '' : undefined}
           style={{ '--motion-delay': `${Math.min(index * CARD_STEP_MS, CARD_DELAY_CAP_MS)}ms` } as CSSProperties}>
           <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }} data-motion="work-shelf">
             <span className="work-shelf-stand">

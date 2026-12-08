@@ -69,14 +69,14 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   // 指针倾斜只在桌面：移动端没有 hover，硬套会在下滑时抖。
   function tiltCard(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse') return
-    const cell = (event.target as HTMLElement).closest('.deck-cell') as HTMLElement | null
+    const cell = (event.target as HTMLElement).closest('.deck-cell, [data-tilt-cell]') as HTMLElement | null
     if (!cell) return
     const rect = cell.getBoundingClientRect()
-    cell.style.setProperty('--ry', `${(((event.clientX - rect.left) / rect.width - 0.5) * 5).toFixed(2)}deg`)
-    cell.style.setProperty('--rx', `${(((event.clientY - rect.top) / rect.height - 0.5) * -4).toFixed(2)}deg`)
+    cell.style.setProperty('--ry', `${(((event.clientX - rect.left) / rect.width - 0.5) * 9).toFixed(2)}deg`)
+    cell.style.setProperty('--rx', `${(((event.clientY - rect.top) / rect.height - 0.5) * -6).toFixed(2)}deg`)
   }
   function resetTilt(event: PointerEvent<HTMLDivElement>) {
-    const cell = (event.target as HTMLElement).closest('.deck-cell') as HTMLElement | null
+    const cell = (event.target as HTMLElement).closest('.deck-cell, [data-tilt-cell]') as HTMLElement | null
     cell?.style.removeProperty('--rx')
     cell?.style.removeProperty('--ry')
   }
@@ -239,7 +239,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           icon={Feather}
           action={<Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All' : '全部'} →</Link>}
         />
-        <ZipReveal><WorkShelf works={absurd} /></ZipReveal>
+        <ZipReveal><WorkShelf works={absurd} tilt /></ZipReveal>
       </section>}
       {openings.length > 0 && <section className="sheet home-openings">
         <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}

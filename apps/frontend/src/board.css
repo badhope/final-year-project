@@ -392,7 +392,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .home-picks { display: grid; }
 .home-picks li { display: contents; }
 .home-picks a {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
   padding: 13px 2px; border-bottom: 1px dashed color-mix(in oklab, var(--mod-ink) 18%, transparent);
   color: var(--foreground);
 }
@@ -401,7 +401,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .home-picks .pick-title { font-size: 15px; line-height: 1.5; }
 .home-picks .pick-meta { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
 @media (max-width: 767px) {
-  .home-picks a { grid-template-columns: 40px minmax(0, 1fr); }
+  .home-picks a { grid-template-columns: 56px minmax(0, 1fr); }
   .home-picks .pick-meta { grid-column: 2; }
 }
 
@@ -454,3 +454,30 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .zip-pull:hover { background: var(--wash); }
 .zip-pull:focus-visible { outline: 2px solid var(--mod-ink); outline-offset: 2px; }
 .zip-slider { width: 8px; height: 26px; border-radius: 3px; background: repeating-linear-gradient(180deg, var(--muted-foreground) 0 3px, transparent 3px 6px); }
+
+/* 荒诞货架的指针倾斜（1.37.17）：变量挂在 li，transform 落在内层 a，
+   与外层 motion-reveal 的入场位移分层，互不覆盖。 */
+.work-shelf > li[data-tilt-cell] > a {
+  transform-origin: 50% 62%;
+  transition: transform .24s cubic-bezier(.2, .8, .2, 1), box-shadow .24s ease;
+  border-radius: 6px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-shelf > li[data-tilt-cell]:hover > a {
+    transform: perspective(760px) rotateX(2.4deg) rotateY(-3deg) translateY(-4px);
+    box-shadow: 0 16px 34px -22px oklch(.2 .03 163 / .5);
+  }
+  .work-shelf > li[data-tilt-cell]:hover .work-shelf-cover { scale: 1.02; }
+}
+.work-shelf-cover { transition: scale .3s cubic-bezier(.2, .8, .2, 1); }
+
+/* 精选索引的 hover（1.37.17）：编号块点亮成实底反白，行内留出呼吸，不是整行变色了事。 */
+.home-picks a { transition: background-color .18s ease, padding .18s ease; }
+.home-picks a:hover { padding-inline: 10px 2px; }
+.home-picks .pick-id {
+  justify-self: start; padding: 3px 6px; border-radius: 4px;
+  transition: background-color .18s ease, color .18s ease;
+}
+.home-picks a:hover .pick-id { background: var(--mod-ink); color: var(--background); }
+.home-picks .pick-id { white-space: nowrap; }
+.home-picks a:hover .pick-title { color: var(--mod-ink); }
