@@ -376,6 +376,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
+        (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),

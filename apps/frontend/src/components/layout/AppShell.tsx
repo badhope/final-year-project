@@ -19,6 +19,7 @@ import {
   User,
   Award,
   FileText,
+  Flame,
   MessagesSquare,
   Users,
 } from 'lucide-react'
@@ -62,6 +63,8 @@ const NAV: NavItem[] = [
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
+  // 热榜是第二个浏览入口：不按时间、按"这阵子有动静"排，给新帖一个被看见的机会。
+  { to: '/hot', label: '热榜', icon: Flame, group: '一级入口' },
   // 「关注」以前只藏在发现页的 tab 里，登录后几乎没人能找到。
   // 论坛的回路是「我关注的人发了什么」→ 这里给一个能一眼看到的入口。
   {
