@@ -15,6 +15,27 @@ import { Label } from '@/components/ui/label'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+const REGISTER_DRAFT_KEY = 'rubbish-register-draft'
+
+// 刷新页面不该把「验证码已发送」和倒计时一起丢掉：用户会以为没发出去、反复点，
+// 撞上 45 秒冷却就卡死。这里只记邮箱和发送时间，密码一类从不落盘。
+function readRegisterDraft(): { email?: string; codeSentAt?: number } {
+  try {
+    const raw = sessionStorage.getItem(REGISTER_DRAFT_KEY)
+    return raw ? (JSON.parse(raw) as { email?: string; codeSentAt?: number }) : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeRegisterDraft(next: { email?: string; codeSentAt?: number }) {
+  try {
+    sessionStorage.setItem(REGISTER_DRAFT_KEY, JSON.stringify(next))
+  } catch {
+    // 隐私模式下 sessionStorage 可能不可写，不影响注册主流程。
+  }
+}
+
 export const Route = createFileRoute('/register')({
   validateSearch: (search: Record<string, unknown>): { oidc?: string } =>
     typeof search.oidc === 'string' && /^[\w.-]{1,64}$/.test(search.oidc) ? { oidc: search.oidc } : {},
@@ -77,6 +98,7 @@ function OidcRegistration({ provider }: { provider: string }) {
 }
 
 export function RegisterPage() {
+  const [draft] = useState(readRegisterDraft)
   const consent = useAgreementConsent()
   const navigate = useNavigate()
   const registerMut = useRegister()
@@ -87,7 +109,7 @@ export function RegisterPage() {
   // 邮箱验证码本身就是所有权证明；同时弹算术题只会增加无意义的门槛。
   const captchaRequired =
     (capabilities.data?.captcha_required_for_registration ?? true) && !emailCodeRequired
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => draft.email ?? '')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -97,9 +119,13 @@ export function RegisterPage() {
   const [captchaAttempt, setCaptchaAttempt] = useState(0)
   const [emailCode, setEmailCode] = useState('')
   const [inviteCode, setInviteCode] = useState('')
-  const [codeSent, setCodeSent] = useState(false)
+  const [codeSent, setCodeSent] = useState(() => Boolean(draft.codeSentAt))
   const [codeSending, setCodeSending] = useState(false)
-  const [codeCooldown, setCodeCooldown] = useState(0)
+  const [codeCooldown, setCodeCooldown] = useState(() => {
+    const sentAt = draft.codeSentAt
+    if (!sentAt) return 0
+    return Math.max(0, 60 - Math.floor((Date.now() - sentAt) / 1000))
+  })
   const [attempted, setAttempted] = useState(false)
 
   const emailValid = EMAIL_RE.test(email.trim())
@@ -193,7 +219,8 @@ export function RegisterPage() {
       await api.post('/auth/register/email-code/request', { email: email.trim() })
       setCodeSent(true)
       setCodeCooldown(60)
-      toast.success('邮箱验证码已发送，请查收（含垃圾邮件箱）')
+      writeRegisterDraft({ email: email.trim(), codeSentAt: Date.now() })
+      toast.success('邮箱验证码已发送，请查收（含垃圾邮件箱，通常 1–2 分钟到）')
     } catch (err) {
       const msg =
         err instanceof AxiosError
@@ -266,7 +293,10 @@ export function RegisterPage() {
                 id="email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  writeRegisterDraft({ email: e.target.value, codeSentAt: readRegisterDraft().codeSentAt })
+                }}
                 autoComplete="email"
                 aria-invalid={attempted && !emailValid}
                 required
@@ -311,7 +341,7 @@ export function RegisterPage() {
                   <p className="text-xs text-destructive">{emailCodeHint}</p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    验证码发到上面的邮箱；注册还需要读者群邀请码。
+                    验证码 6 位数字，通常 1–2 分钟内到；没看到先翻一下垃圾邮件箱。
                   </p>
                 )}
               </div>

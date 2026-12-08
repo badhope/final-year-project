@@ -1,3 +1,10 @@
+## [1.37.3] — 2026-12-08
+
+- 修复（注册页误导文案）：验证码下面写死了「注册还需要读者群邀请码」，可当时 `registration_invite_code` 是空的、根本不要邀请码。改成「验证码 6 位，1–2 分钟内到，没看到先翻垃圾箱」。
+- 修复（刷新丢状态）：邮箱和「验证码已发送 / 倒计时」存进 `sessionStorage`，刷新后还在，不再让人以为没发出去而反复点、撞 45 秒冷却。
+- 新增（发布脚本）：`ops/deploy-static.sh`。静态产物发布时把线上现有 `assets/` 并进新产物（只补缺失、不覆盖），旧 hash 保留给已打开的老会话；回滚目录只留最近 3 份。
+- 说明（线上抢修）：本次发布前已把 1.37.0 / 1.37.1 的旧 chunk 补回 `/opt/rubbish-app/static/assets`，旧页面懒加载不再 404。
+
 ## [1.37.2] — 2026-12-08
 
 - 修复（互评台旧链接）：提醒邮件里的 `/review/assignments?status=accepted` 登录回跳后会落到 404。新增 `routes/review/assignments.tsx` 把它重定向到 `/review?tab=assignments`，并在 `/review` 的 `validateSearch` 里保留 `status` 等原始参数。
