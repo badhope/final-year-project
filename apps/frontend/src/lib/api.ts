@@ -209,28 +209,42 @@ async function refreshOnce(): Promise<void> {
   return refreshing
 }
 
-let bootstrapAttempted = false
+let bootstrapPending: Promise<boolean> | null = null
+let nextBootstrapAt = 0
 
-/**
- * 冷启动恢复会话：access_token 在 sessionStorage，标签页被系统回收或
- * 手机 WebView 重建后 token 会消失，但 7 天 refresh cookie 还在。
- * 旧逻辑只在“有 token 但没 user”时拉 /auth/me，冷启动没有 token 就直接
- * 当访客，用户会莫名其妙被送回首页。这里只在首次无 token 时试一次 refresh。
- */
-export async function bootstrapSession(): Promise<boolean> {
-  const store = useAuthStore.getState()
-  if (store.token) return true
-  if (bootstrapAttempted) return false
-  bootstrapAttempted = true
-  try {
-    await refreshOnce()
-    return Boolean(useAuthStore.getState().token)
-  } catch {
-    // 匿名访客没有 refresh cookie，401 是正常结果；网络错误也只让本次冷启动
-    // 先按访客走。不要在这里 logout()：那会广播到其他标签页，把本来正常
-    // 的会话一起清掉。
-    return false
+/** Share one cold-start recovery across route guards. A temporary outage leaves the cookie usable. */
+export function bootstrapSession(): Promise<boolean> {
+  if (useAuthStore.getState().token) {
+    nextBootstrapAt = 0
+    return Promise.resolve(true)
   }
+  if (bootstrapPending) return bootstrapPending
+  if (Date.now() < nextBootstrapAt) return Promise.resolve(false)
+
+  bootstrapPending = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await refreshOnce()
+        nextBootstrapAt = 0
+        return Boolean(useAuthStore.getState().token)
+      } catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined
+        if (status === 401 || status === 403) {
+          nextBootstrapAt = Infinity
+          return false
+        }
+        const retryAfter = axios.isAxiosError(error) ? retryAfterSeconds(error) : null
+        nextBootstrapAt = Date.now() + (retryAfter ?? 5) * 1000
+        if (attempt === 0 && (!status || status >= 500)) {
+          await waitForRetry(500)
+          continue
+        }
+        return false
+      }
+    }
+    return false
+  })().finally(() => { bootstrapPending = null })
+  return bootstrapPending
 }
 
 api.interceptors.response.use(

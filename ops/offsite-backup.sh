@@ -11,9 +11,20 @@ REMOTE="${RCLONE_REMOTE:-}"
 note(){ printf '[%s] %s\n' "$(date -Is)" "$*" >> "$LOG"; }
 if [ -z "$REMOTE" ]; then note "SKIP rclone remote not configured"; exit 0; fi
 command -v rclone >/dev/null || { note "FAIL rclone missing"; exit 1; }
-db=$(ls -1t "$BACKUP_DIR"/db-*.sql.gz | head -1)
-up=$(ls -1t "$BACKUP_DIR"/uploads-*.tar.gz | head -1)
-rclone copy "$db" "$REMOTE/rubbish/db/" --checksum
-rclone copy "$up" "$REMOTE/rubbish/uploads/" --checksum
-rclone check "$db" "$REMOTE/rubbish/db/$(basename "$db")" --size-only
+helper=$(dirname "$0")/backup-set.py
+[ -f "$helper" ] || helper=/usr/local/lib/rubbish-ops/backup-set.py
+batch=$(python3 "$helper" select "$BACKUP_DIR" --data-only --max-age-hours "${BACKUP_MAX_AGE_HOURS:-48}") || { note "FAIL no complete fresh backup with matching checksums"; exit 1; }
+stamp=${batch%%$'\n'*}
+db="$BACKUP_DIR/${batch#*$'\n'}"
+up="$BACKUP_DIR/uploads-$stamp.tar.gz"
+for member in "$db" "$up"; do
+  name=$(basename "$member")
+  dest=db
+  if [ "$member" = "$up" ]; then dest=uploads; fi
+  rclone copyto "$member" "$REMOTE/rubbish/$dest/$name" --checksum
+  rclone check "$BACKUP_DIR" "$REMOTE/rubbish/$dest" --include "/$name" --one-way --download
+done
+# Publish a data-only receipt after verifying both remote objects.
+(cd "$BACKUP_DIR" && sha256sum "$(basename "$db")" "$(basename "$up")") |
+  rclone rcat "$REMOTE/rubbish/manifests/$stamp.sha256"
 note "offsite ok $(basename "$db") $(basename "$up")"

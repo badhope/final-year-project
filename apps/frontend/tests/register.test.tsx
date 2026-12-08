@@ -11,7 +11,7 @@ import { RegisterPage } from '@/routes/register'
 const { navigate, success, capabilities } = vi.hoisted(() => ({
  navigate: vi.fn(),
  success: vi.fn(),
- capabilities: { emailDelivery: false },
+ capabilities: { emailDelivery: false, emailCode: false },
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('sonner', () => ({ toast: { success, error: vi.fn() } }))
 vi.mock('@/hooks/use-capabilities', () => ({
  useCapabilities: () => ({
-  data: { email_delivery: capabilities.emailDelivery },
+  data: { email_delivery: capabilities.emailDelivery, registration_email_code_required: capabilities.emailCode },
   isFetched: true,
  }),
 }))
@@ -34,11 +34,50 @@ function mockAgreementAndCaptcha() {
 
 describe('registration response', () => {
  beforeEach(() => {
+  sessionStorage.removeItem('rubbish-register-draft')
   vi.restoreAllMocks()
   navigate.mockReset()
   success.mockReset()
+  capabilities.emailCode = false
   capabilities.emailDelivery = false
   useAuthStore.setState({ token: null, user: null })
+ })
+
+ it('restores the original recipient cooldown and clears old digits on address changes', async () => {
+  capabilities.emailCode = true
+  mockAgreementAndCaptcha()
+  sessionStorage.setItem('rubbish-register-draft', JSON.stringify({ email: 'one@example.test', codeSentAt: Date.now() }))
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  const user = userEvent.setup()
+  const address = screen.getByLabelText('邮箱', { exact: true })
+  const digits = screen.getByLabelText('邮箱验证码')
+  expect(await screen.findByRole('button', { name: /^\d+s$/ })).toBeDisabled()
+  await user.type(digits, '123456')
+  await user.clear(address)
+  await user.type(address, 'two@example.test')
+  expect(digits).toHaveValue('')
+  expect(screen.getByRole('button', { name: '发送验证码' })).toBeEnabled()
+  expect(JSON.parse(sessionStorage.getItem('rubbish-register-draft')!)).toEqual({ email: 'two@example.test' })
+  await user.clear(address)
+  await user.type(address, 'ONE@example.test')
+  expect(screen.getByRole('button', { name: /^\d+s$/ })).toBeDisabled()
+ })
+
+ it('ignores confirmation of the previous address after switching', async () => {
+  capabilities.emailCode = true
+  mockAgreementAndCaptcha()
+  let finish!: () => void
+  vi.spyOn(api, 'post').mockImplementation(() => new Promise((resolve) => { finish = () => resolve({ data: {} }) }))
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  const user = userEvent.setup()
+  const address = screen.getByLabelText('邮箱', { exact: true })
+  await user.type(address, 'one@example.test')
+  await user.click(screen.getByRole('button', { name: '发送验证码' }))
+  await user.clear(address)
+  await user.type(address, 'two@example.test')
+  finish()
+  await waitFor(() => expect(screen.getByRole('button', { name: '发送验证码' })).toBeEnabled())
+  expect(JSON.parse(sessionStorage.getItem('rubbish-register-draft')!)).toEqual({ email: 'two@example.test' })
  })
 
  it('does not authenticate or claim automatic login for a message response', async () => {

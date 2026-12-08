@@ -21,9 +21,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import and_, desc, func, or_, select, update
+from sqlalchemy import and_, case, desc, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.api.deps import (
     PERMISSION_RANK,
@@ -469,16 +470,52 @@ def _excerpt(text: str, limit: int = 140) -> str:
     return flat[:limit].rstrip() + "…"
 
 
-def _answer_quality(reactions: dict[str, int] | None) -> int:
-    """回答质量分：赞同/有帮助/有启发最重，收藏次之，有意思只作轻加权。"""
-    counts = reactions or {}
-    return (
-        counts.get("agree", 0) * 4
-        + counts.get("helpful", 0) * 3
-        + counts.get("insightful", 0) * 3
-        + counts.get("bookmark", 0) * 2
-        + counts.get("interesting", 0) * 1
+def _question_replies(topic: ForumTopic, before_id: int | None):
+    """Paginate answers by acceptance, quality and age, with comments adjacent to their root."""
+    root = aliased(ForumReply)
+    weights = {"agree": 4, "helpful": 3, "insightful": 3, "bookmark": 2, "interesting": 1}
+    scores = (
+        select(
+            ForumReaction.target_id,
+            func.sum(case(weights, value=ForumReaction.kind, else_=0)).label("score"),
+        )
+        .join(ForumReply, ForumReply.id == ForumReaction.target_id)
+        .where(
+            ForumReaction.target_type == "reply",
+            ForumReaction.tenant_id == topic.tenant_id,
+            ForumReply.tenant_id == topic.tenant_id,
+            ForumReply.topic_id == topic.id,
+            ForumReply.parent_id.is_(None),
+            ForumReply.deleted_at.is_(None),
+        )
+        .group_by(ForumReaction.target_id)
+        .subquery()
     )
+    keys = (
+        case((root.id == topic.accepted_reply_id, 0), else_=1),
+        -func.coalesce(scores.c.score, 0),
+        root.created_at,
+        root.id,
+        case((ForumReply.parent_id.is_(None), 0), else_=1),
+        ForumReply.id,
+    )
+    query = (
+        select(ForumReply)
+        .join(root, root.id == func.coalesce(ForumReply.parent_id, ForumReply.id))
+        .outerjoin(scores, scores.c.target_id == root.id)
+        .where(
+            ForumReply.topic_id == topic.id,
+            ForumReply.tenant_id == topic.tenant_id,
+            ForumReply.deleted_at.is_(None),
+            root.topic_id == topic.id,
+            root.tenant_id == topic.tenant_id,
+            root.deleted_at.is_(None),
+        )
+    )
+    if before_id is not None:
+        anchor = query.with_only_columns(*keys).where(ForumReply.id == before_id).correlate(None)
+        query = query.where(tuple_(*keys) > anchor.scalar_subquery())
+    return query.order_by(*keys)
 
 
 def _reply_out(
@@ -1205,7 +1242,8 @@ async def get_topic_related(
 async def list_replies(
     topic_id: int,
     response: Response,
-    before_id: int | None = Query(default=None, ge=1, description="只取这一层之前的更早楼层"),
+    before_id: int | None = Query(default=None, ge=1, description="继续读取上一页返回的游标"),
+    focus_id: int | None = Query(default=None, ge=1, description="取指定楼层及其根楼层"),
     limit: int = Query(default=80, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
@@ -1239,37 +1277,36 @@ async def list_replies(
         ForumReply.deleted_at.is_(None),
     ]
     is_question = getattr(topic, "kind", "discussion") == "question"
-    if is_question:
-        # 回答按采纳与质量排序，不能像楼层那样只取最近一页：被采纳的答案
-        # 可能很早就写下。当前规模一次性取回，后续再换游标分页。
-        rows = (
-            (
-                await db.execute(
-                    select(ForumReply).where(*conditions).order_by(ForumReply.id.asc()).limit(501)
-                )
-            )
-            .scalars()
-            .all()
+    if focus_id is not None:
+        parent = (
+            select(ForumReply.parent_id)
+            .where(*conditions, ForumReply.id == focus_id)
+            .scalar_subquery()
         )
-        has_more = len(rows) > 500
-        rows = list(rows[:500])
-    else:
-        if before_id is not None:
-            conditions.append(ForumReply.id < before_id)
-        rows = (
+        rows = list(
             (
-                await db.execute(
+                await db.scalars(
                     select(ForumReply)
-                    .where(*conditions)
-                    .order_by(ForumReply.id.desc())
-                    .limit(limit + 1)
+                    .where(*conditions, or_(ForumReply.id == focus_id, ForumReply.id == parent))
+                    .order_by(ForumReply.id)
                 )
-            )
-            .scalars()
-            .all()
+            ).all()
         )
-        has_more = len(rows) > limit
-        rows = list(reversed(rows[:limit]))
+        has_more = False
+    else:
+        if is_question:
+            query = _question_replies(topic, before_id)
+        else:
+            if before_id is not None:
+                conditions.append(ForumReply.id < before_id)
+            query = select(ForumReply).where(*conditions).order_by(ForumReply.id.desc())
+        page = list((await db.scalars(query.limit(limit + 1))).all())
+        has_more = len(page) > limit
+        rows = page[:limit]
+        if has_more:
+            response.headers["X-Next-Before-Id"] = str(rows[-1].id)
+        if not is_question:
+            rows.reverse()
     response.headers["X-Has-More"] = "1" if has_more else "0"
     authors = await _author_map(db, {r.author_id for r in rows})
     counts, viewers = await _reaction_summary(
@@ -1280,26 +1317,6 @@ async def list_replies(
     )
     moderator = await _is_moderator(db, current_user)
     viewer_id = current_user.id if current_user else None
-    if is_question:
-        # 顶层回答排序：已采纳 > 质量分 > 时间；每条回答下的评论保持时间正序。
-        roots = [r for r in rows if r.parent_id is None]
-        children: dict[int, list[ForumReply]] = {}
-        for r in rows:
-            if r.parent_id is not None:
-                children.setdefault(r.parent_id, []).append(r)
-        roots.sort(
-            key=lambda r: (
-                0 if getattr(topic, "accepted_reply_id", None) == r.id else 1,
-                -_answer_quality(counts.get(r.id)),
-                r.created_at,
-                r.id,
-            )
-        )
-        ordered: list[ForumReply] = []
-        for root in roots:
-            ordered.append(root)
-            ordered.extend(children.get(root.id, []))
-        rows = ordered
     # 摘录要连被删的父楼一起查：父楼没了，回它的那句话仍该看得见。
     parent_ids = {r.parent_id for r in rows if r.parent_id}
     parent_bodies = {r.id: r.body for r in rows if r.id in parent_ids}
@@ -1504,7 +1521,9 @@ async def create_reply(
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
-            select(ForumTopic).where(
+            select(ForumTopic)
+            .with_for_update()
+            .where(
                 ForumTopic.id == topic_id,
                 ForumTopic.tenant_id == tenant_id,
                 ForumTopic.deleted_at.is_(None),
@@ -1696,7 +1715,9 @@ async def _reply_for_write(
     """读写楼层前的公共门：主题存在、楼层存在、都属于本租户。"""
     topic = (
         await db.execute(
-            select(ForumTopic).where(
+            select(ForumTopic)
+            .with_for_update()
+            .where(
                 ForumTopic.id == topic_id,
                 ForumTopic.tenant_id == tenant_id,
                 ForumTopic.deleted_at.is_(None),
@@ -1903,7 +1924,9 @@ async def accept_answer(
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
-            select(ForumTopic).where(
+            select(ForumTopic)
+            .with_for_update()
+            .where(
                 ForumTopic.id == topic_id,
                 ForumTopic.tenant_id == tenant_id,
                 ForumTopic.deleted_at.is_(None),
@@ -1971,6 +1994,28 @@ async def accept_answer(
     return {"topic_id": topic.id, "accepted_reply_id": reply.id}
 
 
+async def _remove_reply(db: AsyncSession, topic: ForumTopic, reply: ForumReply) -> None:
+    """The caller holds the topic lock. A second report on a removed reply is a no-op."""
+    if reply.deleted_at is not None:
+        return
+    promoted = await db.execute(
+        update(ForumReply)
+        .where(
+            ForumReply.topic_id == topic.id,
+            ForumReply.tenant_id == topic.tenant_id,
+            ForumReply.parent_id == reply.id,
+            ForumReply.deleted_at.is_(None),
+        )
+        .values(parent_id=reply.parent_id)
+    )
+    reply.deleted_at = utcnow()
+    topic.reply_count = max(0, topic.reply_count - 1)
+    if reply.parent_id is None:
+        topic.answer_count = max(0, topic.answer_count - 1 + promoted.rowcount)
+    if topic.accepted_reply_id == reply.id:
+        topic.accepted_reply_id = None
+
+
 @router.delete("/topics/{topic_id}/replies/{reply_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reply(
     topic_id: int,
@@ -1986,29 +2031,7 @@ async def delete_reply(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权删除该楼层")
     if topic.is_locked and not moderator:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="主题帖已锁定，无法删除")
-    children = (
-        (
-            await db.execute(
-                select(ForumReply).where(
-                    ForumReply.parent_id == reply.id,
-                    ForumReply.deleted_at.is_(None),
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    for child in children:
-        child.parent_id = reply.parent_id
-    was_root = reply.parent_id is None
-    reply.deleted_at = utcnow()
-    topic.reply_count = max(0, topic.reply_count - 1)
-    if was_root:
-        # 删除根回答时，子评论会挂到上一层（这里就是顶层），所以计数要
-        # 减一再加回被提升的子树，保证 answer_count 与顶层行数一致。
-        topic.answer_count = max(0, topic.answer_count - 1 + len(children))
-    if topic.accepted_reply_id == reply.id:
-        topic.accepted_reply_id = None
+    await _remove_reply(db, topic, reply)
     db.add(
         AuditLog(
             tenant_id=tenant_id,
@@ -3231,9 +3254,9 @@ async def handle_report(
     tenant_id = require_tenant_id()
     report = (
         await db.execute(
-            select(ForumReport).where(
-                ForumReport.id == report_id, ForumReport.tenant_id == tenant_id
-            )
+            select(ForumReport)
+            .with_for_update()
+            .where(ForumReport.id == report_id, ForumReport.tenant_id == tenant_id)
         )
     ).scalar_one_or_none()
     if report is None:
@@ -3272,7 +3295,16 @@ async def handle_report(
         if topic is not None:
             topic.deleted_at = now
         if reply is not None:
-            reply.deleted_at = now
+            parent_topic = (
+                await db.scalars(
+                    select(ForumTopic)
+                    .where(ForumTopic.id == reply.topic_id, ForumTopic.tenant_id == tenant_id)
+                    .with_for_update()
+                )
+            ).one()
+            # Another moderator may have handled a different report on the same reply.
+            await db.refresh(reply)
+            await _remove_reply(db, parent_topic, reply)
         report.status = "resolved"
         report.resolved_at = now
     if action == "suspend_author":

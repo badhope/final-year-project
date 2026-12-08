@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 唯一发布入口：本地锁 → 预检 → 前端构建校验 → 静态增量发布 → 蓝绿代码发布 → 上线验证
+# 唯一发布入口：本地锁 → 预检 → 前端构建校验 → 暂存静态与后端 → 蓝绿成对切换 → 上线验证
 #
 # 存在的意义是解决「一边开发一边上线」的冲突：
 #   - 本地 flock：同一台机器不会有两个发布同时跑
@@ -7,7 +7,7 @@
 #   - 预检：工作区不干净、HEAD 没推到 main、迁移多 head、版本倒退，一律不发
 #   - 静态：assets 只增不删（旧页面懒加载的旧 hash 不会 404）
 #   - 代码：蓝绿切流，不 restart 主进程，发布期间不产生 502
-#   - 验证：health 版本、首页、新入口 chunk、sitemap、核心 API，任一失败即报错并给出回滚命令
+#   - 验证：health 版本、首页、新入口 chunk、sitemap、核心 API，任一失败即恢复上一槽
 #
 # 用法：
 #   bash ops/release.sh              # 完整发布
@@ -70,7 +70,7 @@ if [ "$SKIP_FE" -eq 0 ]; then
   echo "== 构建前端 =="
   ( cd apps/frontend && npm run build )
 fi
-DIST=apps/frontend/dist
+DIST="${RELEASE_DIST:-$ROOT/apps/frontend/dist}"
 [ -f "$DIST/index.html" ] || { echo "NO_DIST：$DIST/index.html 不存在"; exit 1; }
 python3 - "$DIST" <<'PY'
 import os, re, sys
@@ -88,40 +88,5 @@ if [ "$DRY" -eq 1 ]; then
   exit 0
 fi
 
-# 3) 静态发布（assets 只增不删，线上旧 chunk 保留）
-echo "== 发布静态产物 =="
-TGZ="/tmp/rubbish-static-${VERSION}.tgz"
-tar czf "$TGZ" -C "$DIST" .
-scp -q "$TGZ" "$HOST:/tmp/"
-ssh "$HOST" "/opt/rubbish-app/ops-deploy-static.sh /tmp/rubbish-static-${VERSION}.tgz '$VERSION' '$COMMIT'"
-
-# 4) 代码蓝绿发布（deploy-zero.sh 内部有远端锁 + 迁移两阶段 + 失败不切流）
-echo "== 发布后端（蓝绿切流）=="
-HOST="$HOST" bash ops/deploy-zero.sh
-
-# 5) 上线验证
-echo "== 上线验证 =="
-fail=0
-health=$(curl -fsS -m 10 "$SITE/api/health" || true)
-case "$health" in
-  *"\"$VERSION\""*) echo "   health: $health" ;;
-  *) echo "   HEALTH_VERSION_MISMATCH: $health"; fail=1 ;;
-esac
-code() { curl -s -o /dev/null -w '%{http_code}' -m 10 "$1" || echo 000; }
-[ "$(code "$SITE/")" = 200 ] || { echo "   首页非 200"; fail=1; }
-ENTRY=$(grep -o '/assets/[^"]*index-[^"]*\.js' "$DIST/index.html" | head -1)
-[ "$(code "$SITE$ENTRY")" = 200 ] || { echo "   新入口 $ENTRY 非 200"; fail=1; }
-locs=$(curl -s -m 15 "$SITE/sitemap.xml" | grep -c '<loc>' || true)
-[ "$locs" -gt 0 ] || { echo "   sitemap 为空"; fail=1; }
-[ "$(code "$SITE/api/catalog/stats")" = 200 ] || { echo "   /api/catalog/stats 非 200"; fail=1; }
-
-if [ "$fail" -ne 0 ]; then
-  echo "VERIFY_FAILED：已切流但验证未通过，回滚执行：bash ops/rollback.sh"
-  exit 1
-fi
-
-# 6) 发布记录：写远端，不落本地工作区（否则下次预检会被自己弄脏）
-SLOT=$(ssh "$HOST" "cat /opt/rubbish-app/.active-slot 2>/dev/null || echo unknown")
-ssh "$HOST" "printf 'version=%s\ncommit=%s\ndeployed_at=%s\nstatic_asset=%s\nslot=%s\nnote=assets 只增不删；发布经蓝绿切流，旧槽 100 秒后停\n' '$VERSION' '$COMMIT' '$(date -Is)' '$ENTRY' '$SLOT' > /opt/rubbish-app/RELEASE; chown deploy:deploy /opt/rubbish-app/RELEASE"
-ssh "$HOST" "printf '%s version=%s commit=%s static=%s slot=%s\n' '$(date -Is)' '$VERSION' '$COMMIT' '$ENTRY' '$SLOT' >> /opt/rubbish-app/RELEASE-LOG; chown deploy:deploy /opt/rubbish-app/RELEASE-LOG"
-echo "RELEASE_OK $VERSION @ $COMMIT slot=$SLOT"
+# The remote deploy lock covers staging, verification, promotion and release metadata.
+HOST="$HOST" SITE="$SITE" STATIC_DIST="$DIST" bash ops/deploy-zero.sh

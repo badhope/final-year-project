@@ -9,14 +9,14 @@
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
 | `rubbish-backup.sh` | 每日 03:16（systemd timer） | **生产备份权威副本**：`db-*.dump` + `uploads-*.tar.gz` + `config-*.tar.gz`（`.env`、nginx vhost、systemd 单元与 drop-in、`/usr/local/lib/rubbish-ops`、cron 配置），保留 14 天；config 归档 0600 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
-| `release.sh` | 手动（唯一入口） | **发布只走这一个**：本地+远端双 `flock`；预检版本五处一致、迁移单 head、HEAD 已推到 main；构建后校验入口资源；静态增量发布；蓝绿切流；上线五项验证；失败给出回滚命令 |
-| `deploy-zero.sh` | 由 `release.sh` 调用 | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
-| `deploy-static.sh` | 由 `release.sh` 调用 | 静态产物发布：线上旧 `assets/` 并进新产物（只增不删），回滚目录留 3 份 |
+| `release.sh` | 手动 | 从主线构建前端，在备用槽暂存同一提交的静态文件和后端。验证后持锁切流，失败恢复代理与版本记录。 |
+| `deploy-zero.sh` | 由 `release.sh` 调用 | 使用隔离的 venv 运行迁移，再检查备用槽的后端版本、首页和入口脚本。 |
+| `deploy-static.sh` | 兼容已有构建包 | 在匹配版本与提交的源码目录运行，经 `release.sh` 与后端一起切换。 |
 | `rollback.sh` | 手动 | 把流量切回另一槽，更新 `RELEASE` 与 `RELEASE-LOG`；不做反向迁移 |
-| `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`/`pyproject`、前端 `package.json`/`package-lock` 共 5 处 |
+| `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`、`pyproject`、`uv.lock` 和前端两份包元数据 |
 | `dkim-setup.sh` | 一次性 | 从 `/etc/rubbish-dkim/app1.key` 导出公钥并打印 DNS TXT 记录，DNS 生效后可打开 `.env` 的 DKIM 开关 |
 | `deploy.sh` | **已弃用** | 旧的"静态替换 + `systemctl restart`"脚本，每次有 2–5 秒 502；只在蓝绿单元损坏时兜底，修好立刻回到 `release.sh` |
-| `rubbish-offsite-backup.sh` | 每日 03:45 | **实际在用的异地备份**：取最新 `db-*.dump` 与 `config-*.tar.gz`，AES-256-CBC + PBKDF2（密钥 `/etc/rubbish-vault.key`，600）加密后推私有仓 `badhope/rubbish-db-vault`，保留 14 天；不含 uploads（354MB/日，超 GitHub 单文件上限） |
+| `rubbish-offsite-backup.sh` | 每日 03:45 | **实际在用的异地备份**：按同一时间戳和校验清单取 `db-*.dump` 与 `config-*.tar.gz`，AES-256-CBC + PBKDF2（密钥 `/etc/rubbish-vault.key`，600）加密后推私有仓 `badhope/rubbish-db-vault`，保留 14 天；不含 uploads（354MB/日，超 GitHub 单文件上限） |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
@@ -81,7 +81,7 @@ RUBBISH_EMAIL_DKIM_PRIVATE_KEY_PATH=/etc/rubbish-dkim/app1.key
 RCLONE_REMOTE=rubbish-cos:rubbish-backups
 ```
 
-并确保运行 `offsite-backup.sh` 的用户能读到该环境变量；脚本会复制最新 DB 与上传包并做 size 校验。
+安装或更新以上备份脚本时，同时执行 `install -Dm755 ops/backup-set.py /usr/local/lib/rubbish-ops/backup-set.py`。恢复演练和异地复制按数据库文件的时间戳选取同批附件，默认接受 48 小时内的备份（`BACKUP_MAX_AGE_HOURS`）。每个新批次最后发布 SHA-256 清单，历史无清单的两种格式仍可读取。异地复制逐件回读核验，成功后才写入数据清单。rclone 通道只传数据库和附件。03:45 的加密私有仓通道从同一批次选取数据库与配置。
 未配置时每日 04:50 只记录 `SKIP`，不会伪装成已备份。
 
 ## Token 吊销后端（RUBBISH_REDIS_URL）
@@ -106,15 +106,9 @@ RCLONE_REMOTE=rubbish-cos:rubbish-backups
 
 ## 发版与回滚流程
 
-`ops/deploy.sh` 默认发布当前公网形态（`deploy@103.116.247.174:/opt/rubbish-app`，systemd `rubbish-app.service`）：
+在与上游主线一致的工作区运行 `bash ops/release.sh`。已有本次构建的 `apps/frontend/dist` 时可传 `--skip-frontend`。脚本将后端代码和前端构建包一起发到服务器，在远端发布锁内完成切换。
 
-1. 本地 `npm run build` → `tar` 打包 `dist` → `scp` 到服务器 `/tmp`。
-2. 服务器把旧 `static/` 复制为 `static-<stamp>` 快照，解包新构建后用 `rsync -a --delete` 整目录替换，避免旧 hash 资源残留。
-3. `systemctl restart rubbish-app`，随后在 40 秒内轮询 `/api/health`、`/`、`/catalog`；任一失败就用快照回滚并重启，再验一次。
-4. 成功后调用已安装的 `/usr/local/lib/rubbish-ops/site-refresh.sh` 预热，日志写 `/var/log/rubbish-refresh.log`。
-5. 只保留最近 3 份 `static-<stamp>` 快照；根目录旧 `static-prev-*` 不参与自动清理。
-
-回滚要点：
-
-- 自动回滚源是 `/opt/rubbish-app/static-<stamp>`；手动回滚用同一目录 `rsync -a --delete` 回 `static/` 后重启服务。
-- **`deploy.sh` 只发前端静态，不构建后端、不跑迁移**。后端代码与迁移走 `deploy-zero.sh`，发版前先在 scratch 库验证迁移链（见 `docs/p1-audit-garbage-tables.md` 与迁移 052–055 注释）。
+1. 备用槽安装代码和静态文件，并执行兼容当前线上版本的迁移。各槽保存自己的首页，带哈希的资源在两个槽中都可读取。
+2. 在备用端口核对后端版本、首页入口和脚本响应，再切换 Nginx。公网的页面、版本、脚本、站点地图和目录 API 都通过后才更新 `RELEASE`。验证失败时恢复原槽。
+3. 正常切换 100 秒后，停机任务持锁核对当前槽位和本次切换编号。手动回滚使用 `bash ops/rollback.sh`，恢复上一完整槽的前端、后端和发布记录。
+4. 分阶段迁移使用 `ALEMBIC_PRE_TARGET` 和 `ALEMBIC_POST_TARGET`。后阶段会等待旧槽排空。执行删除列等不兼容的数据库变更后，回退旧代码前需先恢复数据库兼容性。

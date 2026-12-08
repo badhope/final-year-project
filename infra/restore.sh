@@ -74,14 +74,14 @@ if ! pg_restore --list "$BACKUP_FILE" >/dev/null 2>&1; then
 fi
 
 # --- restore ------------------------------------------------------------
-log "Starting restore from ${BACKUP_FILE} → ${DB_URL}"
-
-log "Dropping and recreating public schema…"
-psql "$DB_URL" -c "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;" 2>&1 \
-  || die "Failed to reset public schema"
-
-log "Restoring database…"
-pg_restore --dbname="$DB_URL" --clean --if-exists --no-owner --no-acl --single-transaction --format=custom --file="$BACKUP_FILE" 2>&1 \
-  || die "pg_restore failed — restore may be incomplete"
-
+log "Validating all archive contents before restoring $BACKUP_FILE…"
+umask 077
+sql=$(mktemp)
+trap 'rm -f "$sql"' EXIT
+pg_restore --format=custom --clean --if-exists --no-owner --no-acl --file="$sql" "$BACKUP_FILE" \
+  || die "Could not read the complete archive"
+# ON_ERROR_STOP rolls back the schema reset and all restored objects together.
+psql -X --dbname="$DB_URL" --single-transaction --set=ON_ERROR_STOP=1 \
+  -c 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;' -f "$sql" >/dev/null \
+  || die "Restore transaction failed and was rolled back"
 log "Restore complete"

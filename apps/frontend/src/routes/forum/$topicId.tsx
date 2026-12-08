@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
   ArrowLeft,
@@ -147,17 +147,6 @@ const REACTIONS: {
 ]
 
 const REPORT_REASONS = ['垃圾广告', '不友善内容', '违法违规', '其他']
-
-function answerQuality(reactions?: Record<string, number>): number {
-  const counts = reactions ?? {}
-  return (
-    (counts.agree ?? 0) * 4 +
-    (counts.helpful ?? 0) * 3 +
-    (counts.insightful ?? 0) * 3 +
-    (counts.bookmark ?? 0) * 2 +
-    (counts.interesting ?? 0) * 1
-  )
-}
 
 function flattenBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth: number }> {
   return nodes.flatMap((node) => [
@@ -514,37 +503,41 @@ function ForumTopicPage() {
 
   // 楼层按页取：首屏只拉最近一页，长长的老帖不再一次全量灌下来。
   const REPLIES_PAGE = 100
-  const repliesQ = useQuery<{ data: ForumReply[]; hasMore: boolean }>({
+  const repliesQ = useInfiniteQuery({
     queryKey: ['forum', 'replies', id],
-    queryFn: async () => {
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam, signal }) => {
       const res = await api.get<ForumReply[]>(`/forum/topics/${id}/replies`, {
-        params: { limit: REPLIES_PAGE },
+        signal, params: { limit: REPLIES_PAGE, before_id: pageParam },
       })
-      return { data: res.data, hasMore: res.headers['x-has-more'] === '1' }
+      const cursor = Number(res.headers['x-next-before-id'])
+      return { rows: res.data, next: cursor > 0 ? cursor : undefined }
     },
+    getNextPageParam: (page) => page.next,
     enabled: id > 0,
   })
-  const [olderReplies, setOlderReplies] = useState<ForumReply[]>([])
-  const [hasOlder, setHasOlder] = useState(false)
-  const [loadingOlder, setLoadingOlder] = useState(false)
-
-  useEffect(() => {
-    if (!repliesQ.data) return
-    // 只在还没往前翻过时，用首屏结果决定要不要给「加载更早」；
-    // 翻过之后 hasMore 归分页请求自己维护，不能被刷新覆盖。
-    if (olderReplies.length === 0) setHasOlder(repliesQ.data.hasMore)
-  }, [repliesQ.data, olderReplies.length])
-  useEffect(() => {
-    setOlderReplies([])
-    setHasOlder(false)
-  }, [id])
-
+  const pageRows = useMemo(() => {
+    const pages = repliesQ.data?.pages ?? []
+    const ordered = topicQ.data?.kind === 'question' ? pages : [...pages].reverse()
+    return ordered.flatMap((page) => page.rows)
+  }, [repliesQ.data, topicQ.data?.kind])
+  const needsFocus = Boolean(focusReplyId && repliesQ.data && !pageRows.some(
+    (r) => r.id === focusReplyId && (!r.parent_id || pageRows.some((p) => p.id === r.parent_id)),
+  ))
+  const focusQ = useQuery({
+    queryKey: ['forum', 'replies', id, 'focus', focusReplyId],
+    enabled: needsFocus,
+    queryFn: async ({ signal }) => (await api.get<ForumReply[]>(`/forum/topics/${id}/replies`, {
+      signal, params: { focus_id: focusReplyId },
+    })).data,
+  })
   const allReplies = useMemo(() => {
-    const seen = new Map<number, ForumReply>()
-    for (const item of [...olderReplies, ...(repliesQ.data?.data ?? [])]) seen.set(item.id, item)
-    return [...seen.values()].sort((a, b) => a.id - b.id)
-  }, [olderReplies, repliesQ.data])
-
+    const rows = new Map(pageRows.map((r) => [r.id, r]))
+    if (needsFocus) for (const r of focusQ.data ?? []) if (!rows.has(r.id)) rows.set(r.id, r)
+    return [...rows.values()]
+  }, [pageRows, needsFocus, focusQ.data])
+  const hasOlder = repliesQ.hasNextPage
+  const loadingOlder = repliesQ.isFetchingNextPage
   // 草稿只留在这台设备的浏览器里：写到一半切走、刷新、断网都不至于白写。
   const draftKey = `rubbish-forum-draft-${id}`
   const restoredDraft = useRef(false)
@@ -582,26 +575,6 @@ function ForumTopicPage() {
       // 隐私模式下 localStorage 可能不可写：静默放弃，不拦发布。
     }
   }, [reply, replyTo, draftKey, id])
-
-  const loadOlder = async (beforeId?: number) => {
-    const before = beforeId ?? allReplies[0]?.id
-    if (!before || loadingOlder) return
-    setLoadingOlder(true)
-    try {
-      const res = await api.get<ForumReply[]>(`/forum/topics/${id}/replies`, {
-        params: { limit: REPLIES_PAGE, before_id: before },
-      })
-      setOlderReplies((prev) => {
-        const seen = new Set(prev.map((r) => r.id))
-        return [...res.data.filter((r) => !seen.has(r.id)), ...prev]
-      })
-      setHasOlder(res.headers['x-has-more'] === '1')
-    } catch (err) {
-      toast.error(extractError(err, '更早的楼层没拉到'))
-    } finally {
-      setLoadingOlder(false)
-    }
-  }
 
   const replyMut = useMutation({
     mutationFn: async () =>
@@ -801,7 +774,8 @@ function ForumTopicPage() {
   })
 
   const threads = useMemo(() => {
-    const roots = allReplies.filter((r) => !r.parent_id)
+    const ids = new Set(allReplies.map((r) => r.id))
+    const roots = allReplies.filter((r) => !r.parent_id || !ids.has(r.parent_id))
     const children = new Map<number, ForumReply[]>()
     for (const r of allReplies) {
       if (!r.parent_id) continue
@@ -809,29 +783,8 @@ function ForumTopicPage() {
       list.push(r)
       children.set(r.parent_id, list)
     }
-    const question = topicQ.data?.kind === 'question'
-    const acceptedId = topicQ.data?.accepted_reply_id
-    if (question) {
-      roots.sort((a, b) => {
-        const acceptedDiff = (acceptedId === a.id ? 0 : 1) - (acceptedId === b.id ? 0 : 1)
-        if (acceptedDiff !== 0) return acceptedDiff
-        const scoreDiff = answerQuality(b.reactions) - answerQuality(a.reactions)
-        if (scoreDiff !== 0) return scoreDiff
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      })
-    }
     return roots.map((root) => ({ root, children: children.get(root.id) ?? [] }))
-  }, [allReplies, topicQ.data?.kind, topicQ.data?.accepted_reply_id])
-
-  // 深链落到的楼层可能比首屏那页更早：先补一页把这一层取回来，再滚。
-  useEffect(() => {
-    if (!focusReplyId || !repliesQ.data) return
-    if (allReplies.some((r) => r.id === focusReplyId)) return
-    if (!hasOlder) return
-    void loadOlder(focusReplyId + 1)
-    // loadOlder 只依赖当前分页状态，这里按「目标楼层是否已加载」触发即可。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusReplyId, allReplies, hasOlder])
+  }, [allReplies])
 
   // 从通知点进来：滚到那一层并短暂描边。楼层可能是楼中楼，
   // 所以拿 DOM id 找，不按「第几楼」算。
@@ -1189,13 +1142,13 @@ function ForumTopicPage() {
                   size="sm"
                   className="rounded-full text-xs"
                   disabled={loadingOlder}
-                  onClick={() => void loadOlder()}
+                  onClick={() => void repliesQ.fetchNextPage()}
                 >
                   {loadingOlder ? '加载中…' : '加载更早的楼层'}
                 </Button>
               </div>
             )}
-            {hasOlder && allReplies.length > 0 ? (
+            {!isQuestion && hasOlder && allReplies.length > 0 ? (
               <p className="text-center text-[11px] text-muted-foreground">
                 先显示最近 {REPLIES_PAGE} 层，更早的楼层点上面按钮往前翻
               </p>
@@ -1233,6 +1186,12 @@ function ForumTopicPage() {
                         inlineReply={renderInlineReply(child)}
                       />
                     ))}
+            {isQuestion && hasOlder && (
+              <Button variant="outline" size="sm" disabled={loadingOlder} onClick={() => void repliesQ.fetchNextPage()}>
+                {loadingOlder ? '加载中…' : '加载更多回答和评论'}
+              </Button>
+            )}
+            {repliesQ.isFetchNextPageError && <p role="status">加载失败，请再试一次。</p>}
                   </div>
                 )}
               </div>

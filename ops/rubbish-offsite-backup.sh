@@ -4,14 +4,19 @@ set -euo pipefail
 KEY=/etc/rubbish-vault.key
 REMOTE=$(cat /etc/rubbish-vault-remote)
 B=/www/backups/rubbish
-WORK=/tmp/rubbish-vault-work
 TS=$(date +%Y%m%d)
 
-DB=$(ls -t "$B"/db-*.dump 2>/dev/null | head -1)
-CFG=$(ls -t "$B"/config-*.tar.gz 2>/dev/null | head -1)
-[ -n "${DB:-}" ] && [ -n "${CFG:-}" ] || { echo "no backup files"; exit 1; }
+helper=$(dirname "$0")/backup-set.py
+[ -f "$helper" ] || helper=/usr/local/lib/rubbish-ops/backup-set.py
+batch=$(python3 "$helper" select "$B" --custom-only --max-age-hours "${BACKUP_MAX_AGE_HOURS:-48}")
+stamp=${batch%%$'\n'*}
+DB="$B/${batch#*$'\n'}"
+CFG="$B/config-$stamp.tar.gz"
+test -s "$CFG"
 
-rm -rf "$WORK"; mkdir -p "$WORK"
+umask 077
+WORK=$(mktemp -d)
+trap 'rm -rf -- "$WORK"' EXIT
 git -C "$WORK" init -q
 git -C "$WORK" remote add origin "$REMOTE"
 git -C "$WORK" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WORK" reset -q --hard FETCH_HEAD || true
