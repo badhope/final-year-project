@@ -14,8 +14,10 @@ appear at ``publish_at`` with no notification to the author or followers.
 from __future__ import annotations
 
 from datetime import datetime
+from typing import cast
+from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
@@ -29,7 +31,7 @@ logger = get_logger("rubbish.scheduled_publication")
 
 
 async def publish_due_author_works(
-    db: AsyncSession, *, tenant_id, now: datetime | None = None
+    db: AsyncSession, *, tenant_id: UUID, now: datetime | None = None
 ) -> dict[str, int]:
     """Notify once for accepted works whose scheduled moment has passed.
 
@@ -70,6 +72,9 @@ async def publish_due_author_works(
                 )
             )
         ).scalar_one_or_none()
+        if resource is None:
+            stats["waiting"] += 1
+            continue
         if not await is_public_resource(db, resource, tenant_id, moment):
             stats["waiting"] += 1
             continue
@@ -91,7 +96,7 @@ async def publish_due_author_works(
 
 
 async def mark_author_works_notified(
-    db: AsyncSession, *, tenant_id, resource_ids: list[int], now: datetime | None = None
+    db: AsyncSession, *, tenant_id: UUID, resource_ids: list[int], now: datetime | None = None
 ) -> int:
     """Mark scheduled submissions already announced by an issue release.
 
@@ -111,7 +116,7 @@ async def mark_author_works_notified(
         )
         .values(publish_notified_at=now or utcnow())
     )
-    return int(result.rowcount or 0)
+    return int(cast(CursorResult, result).rowcount or 0)
 
 
 __all__ = ["mark_author_works_notified", "publish_due_author_works"]
