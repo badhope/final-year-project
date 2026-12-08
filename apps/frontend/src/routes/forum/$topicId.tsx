@@ -921,8 +921,6 @@ function ForumTopicPage() {
   }
   const topic = topicQ.data
   const isQuestion = topic.kind === 'question'
-  const canAcceptAnswer =
-    isQuestion && isAuthenticated && (topic.author?.id === user?.id || isAdmin) && !topic.is_locked
   const shareDescription = topic.body
     .replace(/[#>*_`~]/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -936,6 +934,8 @@ function ForumTopicPage() {
     (user?.roles ?? []).some((role) =>
       ['editor', 'editor_in_chief', 'chief_editor', 'deputy_editor', 'section_editor', 'board_editor'].includes(role),
     )
+  const canAcceptAnswer =
+    isQuestion && isAuthenticated && (topic.author?.id === user?.id || canOperate) && !topic.is_locked
   const canDelete = isAuthenticated && (isAdmin || topic.author?.id === user?.id)
   const canEdit = isAuthenticated && topic.author?.id === user?.id && !topic.is_locked
   const following = followQ.data?.following ?? false
