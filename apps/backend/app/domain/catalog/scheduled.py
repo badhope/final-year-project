@@ -14,7 +14,7 @@ appear at ``publish_at`` with no notification to the author or followers.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy import CursorResult, select, update
@@ -116,7 +116,7 @@ async def mark_author_works_notified(
         )
         .values(publish_notified_at=now or utcnow())
     )
-    return int(cast(CursorResult, result).rowcount or 0)
+    return int(cast(CursorResult[Any], result).rowcount or 0)
 
 
 __all__ = ["mark_author_works_notified", "publish_due_author_works"]
