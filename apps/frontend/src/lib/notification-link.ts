@@ -190,7 +190,9 @@ export function notificationDestination(
           ? '去看被提到的那层'
           : type === 'forum.reaction'
             ? '看你的帖子'
-            : '看这一层'
+            : type === 'forum.answer_accepted'
+              ? '去看被采纳的回答'
+              : '看这一层'
       return {
         to: '/forum/$topicId',
         params: { topicId: String(topicId) },

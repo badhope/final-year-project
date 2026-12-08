@@ -62,6 +62,7 @@ _IN_APP_PREF_BY_TYPE = {
     "forum.moderation_sla": "in_app_forum",
     "forum.mention": "in_app_forum",
     "forum.reaction": "in_app_forum",
+    "forum.answer_accepted": "in_app_forum",
     "forum.report_result": "in_app_forum",
     "series.update": "in_app_publication",
 }

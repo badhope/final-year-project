@@ -93,8 +93,20 @@ class ForumTopic(Base, TenantScopedMixin):
     # 版主挑出来的精华：不是热榜，是「值得先读」的标记，跟置顶分开。
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 问答层：discussion 是主题讨论，question 是问题；答案复用帖子楼层。
+    kind: Mapped[str] = mapped_column(
+        String(12), nullable=False, default="discussion", server_default="discussion"
+    )
     # 反冗余计数：列表页直接读，避免每次 COUNT(replies)
     reply_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 问题只统计顶层回答；讨论帖保持 0，不影响旧列表。
+    answer_count: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # 作者采纳的回答；答案被删时由外键置空，不阻塞删除。
+    accepted_reply_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("forum_replies.id", ondelete="SET NULL"), nullable=True
+    )
     # 详情页打开次数。只用来做「活跃」排序的权重，不当作阅读量指标展示给作者。
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -132,6 +144,7 @@ class ForumTopic(Base, TenantScopedMixin):
             last_reply_at.desc(),
             "created_at",
         ),
+        Index("ix_forum_topics_tenant_kind", "tenant_id", "kind"),
     )
 
 

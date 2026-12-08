@@ -28,7 +28,7 @@ from app.core.db import get_db
 from app.core.site_settings import get_access_policy
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions
-from app.domain.forum.models import ForumTopic
+from app.domain.forum.models import ForumReply, ForumTopic
 from app.models import Tenant, User
 
 router = APIRouter(tags=["seo"])
@@ -779,35 +779,99 @@ async def build_index_html(
                 modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
                 published = published_dt.date().isoformat()
                 modified = modified_dt.date().isoformat()
-                title = f"{topic.title} — 主题论坛 · {SITE_NAME}"
+                is_question = getattr(topic, "kind", "discussion") == "question"
+                title = (
+                    f"{topic.title} — 问题 · {SITE_NAME}"
+                    if is_question
+                    else f"{topic.title} — 主题论坛 · {SITE_NAME}"
+                )
                 description = (
-                    _excerpt(
-                        topic.body,
-                        200,
+                    _excerpt(topic.body, 200)
+                    or (
+                        f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
+                        if is_question
+                        else f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
                     )
-                    or f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
                 )
                 og_type = "article"
-                payload = {
-                    "@context": "https://schema.org",
-                    "@type": "DiscussionForumPosting",
-                    "headline": topic.title,
-                    "text": _excerpt(topic.body, 2000),
-                    "datePublished": published,
-                    "dateModified": modified,
-                    "author": {"@type": "Person", "name": author_name},
-                    "commentCount": topic.reply_count,
-                    "url": f"{root}/forum/{topic.id}",
-                    "mainEntityOfPage": {
-                        "@type": "WebPage",
-                        "@id": f"{root}/forum/{topic.id}",
-                    },
-                    "isPartOf": {"@id": f"{root}/#website"},
-                    "publisher": {"@id": f"{root}/#organization"},
-                    "isAccessibleForFree": True,
-                    "inLanguage": "zh-CN",
-                    "image": f"{root}/brand/rubbish-og.png",
-                }
+                if is_question:
+                    # QAPage is the rich-result shape for a question with answers.
+                    # Keep DiscussionForumPosting for legacy discussion topics.
+                    answer = (
+                        await db.execute(
+                            select(ForumReply)
+                            .where(
+                                ForumReply.id == topic.accepted_reply_id,
+                                ForumReply.topic_id == topic.id,
+                                ForumReply.deleted_at.is_(None),
+                            )
+                            .limit(1)
+                        )
+                    ).scalar_one_or_none()
+                    if answer is None:
+                        answer = (
+                            await db.execute(
+                                select(ForumReply)
+                                .where(
+                                    ForumReply.topic_id == topic.id,
+                                    ForumReply.parent_id.is_(None),
+                                    ForumReply.deleted_at.is_(None),
+                                )
+                                .order_by(ForumReply.created_at.asc())
+                                .limit(1)
+                            )
+                        ).scalar_one_or_none()
+                    question_entity = {
+                        "@type": "Question",
+                        "name": topic.title,
+                        "text": _excerpt(topic.body, 2000),
+                        "answerCount": topic.answer_count,
+                        "dateCreated": published,
+                        "author": {"@type": "Person", "name": author_name},
+                        "url": f"{root}/forum/{topic.id}",
+                    }
+                    if answer is not None:
+                        answer_entity = {
+                            "@type": "Answer",
+                            "text": _excerpt(answer.body, 2000),
+                            "dateCreated": (answer.created_at or published_dt).date().isoformat(),
+                            "url": f"{root}/forum/{topic.id}#reply-{answer.id}",
+                        }
+                        if topic.accepted_reply_id == answer.id:
+                            question_entity["acceptedAnswer"] = answer_entity
+                        else:
+                            question_entity["suggestedAnswer"] = [answer_entity]
+                    payload = {
+                        "@context": "https://schema.org",
+                        "@type": "QAPage",
+                        "mainEntity": question_entity,
+                        "url": f"{root}/forum/{topic.id}",
+                        "isPartOf": {"@id": f"{root}/#website"},
+                        "publisher": {"@id": f"{root}/#organization"},
+                        "inLanguage": "zh-CN",
+                        "image": f"{root}/brand/rubbish-og.png",
+                    }
+                else:
+                    payload = {
+                        "@context": "https://schema.org",
+                        "@type": "DiscussionForumPosting",
+                        "headline": topic.title,
+                        "text": _excerpt(topic.body, 2000),
+                        "datePublished": published,
+                        "dateModified": modified,
+                        "author": {"@type": "Person", "name": author_name},
+                        "commentCount": topic.reply_count,
+                        "url": f"{root}/forum/{topic.id}",
+                        "mainEntityOfPage": {
+                            "@type": "WebPage",
+                            "@id": f"{root}/forum/{topic.id}",
+                        },
+                        "isPartOf": {"@id": f"{root}/#website"},
+                        "publisher": {"@id": f"{root}/#organization"},
+                        "isAccessibleForFree": True,
+                        "inLanguage": "zh-CN",
+                        "image": f"{root}/brand/rubbish-og.png",
+                    }
                 if topic.view_count:
                     payload["interactionStatistic"] = {
                         "@type": "InteractionCounter",

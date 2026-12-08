@@ -25,7 +25,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 生产验收以当前 active 槽健康、`/api/health` 版本号、关键页面可打开为准。
 
-搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前含 285 篇公开作品与 28 个公开论坛主题；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical 与 `DiscussionForumPosting` / `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
+搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前含 285 篇公开作品与 28 个公开论坛主题；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical；讨论帖使用 `DiscussionForumPosting`，问题帖使用 `QAPage`，作者页使用 `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
 
 ## 三、当前信息架构
 
@@ -52,8 +52,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 ### 主题论坛
 
-- `/forum`：版块树、主题列表、发帖与草稿
-- `/forum/$topicId`：主题详情、楼层、引用、举报与版块移动
+- `/forum`：版块树、主题列表、发帖与草稿；可按「全部 / 问题 / 讨论」筛选，问题支持「待回答」
+- `/forum/$topicId`：讨论帖按时间楼层阅读；问题帖按「已采纳 → 质量分 → 时间」排回答，提问者可采纳一个顶层回答
+- 问答复用主题/楼层：`forum_topics.kind` 区分 `discussion` / `question`，`answer_count` 只统计顶层回答，`accepted_reply_id` 指向被采纳回答
 - 版块归属只认 `forum_topics.board_id`；`category` 冗余列已在迁移 093 删除
 - 历史帖图片走只读 `GET /api/forum/images/{name}`，不再接受新上传
 

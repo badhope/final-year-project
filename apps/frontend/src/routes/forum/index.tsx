@@ -89,7 +89,10 @@ interface ForumTopic {
   is_pinned: boolean
   is_featured?: boolean
   is_locked: boolean
+  kind?: 'discussion' | 'question'
   reply_count: number
+  answer_count?: number
+  accepted_reply_id?: number | null
   view_count?: number
   created_at: string
   last_reply_at: string | null
@@ -169,6 +172,7 @@ const ADMISSIONS_SEEK_BODY = `方向：
 interface ForumDraft {
   title: string
   body: string
+  kind?: 'discussion' | 'question'
   board_id: number | null
   paper_id: number | null
   is_fictional: boolean
@@ -184,6 +188,7 @@ function readForumDraft(): ForumDraft | null {
     return {
       title: value.title,
       body: value.body,
+      kind: value.kind === 'question' ? 'question' : 'discussion',
       board_id: typeof value.board_id === 'number' ? value.board_id : null,
       paper_id: typeof value.paper_id === 'number' ? value.paper_id : null,
       is_fictional: value.is_fictional === true,
@@ -207,6 +212,7 @@ function saveForumDraft(draft: ForumDraft) {
 }
 
 type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following' | 'featured'
+type ForumKind = 'all' | 'question' | 'discussion'
 
 interface ReplyHit {
   reply_id: number
@@ -271,6 +277,7 @@ function ForumListPage() {
     prompt?: string
     locator?: string
     sort?: string
+    kind?: string
     q?: string
     view?: string
     compose?: number
@@ -288,6 +295,8 @@ function ForumListPage() {
         : search.sort === 'following'
           ? 'following'
           : 'latest'
+  const kindFilter: ForumKind =
+    search.kind === 'question' ? 'question' : search.kind === 'discussion' ? 'discussion' : 'all'
   const keyword = search.q ?? ''
   const [queryInput, setQueryInput] = useState(keyword)
 
@@ -311,6 +320,7 @@ function ForumListPage() {
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
   const [form, setForm] = useState({
+    kind: 'discussion' as 'discussion' | 'question',
     title: paperId ? `讨论：${(paperTitle || `作品 #${paperId}`).slice(0, 170)}` : '',
     body: paperId ? paperDraftBody(paperId) : '',
     board_id: null as number | null,
@@ -379,7 +389,7 @@ function ForumListPage() {
   const inAdmissions = boardWithin(boardSlug, 'admissions')
 
   const listQ = useQuery({
-    queryKey: ['forum', 'topics', boardSlug, page, sort, keyword],
+    queryKey: ['forum', 'topics', boardSlug, page, sort, kindFilter, keyword],
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
@@ -388,6 +398,7 @@ function ForumListPage() {
             page,
             page_size: 20,
             sort,
+            ...(kindFilter === 'all' ? {} : { kind: kindFilter }),
             ...(keyword ? { q: keyword } : {}),
           },
         })
@@ -407,7 +418,7 @@ function ForumListPage() {
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)
-      setForm({ title: '', body: '', board_id: null, paper_id: null, is_fictional: false, cover_image_url: null })
+      setForm({ kind: 'discussion', title: '', body: '', board_id: null, paper_id: null, is_fictional: false, cover_image_url: null })
       setDraftSavedAt(null)
       try {
         window.localStorage.removeItem(FORUM_DRAFT_KEY)
@@ -457,6 +468,7 @@ function ForumListPage() {
     title?: string
     body?: string
     boardId?: number | null
+    kind?: 'discussion' | 'question'
   }) => {
     if (!isAuthenticated) {
       void navigate({ to: '/login', search: { redirect: '/forum' } })
@@ -469,6 +481,7 @@ function ForumListPage() {
         ? usableDraft.board_id
         : null
     setForm({
+      kind: seed?.kind ?? usableDraft?.kind ?? 'discussion',
       title:
         seed?.title ??
         (paperId
@@ -610,6 +623,33 @@ function ForumListPage() {
             </div>
           </div>
 
+            <div className="flex items-center gap-1 overflow-x-auto border-b px-3 pt-2.5">
+              {[
+                { key: 'all' as const, label: '全部', icon: MessageSquare },
+                { key: 'question' as const, label: '问题', icon: CircleHelp },
+                { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
+              ].map(({ key, label, icon: Icon }) => {
+                const active = kindFilter === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updateSearch({ kind: key === 'all' ? undefined : key, page: 1 })}
+                    className={cn(
+                      'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-medium transition-colors',
+                      active
+                        ? 'bg-foreground text-background'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+
             <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div
                 role="tablist"
@@ -620,6 +660,7 @@ function ForumListPage() {
                   { key: 'latest' as const, label: '最新', icon: Clock3 },
                   { key: 'hot' as const, label: '活跃', icon: Flame },
                   { key: 'featured' as const, label: '精华', icon: Star },
+                  { key: 'unanswered' as const, label: kindFilter === 'question' ? '待回答' : '零回应', icon: CircleHelp },
                   ...(isAuthenticated
                     ? [{ key: 'following' as const, label: '关注', icon: Bell }]
                     : []),
@@ -1035,6 +1076,11 @@ function ForumListPage() {
                           </span>
                         ) : null}
                         {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
+                        {t.kind === 'question' ? (
+                          <span className="shrink-0 rounded bg-amber-500/10 px-1 text-[9px] font-medium leading-4 text-amber-700 dark:text-amber-300">
+                            问题
+                          </span>
+                        ) : null}
                         <Link
                           to="/forum/$topicId"
                           params={{ topicId: String(t.id) }}
@@ -1090,8 +1136,8 @@ function ForumListPage() {
                         ) : null}
                         <span className="ml-auto flex shrink-0 items-center gap-2.5 tabular-nums">
                           <span className="inline-flex items-center gap-1">
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            {t.reply_count}
+                            {t.kind === 'question' ? <CircleHelp className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />}
+                            {t.kind === 'question' ? (t.answer_count ?? 0) : t.reply_count}
                           </span>
                           {(t.view_count ?? 0) > 0 ? (
                             <span className="hidden items-center gap-1 sm:inline-flex">
@@ -1188,8 +1234,10 @@ function ForumListPage() {
         >
           <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">新主题帖</p>
-              <DialogTitle className="mt-1 text-xl tracking-tight">写一个新主题帖</DialogTitle>
+              <p className="text-xs text-muted-foreground">{form.kind === 'question' ? '新问题' : '新主题帖'}</p>
+              <DialogTitle className="mt-1 text-xl tracking-tight">
+                {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
+              </DialogTitle>
             </div>
             <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="关闭说话">
               <X className="h-4 w-4" />
@@ -1198,8 +1246,32 @@ function ForumListPage() {
 
           <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-[780px] space-y-5 py-2">
+              <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
+                {[
+                  { key: 'discussion' as const, label: '发起讨论' },
+                  { key: 'question' as const, label: '提出问题' },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, kind: option.key }))}
+                    className={cn(
+                      'min-h-8 rounded-full px-3 font-medium transition-colors',
+                      form.kind === option.key
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+                <span className="ml-1 hidden text-[11px] text-muted-foreground sm:inline">
+                  问题会按回答质量排序，并可采纳一个答案。
+                </span>
+              </div>
+
               <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
-                {['1 写主题帖', '2 预览确认', '3 自动流转'].map((label, index) => (
+                {[form.kind === 'question' ? '1 写问题' : '1 写主题帖', '2 预览确认', '3 自动流转'].map((label, index) => (
                   <div key={label} className="flex items-center gap-1.5 rounded-lg bg-background px-2 py-1.5">
                     <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">{index + 1}</span>
                     {label}
@@ -1217,7 +1289,7 @@ function ForumListPage() {
                 }}
                 maxLength={200}
                 rows={1}
-                placeholder="标题：这个主题帖想聊什么"
+                placeholder={form.kind === 'question' ? '标题：把你的问题一句话说清楚' : '标题：这个主题帖想聊什么'}
                 aria-label="主题帖标题"
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
@@ -1327,7 +1399,11 @@ function ForumListPage() {
                   minHeight={520}
                   textareaRef={bodyRef}
                   onSubmitShortcut={publishTopic}
-                  placeholder="把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。"
+                  placeholder={
+                    form.kind === 'question'
+                      ? '补充背景、你已经试过什么、卡在哪；回答者需要这些才能给出有用的答案。支持标题、引用、列表、表情和图片。'
+                      : '把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。'
+                  }
                 />
               </Suspense>
             </div>
@@ -1347,7 +1423,7 @@ function ForumListPage() {
                   onClick={publishTopic}
                   disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2}
                 >
-                  {createMut.isPending ? '提交中…' : '发布主题帖'}
+                  {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
                 </Button>
               </div>
             </div>

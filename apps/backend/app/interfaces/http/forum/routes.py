@@ -94,6 +94,8 @@ class PassageOut(BaseModel):
 class TopicCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # question 复用主题帖：顶层回帖是回答，楼中楼仍是评论。
+    kind: Literal["discussion", "question"] = "discussion"
     title: str = Field(min_length=2, max_length=200)
     # 页边讨论可以只有一个问题：引文本身就是上下文，所以带 passage 时正文可空。
     body: str = Field(default="", max_length=20000)
@@ -156,10 +158,13 @@ class TopicOut(BaseModel):
     board_slug: str | None = None
     board_name: str | None = None
     board_path: str | None = None
+    kind: str = "discussion"
     is_pinned: bool
     is_featured: bool = False
     is_locked: bool
     reply_count: int
+    answer_count: int = 0
+    accepted_reply_id: int | None = None
     view_count: int = 0
     created_at: datetime
     last_reply_at: datetime | None
@@ -414,6 +419,7 @@ def _topic_out(
         title=t.title,
         body=t.body,
         is_fictional=t.is_fictional,
+        kind=getattr(t, "kind", "discussion") or "discussion",
         cover_image_url=getattr(t, "cover_image_url", None),
         board_id=t.board_id,
         board_slug=board.slug if board else None,
@@ -423,6 +429,8 @@ def _topic_out(
         is_featured=getattr(t, "is_featured", False),
         is_locked=t.is_locked,
         reply_count=t.reply_count,
+        answer_count=getattr(t, "answer_count", 0) or 0,
+        accepted_reply_id=getattr(t, "accepted_reply_id", None),
         view_count=getattr(t, "view_count", 0) or 0,
         created_at=t.created_at,
         last_reply_at=t.last_reply_at,
@@ -449,6 +457,18 @@ def _excerpt(text: str, limit: int = 140) -> str:
     if len(flat) <= limit:
         return flat
     return flat[:limit].rstrip() + "…"
+
+
+def _answer_quality(reactions: dict[str, int] | None) -> int:
+    """回答质量分：赞同/有帮助/有启发最重，收藏次之，有意思只作轻加权。"""
+    counts = reactions or {}
+    return (
+        counts.get("agree", 0) * 4
+        + counts.get("helpful", 0) * 3
+        + counts.get("insightful", 0) * 3
+        + counts.get("bookmark", 0) * 2
+        + counts.get("interesting", 0) * 1
+    )
 
 
 def _reply_out(
@@ -626,6 +646,9 @@ async def list_topics(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     paper_id: int | None = Query(default=None, ge=1),
+    kind: Literal["all", "discussion", "question"] = Query(
+        default="all", description="all / 主题讨论 / 问题"
+    ),
     q: str | None = Query(
         default=None, min_length=1, max_length=80, description="标题或正文关键词"
     ),
@@ -679,8 +702,15 @@ async def list_topics(
                 data=[], meta={"total": 0, "page": page, "page_size": page_size, "total_pages": 0}
             )
         stmt = stmt.where(ForumTopic.board_id.in_(_subtree_ids(list(all_boards), root)))
+    if kind != "all":
+        stmt = stmt.where(ForumTopic.kind == kind)
     if sort == "unanswered":
-        stmt = stmt.where(ForumTopic.reply_count == 0)
+        stmt = stmt.where(
+            or_(
+                and_(ForumTopic.kind == "question", ForumTopic.answer_count == 0),
+                and_(ForumTopic.kind != "question", ForumTopic.reply_count == 0),
+            )
+        )
     elif sort == "featured":
         stmt = stmt.where(ForumTopic.is_featured.is_(True))
     elif sort == "following":
@@ -1188,22 +1218,41 @@ async def list_replies(
         ForumReply.tenant_id == tenant_id,
         ForumReply.deleted_at.is_(None),
     ]
-    if before_id is not None:
-        conditions.append(ForumReply.id < before_id)
-    rows = (
-        (
-            await db.execute(
-                select(ForumReply)
-                .where(*conditions)
-                .order_by(ForumReply.id.desc())
-                .limit(limit + 1)
+    is_question = getattr(topic, "kind", "discussion") == "question"
+    if is_question:
+        # 回答按采纳与质量排序，不能像楼层那样只取最近一页：被采纳的答案
+        # 可能很早就写下。当前规模一次性取回，后续再换游标分页。
+        rows = (
+            (
+                await db.execute(
+                    select(ForumReply)
+                    .where(*conditions)
+                    .order_by(ForumReply.id.asc())
+                    .limit(501)
+                )
             )
+            .scalars()
+            .all()
         )
-        .scalars()
-        .all()
-    )
-    has_more = len(rows) > limit
-    rows = list(reversed(rows[:limit]))
+        has_more = len(rows) > 500
+        rows = list(rows[:500])
+    else:
+        if before_id is not None:
+            conditions.append(ForumReply.id < before_id)
+        rows = (
+            (
+                await db.execute(
+                    select(ForumReply)
+                    .where(*conditions)
+                    .order_by(ForumReply.id.desc())
+                    .limit(limit + 1)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        has_more = len(rows) > limit
+        rows = list(reversed(rows[:limit]))
     response.headers["X-Has-More"] = "1" if has_more else "0"
     authors = await _author_map(db, {r.author_id for r in rows})
     counts, viewers = await _reaction_summary(
@@ -1214,6 +1263,26 @@ async def list_replies(
     )
     moderator = await _is_moderator(db, current_user)
     viewer_id = current_user.id if current_user else None
+    if is_question:
+        # 顶层回答排序：已采纳 > 质量分 > 时间；每条回答下的评论保持时间正序。
+        roots = [r for r in rows if r.parent_id is None]
+        children: dict[int, list[ForumReply]] = {}
+        for r in rows:
+            if r.parent_id is not None:
+                children.setdefault(r.parent_id, []).append(r)
+        roots.sort(
+            key=lambda r: (
+                0 if getattr(topic, "accepted_reply_id", None) == r.id else 1,
+                -_answer_quality(counts.get(r.id)),
+                r.created_at,
+                r.id,
+            )
+        )
+        ordered: list[ForumReply] = []
+        for root in roots:
+            ordered.append(root)
+            ordered.extend(children.get(root.id, []))
+        rows = ordered
     # 摘录要连被删的父楼一起查：父楼没了，回它的那句话仍该看得见。
     parent_ids = {r.parent_id for r in rows if r.parent_id}
     parent_bodies = {r.id: r.body for r in rows if r.id in parent_ids}
@@ -1329,6 +1398,7 @@ async def create_topic(
         author_id=current_user.id,
         title=payload.title.strip(),
         body=payload.body.strip(),
+        kind=payload.kind,
         is_fictional=payload.is_fictional,
         cover_image_url=_clean_cover(payload.cover_image_url),
         board_id=board.id,
@@ -1439,6 +1509,7 @@ async def create_reply(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
 
     parent_id = payload.parent_id
+    is_root_answer = parent_id is None
     parent_author_id: int | None = None
     if parent_id is not None:
         parent = (
@@ -1471,8 +1542,10 @@ async def create_reply(
         avatar_url=current_user.avatar_url,
     )
     db.add(reply)
-    # 反冗余计数与最近活跃时间在同一事务里更新
+    # 反冗余计数与最近活跃时间在同一事务里更新；问题只把顶层计为回答。
     topic.reply_count += 1
+    if is_root_answer:
+        topic.answer_count += 1
     topic.last_reply_at = utcnow()
     await db.flush()
     # 回帖通知主题作者、被回复楼层作者和所有关注本帖的人；自己回自己不通知。
@@ -1670,6 +1743,85 @@ async def edit_reply(
     )
 
 
+@router.post("/topics/{topic_id}/accept/{reply_id}")
+async def accept_answer(
+    topic_id: int,
+    reply_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, int]:
+    """提问者采纳一个顶层回答；版主可代为采纳，不能采纳评论。"""
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="问题不存在")
+    if topic.kind != "question":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="只有问题帖可以采纳回答"
+        )
+    moderator = await _is_moderator(db, current_user)
+    if topic.author_id != current_user.id and not moderator:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有提问者可以采纳回答")
+    if topic.is_locked and not moderator:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问题已锁定，无法采纳")
+    reply = (
+        await db.execute(
+            select(ForumReply).where(
+                ForumReply.id == reply_id,
+                ForumReply.topic_id == topic_id,
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if reply is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="回答不存在")
+    if reply.parent_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="只能采纳顶层回答，不能采纳评论"
+        )
+    topic.accepted_reply_id = reply.id
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="forum.answer.accept",
+            target_type="forum_reply",
+            target_id=str(reply.id),
+            payload={"topic_id": topic_id, "moderator": moderator},
+        )
+    )
+    if reply.author_id != current_user.id:
+        from app.domain.notifications import services as notifications
+
+        answer_author = (
+            await db.execute(select(User).where(User.id == reply.author_id))
+        ).scalar_one_or_none()
+        if answer_author is not None:
+            prefs = notifications.merged_prefs(answer_author)
+            if prefs.get("in_app_forum"):
+                await notifications.create(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=answer_author.id,
+                    type_="forum.answer_accepted",
+                    title=f"你的回答被采纳了：{topic.title[:80]}",
+                    body=f"{current_user.display_name or current_user.username} 采纳了你的回答。",
+                    related_type="forum_topic_reply",
+                    related_id=f"{topic.id}:{reply.id}",
+                )
+    await db.commit()
+    return {"topic_id": topic.id, "accepted_reply_id": reply.id}
+
+
 @router.delete("/topics/{topic_id}/replies/{reply_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_reply(
     topic_id: int,
@@ -1699,8 +1851,15 @@ async def delete_reply(
     )
     for child in children:
         child.parent_id = reply.parent_id
+    was_root = reply.parent_id is None
     reply.deleted_at = utcnow()
     topic.reply_count = max(0, topic.reply_count - 1)
+    if was_root:
+        # 删除根回答时，子评论会挂到上一层（这里就是顶层），所以计数要
+        # 减一再加回被提升的子树，保证 answer_count 与顶层行数一致。
+        topic.answer_count = max(0, topic.answer_count - 1 + len(children))
+    if topic.accepted_reply_id == reply.id:
+        topic.accepted_reply_id = None
     db.add(
         AuditLog(
             tenant_id=tenant_id,

@@ -1,3 +1,14 @@
+## [1.36.0] — 2026-12-08
+
+- 变化（问答模型）：论坛主题增加 `kind`（`discussion` / `question`），问题复用现有楼层：顶层回帖是回答，楼中楼仍是评论；新增 `answer_count` 只统计顶层回答，`accepted_reply_id` 记录被采纳答案。
+- 变化（采纳答案）：新增 `POST /api/forum/topics/{id}/accept/{reply_id}`，只有提问者或版主可采纳顶层回答；采纳后通知回答者，删除被采纳回答会自动解除采纳。
+- 变化（回答排序）：问题页回答按「已采纳 → 质量分 → 时间」排序；质量分按赞同 4、有帮助 3、受启发 3、收藏 2、有意思 1 加权，评论仍按时间附在对应回答下。
+- 变化（问题分发）：论坛列表增加「全部 / 问题 / 讨论」筛选与「待回答」排序；问题卡显示回答数，不再把评论计入回答数。
+- 变化（写作入口）：写作台增加「发起讨论 / 提出问题」切换，问题标题/正文提示与发布按钮同步切换；本地草稿记住类型。
+- 变化（收录）：问题页结构化数据从 `DiscussionForumPosting` 切换为 `QAPage`，包含 `answerCount`、`acceptedAnswer` 或 `suggestedAnswer`，问题仍进入 `sitemap.xml`。
+- 技术（迁移）：`100_forum_questions` 增加 `forum_topics.kind`、`answer_count`、`accepted_reply_id` 与 `(tenant_id, kind)` 索引，并按历史顶层回帖回填 `answer_count`。
+- 测试（接口）：新增问答定向 `6 passed`，覆盖回答计数、采纳权限、讨论不可采纳、列表筛选、质量排序与 QAPage。
+
 ## [1.35.3] — 2026-12-08
 
 - 变化（百度验证）：百度控制台重新添加站点后签发了新 token，首页标签更新为 `codeva-Eg1a92YhCj`，移除旧 `codeva-LyvE4swGEZ`。

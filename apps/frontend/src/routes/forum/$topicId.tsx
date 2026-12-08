@@ -84,7 +84,10 @@ interface ForumTopic {
   paper_id?: number | null
   passage?: Passage | null
   has_passage?: boolean
+  kind?: 'discussion' | 'question'
   reply_count: number
+  answer_count?: number
+  accepted_reply_id?: number | null
   created_at: string
   last_reply_at: string | null
   moderation_status?: string | null
@@ -143,6 +146,17 @@ const REACTIONS: {
 ]
 
 const REPORT_REASONS = ['垃圾广告', '不友善内容', '违法违规', '其他']
+
+function answerQuality(reactions?: Record<string, number>): number {
+  const counts = reactions ?? {}
+  return (
+    (counts.agree ?? 0) * 4 +
+    (counts.helpful ?? 0) * 3 +
+    (counts.insightful ?? 0) * 3 +
+    (counts.bookmark ?? 0) * 2 +
+    (counts.interesting ?? 0) * 1
+  )
+}
 
 function flattenBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth: number }> {
   return nodes.flatMap((node) => [
@@ -219,6 +233,10 @@ function ReplyCard({
   onReply,
   onReport,
   inlineReply,
+  isAccepted,
+  canAccept,
+  onAccept,
+  acceptPending,
 }: {
   reply: ForumReply
   isRoot: boolean
@@ -228,6 +246,10 @@ function ReplyCard({
   onReply: (reply: ForumReply) => void
   onReport: (target: { reply_id: number; reason: string }) => void
   inlineReply?: ReactNode
+  isAccepted?: boolean
+  canAccept?: boolean
+  onAccept?: (reply: ForumReply) => void
+  acceptPending?: boolean
 }) {
   const { isAuthenticated, user } = useAuth()
   const qc = useQueryClient()
@@ -270,6 +292,7 @@ function ReplyCard({
       id={`reply-${reply.id}`}
       className={cn(
         'scroll-mt-24',
+        isAccepted ? 'border-primary/40 bg-primary/[0.02]' : '',
         isRoot ? '' : 'reply-child',
       )}
     >
@@ -297,6 +320,12 @@ function ReplyCard({
               {reply.author?.verified ? (
                 <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
               ) : null}
+              {isAccepted && (
+                <Badge className="h-4 gap-0.5 bg-primary/10 px-1 text-[10px] text-primary hover:bg-primary/10">
+                  <Star className="h-2.5 w-2.5" />
+                  已采纳
+                </Badge>
+              )}
               {isTopicAuthor && (
                 <Badge variant="outline" className="h-4 px-1 text-[10px]">
                   主题帖作者
@@ -420,6 +449,19 @@ function ReplyCard({
             reactions={reply.reactions}
             viewer={reply.viewer_reactions}
           />
+          {canAccept && (
+            <Button
+              type="button"
+              size="sm"
+              variant={isAccepted ? 'ghost' : 'default'}
+              disabled={acceptPending}
+              onClick={() => onAccept?.(reply)}
+              className="ml-auto h-7 gap-1 rounded-full px-2 text-[11px]"
+            >
+              <Star className="h-3.5 w-3.5" />
+              {isAccepted ? '已采纳' : acceptPending ? '采纳中…' : '采纳回答'}
+            </Button>
+          )}
           {canReply && (
             <Button
               type="button"
@@ -725,6 +767,17 @@ function ForumTopicPage() {
   const requestReport = (target: { topic_id?: number; reply_id?: number; reason: string }) =>
     setPendingReport(target)
 
+  const acceptAnswerMut = useMutation({
+    mutationFn: async (reply: ForumReply) =>
+      (await api.post(`/forum/topics/${id}/accept/${reply.id}`)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['forum', 'topic', id] })
+      void qc.invalidateQueries({ queryKey: ['forum', 'replies', id] })
+      toast.success('已采纳这个回答')
+    },
+    onError: (err) => toast.error(extractError(err, '采纳失败')),
+  })
+
   const threads = useMemo(() => {
     const roots = allReplies.filter((r) => !r.parent_id)
     const children = new Map<number, ForumReply[]>()
@@ -734,8 +787,19 @@ function ForumTopicPage() {
       list.push(r)
       children.set(r.parent_id, list)
     }
+    const question = topicQ.data?.kind === 'question'
+    const acceptedId = topicQ.data?.accepted_reply_id
+    if (question) {
+      roots.sort((a, b) => {
+        const acceptedDiff = (acceptedId === a.id ? 0 : 1) - (acceptedId === b.id ? 0 : 1)
+        if (acceptedDiff !== 0) return acceptedDiff
+        const scoreDiff = answerQuality(b.reactions) - answerQuality(a.reactions)
+        if (scoreDiff !== 0) return scoreDiff
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      })
+    }
     return roots.map((root) => ({ root, children: children.get(root.id) ?? [] }))
-  }, [allReplies])
+  }, [allReplies, topicQ.data?.kind, topicQ.data?.accepted_reply_id])
 
   // 深链落到的楼层可能比首屏那页更早：先补一页把这一层取回来，再滚。
   useEffect(() => {
@@ -834,7 +898,7 @@ function ForumTopicPage() {
           </Button>
           <Button size="sm" onClick={sendReply} disabled={replyMut.isPending || reply.trim().length < 1}>
             <Send className="h-4 w-4" />
-            {replyMut.isPending ? '发布中…' : '回应'}
+            {replyMut.isPending ? '发布中…' : isQuestion ? '发布回答' : '回应'}
           </Button>
         </div>
       </div>
@@ -856,6 +920,9 @@ function ForumTopicPage() {
     return <ErrorState message="主题帖不存在或已被删除" onRetry={() => topicQ.refetch()} />
   }
   const topic = topicQ.data
+  const isQuestion = topic.kind === 'question'
+  const canAcceptAnswer =
+    isQuestion && isAuthenticated && (topic.author?.id === user?.id || isAdmin) && !topic.is_locked
   const shareDescription = topic.body
     .replace(/[#>*_`~]/g, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -927,6 +994,11 @@ function ForumTopicPage() {
                 置顶
               </Badge>
             )}
+            {isQuestion && (
+              <Badge className="gap-1 bg-amber-500/10 text-amber-700 hover:bg-amber-500/10 dark:text-amber-300">
+                问题 · {topic.answer_count ?? 0} 回答
+              </Badge>
+            )}
             <Badge variant="outline">{topic.board_name ?? '主题帖'}</Badge>
             {topic.moderation_status && topic.moderation_status !== 'published' ? (
               <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
@@ -994,7 +1066,7 @@ function ForumTopicPage() {
                 onClick={() => setComposerOpen(true)}
               >
                 <MessageSquare className="h-3.5 w-3.5" />
-                写回应
+                {isQuestion ? '写回答' : '写回应'}
               </Button>
             ) : null}
             {isAuthenticated && (
@@ -1065,17 +1137,17 @@ function ForumTopicPage() {
       </section>
 
       <section className="sheet topic-replies">
-        <h2>{`楼层互动（${topic.reply_count}）`}</h2>
+        <h2>{isQuestion ? `回答（${topic.answer_count ?? topic.reply_count}）` : `楼层互动（${topic.reply_count}）`}</h2>
         {repliesQ.isLoading ? (
           <LoadingSkeleton rows={4} />
         ) : !allReplies.length ? (
           <EmptyState
-            title={statusPending ? '核验通过后开放楼层互动' : '还没有楼层互动'}
-            description={statusPending ? '当前主题帖在运营人工核验中，通过后会自动开放楼层互动。' : '你可以成为第一个参与讨论的人。'}
+            title={statusPending ? '核验通过后开放互动' : isQuestion ? '还没有回答' : '还没有楼层互动'}
+            description={statusPending ? '当前主题帖在运营人工核验中，通过后会自动开放互动。' : isQuestion ? '把你的经验或判断写下来，成为第一个回答的人。' : '你可以成为第一个参与讨论的人。'}
           />
         ) : (
           <div className="space-y-3">
-            {hasOlder && (
+            {!isQuestion && hasOlder && (
               <div className="flex justify-center">
                 <Button
                   variant="outline"
@@ -1104,6 +1176,12 @@ function ForumTopicPage() {
                   onReply={startReply}
                   onReport={requestReport}
                   inlineReply={renderInlineReply(root)}
+                  isAccepted={isQuestion && topic.accepted_reply_id === root.id}
+                  canAccept={
+                    canAcceptAnswer && topic.accepted_reply_id !== root.id
+                  }
+                  onAccept={(reply) => acceptAnswerMut.mutate(reply)}
+                  acceptPending={acceptAnswerMut.isPending}
                 />
                 {children.length > 0 && (
                   <div className="space-y-2">
@@ -1164,7 +1242,7 @@ function ForumTopicPage() {
                       disabled={replyMut.isPending || reply.trim().length < 1}
                     >
                       <Send className="h-4 w-4" />
-                      {replyMut.isPending ? '发布中…' : '回应'}
+                      {replyMut.isPending ? '发布中…' : isQuestion ? '发布回答' : '回应'}
                     </Button>
                   </div>
                 </>
