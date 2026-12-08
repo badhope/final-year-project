@@ -441,7 +441,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 }
 
 /* 拉链开合（Zipper reveal 的点击版）：中缝收缩，齿留在外面。 */
-.zip-reveal { --z: .7; position: relative; }
+.zip-reveal { --z: .85; position: relative; }
 .zip-reveal[data-open='true'] { --z: 1; }
 .zip-body { clip-path: inset(calc((1 - var(--z)) * 44%) 0 calc((1 - var(--z)) * 44%) 0); transition: clip-path .55s cubic-bezier(.2, .8, .2, 1); }
 @media (prefers-reduced-motion: reduce) { .zip-body { transition: none; } }
