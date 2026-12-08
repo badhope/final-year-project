@@ -63,6 +63,23 @@ if curl -sS -o /dev/null -m 5 http://127.0.0.1:7700/health 2>/dev/null; then
   [ "$meili_status" = "available" ] || bad "meilisearch status=$meili_status"
 fi
 
+# 2c) 明文 HTTP 必须 301 到 HTTPS；200 说明有人还能拿明文页面
+http_code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "http://${BASE#https://}/" 2>/dev/null || echo 000)
+[ "$http_code" = "301" ] || bad "http:// 未跳转 (code=$http_code)"
+
+# 2d) RELEASE 与 health 版本必须一致：不一致说明部署记录和实际服务脱节
+if [ -r /opt/rubbish-app/RELEASE ]; then
+  rel_version=$(sed -n 's/^version=//p' /opt/rubbish-app/RELEASE | head -1)
+  [ -n "$rel_version" ] && [ "$rel_version" = "$version" ] || bad "RELEASE($rel_version) != health($version)"
+
+  # 2e) 当前入口 chunk 必须可访问：换 assets 后入口 404 就是白屏
+  asset=$(sed -n 's/^static_asset=//p' /opt/rubbish-app/RELEASE | head -1)
+  if [ -n "$asset" ]; then
+    a_code=$(curl -sS -L -m 15 -o /dev/null -w '%{http_code}' "$BASE/$asset" 2>/dev/null || echo 000)
+    [ "$a_code" = "200" ] || bad "入口 $asset=$a_code"
+  fi
+fi
+
 # 3) Public catalog count. /api/catalog/stats requires admin and returns 403
 # for anonymous probes; /api/explore/overview is the public surface.
 total=0

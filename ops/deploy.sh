@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# 【已弃用 2026-12-08】改用 ops/release.sh：本脚本是"静态替换 + systemctl restart"，
+# 重启窗 2–5 秒内必然产生 502，且会和并发发布互相覆盖。保留仅作蓝绿单元损坏时的兜底。
+#
 # 一条命令发布当前公网形态：本地构建 → 上传 → 服务器替换静态 → 重启 systemd → 健康门禁 → 预热。
 # 生产：rubbish-ops@103.116.247.174:/opt/rubbish-app，服务 rubbish-app.service，静态目录 static/。
 set -euo pipefail

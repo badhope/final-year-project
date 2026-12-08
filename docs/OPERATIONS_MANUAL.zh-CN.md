@@ -113,6 +113,7 @@
 2. 服务状态：`systemctl status rubbish-app --no-pager`。
 3. 最近日志：`journalctl -u rubbish-app -n 100 --no-pager`。
 4. 不要在生产库手工改表；先备份、再迁移、再复验。
+5. 发布期异常：先看 `/opt/rubbish-app/RELEASE` 与 `/opt/rubbish-app/.active-slot` 是否对得上（版本、槽位）。发布走 `bash ops/release.sh`；切流后验证失败用 `bash ops/rollback.sh`，不要手工 `systemctl restart`（重启窗 2–5 秒内会 502）。
 
 ## 九、禁止操作
 

@@ -44,5 +44,9 @@ echo "$tgt_slot" | sudo -n tee "$ACTIVE_FILE" >/dev/null
 if sudo -n systemctl is-active --quiet "$old_unit"; then
   sudo -n systemd-run --on-active=100 --unit="rubbish-rollback-drain-$(date +%s)" /bin/systemctl stop "$old_unit" >/dev/null 2>&1 || true
 fi
-echo "ROLLBACK_OK → $tgt_slot"
+# RELEASE 是"当前在服务的槽"的事实记录：回滚必须改它，否则运维看到的是上一次发布的版本
+ver=$(curl -fsS -m 5 -H 'Host: rubbish.argjiemi.cn' "http://127.0.0.1:$tgt_port/api/health" 2>/dev/null | grep -o '"version":"[^"]*"' | cut -d'"' -f4)
+sudo -n bash -lc "printf 'version=%s\nslot=%s\nrolled_back_at=%s\nnote=手动回滚到 %s 槽，迁移未反向\n' '$ver' '$tgt_slot' '$(date -Is)' '$tgt_slot' > $BLUE/RELEASE"
+sudo -n bash -lc "printf '%s rollback version=%s slot=%s\n' '$(date -Is)' '$ver' '$tgt_slot' >> $BLUE/RELEASE-LOG"
+echo "ROLLBACK_OK → $tgt_slot（health version=$ver）"
 REMOTE

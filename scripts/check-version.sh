@@ -7,6 +7,7 @@
 #   - VERSION
 #   - apps/backend/pyproject.toml        (version = "x.y.z")
 #   - apps/frontend/package.json         ("version": "x.y.z")
+#   - apps/frontend/package-lock.json    ("version": "x.y.z", top-level)
 #   - apps/backend/app/__init__.py       (__version__ = "x.y.z")
 #
 # Usage: scripts/check-version.sh        (exits 1 on drift)
@@ -28,12 +29,14 @@ check() {
 
 pyproject="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/backend/pyproject.toml | head -1)"
 pkgjson="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/frontend/package.json | head -1)"
+lockfile="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/frontend/package-lock.json | head -1)"
 dunder="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' apps/backend/app/__init__.py | head -1)"
 
 printf 'Version consistency (expected %s):\n' "$expected"
 check "VERSION" "repo root" "$expected"
 check "apps/backend/pyproject.toml" "backend package" "$pyproject"
 check "apps/frontend/package.json" "frontend package" "$pkgjson"
+check "apps/frontend/package-lock.json" "frontend lockfile" "$lockfile"
 check "apps/backend/app/__init__.py" "API __version__" "$dunder"
 
 if [ "$fail" -ne 0 ]; then

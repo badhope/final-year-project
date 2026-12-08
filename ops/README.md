@@ -1,21 +1,29 @@
 # 运维自动化
 
-> **当前生产形态**：`/opt/rubbish-app` + systemd `rubbish-app.service` + Nginx + PostgreSQL 容器 `rubbish-db-1`。本目录的 `deploy.sh` 默认发布当前公网 systemd 形态；仓库自带的 Docker Compose 只作本地/演练参考。
+> **当前生产形态**：`/opt/rubbish-app` + systemd `rubbish-app.service` + Nginx + PostgreSQL 容器 `rubbish-db-1`。发布统一走 `release.sh`（蓝绿、零停机）；`deploy.sh` 是旧的"替换 + 重启"脚本，已弃用。仓库自带的 Docker Compose 只作本地/演练参考。
 
 | 脚本 | 频率 | 作用 |
 |---|---|---|
 | `site-health.sh` | 每 5 分钟 | HTTP、HTML `no-cache`、`/api/health`、公开资源数、备份≤36h 且 `deploy` 可读、磁盘≤85%、systemd `rubbish-app` + `rubbish-db-1`、Meilisearch sidecar 状态 |
 | `site-refresh.sh` | 每日 04:10 | 首页/内容库/合集/发现/论坛/关于/公开 API + 概览推荐 5 篇预热；登录墙版本不预热 sitemap/RSS |
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
+| `rubbish-backup.sh` | 每日 03:16（systemd timer） | **生产备份权威副本**：`db-*.dump` + `uploads-*.tar.gz` + `config-*.tar.gz`（`.env`、nginx vhost、systemd 单元与 drop-in、`/usr/local/lib/rubbish-ops`、cron 配置），保留 14 天；config 归档 0600 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
-| `deploy-zero.sh` | 手动/CI | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
-| `deploy.sh` | 手动/CI | **仅前端静态**发版：构建、服务器旧静态快照、`rsync --delete` 替换、健康门禁、失败自动回滚、预热、只留 3 份快照；不重启后端 |
+| `release.sh` | 手动（唯一入口） | **发布只走这一个**：本地+远端双 `flock`；预检版本五处一致、迁移单 head、HEAD 已推到 main；构建后校验入口资源；静态增量发布；蓝绿切流；上线五项验证；失败给出回滚命令 |
+| `deploy-zero.sh` | 由 `release.sh` 调用 | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
+| `deploy-static.sh` | 由 `release.sh` 调用 | 静态产物发布：线上旧 `assets/` 并进新产物（只增不删），回滚目录留 3 份 |
+| `rollback.sh` | 手动 | 把流量切回另一槽，更新 `RELEASE` 与 `RELEASE-LOG`；不做反向迁移 |
+| `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`/`pyproject`、前端 `package.json`/`package-lock` 共 5 处 |
+| `dkim-setup.sh` | 一次性 | 从 `/etc/rubbish-dkim/app1.key` 导出公钥并打印 DNS TXT 记录，DNS 生效后可打开 `.env` 的 DKIM 开关 |
+| `deploy.sh` | **已弃用** | 旧的"静态替换 + `systemctl restart`"脚本，每次有 2–5 秒 502；只在蓝绿单元损坏时兜底，修好立刻回到 `release.sh` |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
 | `install-automation.sh` | 一次性 | 把 health/refresh 安装到 `/usr/local/lib/rubbish-ops`，幂等写 `/etc/cron.d/rubbish-automation`；不重复备份演练 |
 
 日志：`/var/log/rubbish-health.log`、`/var/log/rubbish-refresh.log`、`/var/log/rubbish-telemetry.log`、`/var/log/rubbish-backup-verify.log`（生产备份日志 `/var/log/rubbish-backup.log`）。
+
+发布记录在 `/opt/rubbish-app/RELEASE`（当前版本、commit、静态入口、槽位）和 `/opt/rubbish-app/RELEASE-LOG`（每次发布/回滚一行）。`rubbish-health-alert.sh` 除"连续 3 次失败"外，还会在最近 300 条请求出现 ≥5 个 5xx 时告警（1 小时最多一次）；`site-health.sh` 同时校验 80 → 301、`RELEASE` 与 health 版本一致、当前入口 chunk 可访问。
 
 ## Web 层与可选依赖（生产实况）
 

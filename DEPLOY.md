@@ -21,25 +21,43 @@ The live host is not the Compose stack below. It runs:
 
 Do not re-add redirects for `/review` or `/editor/*`: those are live workbench routes, and a 301 makes them unreachable from the public domain. Update `infra/nginx-legacy-redirects.inc` whenever the live include changes.
 
-A frontend-only release replaces `/opt/rubbish-app/static` and does not need a restart. A backend release copies the changed `app/` files and restarts the service. Always keep the previous static directory and the previous file next to the new one.
+## Releases go through one entry point
+
+Use `bash ops/release.sh`. Do not rsync the static directory and `systemctl restart rubbish-app` by hand: a restart leaves a 2–5 second window of 502s (`connect() failed (111)` in the nginx error log) and concurrent releases overwrite each other.
+
+What the script does, in order:
+
+1. Takes a local `flock`; `deploy-zero.sh` takes a second one on the server. Two releases at once means one of them exits.
+2. Preflight: clean worktree, HEAD equal to `origin/main`, a single alembic head, version identical in all five files, version never goes backwards.
+3. Builds the frontend and verifies every `/assets/*` referenced by `index.html` exists.
+4. Publishes static assets through `deploy-static.sh`: `assets/` is append-only. Old hashes stay because a browser may still be running the previous page.
+5. Publishes the backend through `deploy-zero.sh`: new code lands in the idle slot (blue 8080 / green 8081), the old slot keeps serving, migrations run with `RUBBISH_MIGRATE_DATABASE_URL`, nginx switches only after the new slot reports the right version, the old slot stops 100 seconds later (keep-alive is 75s).
+6. Verifies health version, home page, new entry chunk, sitemap and `/api/catalog/stats`.
+
+Failure handling:
+
+- Migration, start or health failure: traffic never switches, the old slot keeps serving.
+- Switch succeeded but verification failed: `bash ops/rollback.sh` moves traffic back. There is no reverse migration, so migrations must stay additive.
+- A migration that really drops a column: split it into `ALEMBIC_PRE_TARGET` and `ALEMBIC_POST_TARGET` phases (see the header of `deploy-zero.sh`).
+
+Version numbers are `x.y.z` and only the last part moves. Change them with `bash ops/set-version.sh 1.37.6`, which writes `VERSION`, `__init__.py`, `pyproject.toml`, `package.json` and `package-lock.json` together.
 
 This host must have `libreoffice-writer`, `fonts-noto-cjk`, and `poppler-utils`: Word→PDF downloads use `soffice`, and without it the file endpoint returns 500. Admin system health checks `soffice`; `document_export` reports fail when it is missing.
 
 ```bash
-# on the build machine
-cd apps/frontend && npm run build
-tar -C dist -czf /tmp/rubbish-static.tgz .
+# full release (build + static + blue-green + verification)
+bash ops/release.sh
 
-# on the server (deploy user has sudo -n)
-stamp=$(date +%Y%m%d%H%M)
-cp -a /opt/rubbish-app/static "/opt/rubbish-app/static-$stamp"
-tar -xzf /tmp/rubbish-static.tgz -C /opt/rubbish-app/static
-curl -fsS -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/api/health
+# backend only (dist is already current)
+bash ops/release.sh --skip-frontend
+
+# preflight and build only, touches nothing
+bash ops/release.sh --dry-run
 ```
 
-If the health check fails, restore `"/opt/rubbish-app/static-$stamp"` and re-check. For backend changes, take a copy of the file before replacing it, run `systemctl restart rubbish-app`, then check the health version. Nginx changes require `nginx -t` before `nginx -s reload`.
+The manual "swap static + restart" procedure is a fallback for a broken blue-green unit only; return to `release.sh` as soon as it is fixed.
 
-Do not use `ops/deploy.sh` on this host: it is the Docker static-hot-swap reference. The systemd procedure is the one that applies here.
+Do not use `ops/deploy.sh` on this host: it is the deprecated "swap + restart" script. `ops/release.sh` is the only supported entry point.
 
 ## Requirements
 

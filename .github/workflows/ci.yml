@@ -28,6 +28,12 @@ jobs:
           enable-cache: true
       - name: Version consistency
         run: bash ../../scripts/check-version.sh
+      - name: Ops shell syntax
+        working-directory: .
+        run: |
+          for f in ops/*.sh scripts/*.sh infra/*.sh; do
+            [ -e "$f" ] && bash -n "$f"
+          done
       - name: Install dependencies
         run: uv sync --group dev --frozen
       - name: Lint

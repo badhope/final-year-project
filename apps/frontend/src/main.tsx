@@ -13,6 +13,7 @@ import { ProblemDialogHost } from './components/common/problem-dialog'
 import { initMonitoring, installGlobalErrorHandlers } from './lib/monitoring'
 import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
+import { PRELOAD_GUARD_KEY, decidePreloadReload } from './lib/preload-guard'
 // 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
@@ -20,20 +21,12 @@ import './index.css'
 // 那个文件已经被新版本替换掉时，Vite 会抛 vite:preloadError，表现为
 // 「点注册没反应」「切页面白屏」。这里整页刷新去拿新入口，而不是把错误丢给用户。
 // 60 秒内最多重试 2 次，防止服务端真的坏掉时刷新死循环。
-const PRELOAD_GUARD = 'rubbish-preload-guard'
 window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault()
   try {
-    event.preventDefault()
-    const now = Date.now()
-    const raw = sessionStorage.getItem(PRELOAD_GUARD)
-    const state = raw ? (JSON.parse(raw) as { n: number; t: number }) : { n: 0, t: now }
-    if (now - state.t > 60_000) {
-      state.n = 0
-      state.t = now
-    }
-    if (state.n >= 2) return
-    state.n += 1
-    sessionStorage.setItem(PRELOAD_GUARD, JSON.stringify(state))
+    const decision = decidePreloadReload(sessionStorage.getItem(PRELOAD_GUARD_KEY), Date.now())
+    if (!decision.reload) return
+    sessionStorage.setItem(PRELOAD_GUARD_KEY, JSON.stringify(decision.next))
     window.location.reload()
   } catch {
     window.location.reload()

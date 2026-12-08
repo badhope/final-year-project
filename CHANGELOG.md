@@ -1,3 +1,14 @@
+## [1.37.6] — 2026-12-08
+
+- 修复（备份缺口）：生产备份原先只有 DB + uploads，机器重建时缺 `.env`、nginx vhost、systemd 单元、运维脚本和 cron，站点起不来。`rubbish-backup` 增加 `config-*.tar.gz`（0600），仓库同步 `ops/rubbish-backup.sh`。
+- 增强（健康检查）：`site-health.sh` 现在校验 80 → 301、`RELEASE` 与 health 版本一致、当前入口 chunk 可访问；`RELEASE` 与实际槽位脱节会直接 DEGRADED。
+- 修正（版本检查）：`scripts/check-version.sh` 补上 `package-lock.json`，五处一致才通过；`release.sh` 直接复用它，CI 与发布不再各跑一套逻辑。
+- 修正（发布记录）：`RELEASE-LOG` 改写到 `/opt/rubbish-app/RELEASE-LOG`，不再落本地工作区；`RELEASE` 增加 `slot` 字段，回滚时同步更新版本与槽位。
+- 新增（DKIM 落地）：`ops/dkim-setup.sh` 从 `/etc/rubbish-dkim/app1.key` 导出公钥、打印 DNS TXT，DNS 生效后可 `--write` 打开 `.env` 开关——不需要企业邮管理员权限。
+- 新增（配置入库）：`infra/nginx/` 保存生产 nginx 站点与蓝绿 map 副本，服务器配置不再只存在于机器上。
+- 重构（前端）：`preloadError` 的"是否刷新"判断抽成 `lib/preload-guard.ts`，补 6 个单测（首次/窗口内第二次/第三次放弃/超窗重置/脏数据）。
+- 文档（联动）：`DEPLOY.md` / `DEPLOY.zh-CN.md` 发布章节、`ops/README.md` 脚本表与日志说明、`docs/OPERATIONS_MANUAL.zh-CN.md` 服务异常条目全部对齐；`ops/deploy.sh` 标记弃用，CI 增加 ops 脚本语法检查。
+
 ## [1.37.5] — 2026-12-08
 
 - 修复（旧 chunk 404 白屏）：线上日志里 `/assets/submissions-iEregwho.js`、`_resourceId-CyUfxW10.js` 这类旧 hash 仍被请求并 404，用户表现为切页无反应。新增 `vite:preloadError` 兜底：整页刷新拿新入口，60 秒内最多 2 次，防刷新死循环。
