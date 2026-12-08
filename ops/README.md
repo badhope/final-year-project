@@ -44,7 +44,14 @@
 
 发信走腾讯企业邮 relay（`smtp.exmail.qq.com`，账号 `info@rubbishasci.cn`），域名的 SPF 与 `_dmarc` 都在 DNSPod 上，但 `app1._domainkey` / `default._domainkey` 都没有记录——即 DKIM 从未生效。
 
-签名器在应用侧（`app/core/dkim.py`），所以密钥由我们自己保管，不依赖企业邮后台是否开通。三步：
+签名器在应用侧（`app/core/dkim.py`），所以密钥由我们自己保管，不依赖企业邮后台是否开通。私钥已在服务器 `/etc/rubbish-dkim/app1.key`，**只剩 DNS 记录和 .env 开关**——前者用一条命令拿到：
+
+```bash
+bash ops/dkim-setup.sh          # 打印可直接粘贴的 TXT，并检查 DNS 是否生效
+bash ops/dkim-setup.sh --write  # DNS 生效后写 .env，再走 release 让配置生效
+```
+
+手工三步（脚本不可用时）：
 
 1. 私钥放服务器：`/etc/rubbish-dkim/app1.key`（PEM，`0600 root:root`；已生成，直接复用即可）。
 2. 在 DNSPod 加 TXT 记录：主机记录 `app1._domainkey`，值为
