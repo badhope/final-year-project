@@ -576,9 +576,7 @@ async def following(
                         ReadingList.user_id.in_(followed_owner_ids),
                         ReadingList.visibility == "public",
                     )
-                    .options(
-                        selectinload(ReadingList.items).selectinload(ReadingListItem.resource)
-                    )
+                    .options(selectinload(ReadingList.items).selectinload(ReadingListItem.resource))
                     .order_by(ReadingList.updated_at.desc(), ReadingList.id.desc())
                     .limit(limit)
                 )
@@ -593,9 +591,7 @@ async def following(
             if item.resource is not None and item.resource.issue_id is not None
         }
         public_issue_ids = await visible_issue_ids(db, tenant_id, issue_ids)
-        series_owners = await _user_map(
-            db, {rl.user_id for rl in owned_lists if rl.user_id}
-        )
+        series_owners = await _user_map(db, {rl.user_id for rl in owned_lists if rl.user_id})
         for rl in owned_lists:
             public_items = [
                 item

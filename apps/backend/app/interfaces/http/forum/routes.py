@@ -1237,10 +1237,7 @@ async def list_replies(
         rows = (
             (
                 await db.execute(
-                    select(ForumReply)
-                    .where(*conditions)
-                    .order_by(ForumReply.id.asc())
-                    .limit(501)
+                    select(ForumReply).where(*conditions).order_by(ForumReply.id.asc()).limit(501)
                 )
             )
             .scalars()
@@ -1786,7 +1783,9 @@ async def invite_answer(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问题已锁定，无法邀请")
     visible = topic.moderation_status in VISIBLE_STATUS or topic.moderation_status is None
     if not visible:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问题还在核验，暂时不能邀请")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="问题还在核验，暂时不能邀请"
+        )
     invitee = (
         await db.execute(
             select(User).where(
@@ -1803,13 +1802,15 @@ async def invite_answer(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能邀请自己回答")
     already_answered = (
         await db.execute(
-            select(ForumReply.id).where(
+            select(ForumReply.id)
+            .where(
                 ForumReply.topic_id == topic_id,
                 ForumReply.tenant_id == tenant_id,
                 ForumReply.parent_id.is_(None),
                 ForumReply.author_id == invitee.id,
                 ForumReply.deleted_at.is_(None),
-            ).limit(1)
+            )
+            .limit(1)
         )
     ).scalar_one_or_none()
     if already_answered is not None:

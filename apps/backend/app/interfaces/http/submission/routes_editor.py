@@ -1361,9 +1361,7 @@ async def editor_decision(
             and new_resource.publish_at is None
         ):
             try:
-                if await is_public_resource(
-                    db, created_resource, entry.tenant_id, now
-                ):
+                if await is_public_resource(db, created_resource, entry.tenant_id, now):
                     await notify_publication(
                         db,
                         tenant_id=entry.tenant_id,

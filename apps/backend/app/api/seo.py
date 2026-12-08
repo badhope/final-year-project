@@ -785,13 +785,10 @@ async def build_index_html(
                     if is_question
                     else f"{topic.title} — 主题论坛 · {SITE_NAME}"
                 )
-                description = (
-                    _excerpt(topic.body, 200)
-                    or (
-                        f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
-                        if is_question
-                        else f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
-                    )
+                description = _excerpt(topic.body, 200) or (
+                    f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
+                    if is_question
+                    else f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
                 )
                 og_type = "article"
                 if is_question:

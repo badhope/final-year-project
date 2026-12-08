@@ -80,16 +80,22 @@ async def test_scheduled_work_notifies_once_when_public(
     assert stats == {"due": 1, "notified": 1, "waiting": 0}
     await db_session.refresh(submission)
     assert submission.publish_notified_at is not None
-    assert await _notification_count(
-        db_session, int(test_user["user_id"]), "publication.author_published"
-    ) == 1
+    assert (
+        await _notification_count(
+            db_session, int(test_user["user_id"]), "publication.author_published"
+        )
+        == 1
+    )
 
     again = await publish_due_author_works(db_session, tenant_id=tenant.id)
     await db_session.commit()
     assert again["due"] == 0
-    assert await _notification_count(
-        db_session, int(test_user["user_id"]), "publication.author_published"
-    ) == 1
+    assert (
+        await _notification_count(
+            db_session, int(test_user["user_id"]), "publication.author_published"
+        )
+        == 1
+    )
 
 
 async def test_scheduled_work_waits_for_visibility(
@@ -183,4 +189,3 @@ async def test_editor_accept_copies_schedule_onto_resource(
     assert resource_at is not None
     assert abs((resource_at - release_at).total_seconds()) < 1
     assert body["publish_notified_at"] is None
-

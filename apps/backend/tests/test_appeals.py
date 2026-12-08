@@ -314,7 +314,10 @@ async def test_correction_cannot_be_registered_when_work_is_not_public(
 
     refused = await client.patch(
         f"/api/catalog/admin/appeals/{appeal_id}",
-        json={"status": "accepted", "editor_note": "作品已经下架，不能只登记公开更正说明；请先恢复公开目录中的作品，再重新处理这条请求。"},
+        json={
+            "status": "accepted",
+            "editor_note": "作品已经下架，不能只登记公开更正说明；请先恢复公开目录中的作品，再重新处理这条请求。",
+        },
         headers=auth_headers(admin_user),
     )
     assert refused.status_code == 409

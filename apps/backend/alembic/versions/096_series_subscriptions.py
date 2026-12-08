@@ -40,9 +40,7 @@ def upgrade() -> None:
             name="uq_series_subscriptions_tenant_user_list",
         ),
     )
-    op.create_index(
-        "ix_series_subscriptions_user_id", "series_subscriptions", ["user_id"]
-    )
+    op.create_index("ix_series_subscriptions_user_id", "series_subscriptions", ["user_id"])
     op.create_index(
         "ix_series_subscriptions_reading_list_id",
         "series_subscriptions",
@@ -68,8 +66,6 @@ def downgrade() -> None:
         op.execute("DROP POLICY IF EXISTS tenant_isolation ON series_subscriptions")
         op.execute("ALTER TABLE series_subscriptions NO FORCE ROW LEVEL SECURITY")
         op.execute("ALTER TABLE series_subscriptions DISABLE ROW LEVEL SECURITY")
-    op.drop_index(
-        "ix_series_subscriptions_reading_list_id", table_name="series_subscriptions"
-    )
+    op.drop_index("ix_series_subscriptions_reading_list_id", table_name="series_subscriptions")
     op.drop_index("ix_series_subscriptions_user_id", table_name="series_subscriptions")
     op.drop_table("series_subscriptions")

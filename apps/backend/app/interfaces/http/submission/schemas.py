@@ -34,6 +34,7 @@ def _future_publish_at(value: datetime | None) -> datetime | None:
         raise ValueError("预约公开时间必须晚于当前时间；不预约请留空")
     return value
 
+
 # 完整 workflow 状态机：
 #   pending → under_review → (major_revision | minor_revision | rework_requested | accepted | rejected)
 #   major_revision / minor_revision / rework_requested → resubmitted / under_review（再分配互评成员）

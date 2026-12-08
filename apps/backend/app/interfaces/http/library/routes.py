@@ -204,9 +204,7 @@ async def _subscription_snapshot(
     return count, subscribed is not None
 
 
-async def _notify_series_update(
-    db: AsyncSession, rl: ReadingList, resource_id: int
-) -> int:
+async def _notify_series_update(db: AsyncSession, rl: ReadingList, resource_id: int) -> int:
     """Tell subscribers about one new public work in a public series."""
     resource = (
         await db.execute(

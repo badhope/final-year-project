@@ -10,7 +10,9 @@ from test_seo_and_capabilities import _FakeRequest
 from app.api.seo import build_index_html
 
 
-async def _create_question(client: AsyncClient, user: dict, title: str = "怎样把长文拆成可回答的问题？") -> dict:
+async def _create_question(
+    client: AsyncClient, user: dict, title: str = "怎样把长文拆成可回答的问题？"
+) -> dict:
     r = await client.post(
         "/api/forum/topics",
         json={
@@ -25,9 +27,7 @@ async def _create_question(client: AsyncClient, user: dict, title: str = "怎样
 
 
 @pytest.mark.asyncio
-async def test_question_counts_only_top_level_answers(
-    client: AsyncClient, test_user: dict
-) -> None:
+async def test_question_counts_only_top_level_answers(client: AsyncClient, test_user: dict) -> None:
     question = await _create_question(client, test_user)
     assert question["kind"] == "question"
     assert question["answer_count"] == 0
@@ -83,9 +83,7 @@ async def test_only_asker_or_moderator_can_accept_one_answer(
 
 
 @pytest.mark.asyncio
-async def test_discussion_cannot_accept_an_answer(
-    client: AsyncClient, test_user: dict
-) -> None:
+async def test_discussion_cannot_accept_an_answer(client: AsyncClient, test_user: dict) -> None:
     topic = await client.post(
         "/api/forum/topics",
         json={"title": "一个普通讨论", "body": "这只是讨论，不是问题。"},
@@ -122,21 +120,17 @@ async def test_question_list_filters_questions_and_unanswered(
         headers=auth_headers(test_user),
     )
 
-    questions = (
-        await client.get("/api/forum/topics", params={"kind": "question"})
-    ).json()["data"]
+    questions = (await client.get("/api/forum/topics", params={"kind": "question"})).json()["data"]
     assert {row["id"] for row in questions} == {answered["id"], unanswered["id"]}
 
     pending = (
-        await client.get(
-            "/api/forum/topics", params={"kind": "question", "sort": "unanswered"}
-        )
+        await client.get("/api/forum/topics", params={"kind": "question", "sort": "unanswered"})
     ).json()["data"]
     assert [row["id"] for row in pending] == [unanswered["id"]]
 
-    discussions = (
-        await client.get("/api/forum/topics", params={"kind": "discussion"})
-    ).json()["data"]
+    discussions = (await client.get("/api/forum/topics", params={"kind": "discussion"})).json()[
+        "data"
+    ]
     assert [row["id"] for row in discussions] == [discussion.json()["id"]]
 
 
@@ -188,9 +182,7 @@ async def test_question_answers_sort_by_accept_then_quality(
         json={"target_type": "reply", "target_id": newer.json()["id"], "kind": "helpful"},
         headers=auth_headers(test_user),
     )
-    replies = (
-        await client.get(f"/api/forum/topics/{question['id']}/replies")
-    ).json()
+    replies = (await client.get(f"/api/forum/topics/{question['id']}/replies")).json()
     roots = [row for row in replies if row["parent_id"] is None]
     assert roots[0]["id"] == newer.json()["id"]
 
@@ -199,8 +191,6 @@ async def test_question_answers_sort_by_accept_then_quality(
         headers=auth_headers(test_user),
     )
     assert accepted.status_code == 200
-    replies = (
-        await client.get(f"/api/forum/topics/{question['id']}/replies")
-    ).json()
+    replies = (await client.get(f"/api/forum/topics/{question['id']}/replies")).json()
     roots = [row for row in replies if row["parent_id"] is None]
     assert roots[0]["id"] == older.json()["id"]

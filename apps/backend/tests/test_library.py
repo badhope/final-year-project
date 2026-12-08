@@ -439,9 +439,7 @@ async def test_series_subscription_is_idempotent_and_counts_readers(
 ) -> None:
     """A reader can subscribe/unsubscribe; the owner cannot subscribe to self."""
     created = await _create_list(client, test_user, name="Series A", visibility="public")
-    reader = await register_user(
-        client, email="series-reader@example.com", username="seriesreader"
-    )
+    reader = await register_user(client, email="series-reader@example.com", username="seriesreader")
 
     anonymous = await client.get(f"/api/reading-lists/{created['id']}/subscription")
     assert anonymous.status_code == 200
@@ -458,9 +456,7 @@ async def test_series_subscription_is_idempotent_and_counts_readers(
     )
     assert second.json()["subscriber_count"] == 1
 
-    detail = await client.get(
-        f"/api/reading-lists/{created['id']}", headers=auth_headers(reader)
-    )
+    detail = await client.get(f"/api/reading-lists/{created['id']}", headers=auth_headers(reader))
     assert detail.json()["is_subscribed"] is True
     assert detail.json()["subscriber_count"] == 1
 
@@ -481,9 +477,7 @@ async def test_series_subscription_is_idempotent_and_counts_readers(
     assert removed.json() == {"subscribed": False, "subscriber_count": 0}
 
 
-async def test_private_series_cannot_be_subscribed(
-    client: AsyncClient, test_user: dict
-) -> None:
+async def test_private_series_cannot_be_subscribed(client: AsyncClient, test_user: dict) -> None:
     created = await _create_list(client, test_user, name="Private Series")
     reader = await register_user(
         client, email="private-reader@example.com", username="privateseriesreader"
@@ -500,9 +494,7 @@ async def test_series_update_notifies_subscribers(
     """Adding a public work to a public series sends one in-app card, not none."""
     rid = await _create_resource(client, admin_user)
     created = await _create_list(client, test_user, name="Series Updates", visibility="public")
-    reader = await register_user(
-        client, email="series-notify@example.com", username="seriesnotify"
-    )
+    reader = await register_user(client, email="series-notify@example.com", username="seriesnotify")
     subscribe = await client.post(
         f"/api/reading-lists/{created['id']}/subscribe", headers=auth_headers(reader)
     )
@@ -530,9 +522,7 @@ async def test_subscribed_series_shelf_lists_only_public_active_subscriptions(
     """The reader's own shelf is not a back door to private series or stale rows."""
     public = await _create_list(client, test_user, name="Shelf Public", visibility="public")
     private = await _create_list(client, test_user, name="Shelf Private")
-    reader = await register_user(
-        client, email="series-shelf@example.com", username="seriesshelf"
-    )
+    reader = await register_user(client, email="series-shelf@example.com", username="seriesshelf")
 
     anonymous = await client.get("/api/reading-lists/subscribed")
     assert anonymous.status_code == 401
@@ -557,5 +547,3 @@ async def test_subscribed_series_shelf_lists_only_public_active_subscriptions(
     assert removed.status_code == 200
     empty = await client.get("/api/reading-lists/subscribed", headers=auth_headers(reader))
     assert empty.json()["data"] == []
-
-

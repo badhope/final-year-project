@@ -148,7 +148,9 @@ async def create_appeal(
     blocking = (
         next((row for row in existing if row.status == "pending"), None)
         if payload.kind == "correction"
-        else existing[0] if existing else None
+        else existing[0]
+        if existing
+        else None
     )
     if blocking is not None:
         message = (
