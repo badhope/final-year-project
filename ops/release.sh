@@ -40,9 +40,10 @@ echo "== 发布 $VERSION @ $COMMIT =="
 
 # 1) 预检
 [ -z "$(git status --porcelain)" ] || { echo "WORKTREE_DIRTY：工作区有未提交改动，先提交再发"; exit 1; }
-git fetch -q origin main 2>/dev/null || true
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main 2>/dev/null)" ] \
-  || { echo "NOT_PUSHED：本地 HEAD 与 origin/main 不一致，先把三端推齐"; exit 1; }
+git fetch -q origin main:refs/remotes/origin/main 2>/dev/null || git fetch -q origin main 2>/dev/null || true
+REMOTE_HEAD=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
+[ "$REMOTE_HEAD" = "$(git rev-parse HEAD)" ] \
+  || { echo "NOT_PUSHED：HEAD $(git rev-parse --short HEAD) 不等于 origin/main ${REMOTE_HEAD:0:8}，先把三端推齐"; exit 1; }
 
 ( cd apps/backend && uv run --no-sync alembic heads >/tmp/rubbish-heads.txt 2>/dev/null )
 HEADS=$(grep -c '(head)' /tmp/rubbish-heads.txt || true)
