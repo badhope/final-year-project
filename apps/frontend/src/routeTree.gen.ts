@@ -17,6 +17,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GuideRouteImport } from './routes/guide'
+import { Route as HotRouteImport } from './routes/hot'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LevelsRouteImport } from './routes/levels'
@@ -95,6 +96,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const GuideRoute = GuideRouteImport.update({
   id: '/guide',
   path: '/guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HotRoute = HotRouteImport.update({
+  id: '/hot',
+  path: '/hot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteRoute = InviteRouteImport.update({
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -350,6 +357,7 @@ export interface FileRoutesByTo {
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -400,6 +408,7 @@ export interface FileRoutesById {
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -451,6 +460,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -499,6 +509,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -548,6 +559,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -598,6 +610,7 @@ export interface RootRouteChildren {
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GuideRoute: typeof GuideRoute
+  HotRoute: typeof HotRoute
   InviteRoute: typeof InviteRoute
   IssuesRoute: typeof IssuesRoute
   LevelsRoute: typeof LevelsRoute
@@ -690,6 +703,13 @@ declare module '@tanstack/react-router' {
       path: '/guide'
       fullPath: '/guide'
       preLoaderRoute: typeof GuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hot': {
+      id: '/hot'
+      path: '/hot'
+      fullPath: '/hot'
+      preLoaderRoute: typeof HotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite': {
@@ -995,6 +1015,7 @@ const rootRouteChildren: RootRouteChildren = {
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GuideRoute: GuideRoute,
+  HotRoute: HotRoute,
   InviteRoute: InviteRoute,
   IssuesRoute: IssuesRoute,
   LevelsRoute: LevelsRoute,

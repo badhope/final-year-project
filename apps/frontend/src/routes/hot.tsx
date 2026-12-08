@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, Flame, MessageSquare, ThumbsUp } from 'lucide-react'
 
@@ -34,7 +34,11 @@ function ago(hours: number): string {
 
 const RANK_STYLES = ['bg-rose-500 text-white', 'bg-orange-500 text-white', 'bg-amber-500 text-white']
 
-export default function HotPage() {
+export const Route = createFileRoute('/hot')({
+  component: HotPage,
+})
+
+function HotPage() {
   const [window, setWindow] = useState<HotWindow>('24h')
   const { data, isLoading } = useQuery({
     queryKey: ['hot', window],
