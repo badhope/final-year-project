@@ -334,3 +334,102 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 
 /* A link inside a sentence is underlined; colour alone does not mark it. */
 :is(p, dd, li, figcaption) > a:where(.text-primary) { text-decoration: underline; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+
+/* ── Home modules ──
+   每一段先认领一个身份：编号、色带、kicker 与纹样。标题一律用正文墨色，
+   不再从浅色板上继承近白字压在浅绿 wash 上。卡片也不再一种形态用到底：
+   研究是横滑卡组，精选退回可扫读的文字索引，荒诞是带拉链齿的书架。 */
+.home-module { --mod-h: 163; --mod-c: .12; position: relative; }
+.home-module[data-module='research'] { --mod-h: 163; --mod-c: .12; }
+.home-module[data-module='absurd'] { --mod-h: 38; --mod-c: .13; }
+.home-module[data-module='talk'] { --mod-h: 252; --mod-c: .10; }
+.home-module[data-module='picks'] { --mod-h: 84; --mod-c: .13; }
+.home-module[data-module='quote'] { --mod-h: 322; --mod-c: .07; }
+.home-module {
+  --mod-ink: oklch(.40 calc(var(--mod-c) * 1.5) var(--mod-h));
+  --mod-soft: oklch(.93 calc(var(--mod-c) * .5) var(--mod-h));
+}
+.home-module::after {
+  content: ''; position: absolute; top: -16px; right: 0; width: min(44vw, 190px); height: 56px;
+  clip-path: none; pointer-events: none; opacity: .22; mix-blend-mode: multiply;
+}
+.home-module[data-module='research']::after { background: repeating-linear-gradient(90deg, var(--muted-foreground) 0 1px, transparent 1px 9px); -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent); mask-image: linear-gradient(180deg, #000 10%, transparent); }
+.home-module[data-module='absurd']::after { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--mod-ink) 45%, var(--foreground)) 0 1px, transparent 1px 9px); -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent); mask-image: linear-gradient(180deg, #000 10%, transparent); }
+.home-module[data-module='talk']::after { background: radial-gradient(circle at 6px 6px, var(--muted-foreground) 0 1.5px, transparent 2.5px) 0 0 / 12px 12px; -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent); mask-image: linear-gradient(180deg, #000 10%, transparent); }
+.home-module[data-module='picks']::after { background: repeating-linear-gradient(0deg, var(--muted-foreground) 0 1px, transparent 1px 8px); -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent); mask-image: linear-gradient(180deg, #000 10%, transparent); }
+
+.module-head {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 2px 14px; align-items: start;
+  padding-bottom: 12px; margin-bottom: 16px;
+  border-bottom: 1px solid color-mix(in oklab, var(--mod-ink) 22%, transparent);
+}
+.module-index {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 4px;
+  background: var(--wash); color: var(--foreground);
+  font: 600 11px/1 var(--font-figure); letter-spacing: .04em; font-variant-numeric: tabular-nums;
+}
+.module-titles { min-width: 0; }
+.module-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; letter-spacing: .06em; color: var(--mod-ink); }
+.module-icon { width: 14px; height: 14px; }
+.module-title { margin-top: 4px; font: 700 clamp(20px, 5.4vw, 26px)/1.25 var(--font-sans); letter-spacing: -.012em; color: var(--foreground); }
+.module-note { margin-top: 5px; font-size: 13px; line-height: 1.65; color: var(--muted-foreground); }
+.module-action { align-self: center; font-size: 13px; white-space: nowrap; color: var(--mod-ink); text-decoration: underline; text-underline-offset: .25em; }
+
+/* 研究：一张一屏的横滑卡组，右侧留一截下一张的边，提示还能滑。 */
+.home-deck {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 2px 2px 14px; margin-inline: -2px; scrollbar-width: none;
+}
+.home-deck::-webkit-scrollbar { display: none; }
+.home-deck > * { flex: 0 0 min(88vw, 470px); scroll-snap-align: center; }
+.home-deck > :first-child { scroll-snap-align: start; }
+.home-deck > * + * { box-shadow: -14px 0 22px -18px oklch(.2 .03 var(--mod-h) / .45); }
+@media (max-width: 767px) {
+  .home-deck { padding-right: 18px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent); }
+}
+
+/* 精选：不再堆大图，退回目录式索引，编号与学科一眼扫过。 */
+.home-picks { display: grid; }
+.home-picks li { display: contents; }
+.home-picks a {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: baseline;
+  padding: 13px 2px; border-bottom: 1px dashed color-mix(in oklab, var(--mod-ink) 18%, transparent);
+  color: var(--foreground);
+}
+.home-picks a:hover { background: var(--mod-soft); }
+.home-picks .pick-id { font: 600 11px/1 var(--font-figure); letter-spacing: .04em; color: var(--mod-ink); }
+.home-picks .pick-title { font-size: 15px; line-height: 1.5; }
+.home-picks .pick-meta { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+@media (max-width: 767px) {
+  .home-picks a { grid-template-columns: 40px minmax(0, 1fr); }
+  .home-picks .pick-meta { grid-column: 2; }
+}
+
+/* 荒诞：上下两排"齿"，像一条还没拉开的拉链。 */
+.home-zip { position: relative; padding-block: 12px; }
+.home-zip::before, .home-zip::after {
+  content: ''; position: absolute; inset-inline: 0; height: 9px; pointer-events: none; opacity: .45;
+  background: repeating-linear-gradient(90deg, var(--muted-foreground) 0 7px, transparent 7px 14px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+.home-zip::before { top: 0; }
+.home-zip::after { bottom: 0; }
+
+@media (max-width: 767px) {
+  .module-head { grid-template-columns: 28px minmax(0, 1fr); }
+  .module-index { width: 28px; height: 28px; }
+  .module-action { grid-column: 2; }
+}
+
+/* 卡组里的封面卡：标题落在图的中上部，原有底部渐变盖不到，单独加深。 */
+@media (max-width: 767px) {
+  .home-deck .locator-row-work:has(> .locator-row-cover) .locator-row-body {
+    background: linear-gradient(to top, rgba(2, 14, 9, .98) 0%, rgba(2, 14, 9, .94) 62%, rgba(2, 14, 9, .55) 88%, rgba(2, 14, 9, .18) 100%);
+  }
+  .home-deck .locator-row-work:has(> .locator-row-cover) .locator-row-title {
+    color: #fff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, .95), 0 0 4px rgba(0, 0, 0, .9);
+  }
+  .home-deck .locator-row-work:has(> .locator-row-cover) .locator-quote-window { color: rgba(255, 255, 255, .85); }
+}

@@ -20,6 +20,9 @@ import { useFollowingFeed } from '@/hooks/api/use-explore'
 import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
+import { ModuleHead } from '@/components/home/module-head'
+import { recordNumber } from '@/lib/evidence'
+import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -90,7 +93,6 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const today = new Date()
   const quote = quoteForDay(dailyQuotes, today)
   const quoteDate = dailyDateLabel(today, en)
-  const quoteIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const todayTopic = topicForDay(topics, today)
   const otherTopics = todayTopic ? topics.filter((topic) => topic.id !== todayTopic.id).slice(0, 3) : topics.slice(0, 3)
 
@@ -156,25 +158,43 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </section>}
 
-      {!recentOpen && <section className="sheet">
-        <div className="sheet-head"><h2>{en ? 'Newest research on the site' : '最近公开的研究'}</h2>
-          <Link to="/catalog" search={scopeSearch('serious')}>{en ? 'All research' : '全部实证研究'} →</Link></div>
+      {!recentOpen && <section className="sheet home-module" data-module="research">
+        <ModuleHead
+          index="02"
+          kicker={en ? 'Empirical research' : '实证研究'}
+          title={en ? 'Newest research on the site' : '最近公开的研究'}
+          note={en ? 'Each paper opens with its structure, not a teaser.' : '每篇都以可复现的结构公开，不是一张封面。'}
+          icon={FlaskConical}
+          action={<Link to="/catalog" search={scopeSearch('serious')}>{en ? 'All research' : '全部实证研究'} →</Link>}
+        />
         {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
-          : research.data?.data.length ? research.data.data.map((item, index) => <CatalogIndexRow index={index} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)
-          : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
+          : research.data?.data.length ? (
+            <div className="home-deck">
+              {research.data.data.map((item, index) => <CatalogIndexRow index={index} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}
+            </div>
+          ) : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
       </section>}
-      <section className="home-quote" aria-label={en ? 'A line for today' : '今日一句'}>
-        <div className="home-quote-kicker">
-          <span>{en ? 'A line for today' : '今日一句'}</span>
-          <time dateTime={quoteIso}>{quoteDate}</time>
-        </div>
+      <section className="home-quote home-module" data-module="quote" aria-label={en ? 'A line for today' : '今日一句'}>
+        <ModuleHead
+          index="03"
+          kicker={en ? 'Daily' : '每日'}
+          title={en ? 'A line for today' : '今日一句'}
+          note={quoteDate}
+          icon={Quote}
+        />
         <blockquote className="home-quote-text" data-i18n-skip>{quote.text}</blockquote>
         <cite className="home-quote-source" data-i18n-skip>
           —— {quote.author}《{quote.source}》
         </cite>
       </section>
-      {topics.length > 0 && <section className="sheet home-talk">
-        <div className="sheet-head"><h2>{en ? 'In discussion' : '正在讨论'}</h2><Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link></div>
+      {topics.length > 0 && <section className="sheet home-module home-talk" data-module="talk">
+        <ModuleHead
+          index="04"
+          kicker={en ? 'In discussion' : '正在讨论'}
+          title={en ? 'What people are arguing about' : '论坛里正在吵什么'}
+          icon={MessagesSquare}
+          action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>}
+        />
         {todayTopic && (
           <Link className="home-talk-today" to="/forum/$topicId" params={{ topicId: String(todayTopic.id) }}>
             <span className="home-talk-kicker">{en ? 'Today’s topic' : '今日话题'}</span>
@@ -190,16 +210,41 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <small data-i18n-skip>{[topic.board_name && translateText(topic.board_name, lang), en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`].filter(Boolean).join(' · ')}</small>
           </Link>))}</div>}
       </section>}
-      {absurd.length > 0 && <section className="sheet">
-        <div className="sheet-head"><h2>{en ? 'New absurd writing' : '最近的荒诞写作'}</h2><Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All absurd writing' : '全部荒诞写作'} →</Link></div>
-        <WorkShelf works={absurd} /></section>}
+      {absurd.length > 0 && <section className="sheet home-module" data-module="absurd">
+        <ModuleHead
+          index="05"
+          kicker={en ? 'Absurd writing' : '荒诞写作'}
+          title={en ? 'New absurd writing' : '最近的荒诞写作'}
+          note={en ? 'Serious form, unserious subject.' : '一本正经地写不正经的事。'}
+          icon={Feather}
+          action={<Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All' : '全部'} →</Link>}
+        />
+        <div className="home-zip"><WorkShelf works={absurd} /></div>
+      </section>}
       {openings.length > 0 && <section className="sheet home-openings">
         <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
           totalWorks={firstLinesQ.data?.total_works ?? 0} showsOpenings={firstLinesQ.data?.shows_openings ?? false}
           threadCount={forumQ.data?.meta?.total ?? topics.length} />
       </section>}
-      {picks.length > 1 && <section className="sheet"><h2>{en ? 'More editorial picks' : '更多编辑精选'}</h2>
-        {picks.slice(1).map((item, index) => <CatalogIndexRow index={index + 1} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}</section>}
+      {picks.length > 1 && <section className="sheet home-module" data-module="picks">
+        <ModuleHead
+          index="06"
+          kicker={en ? 'Editorial picks' : '编辑精选'}
+          title={en ? 'More editorial picks' : '更多编辑精选'}
+          icon={Sparkles}
+        />
+        <ol className="home-picks">
+          {picks.slice(1).map((item) => (
+            <li key={item.id}>
+              <Link to="/catalog/$resourceId" params={{ resourceId: String(item.id) }}>
+                <span className="pick-id">{recordNumber(item.id)}</span>
+                <span className="pick-title" data-i18n-skip>{item.title}</span>
+                <span className="pick-meta" data-i18n-skip>{[item.discipline && translateText(item.discipline, lang), item.year].filter(Boolean).join(' · ')}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>}
     </>
   )
 }
