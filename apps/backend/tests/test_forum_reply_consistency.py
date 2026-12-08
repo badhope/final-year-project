@@ -34,6 +34,13 @@ async def test_question_pages_reach_every_answer_and_put_accepted_first(
             .order_by(ForumReply.id)
         )
     ).all()
+    child = await client.post(
+        f"/api/forum/topics/{topic.id}/replies",
+        json={"body": "A comment on the accepted answer.", "parent_id": ids[-1]},
+        headers=auth_headers(test_user),
+    )
+    child.raise_for_status()
+    child_id = child.json()["id"]
     accepted = await client.post(
         f"/api/forum/topics/{question['id']}/accept/{ids[-1]}", headers=auth_headers(test_user)
     )
@@ -53,7 +60,11 @@ async def test_question_pages_reach_every_answer_and_put_accepted_first(
         page = [r["id"] for r in response.json()]
         assert 0 < len(page) <= 100 and set(seen).isdisjoint(page)
         seen.extend(page)
-    assert set(seen) == set(ids)
+    assert seen[1] == child_id
+    assert set(seen) == {*ids, child_id}
+    focused = await client.get(url, params={"focus_id": child_id})
+    focused.raise_for_status()
+    assert [r["id"] for r in focused.json()] == [ids[-1], child_id]
 
 
 @pytest.mark.asyncio

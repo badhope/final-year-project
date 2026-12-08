@@ -9,9 +9,9 @@
 | `db-backup.sh` | 手动/参考 | 当前生产路径的 DB + uploads + config 打包；`.partial` 校验后落盘，保留 30 天，文件 0640、目录 0750 且 `deploy` 可读 |
 | `rubbish-backup.sh` | 每日 03:16（systemd timer） | **生产备份权威副本**：`db-*.dump` + `uploads-*.tar.gz` + `config-*.tar.gz`（`.env`、nginx vhost、systemd 单元与 drop-in、`/usr/local/lib/rubbish-ops`、cron 配置），保留 14 天；config 归档 0600 |
 | `backup-verify.sh` | 每周日 04:30 | 解压校验、临时库恢复、resources/users 行数核对；生产安装在 `/usr/local/sbin/rubbish-backup-verify.sh`，临时库用完即删 |
-| `release.sh` | 手动（唯一入口） | **发布只走这一个**：本地+远端双 `flock`；预检版本五处一致、迁移单 head、HEAD 已推到 main；构建后校验入口资源；静态增量发布；蓝绿切流；上线五项验证；失败给出回滚命令 |
-| `deploy-zero.sh` | 由 `release.sh` 调用 | **后端蓝绿发版**：新代码进空闲槽、共享 venv 跑 `alembic upgrade head`、新槽自检健康与版本、nginx 切流；任一步失败都留在旧槽 |
-| `deploy-static.sh` | 由 `release.sh` 调用 | 静态产物发布：线上旧 `assets/` 并进新产物（只增不删），回滚目录留 3 份 |
+| `release.sh` | 手动 | 从主线构建前端，在备用槽暂存同一提交的静态文件和后端。验证后持锁切流，失败恢复代理与版本记录。 |
+| `deploy-zero.sh` | 由 `release.sh` 调用 | 使用隔离的 venv 运行迁移，再检查备用槽的后端版本、首页和入口脚本。 |
+| `deploy-static.sh` | 兼容已有构建包 | 在匹配版本与提交的源码目录运行，经 `release.sh` 与后端一起切换。 |
 | `rollback.sh` | 手动 | 把流量切回另一槽，更新 `RELEASE` 与 `RELEASE-LOG`；不做反向迁移 |
 | `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`、`pyproject`、`uv.lock` 和前端两份包元数据 |
 | `dkim-setup.sh` | 一次性 | 从 `/etc/rubbish-dkim/app1.key` 导出公钥并打印 DNS TXT 记录，DNS 生效后可打开 `.env` 的 DKIM 开关 |

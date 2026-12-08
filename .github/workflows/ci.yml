@@ -35,6 +35,7 @@ jobs:
             [ -e "$f" ] && bash -n "$f"
           done
           bash ops/tests/recovery.sh
+          bash ops/tests/site-health.sh
       - name: Install dependencies
         run: |
           uv lock --check

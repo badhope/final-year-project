@@ -112,7 +112,7 @@ export function RegisterPage() {
   const [email, setEmail] = useState(() => draft.email ?? '')
   const recipient = useRef(email.trim().toLowerCase())
   const sentTimes = useRef(new Map<string, number>(
-    draft.codeSentAt ? [[recipient.current, draft.codeSentAt]] : [],
+    draft.codeSentAt ? [[(draft.email ?? '').trim().toLowerCase(), draft.codeSentAt]] : [],
   ))
   const pendingCodes = useRef(new Set<string>())
   const [username, setUsername] = useState('')

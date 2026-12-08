@@ -8,6 +8,7 @@ set -uo pipefail
 BASE="${BASE:-https://rubbish.argjiemi.cn}"
 LOG="${LOG:-/var/log/rubbish-health.log}"
 ACTIVE_FILE="${ACTIVE_FILE:-/opt/rubbish-app/.active-slot}"
+RELEASE_FILE="${RELEASE_FILE:-/opt/rubbish-app/RELEASE}"
 DB_CONTAINER="${DB_CONTAINER:-rubbish-db-1}"
 MIN_RESOURCES="${MIN_RESOURCES:-200}"
 MAX_DISK_PCT="${MAX_DISK_PCT:-85}"
@@ -68,12 +69,12 @@ http_code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' "http://${BASE#https:/
 [ "$http_code" = "301" ] || bad "http:// 未跳转 (code=$http_code)"
 
 # 2d) RELEASE 与 health 版本必须一致：不一致说明部署记录和实际服务脱节
-if [ -r /opt/rubbish-app/RELEASE ]; then
-  rel_version=$(sed -n 's/^version=//p' /opt/rubbish-app/RELEASE | head -1)
+if [ -r "$RELEASE_FILE" ]; then
+  rel_version=$(sed -n 's/^version=//p' "$RELEASE_FILE" | head -1)
   [ -n "$rel_version" ] && [ "$rel_version" = "$version" ] || bad "RELEASE($rel_version) != health($version)"
 
   # 2e) 当前入口 chunk 必须可访问：换 assets 后入口 404 就是白屏
-  asset=$(sed -n 's/^static_asset=//p' /opt/rubbish-app/RELEASE | head -1)
+  asset=$(sed -n 's/^static_asset=//p' "$RELEASE_FILE" | head -1)
   if [ -n "$asset" ]; then
     a_code=$(curl -sS -L -m 15 -o /dev/null -w '%{http_code}' "$BASE/${asset#/}" 2>/dev/null || echo 000)
     [ "$a_code" = "200" ] || bad "入口 $asset=$a_code"

@@ -70,7 +70,7 @@ if [ "$SKIP_FE" -eq 0 ]; then
   echo "== 构建前端 =="
   ( cd apps/frontend && npm run build )
 fi
-DIST=apps/frontend/dist
+DIST="${RELEASE_DIST:-$ROOT/apps/frontend/dist}"
 [ -f "$DIST/index.html" ] || { echo "NO_DIST：$DIST/index.html 不存在"; exit 1; }
 python3 - "$DIST" <<'PY'
 import os, re, sys
@@ -89,4 +89,4 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 # The remote deploy lock covers staging, verification, promotion and release metadata.
-HOST="$HOST" SITE="$SITE" STATIC_DIST="$ROOT/$DIST" bash ops/deploy-zero.sh
+HOST="$HOST" SITE="$SITE" STATIC_DIST="$DIST" bash ops/deploy-zero.sh
