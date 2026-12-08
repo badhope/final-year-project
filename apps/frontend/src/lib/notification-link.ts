@@ -211,6 +211,11 @@ export function notificationDestination(
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去看被提到的地方' }
           : { to: '/forum', label: '去主题论坛' }
       }
+      if (type === 'forum.answer_invite') {
+        return id
+          ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去回答这个问题' }
+          : { to: '/forum', label: '去主题论坛' }
+      }
       if (type === 'forum.reaction') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看你的帖子' }

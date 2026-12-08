@@ -308,6 +308,18 @@ describe('notificationDestination', () => {
     ).toMatchObject({ to: '/forum/$topicId', params: { topicId: '36' } })
   })
 
+  it('sends an answer invitation to the question it points at', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'forum.answer_invite', related_type: 'forum_topic', related_id: '88' }),
+      ),
+    ).toMatchObject({
+      to: '/forum/$topicId',
+      params: { topicId: '88' },
+      label: '去回答这个问题',
+    })
+  })
+
   it('sends a report result back to the topic the reporter flagged', () => {
     expect(
       notificationDestination(

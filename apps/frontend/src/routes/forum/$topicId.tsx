@@ -20,6 +20,7 @@ import {
   Star,
   ThumbsUp,
   Trash2,
+  UserPlus,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -692,6 +693,9 @@ function ForumTopicPage() {
   const [paperQuery, setPaperQuery] = useState('')
   const [shareOpen, setShareOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  // 邀请回答：只记用户名，接口按 username 找人，前端不做用户搜索。
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const [inviteName, setInviteName] = useState('')
   const boardsQ = useQuery({
     queryKey: ['forum', 'boards'],
     queryFn: async () => (await api.get('/forum/boards')).data,
@@ -776,6 +780,24 @@ function ForumTopicPage() {
       toast.success('已采纳这个回答')
     },
     onError: (err) => toast.error(extractError(err, '采纳失败')),
+  })
+
+  // 服务端对重复邀请返回 already_invited 而不是报错，这里按成功处理。
+  const inviteMut = useMutation({
+    mutationFn: async (username: string) =>
+      (
+        await api.post(`/forum/topics/${id}/invite`, { username })
+      ).data as { status?: string; already_invited?: boolean },
+    onSuccess: (data) => {
+      if (data?.status === 'already_invited' || data?.already_invited) {
+        toast.success('已经邀请过 TA 了，等 TA 来回答就好')
+      } else {
+        toast.success('邀请已发出，TA 会收到站内通知')
+      }
+      setInviteOpen(false)
+      setInviteName('')
+    },
+    onError: (err) => toast.error(extractError(err, '邀请失败')),
   })
 
   const threads = useMemo(() => {
@@ -936,6 +958,7 @@ function ForumTopicPage() {
     )
   const canAcceptAnswer =
     isQuestion && isAuthenticated && (topic.author?.id === user?.id || canOperate) && !topic.is_locked
+  const canInvite = canAcceptAnswer && !statusPending
   const canDelete = isAuthenticated && (isAdmin || topic.author?.id === user?.id)
   const canEdit = isAuthenticated && topic.author?.id === user?.id && !topic.is_locked
   const following = followQ.data?.following ?? false
@@ -1067,6 +1090,18 @@ function ForumTopicPage() {
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 {isQuestion ? '写回答' : '写回应'}
+              </Button>
+            ) : null}
+            {canInvite ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                onClick={() => setInviteOpen(true)}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                邀请回答
               </Button>
             ) : null}
             {isAuthenticated && (
@@ -1271,6 +1306,47 @@ function ForumTopicPage() {
       </div>
 
       <div className="sheet topic-more"><TopicRelated topicId={topic.id} /></div>
+
+      <Dialog
+        open={inviteOpen}
+        onOpenChange={(open) => {
+          setInviteOpen(open)
+          if (!open) setInviteName('')
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogTitle className="text-xl tracking-tight">邀请回答</DialogTitle>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const name = inviteName.trim()
+              if (!name || inviteMut.isPending) return
+              inviteMut.mutate(name)
+            }}
+          >
+            <p className="text-sm text-muted-foreground">
+              输入对方的用户名，TA 会收到一条站内通知。同一个问题对同一个人只会邀请一次。
+            </p>
+            <Input
+              value={inviteName}
+              onChange={(event) => setInviteName(event.target.value)}
+              maxLength={100}
+              placeholder="对方的用户名"
+              aria-label="被邀请人的用户名"
+              autoFocus
+            />
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setInviteOpen(false)}>
+                取消
+              </Button>
+              <Button type="submit" disabled={!inviteName.trim() || inviteMut.isPending}>
+                {inviteMut.isPending ? '发送中…' : '发出邀请'}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent

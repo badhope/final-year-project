@@ -1,3 +1,9 @@
+## [1.37.1] — 2026-12-08
+
+- 变化（邀请回答 UI）：问题页操作行增加「邀请回答」，仅提问者与版主可见，未锁定且已过审时才出现；弹窗输入用户名直接调 `POST /api/forum/topics/{topic_id}/invite`，成功提示「邀请已发出」，重复邀请按 `already_invited` 提示「已经邀请过」而不是报错。
+- 变化（通知跳转）：`forum.answer_invite` 通知点开后落到对应问题页，按钮文案「去回答这个问题」。
+- 测试（前端）：`notification-link` 补邀请通知的跳转用例，26 passed。
+
 ## [1.37.0] — 2026-12-08
 
 - 变化（邀请回答）：问题页支持提问者邀请指定用户回答，新增 `POST /api/forum/topics/{topic_id}/invite`，入参 `username`，返回 `invited` / `already_invited`。
