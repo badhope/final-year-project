@@ -39,14 +39,12 @@ export const Route = createFileRoute('/hot')({
 })
 
 function HotPage() {
-  const [window, setWindow] = useState<HotWindow>('24h')
+  const [window, setWindow] = useState<HotWindow>('7d')
   const { data, isLoading } = useQuery({
     queryKey: ['hot', window],
     queryFn: async () => (await api.get<HotResponse>(`/explore/hot?window=${window}&limit=20`)).data,
     staleTime: 60_000,
   })
-
-  const maxScore = Math.max(1, ...(data?.items.map((item) => item.score) ?? []))
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -127,7 +125,7 @@ function HotPage() {
                   >
                     <span
                       className="block h-full rounded-full bg-foreground/25"
-                      style={{ width: `${Math.max(6, (item.score / maxScore) * 100)}%` }}
+                      style={{ width: `${Math.max(6, item.score)}%` }}
                     />
                   </span>
                 </span>
