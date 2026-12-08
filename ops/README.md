@@ -16,6 +16,7 @@
 | `set-version.sh` | 手动 | 把根 `VERSION` 同步到后端 `__init__`/`pyproject`、前端 `package.json`/`package-lock` 共 5 处 |
 | `dkim-setup.sh` | 一次性 | 从 `/etc/rubbish-dkim/app1.key` 导出公钥并打印 DNS TXT 记录，DNS 生效后可打开 `.env` 的 DKIM 开关 |
 | `deploy.sh` | **已弃用** | 旧的"静态替换 + `systemctl restart`"脚本，每次有 2–5 秒 502；只在蓝绿单元损坏时兜底，修好立刻回到 `release.sh` |
+| `rubbish-offsite-backup.sh` | 每日 03:45 | **实际在用的异地备份**：取最新 `db-*.dump` 与 `config-*.tar.gz`，AES-256-CBC + PBKDF2（密钥 `/etc/rubbish-vault.key`，600）加密后推私有仓 `badhope/rubbish-db-vault`，保留 14 天；不含 uploads（354MB/日，超 GitHub 单文件上限） |
 | `offsite-backup.sh` | 每日 04:50 | **只备份数据**（DB + uploads），不备份代码/镜像；无远端时明确 SKIP，配置 `RCLONE_REMOTE` 后自动生效 |
 | `content-export.sh` | 手动 | A 方案公开内容快照：只导已发表内容，命中邮箱/内部标识即失败，不产出半成品 |
 | `prune-telemetry.sh` | 每日 05:30 | 匿名统计留存：删掉 90 天前的 `page_views` / `product_events`（`/api/privacy` 承诺 90 天，统计端点窗口上限同为 90 天，不会删到报表还在读的行） |
