@@ -120,6 +120,11 @@ async def find_related(
                         ForumTopic.tenant_id == tenant_id,
                         ForumTopic.paper_id == topic.paper_id,
                         ForumTopic.id != topic.id,
+                        *(
+                            [ForumTopic.kind == "question"]
+                            if getattr(topic, "kind", "discussion") == "question"
+                            else []
+                        ),
                     )
                     .order_by(ForumTopic.id.desc())
                     .limit(20)
@@ -138,6 +143,9 @@ async def find_related(
     )
     if topic.board_id:
         board_query = board_query.where(ForumTopic.board_id == topic.board_id)
+    if getattr(topic, "kind", "discussion") == "question":
+        # 问题页只给问题，不把普通讨论混进「相关问题」。
+        board_query = board_query.where(ForumTopic.kind == "question")
     recent_rows = (
         (
             await db.execute(

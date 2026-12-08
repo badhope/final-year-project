@@ -180,6 +180,40 @@ class ForumReply(Base, TenantScopedMixin):
     )
 
 
+class ForumAnswerInvite(Base, TenantScopedMixin):
+    """邀请某位用户回答一个问题。
+
+    只记录“谁邀请了谁”，不记录接受/拒绝状态：邀请是轻动作，对方来回答
+    就是接受，没来也不催。唯一约束保证同一个人不会被同一个问题反复轰炸。
+    """
+
+    __tablename__ = "forum_answer_invites"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    topic_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("forum_topics.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    inviter_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    invitee_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "topic_id", "invitee_id", name="uq_forum_invites_tenant_topic_invitee"
+        ),
+        Index("ix_forum_invites_tenant_invitee_created", "tenant_id", "invitee_id", "created_at"),
+    )
+
+
 class ForumReaction(Base, TenantScopedMixin):
     """帖子/回复的多维反馈：赞同、有帮助、收藏。
 

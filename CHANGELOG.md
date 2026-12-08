@@ -1,3 +1,11 @@
+## [1.37.0] — 2026-12-08
+
+- 变化（邀请回答）：问题页支持提问者邀请指定用户回答，新增 `POST /api/forum/topics/{topic_id}/invite`，入参 `username`，返回 `invited` / `already_invited`。
+- 变化（邀请记录）：新增 `forum_answer_invites` 表（迁移 `101_forum_answer_invites`），只记录谁邀请了谁，唯一约束 `uq_forum_invites_tenant_topic_invitee` 保证同一个问题不会对同一人重复邀请。
+- 变化（通知）：邀请写入 `forum.answer_invite` 站内通知，沿用 `in_app_forum` 偏好；同时记审计 `forum.answer.invite`。
+- 变化（相关问题）：问题页的「相关问题」只返回问题，不再混入普通讨论。
+- 技术（迁移）：`101_forum_answer_invites` 依赖 `100_forum_questions`，建表并补唯一索引与 `(tenant, invitee, created_at)` 查询索引。
+
 ## [1.36.0] — 2026-12-08
 
 - 变化（问答模型）：论坛主题增加 `kind`（`discussion` / `question`），问题复用现有楼层：顶层回帖是回答，楼中楼仍是评论；新增 `answer_count` 只统计顶层回答，`accepted_reply_id` 记录被采纳答案。

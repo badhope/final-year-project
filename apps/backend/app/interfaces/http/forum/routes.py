@@ -22,6 +22,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import and_, desc, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -49,6 +50,7 @@ from app.domain.catalog.visibility import public_conditions, viewer_can_read_bod
 from app.domain.forum import engagement, passages
 from app.domain.forum import moderation_service as moderation
 from app.domain.forum.models import (
+    ForumAnswerInvite,
     ForumBoard,
     ForumReaction,
     ForumReply,
@@ -137,6 +139,12 @@ class ReplyCreate(BaseModel):
     parent_id: int | None = Field(default=None, ge=1)
 
 
+class AnswerInviteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=1, max_length=100)
+
+
 class AuthorBrief(BaseModel):
     id: int
     username: str
@@ -214,7 +222,9 @@ class RelatedTopicOut(BaseModel):
     title: str
     board_name: str | None = None
     board_path: str | None = None
+    kind: str = "discussion"
     reply_count: int
+    answer_count: int = 0
     last_reply_at: datetime | None = None
     reason: str
 
@@ -1156,7 +1166,9 @@ async def get_topic_related(
                     boards[row.board_id].name if row.board_id and row.board_id in boards else None
                 ),
                 board_path=_board_path(boards.get(row.board_id) if row.board_id else None, boards),
+                kind=getattr(row, "kind", "discussion") or "discussion",
                 reply_count=row.reply_count,
+                answer_count=getattr(row, "answer_count", 0) or 0,
                 last_reply_at=row.last_reply_at,
                 reason=reason,
             )
@@ -1741,6 +1753,134 @@ async def edit_reply(
         can_edit=not topic.is_locked or moderator,
         can_delete=True,
     )
+
+
+@router.post("/topics/{topic_id}/invite")
+async def invite_answer(
+    topic_id: int,
+    payload: AnswerInviteRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str | int | bool]:
+    """提问者邀请一位用户回答；每个问题对同一个人只邀请一次。"""
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="问题不存在")
+    if topic.kind != "question":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="只有问题帖可以邀请回答"
+        )
+    moderator = await _is_moderator(db, current_user)
+    if topic.author_id != current_user.id and not moderator:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有提问者可以邀请回答")
+    if topic.is_locked:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问题已锁定，无法邀请")
+    visible = topic.moderation_status in VISIBLE_STATUS or topic.moderation_status is None
+    if not visible:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问题还在核验，暂时不能邀请")
+    invitee = (
+        await db.execute(
+            select(User).where(
+                func.lower(User.username) == payload.username.strip().lower(),
+                User.tenant_id == tenant_id,
+                User.deleted_at.is_(None),
+                User.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if invitee is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="找不到这个用户")
+    if invitee.id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能邀请自己回答")
+    already_answered = (
+        await db.execute(
+            select(ForumReply.id).where(
+                ForumReply.topic_id == topic_id,
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.parent_id.is_(None),
+                ForumReply.author_id == invitee.id,
+                ForumReply.deleted_at.is_(None),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+    if already_answered is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="对方已经回答过这个问题")
+    existing = (
+        await db.execute(
+            select(ForumAnswerInvite.id).where(
+                ForumAnswerInvite.tenant_id == tenant_id,
+                ForumAnswerInvite.topic_id == topic_id,
+                ForumAnswerInvite.invitee_id == invitee.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if existing is not None:
+        return {
+            "status": "already_invited",
+            "topic_id": topic.id,
+            "invitee_id": invitee.id,
+            "already_invited": True,
+        }
+    topic_value = topic.id
+    invitee_value = invitee.id
+    invite = ForumAnswerInvite(
+        tenant_id=tenant_id,
+        topic_id=topic_id,
+        inviter_id=current_user.id,
+        invitee_id=invitee_value,
+    )
+    db.add(invite)
+    try:
+        await db.flush()
+    except IntegrityError:
+        # 并发下两个请求同时插入时，唯一约束仍然只留一条邀请。
+        await db.rollback()
+        return {
+            "status": "already_invited",
+            "topic_id": topic_value,
+            "invitee_id": invitee_value,
+            "already_invited": True,
+        }
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="forum.answer.invite",
+            target_type="forum_topic",
+            target_id=str(topic.id),
+            payload={"invitee_id": invitee_value, "moderator": moderator},
+        )
+    )
+    from app.domain.notifications import services as notifications
+
+    prefs = notifications.merged_prefs(invitee)
+    if prefs.get("in_app_forum"):
+        await notifications.create(
+            db,
+            tenant_id=tenant_id,
+            user_id=invitee.id,
+            type_="forum.answer_invite",
+            title=f"邀请你回答：{topic.title[:80]}",
+            body=f"{current_user.display_name or current_user.username} 邀请你回答这个问题。",
+            related_type="forum_topic",
+            related_id=str(topic.id),
+        )
+    await db.commit()
+    return {
+        "status": "invited",
+        "topic_id": topic_value,
+        "invitee_id": invitee_value,
+        "already_invited": False,
+    }
 
 
 @router.post("/topics/{topic_id}/accept/{reply_id}")
