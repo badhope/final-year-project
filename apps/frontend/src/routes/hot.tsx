@@ -42,6 +42,8 @@ export default function HotPage() {
     staleTime: 60_000,
   })
 
+  const maxScore = Math.max(1, ...(data?.items.map((item) => item.score) ?? []))
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <header className="mb-8">
@@ -98,6 +100,9 @@ export default function HotPage() {
                     {item.kind === 'question' && (
                       <span className="rounded bg-sky-100 px-1.5 py-0.5 text-sky-700">提问</span>
                     )}
+                    {item.age_hours <= 6 && (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">新动静</span>
+                    )}
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3.5 w-3.5" />
                       {item.reply_count}
@@ -111,6 +116,15 @@ export default function HotPage() {
                       {item.view_count}
                     </span>
                     <span>{ago(item.age_hours)}</span>
+                  </span>
+                  <span
+                    className="mt-3 block h-1 overflow-hidden rounded-full bg-muted"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-foreground/25"
+                      style={{ width: `${Math.max(6, (item.score / maxScore) * 100)}%` }}
+                    />
                   </span>
                 </span>
               </Link>
