@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.35.3（2026-12-08）
+> 版本：1.36.0（2026-12-08）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -16,9 +16,9 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.35.3`，`active=blue`，迁移 `099_page_view_source`（2026-12-08 验收） |
+| 当前生产 | `1.36.0`，`active=green`，迁移 `100_forum_questions`（2026-12-08 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
-| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `099_page_view_source` |
+| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `100_forum_questions` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
 | 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |
 | 权限 | 租户隔离 + RLS；管理员/编辑/互评/作者角色链 |
