@@ -95,8 +95,8 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    await expect(nav.getByRole('link')).toHaveCount(5)
-    for (const label of ['首页', '作品', '主题论坛', '工作台', '我的']) {
+    await expect(nav.getByRole('link')).toHaveCount(7)
+    for (const label of ['首页', '作品', '主题论坛', '关注', '消息', '工作台', '我的']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
     await nav.getByRole('link', { name: '作品' }).click()
@@ -183,9 +183,10 @@ test.describe('1.20.30 作品与合集', () => {
     await expect(page.getByText('这一组还没有公开作品')).toBeVisible()
   })
 
-  test('旧书单入口直接落到读者书单页签', async ({ page }) => {
-    await page.goto('/library')
-    await expect(page).toHaveURL(/\/issues\?tab=reader/)
+  test('读者书单页签可以直达', async ({ page }) => {
+    // /library 这个旧入口已经下线（路由只剩 /library/$listId），
+    // 读者书单改成 /issues 的页签，直接开该地址就该选中它。
+    await page.goto('/issues?tab=reader')
     await expect(page.getByRole('tab', { name: /读者书单/ })).toHaveAttribute('aria-selected', 'true')
   })
 
@@ -281,10 +282,10 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await expect(page.getByRole('button', { name: '收起', exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: /招生与导师/ }).click()
-    await expect(page).toHaveURL(/category=admissions/)
+    await expect(page).toHaveURL(/board=admissions/)
   })
 
-  test('我的只有四个页签，通知从右侧打开且 Esc 可关', async ({ page }) => {
+  test('我的只有四个页签，通知进独立消息页', async ({ page }) => {
     await loginViaUi(page, ADMIN)
     await page.goto('/me')
 
@@ -294,14 +295,13 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     }
     await expect(tabs.getByRole('button', { name: '继续写', exact: true })).toHaveCount(0)
 
+    // 通知不再是侧滑抽屉：点铃铛进独立的消息页，通知只是其中一个分类。
     await page.getByRole('banner').getByRole('link', { name: /^通知(?:，|$)/ }).click()
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading', { name: '通知', exact: true })).toBeVisible()
-    const drawer = await dialog.boundingBox()
-    expect(drawer?.width ?? 0).toBeLessThanOrEqual(440)
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL(/\/messages(?:[?#]|$)/)
+    await expect(page.getByRole('heading', { name: '消息', exact: true })).toBeVisible()
+    await expect(page.getByRole('tablist', { name: '消息分类' })).toBeVisible()
+
+    await page.goto('/me')
 
     await tabs.getByRole('button', { name: '设置', exact: true }).click()
     await expect(page).toHaveURL(/tab=settings/)

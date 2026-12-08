@@ -1,3 +1,10 @@
+## [1.37.2] — 2026-12-08
+
+- 修复（互评台旧链接）：提醒邮件里的 `/review/assignments?status=accepted` 登录回跳后会落到 404。新增 `routes/review/assignments.tsx` 把它重定向到 `/review?tab=assignments`，并在 `/review` 的 `validateSearch` 里保留 `status` 等原始参数。
+- 测试（浏览器冒烟）：`community-shell` 主导航断言从 5 项更新为 7 项（新增「关注」「消息」）；「我的」通知改为断言进入独立 `/messages` 页；论坛移动端分区参数从 `category` 改为 `board`；`/library` 旧入口用例改为直开 `issues?tab=reader`。
+- 测试（浏览器冒烟）：`review-email-link` 按新的回跳形态断言 `/review?tab=assignments&status=accepted`，与前端实际行为一致。
+- 说明（验证）：本地 `chromium` 跑 `community-shell` + `review-email-link` 共 25 passed；`firefox` / `webkit` 由 CI 三浏览器矩阵复验。
+
 ## [1.37.1] — 2026-12-08
 
 - 变化（邀请回答 UI）：问题页操作行增加「邀请回答」，仅提问者与版主可见，未锁定且已过审时才出现；弹窗输入用户名直接调 `POST /api/forum/topics/{topic_id}/invite`，成功提示「邀请已发出」，重复邀请按 `already_invited` 提示「已经邀请过」而不是报错。

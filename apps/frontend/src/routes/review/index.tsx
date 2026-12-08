@@ -10,11 +10,18 @@ import { REVIEWER_ROLES } from '@/lib/editor-roles'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/review/')({
+  // status 等参数是旧提醒邮件链接带过来的：页面不消费，但不能被路由丢掉，
+  // 否则登录回跳后「保留原链接」就只剩一个 tab。
+  validateSearch: (search: Record<string, unknown>): ReviewHubSearch => ({
+    tab: search.tab === 'board' ? 'board' : search.tab === 'assignments' ? 'assignments' : undefined,
+    status: typeof search.status === 'string' ? search.status : undefined,
+  }),
   component: ReviewHubPage,
 })
 
 interface ReviewHubSearch {
   tab?: 'assignments' | 'board'
+  status?: string
 }
 
 function ReviewHubPage() {

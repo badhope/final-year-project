@@ -48,6 +48,7 @@ import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as ReviewIndexRouteImport } from './routes/review/index'
+import { Route as ReviewAssignmentsRouteImport } from './routes/review/assignments'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
@@ -251,6 +252,11 @@ const ReviewIndexRoute = ReviewIndexRouteImport.update({
   path: '/review/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReviewAssignmentsRoute = ReviewAssignmentsRouteImport.update({
+  id: '/review/assignments',
+  path: '/review/assignments',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SeriesListIdRoute = SeriesListIdRouteImport.update({
   id: '/series/$listId',
   path: '/series/$listId',
@@ -323,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -370,6 +377,7 @@ export interface FileRoutesByTo {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -419,6 +427,7 @@ export interface FileRoutesById {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -469,6 +478,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -516,6 +526,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -564,6 +575,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -609,6 +621,7 @@ export interface RootRouteChildren {
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
+  ReviewAssignmentsRoute: typeof ReviewAssignmentsRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
@@ -896,6 +909,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/review/assignments': {
+      id: '/review/assignments'
+      path: '/review/assignments'
+      fullPath: '/review/assignments'
+      preLoaderRoute: typeof ReviewAssignmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/series/$listId': {
       id: '/series/$listId'
       path: '/series/$listId'
@@ -998,6 +1018,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
+  ReviewAssignmentsRoute: ReviewAssignmentsRoute,
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
