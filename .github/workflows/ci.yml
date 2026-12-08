@@ -108,6 +108,8 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm run test
+      - name: Dependency audit (npm)
+        run: npm audit --omit=dev --audit-level=high
       - name: Build
         run: npm run build
 
@@ -165,6 +167,10 @@ jobs:
         run: uv sync --group dev --frozen
       - name: Bandit
         run: uv run bandit -r app -c pyproject.toml --severity-level medium
+      - name: Dependency audit (Python)
+        run: |
+          uv export --format requirements-txt --no-dev --no-hashes > /tmp/req.txt
+          uvx pip-audit -r /tmp/req.txt
 
   docker:
     name: Docker build

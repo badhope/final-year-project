@@ -216,6 +216,17 @@ CRAWLER_RULES = [
     "Disallow: /status",
     "Disallow: /submissions",
     "Disallow: /workbench",
+    # 下面这些页面要么需要登录，要么 URL 带一次性 token；返回的是同一份
+    # index.html，被索引只会变成首页的重复内容，甚至把 token 带进搜索缓存。
+    "Disallow: /review",
+    "Disallow: /library",
+    "Disallow: /login",
+    "Disallow: /register",
+    "Disallow: /forgot-password",
+    "Disallow: /reset-password",
+    "Disallow: /verify-email",
+    "Disallow: /restore-account",
+    "Disallow: /invite",
 ]
 
 # 明确允许主流检索与 AI 爬虫抓公开内容；管理端仍统一禁止。

@@ -1,3 +1,11 @@
+## [1.37.8] — 2026-12-08
+
+- 修复（SEO 重复内容）：`/me`、`/admin` 等私有页返回的仍是首页那份 `index.html`，title 与首页完全相同，canonical 指向自己。robots 补上 `/review`、`/library`、`/login`、`/register`、`/forgot-password`、`/reset-password`、`/verify-email`、`/restore-account`、`/invite`，避免被索引成首页副本或把一次性 token 带进搜索缓存。
+- 增强（依赖安全）：CI 增加 `pip-audit`（后端 347 条依赖）与 `npm audit --omit=dev`（前端生产依赖），当前两侧均为 0 已知漏洞；以后有新增漏洞会直接在 CI 红。
+- 说明（搜索实测）：`rubbish_resources` 索引 285 文档、10 个字段齐全，中文检索正常；`python` 搜不到是因为库里确实没有 Python 内容，不是索引缺漏。拼音（`suanfa`）暂不支持，属已知限制。
+- 说明（内容合规抽查）：285 个资源 abstract / year / 封面 / 摘要预览均无缺失，标题长度分布正常；`license` 字段 271 条为空，属数据补录问题，不影响展示。
+- 说明（注册转化）：近 7 天验证码 36 封、12 封未消费（33%），与 DKIM 缺失同源，DNS 记录补上后会回落。
+
 ## [1.37.7] — 2026-12-08
 
 - 修复（日志无限增长）：站点 access log 36M 且没有轮转规则（`/etc/logrotate.d/rubbish` 只覆盖 `/var/log`）。新增 `rubbish-nginx` 规则，每日切割、留 14 份，已实切一次验证。
