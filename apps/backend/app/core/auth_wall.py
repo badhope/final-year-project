@@ -42,6 +42,7 @@ PUBLIC_API_PATHS = frozenset(
         "/api/health",
         "/api/health/ready",
         "/api/explore/overview",
+        "/api/explore/hot",
         "/api/search",
         "/api/review/public-expertise",
         "/api/privacy",

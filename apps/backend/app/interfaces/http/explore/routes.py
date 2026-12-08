@@ -12,8 +12,8 @@ a denormalised "hot" table in sync.
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timedelta
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
@@ -775,4 +775,123 @@ async def first_lines(
         total_works=total_works,
         shows_openings=shows_openings,
         generated_at=utcnow(),
+    )
+
+
+
+class HotCard(BaseModel):
+    rank: int
+    topic_id: int
+    title: str
+    kind: str
+    reply_count: int
+    agree_count: int
+    view_count: int
+    score: float
+    age_hours: float
+    last_activity_at: datetime
+
+
+class HotResponse(BaseModel):
+    window: Literal["24h", "7d"]
+    generated_at: datetime
+    items: list[HotCard]
+
+
+def _hours_since(now: datetime, then: datetime) -> float:
+    """小时数，兼容 DB 读回来的 naive datetime 与 aware 的 utcnow。"""
+    if then.tzinfo is None:
+        then = then.replace(tzinfo=now.tzinfo)
+    return max((now - then).total_seconds() / 3600, 0.1)
+
+
+@router.get("/hot", response_model=HotResponse)
+async def hot(
+    window: Literal["24h", "7d"] = Query(default="24h"),
+    limit: int = Query(default=20, ge=5, le=50),
+    db: AsyncSession = Depends(get_db),
+    _viewer: User | None = Depends(get_current_user_optional),
+) -> HotResponse:
+    """站内热榜：24 小时与 7 天两个窗口。
+
+    分数必须随时间衰减，否则老帖的累计回帖会永久压住新内容：
+        score = (回帖*2 + 赞同 + 有用*0.8 + 浏览*0.1) / (小时数 + 2)^1.5
+    浏览只给 0.1，点开不等于认可——和知乎热榜把"浏览"当弱信号是一个道理。
+    只收窗口内有活动的帖子（新发或新回），内容少时榜会短，这是诚实的，
+    比塞一批没人看的旧帖凑数强。
+    """
+    tenant_id = require_tenant_id()
+    now = utcnow()
+    hours = 24 if window == "24h" else 168
+    since = now - timedelta(hours=hours)
+    topics = list(
+        (
+            await db.execute(
+                select(ForumTopic)
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.deleted_at.is_(None),
+                    ForumTopic.moderation_status.in_(("published", "approved", "auto_approved")),
+                    or_(ForumTopic.last_reply_at >= since, ForumTopic.created_at >= since),
+                )
+                .limit(400)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if not topics:
+        return HotResponse(window=window, generated_at=now, items=[])
+
+    ids = [row.id for row in topics]
+    reaction_rows = (
+        await db.execute(
+            select(ForumReaction.target_id, ForumReaction.kind, func.count(ForumReaction.id))
+            .where(
+                ForumReaction.tenant_id == tenant_id,
+                ForumReaction.target_type == "topic",
+                ForumReaction.target_id.in_(ids),
+            )
+            .group_by(ForumReaction.target_id, ForumReaction.kind)
+        )
+    ).all()
+    agree: dict[int, int] = {}
+    helpful: dict[int, int] = {}
+    for target_id, kind, count in reaction_rows:
+        if kind == "agree":
+            agree[int(target_id)] = int(count)
+        elif kind == "helpful":
+            helpful[int(target_id)] = int(count)
+
+    scored: list[tuple[float, datetime, ForumTopic]] = []
+    for topic in topics:
+        last = topic.last_reply_at or topic.created_at
+        age = _hours_since(now, last)
+        engagement = (
+            (topic.reply_count or 0) * 2
+            + agree.get(topic.id, 0)
+            + helpful.get(topic.id, 0) * 0.8
+            + (topic.view_count or 0) * 0.1
+        )
+        scored.append((engagement / ((age + 2) ** 1.5), last, topic))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    return HotResponse(
+        window=window,
+        generated_at=now,
+        items=[
+            HotCard(
+                rank=index + 1,
+                topic_id=topic.id,
+                title=topic.title,
+                kind=topic.kind,
+                reply_count=topic.reply_count or 0,
+                agree_count=agree.get(topic.id, 0),
+                view_count=topic.view_count or 0,
+                score=round(score, 3),
+                age_hours=round(_hours_since(now, topic.last_reply_at or topic.created_at), 1),
+                last_activity_at=topic.last_reply_at or topic.created_at,
+            )
+            for index, (score, _last, topic) in enumerate(scored[:limit])
+        ],
     )
