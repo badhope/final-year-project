@@ -381,7 +381,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
   padding: 2px 2px 14px; margin-inline: -2px; scrollbar-width: none;
 }
 .home-deck::-webkit-scrollbar { display: none; }
-.home-deck > * { flex: 0 0 min(88vw, 470px); scroll-snap-align: center; }
+.home-deck > * { flex: 0 0 min(88vw, 620px); scroll-snap-align: center; }
 .home-deck > :first-child { scroll-snap-align: start; }
 .home-deck > * + * { box-shadow: -14px 0 22px -18px oklch(.2 .03 var(--mod-h) / .45); }
 @media (max-width: 767px) {
@@ -433,3 +433,24 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
   }
   .home-deck .locator-row-work:has(> .locator-row-cover) .locator-quote-window { color: rgba(255, 255, 255, .85); }
 }
+
+/* 指针倾斜（3D Tilt 的浏览器端实现）：只在有指针的桌面生效，移动端平放。 */
+.deck-cell { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .22s ease-out; will-change: transform; }
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .deck-cell { transform: none; transition: none; will-change: auto; }
+}
+
+/* 拉链开合（Zipper reveal 的点击版）：中缝收缩，齿留在外面。 */
+.zip-reveal { --z: .7; position: relative; }
+.zip-reveal[data-open='true'] { --z: 1; }
+.zip-body { clip-path: inset(calc((1 - var(--z)) * 44%) 0 calc((1 - var(--z)) * 44%) 0); transition: clip-path .55s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .zip-body { transition: none; } }
+.zip-pull {
+  position: absolute; z-index: 4; right: 8px; top: 50%; translate: 0 -50%;
+  width: 30px; height: 46px; display: grid; place-items: center; border-radius: 8px;
+  background: var(--background); border: 1px solid var(--border);
+  box-shadow: 0 3px 12px oklch(.2 .02 163 / .2);
+}
+.zip-pull:hover { background: var(--wash); }
+.zip-pull:focus-visible { outline: 2px solid var(--mod-ink); outline-offset: 2px; }
+.zip-slider { width: 8px; height: 26px; border-radius: 3px; background: repeating-linear-gradient(180deg, var(--muted-foreground) 0 3px, transparent 3px 6px); }

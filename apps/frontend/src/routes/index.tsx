@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type PointerEvent } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -21,6 +21,7 @@ import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
 import { ModuleHead } from '@/components/home/module-head'
+import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
 import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles } from 'lucide-react'
 
@@ -65,6 +66,21 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const absurd = absurdQ.data?.data ?? []
   const firstLinesQ = useFirstLines(8)
   const openings = firstLinesQ.data?.data.filter((item) => item.content_track === 'essay').slice(0, 3) ?? []
+  // 指针倾斜只在桌面：移动端没有 hover，硬套会在下滑时抖。
+  function tiltCard(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse') return
+    const cell = (event.target as HTMLElement).closest('.deck-cell') as HTMLElement | null
+    if (!cell) return
+    const rect = cell.getBoundingClientRect()
+    cell.style.setProperty('--ry', `${(((event.clientX - rect.left) / rect.width - 0.5) * 5).toFixed(2)}deg`)
+    cell.style.setProperty('--rx', `${(((event.clientY - rect.top) / rect.height - 0.5) * -4).toFixed(2)}deg`)
+  }
+  function resetTilt(event: PointerEvent<HTMLDivElement>) {
+    const cell = (event.target as HTMLElement).closest('.deck-cell') as HTMLElement | null
+    cell?.style.removeProperty('--rx')
+    cell?.style.removeProperty('--ry')
+  }
+
   function searchWorks(q: string, next: Scope) {
     void navigate({ to: '/catalog', search: { q: q || undefined, ...scopeSearch(next) } })
   }
@@ -169,8 +185,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
         {research.isLoading ? <RowPlaceholders /> : research.isError ? <ErrorState message="研究列表没加载出来" onRetry={() => void research.refetch()} />
           : research.data?.data.length ? (
-            <div className="home-deck">
-              {research.data.data.map((item, index) => <CatalogIndexRow index={index} priority={index < 2} resource={item} key={item.id} structure={shapes[item.id]} ready={ready} />)}
+            <div className="home-deck" onPointerMove={tiltCard} onPointerLeave={resetTilt}>
+              {research.data.data.map((item, index) => (
+                <div className="deck-cell" key={item.id}>
+                  <CatalogIndexRow index={index} priority={index < 2} resource={item} structure={shapes[item.id]} ready={ready} />
+                </div>
+              ))}
             </div>
           ) : <p className="locator-missing">{en ? 'No public research yet.' : '暂时还没有公开的研究。'}</p>}
       </section>}
@@ -219,7 +239,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           icon={Feather}
           action={<Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All' : '全部'} →</Link>}
         />
-        <div className="home-zip"><WorkShelf works={absurd} /></div>
+        <ZipReveal><WorkShelf works={absurd} /></ZipReveal>
       </section>}
       {openings.length > 0 && <section className="sheet home-openings">
         <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
