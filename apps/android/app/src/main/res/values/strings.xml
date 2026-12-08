@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Rubbish 学术底刊</string>
+    <style name="Theme.Rubbish" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F6F9F5</item>
+        <item name="android:colorAccent">#176249</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
