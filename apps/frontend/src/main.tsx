@@ -16,6 +16,30 @@ import { installQaAuth } from './lib/qa'
 // 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
+// 上线换了构建产物后，仍停在旧页面的浏览器懒加载的是旧 hash chunk。
+// 那个文件已经被新版本替换掉时，Vite 会抛 vite:preloadError，表现为
+// 「点注册没反应」「切页面白屏」。这里整页刷新去拿新入口，而不是把错误丢给用户。
+// 60 秒内最多重试 2 次，防止服务端真的坏掉时刷新死循环。
+const PRELOAD_GUARD = 'rubbish-preload-guard'
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    event.preventDefault()
+    const now = Date.now()
+    const raw = sessionStorage.getItem(PRELOAD_GUARD)
+    const state = raw ? (JSON.parse(raw) as { n: number; t: number }) : { n: 0, t: now }
+    if (now - state.t > 60_000) {
+      state.n = 0
+      state.t = now
+    }
+    if (state.n >= 2) return
+    state.n += 1
+    sessionStorage.setItem(PRELOAD_GUARD, JSON.stringify(state))
+    window.location.reload()
+  } catch {
+    window.location.reload()
+  }
+})
+
 // 语言先于 React 定下来：共享的 ?lang=en 链接不应先闪一帧中文。
 initLang()
 
