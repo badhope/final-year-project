@@ -1,3 +1,13 @@
+## [1.37.7] — 2026-12-08
+
+- 修复（日志无限增长）：站点 access log 36M 且没有轮转规则（`/etc/logrotate.d/rubbish` 只覆盖 `/var/log`）。新增 `rubbish-nginx` 规则，每日切割、留 14 份，已实切一次验证。
+- 新增（慢查询可观测）：数据库开启 `pg_stat_statements` + `log_min_duration_statement=800ms`（重启容器，应用无感知）；新增 `ops/db-slow-report.sh`，每周日 05:40 输出 Top 10 耗时语句到 `/var/log/rubbish-db-slow.log`。
+- 修复（安装脚本与生产脱节）：`install-automation.sh` 里 cron 仍指向 `site-health.sh`，生产实际是 `rubbish-health-alert.sh`；补齐 `rubbish-health-alert.sh`、`db-slow-report.sh` 的安装、cron 与 logrotate 条目。
+- 优化（封面缓存）：`/covers/*` 从 30 天改为 1 年 `immutable`，封面按学科固定不变。
+- 修复（图标 404）：`/favicon.ico`、`/apple-touch-icon*.png` 每天若干 404，改为 301 到品牌图。
+- 诊断（性能边界）：全量探测 sitemap 325 条，非 200 为 0；页面经后端本机 0.2–23ms，外网慢是跨境链路与前置代理，不在应用或数据库。
+- 文档（配置入库）：`infra/nginx/` 同步线上最新版（封面缓存、图标跳转、80→301、HTTP/2、扫描拦截）。
+
 ## [1.37.6] — 2026-12-08
 
 - 修复（备份缺口）：生产备份原先只有 DB + uploads，机器重建时缺 `.env`、nginx vhost、systemd 单元、运维脚本和 cron，站点起不来。`rubbish-backup` 增加 `config-*.tar.gz`（0600），仓库同步 `ops/rubbish-backup.sh`。
