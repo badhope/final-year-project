@@ -357,7 +357,7 @@ app.add_middleware(
     # in diagnostics. Browsers only expose simple response headers by
     # default, so name these explicitly (dev cross-origin; production is
     # same-origin and unaffected).
-    expose_headers=["Retry-After", "X-Request-ID", "X-Trace-ID"],
+    expose_headers=["Retry-After", "X-Request-ID", "X-Trace-ID", "X-Has-More", "X-Next-Before-Id"],
 )
 
 if settings.is_production:

@@ -6,10 +6,7 @@
 # 用法：bash ops/set-version.sh 1.37.5
 set -euo pipefail
 NEW="${1:?用法: bash ops/set-version.sh <x.y.z>}"
-case "$NEW" in
-  [0-9]*.[0-9]*.[0-9]*) : ;;
-  *) echo "版本号必须是三段式 x.y.z"; exit 1 ;;
-esac
+[[ "$NEW" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid release version" >&2; exit 1; }
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 
@@ -33,6 +30,14 @@ s = open(p, encoding="utf-8").read()
 s = re.sub(r'^version\s*=\s*"[^"]+"', f'version = "{new}"', s, count=1, flags=re.M)
 open(p, "w", encoding="utf-8").write(s)
 
+# Only update the local project entry, keeping all resolved dependencies pinned.
+p = "apps/backend/uv.lock"
+s = open(p, encoding="utf-8").read()
+s, n = re.subn(r'(?m)^(name = "rubbish-backend"\nversion = ")[^"]+', lambda m: m[1] + new, s)
+if n != 1:
+    sys.exit("Expected one rubbish-backend package in uv.lock")
+open(p, "w", encoding="utf-8").write(s)
+
 # 前端 package.json
 p = "apps/frontend/package.json"
 s = open(p, encoding="utf-8").read()
@@ -47,5 +52,5 @@ if n < 2:
     print("WARN: package-lock.json 只替换到", n, "处，请检查结构")
 open(p, "w", encoding="utf-8").write(s)
 
-print(f"版本 {old} → {new} 已同步到 5 处")
+print(f"版本 {old} → {new} 已同步到 6 处")
 PY

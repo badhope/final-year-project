@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { RegistrationConsent, agreementKey } from '@/components/auth/registration-agreement'
@@ -110,6 +110,11 @@ export function RegisterPage() {
   const captchaRequired =
     (capabilities.data?.captcha_required_for_registration ?? true) && !emailCodeRequired
   const [email, setEmail] = useState(() => draft.email ?? '')
+  const recipient = useRef(email.trim().toLowerCase())
+  const sentTimes = useRef(new Map<string, number>(
+    draft.codeSentAt ? [[recipient.current, draft.codeSentAt]] : [],
+  ))
+  const pendingCodes = useRef(new Set<string>())
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -212,23 +217,45 @@ export function RegisterPage() {
     return () => window.clearInterval(timer)
   }, [codeCooldown])
 
+  function changeEmail(value: string) {
+    const key = value.trim().toLowerCase()
+    const sentAt = sentTimes.current.get(key)
+    if (key !== recipient.current) {
+      recipient.current = key
+      setEmailCode('')
+      setCodeSent(Boolean(sentAt))
+      setCodeSending(pendingCodes.current.has(key))
+      setCodeCooldown(sentAt ? Math.max(0, 60 - Math.floor((Date.now() - sentAt) / 1000)) : 0)
+    }
+    setEmail(value)
+    writeRegisterDraft({ email: value, codeSentAt: sentAt })
+  }
+
   const sendEmailCode = async () => {
     if (!emailValid || codeSending || codeCooldown > 0) return
+    const key = recipient.current
+    if (pendingCodes.current.has(key)) return
+    pendingCodes.current.add(key)
     setCodeSending(true)
     try {
       await api.post('/auth/register/email-code/request', { email: email.trim() })
+      const now = Date.now()
+      sentTimes.current.set(key, now)
+      if (recipient.current !== key) return
       setCodeSent(true)
       setCodeCooldown(60)
-      writeRegisterDraft({ email: email.trim(), codeSentAt: Date.now() })
+      writeRegisterDraft({ email: email.trim(), codeSentAt: now })
       toast.success('邮箱验证码已发送，请查收（含垃圾邮件箱，通常 1–2 分钟到）')
     } catch (err) {
+      if (recipient.current !== key) return
       const msg =
         err instanceof AxiosError
           ? (err.response?.data as { detail?: string })?.detail ?? '验证码发送失败'
           : '验证码发送失败'
       toast.error(msg)
     } finally {
-      setCodeSending(false)
+      pendingCodes.current.delete(key)
+      if (recipient.current === key) setCodeSending(false)
     }
   }
 
@@ -293,10 +320,7 @@ export function RegisterPage() {
                 id="email"
                 type="email"
                 value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  writeRegisterDraft({ email: e.target.value, codeSentAt: readRegisterDraft().codeSentAt })
-                }}
+                onChange={(e) => changeEmail(e.target.value)}
                 autoComplete="email"
                 aria-invalid={attempted && !emailValid}
                 required

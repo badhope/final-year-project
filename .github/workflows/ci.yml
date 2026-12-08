@@ -34,8 +34,11 @@ jobs:
           for f in ops/*.sh scripts/*.sh infra/*.sh; do
             [ -e "$f" ] && bash -n "$f"
           done
+          bash ops/tests/recovery.sh
       - name: Install dependencies
-        run: uv sync --group dev --frozen
+        run: |
+          uv lock --check
+          uv sync --group dev --frozen
       - name: Lint
         run: uv run ruff check .
       - name: Format
@@ -82,6 +85,14 @@ jobs:
         run: uv sync --group dev --frozen
       - name: Apply migrations
         run: uv run alembic upgrade head
+      - name: Transactional restore against PostgreSQL
+        working-directory: .
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker cp infra/restore.sh "$PG_CONTAINER:/tmp/restore.sh"
+          docker cp ops/tests/restore-postgres.sh "$PG_CONTAINER:/tmp/test-restore.sh"
+          docker exec -e PGUSER=rubbish -e PGPASSWORD=rubbish -e PGDATABASE=rubbish_ci "$PG_CONTAINER" bash /tmp/test-restore.sh /tmp/restore.sh
       - name: Confirm head
         run: uv run alembic current
       - name: Row-level security tests

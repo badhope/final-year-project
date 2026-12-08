@@ -475,3 +475,29 @@ describe('CSRF double-submit 回显', () => {
     document.cookie = 'csrf=; path=/; max-age=0'
   })
 })
+
+describe('cold-start recovery', () => {
+  it('shares the retry after a timeout across concurrent route guards', async () => {
+    const succeed = refreshImpl
+    let attempts = 0
+    refreshImpl = (config) => {
+      if (++attempts === 1) return Promise.reject(new AxiosError('timeout', 'ECONNABORTED'))
+      return succeed(config)
+    }
+    expect(await Promise.all([bootstrapSession(), bootstrapSession()])).toEqual([true, true])
+    expect(attempts).toBe(2)
+  })
+
+  it('remembers a definitive refusal without sending further refresh requests', async () => {
+    let attempts = 0
+    refreshImpl = async (config) => {
+      attempts++
+      throw new AxiosError('denied', 'ERR_BAD_REQUEST', config, undefined, {
+        ...makeResponse(config, {}), status: 401,
+      })
+    }
+    expect(await bootstrapSession()).toBe(false)
+    expect(await bootstrapSession()).toBe(false)
+    expect(attempts).toBe(1)
+  })
+})

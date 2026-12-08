@@ -37,9 +37,11 @@ check "VERSION" "repo root" "$expected"
 check "apps/backend/pyproject.toml" "backend package" "$pyproject"
 check "apps/frontend/package.json" "frontend package" "$pkgjson"
 check "apps/frontend/package-lock.json" "frontend lockfile" "$lockfile"
+check "apps/backend/uv.lock" "backend lockfile" "$(sed -n '/^name = "rubbish-backend"$/{n;s/^version = "\(.*\)"/\1/p;}' apps/backend/uv.lock)"
+check "apps/frontend/package-lock.json" "frontend locked root" "$(python3 -c 'import json; print(json.load(open("apps/frontend/package-lock.json"))["packages"][""]["version"])')"
 check "apps/backend/app/__init__.py" "API __version__" "$dunder"
 
 if [ "$fail" -ne 0 ]; then
-    printf 'Version drift detected — bump all four sources together.\n' >&2
+    printf 'Version drift detected — run ops/set-version.sh.\n' >&2
     exit 1
 fi

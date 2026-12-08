@@ -28,9 +28,16 @@ install -d -o root -g "$BACKUP_GROUP" -m 0750 "$BACKUP_DIR" 2>/dev/null \
 DOCKER="docker"
 docker info >/dev/null 2>&1 || DOCKER="sudo -n docker"
 
+umask 077
+exec 9>"$BACKUP_DIR/.sql-backup.lock"
+flock -n 9 || { note "FAIL backup busy"; exit 1; }
+[ ! -e "$BACKUP_DIR/db-$TS.sql.gz" ] || { note "batch already exists $TS"; exit 1; }
+stage=$(mktemp -d "$BACKUP_DIR/.sql-backup.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+
 # 1) DB dump: write a .partial, validate gzip, then rename.
-db_file="$BACKUP_DIR/db-$TS.sql.gz"
-db_tmp="$BACKUP_DIR/.db-$TS.partial.gz"
+db_file="$stage/db-$TS.sql.gz"
+db_tmp="$stage/.db-$TS.partial.gz"
 rm -f "$db_tmp"
 if $DOCKER exec "$DB_CONTAINER" pg_dump -U "$DB_USER" -d "$DB_NAME" --no-owner \
      | gzip -6 >"$db_tmp" && gzip -t "$db_tmp" 2>/dev/null; then
@@ -45,8 +52,8 @@ else
 fi
 
 # 2) uploads from the host path used by systemd, not a Docker volume.
-up_file="$BACKUP_DIR/uploads-$TS.tar.gz"
-up_tmp="$BACKUP_DIR/.uploads-$TS.partial.tar.gz"
+up_file="$stage/uploads-$TS.tar.gz"
+up_tmp="$stage/.uploads-$TS.partial.tar.gz"
 if tar czf "$up_tmp" -C "$UPLOADS_DIR" . >>"$LOG" 2>&1; then
   chgrp "$BACKUP_GROUP" "$up_tmp" 2>/dev/null || true
   chmod 0640 "$up_tmp"
@@ -59,11 +66,11 @@ else
 fi
 
 # 3) Config archive: enough to rebuild the service, no secrets copied elsewhere.
-cfg_file="$BACKUP_DIR/config-$TS.tar.gz"
-cfg_tmp="$BACKUP_DIR/.config-$TS.partial.tar.gz"
+cfg_file="$stage/config-$TS.tar.gz"
+cfg_tmp="$stage/.config-$TS.partial.tar.gz"
 if tar czf "$cfg_tmp" -C "$CONFIG_DIR" .env docker-compose.yml docker-compose.bt.yml >>"$LOG" 2>&1; then
   chgrp "$BACKUP_GROUP" "$cfg_tmp" 2>/dev/null || true
-  chmod 0640 "$cfg_tmp"
+  chmod 0600 "$cfg_tmp"
   mv "$cfg_tmp" "$cfg_file"
   note "config ok $(basename "$cfg_file")"
 else
@@ -72,9 +79,18 @@ else
   exit 1
 fi
 
+helper=$(dirname "$0")/backup-set.py
+[ -f "$helper" ] || helper=/usr/local/lib/rubbish-ops/backup-set.py
+python3 "$helper" manifest "$db_file" > "$stage/batch-$TS.json"
+if [ ! -e "$BACKUP_DIR/.manifest-from-sql" ]; then printf '%s\n' "$TS" > "$BACKUP_DIR/.manifest-from-sql"; fi
+chgrp "$BACKUP_GROUP" "$stage/batch-$TS.json"
+chmod 0640 "$stage/batch-$TS.json"
+mv "$cfg_file" "$up_file" "$db_file" "$BACKUP_DIR/"
+mv "$stage/batch-$TS.json" "$BACKUP_DIR/"
+
 # 4) Retention: only archives this script names; never touch other files.
 find "$BACKUP_DIR" -maxdepth 1 -type f \
-  \( -name 'db-*.sql.gz' -o -name 'uploads-*.tar.gz' -o -name 'config-*.tar.gz' \) \
+  \( -name 'batch-????????-????.json' -o -name 'db-*.sql.gz' -o -name 'uploads-*.tar.gz' -o -name 'config-*.tar.gz' \) \
   -mtime +"$KEEP_DAYS" -delete
 
 note "done db=$(basename "$db_file") up=$(basename "$up_file") cfg=$(basename "$cfg_file") disk=$(df -P / | awk 'NR==2{print $5}')"

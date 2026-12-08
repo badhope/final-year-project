@@ -81,7 +81,7 @@ RUBBISH_EMAIL_DKIM_PRIVATE_KEY_PATH=/etc/rubbish-dkim/app1.key
 RCLONE_REMOTE=rubbish-cos:rubbish-backups
 ```
 
-并确保运行 `offsite-backup.sh` 的用户能读到该环境变量；脚本会复制最新 DB 与上传包并做 size 校验。
+安装或更新以上备份脚本时，同时执行 `install -Dm755 ops/backup-set.py /usr/local/lib/rubbish-ops/backup-set.py`。恢复演练和异地复制按数据库文件的时间戳选取同批附件，默认接受 48 小时内的备份（`BACKUP_MAX_AGE_HOURS`）。每个新批次最后发布 SHA-256 清单，历史无清单的两种格式仍可读取。异地复制逐件回读核验，成功后才写入数据清单。配置包只保存在本机。
 未配置时每日 04:50 只记录 `SKIP`，不会伪装成已备份。
 
 ## Token 吊销后端（RUBBISH_REDIS_URL）
