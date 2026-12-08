@@ -1,4 +1,4 @@
-## [1.37.5] — 2026-08-12
+## [1.37.5] — 2026-12-08
 
 - 修复（旧 chunk 404 白屏）：线上日志里 `/assets/submissions-iEregwho.js`、`_resourceId-CyUfxW10.js` 这类旧 hash 仍被请求并 404，用户表现为切页无反应。新增 `vite:preloadError` 兜底：整页刷新拿新入口，60 秒内最多 2 次，防刷新死循环。
 - 优化（HTTP/2）：源站 443 开启 `http2 on`，外网已协商到 h2，减少重复握手。
