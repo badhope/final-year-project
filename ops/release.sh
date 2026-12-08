@@ -40,6 +40,18 @@ echo "== 发布 $VERSION @ $COMMIT =="
 
 # 1) 预检
 [ -z "$(git status --porcelain)" ] || { echo "WORKTREE_DIRTY：工作区有未提交改动，先提交再发"; exit 1; }
+python3 - "$VERSION" <<'PY'
+import json, re, sys
+v = sys.argv[1]
+a = re.search(r'__version__\s*=\s*"([^"]+)"', open("apps/backend/app/__init__.py", encoding="utf-8").read())
+b = re.search(r'^version\s*=\s*"([^"]+)"', open("apps/backend/pyproject.toml", encoding="utf-8").read(), re.M)
+c = json.load(open("apps/frontend/package.json", encoding="utf-8"))["version"]
+vals = [x.group(1) if hasattr(x, "group") else x for x in (a, b, c)]
+if any(x != v for x in vals):
+    print(f"VERSION_MISMATCH：VERSION={v} app={vals[0]} pyproject={vals[1]} package={vals[2]}，先跑 ops/set-version.sh")
+    sys.exit(1)
+print("   版本号 5 处一致")
+PY
 git fetch -q origin main:refs/remotes/origin/main 2>/dev/null || git fetch -q origin main 2>/dev/null || true
 REMOTE_HEAD=$(git ls-remote origin refs/heads/main 2>/dev/null | cut -f1 || true)
 [ "$REMOTE_HEAD" = "$(git rev-parse HEAD)" ] \
