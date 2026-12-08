@@ -21,25 +21,43 @@
 
 不要重新加入 `/review` 或 `/editor/*` 的跳转：它们是现役工作台路由，301 会让公网无法打开。线上 include 有改动时，同步更新 `infra/nginx-legacy-redirects.inc`。
 
-只发前端时替换 `/opt/rubbish-app/static`，不必重启服务。发后端时复制改动的 `app/` 文件并重启服务。替换前必须保留上一份静态目录和上一份后端文件。
+## 发布：只用一个入口
+
+线上发布统一走 `bash ops/release.sh`，不要再手工 rsync + `systemctl restart`。手工重启会在 2–5 秒内产生 502（nginx 日志里的 `connect() failed (111)` 就是它），也会和另一次发布互相覆盖。
+
+脚本按顺序做这些事：
+
+1. 本地 `flock` 拿发布锁；远端 `deploy-zero.sh` 里还有第二把锁，两个人或两个终端同时发，只会有一个成功。
+2. 预检：工作区必须干净、HEAD 必须与 `origin/main` 一致、`alembic heads` 必须唯一、版本号不能低于线上。
+3. 前端构建并自检：`index.html` 引用的每个 `/assets/*` 必须真实存在，缺一个就中止。
+4. 静态发布走 `ops/deploy-static.sh`：`assets/` 只增不删。用户浏览器里可能还跑着上一版页面，删掉旧 hash 的 chunk 会让懒加载直接 404（表现为"点注册没反应"）。
+5. 代码发布走 `ops/deploy-zero.sh`：装进空闲槽（蓝 8080 / 绿 8081），旧槽继续接客；迁移用 `RUBBISH_MIGRATE_DATABASE_URL` 跑；新槽 `/api/health` 版本对了才切 nginx；切完等 100 秒覆盖 keep-alive 再停旧槽。
+6. 验证：health 版本、首页、新入口 chunk、sitemap、`/api/catalog/stats`，任一不过就报 `VERIFY_FAILED`。
+
+失败与回滚：
+
+- 迁移失败、新槽起不来、健康不对：脚本不切流，旧槽继续服务，线上无感。
+- 已切流但验证不过：`bash ops/rollback.sh` 切回另一槽。回滚不做反向迁移，所以迁移必须是"只加不删"的向前兼容改动。
+- 迁移确实要删列或改类型：拆两次发布，先 `ALEMBIC_PRE_TARGET=... bash ops/deploy-zero.sh`，旧槽排空后再跑 `ALEMBIC_POST_TARGET`，细节见脚本头部注释。
+
+版本号用三段式，只增最后一位（`1.37.3` → `1.37.4`）；发布前改 `VERSION` 文件，脚本会拒绝倒退版本。
 
 这台机器必须安装 `libreoffice-writer`、`fonts-noto-cjk`、`poppler-utils`：Word→PDF 下载依赖 `soffice`，缺它时文件端点会返回 500。后台“系统健康”会检查 `soffice`；缺失时 `document_export` 直接报 fail。
 
 ```bash
-# 构建机
-cd apps/frontend && npm run build
-tar -C dist -czf /tmp/rubbish-static.tgz .
+# 完整发布（构建 + 静态 + 蓝绿 + 验证）
+bash ops/release.sh
 
-# 服务器（deploy 用户有 sudo -n）
-stamp=$(date +%Y%m%d%H%M)
-cp -a /opt/rubbish-app/static "/opt/rubbish-app/static-$stamp"
-tar -xzf /tmp/rubbish-static.tgz -C /opt/rubbish-app/static
-curl -fsS -H 'Host: rubbish.argjiemi.cn' http://127.0.0.1:8080/api/health
+# 只发后端（dist 已是最新）
+bash ops/release.sh --skip-frontend
+
+# 只做预检与构建，不碰线上
+bash ops/release.sh --dry-run
 ```
 
-健康检查失败就恢复 `"/opt/rubbish-app/static-$stamp"` 再查。后端改动替换前先备份文件，`systemctl restart rubbish-app` 后检查健康接口的版本号。Nginx 改动必须先 `nginx -t` 再 `nginx -s reload`。
+`release.sh` 之前的老做法（手工换目录 + 重启）留作兜底，只在蓝绿单元损坏时使用；恢复后立刻回到单入口。
 
-生产迁移要用数据库 owner 账号。应用运行账号 `rubbish_app` 只有读写权限，执行 `ALTER TABLE` 会报 `must be owner of table`；`RUBBISH_DATABASE_URL` 指向它，不能直接拿来跑 Alembic。用 `.env` 里的 `POSTGRES_USER` / `POSTGRES_PASSWORD` 临时覆盖迁移 URL：
+迁移在 `release.sh` 里自动跑，用的是 `.env` 的 `RUBBISH_MIGRATE_DATABASE_URL`（迁移角色），正常发布不用手工执行。手工兜底时注意：应用运行账号 `rubbish_app` 只有读写权限，执行 `ALTER TABLE` 会报 `must be owner of table`；`RUBBISH_DATABASE_URL` 指向它，不能直接拿来跑 Alembic。用 `.env` 里的 `POSTGRES_USER` / `POSTGRES_PASSWORD` 临时覆盖迁移 URL：
 
 ```bash
 cd /opt/rubbish-app

@@ -33,6 +33,9 @@ retry scp -q "$TGZ" "$HOST:/tmp/"
 
 retry ssh "$HOST" "STAMP='$STAMP' EXPECT='$VERSION' PRE_TARGET='$ALEMBIC_PRE_TARGET' POST_TARGET='$ALEMBIC_POST_TARGET' bash -s" <<'REMOTE'
 set -euo pipefail
+# 远端锁：两个发布同时操作蓝绿槽位会互相覆盖，宁可本次失败也不并发。
+exec 9>/tmp/rubbish-deploy.lock
+flock -n 9 || { echo "DEPLOY_BUSY：另一个发布正在远端执行"; exit 1; }
 BLUE=/opt/rubbish-app
 GREEN=/opt/rubbish-app-green
 ENVFILE=/www/wwwroot/rubbish.argjiemi.cn/.env
