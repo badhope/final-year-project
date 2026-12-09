@@ -43,6 +43,7 @@ interface QueueItem {
   board_name: string | null
   board_path: string | null
   author: { id: number; username: string; display_name?: string | null } | null
+  anonymous?: boolean
   moderation_status: string
   risk_score: number
   moderation_signals: Signal[]
@@ -530,7 +531,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                     </p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span>{row.board_path || row.board_name || '未分区'}</span>
-                      <span>作者：{row.author?.display_name || row.author?.username || '已注销'}</span>
+                      <span>作者：{row.anonymous ? '匿名读者' : row.author?.display_name || row.author?.username || '已注销'}</span>
                       <span>提交 {fmtTime(row.created_at)}</span>
                       <span className={cn(row.review_eta_at && new Date(row.review_eta_at).getTime() < Date.now() && 'text-destructive')}>
                         {etaText(row.review_eta_at)}
