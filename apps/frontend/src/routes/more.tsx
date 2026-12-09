@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronDown, LogOut, Sparkles } from 'lucide-react'
+import { ChevronDown, LogOut, Search, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
+import { groupLabel, navLabel, useLang } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER } from '@/components/layout/mobile-nav'
 
@@ -19,6 +21,8 @@ function MorePage() {
   const navigate = useNavigate()
   const logoutMut = useLogout()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
+  const [keyword, setKeyword] = useState('')
+  const lang = useLang()
 
   const items = filterNav(MOBILE_MORE, {
     isAuthenticated,
@@ -29,6 +33,23 @@ function MorePage() {
   const toggleGroup = (group: string) => {
     setOpenGroups((current) => ({ ...current, [group]: !current[group] }))
   }
+
+  // 输入即筛：匹配页面名（中英）、所属分组和路径片段。
+  // 搜索时不折叠——分组的目的是省首屏，找东西时折叠就成了障碍。
+  const query = keyword.trim().toLowerCase()
+  const matched = query
+    ? items.filter((item) =>
+        [
+          navLabel(item.to, item.label, lang),
+          item.label,
+          item.to,
+          groupLabel(item.group, lang),
+        ]
+          .join(' ')
+          .toLowerCase()
+          .includes(query),
+      )
+    : []
 
   const onLogout = async () => {
     try {
@@ -47,6 +68,56 @@ function MorePage() {
         description="按用途分组，先看组再展开。写作品、读作品、论坛与个人中心仍在顶栏（手机端在导航抽屉）；这里收的是次级入口与站务页。"
       />
 
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
+          placeholder="输入页面名或用途，比如「邀请」「成长」「搜索」"
+          aria-label="筛选功能"
+          className="h-10 pl-9 pr-9"
+        />
+        {keyword ? (
+          <button
+            type="button"
+            onClick={() => setKeyword('')}
+            aria-label="清空筛选"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
+      </div>
+
+      {query ? (
+        matched.length === 0 ? (
+          <p className="border-y py-10 text-center text-sm text-muted-foreground">
+            没找到「{keyword}」。试试「工具」「热榜」「成长」「邀请」，或者直接搜页面名。
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {matched.map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={`${item.to}-${item.label}`}
+                  to={item.to}
+                  search={item.search}
+                  className="flex min-h-[64px] items-start gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span className="min-w-0">
+                    <span className="block line-clamp-2">{navLabel(item.to, item.label, lang)}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      {groupLabel(item.group, lang)}
+                    </span>
+                  </span>
+                </Link>
+              )
+            })}
+          </div>
+        )
+      ) : (
       <div className="divide-y border-y">
         {MOBILE_MORE_GROUP_ORDER.map((group) => {
           const groupItems = items.filter((item) => item.group === group)
@@ -61,7 +132,7 @@ function MorePage() {
                 className="flex min-h-[52px] w-full items-center justify-between gap-3 py-3 text-left"
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="text-sm font-medium">{group}</span>
+                  <span className="text-sm font-medium">{groupLabel(group, lang)}</span>
                   <span className="rounded-full border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
                     {groupItems.length}
                   </span>
@@ -83,7 +154,7 @@ function MorePage() {
                         className="flex min-h-[64px] items-center gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
                       >
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <span className="line-clamp-2">{item.label}</span>
+                        <span className="line-clamp-2">{navLabel(item.to, item.label, lang)}</span>
                       </Link>
                     )
                   })}
@@ -93,6 +164,7 @@ function MorePage() {
           )
         })}
       </div>
+      )}
 
       {isAuthenticated ? (
         <Button
