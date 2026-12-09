@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Eye, Flame, MessageSquare, ThumbsUp } from 'lucide-react'
+import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
+import { Masthead } from '@/components/layout/masthead'
 
 type HotWindow = '24h' | '7d'
 
@@ -48,16 +49,10 @@ function HotPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <header className="mb-8">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Flame className="h-4 w-4" />
-          热榜
-        </div>
-        <h1 className="mt-2 text-3xl font-semibold">这阵子在烧什么</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。
-        </p>
-      </header>
+      <Masthead
+        title="这阵子在烧什么"
+        note="按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。"
+      />
 
       <div className="mb-6 inline-flex rounded-full border p-1">
         {(['24h', '7d'] as const).map((value) => (
