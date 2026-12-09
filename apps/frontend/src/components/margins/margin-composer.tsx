@@ -329,7 +329,7 @@ export function MarginComposer({
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
             <p className="min-w-0 flex-1 basis-56 text-[11px] leading-5 text-muted-foreground">
-              发在「写作讨论」，并留在这篇作品的页边。Ctrl / ⌘ + Enter 发布。
+              发在「记录与复盘」，并留在这篇作品的页边。Ctrl / ⌘ + Enter 发布。
             </p>
             <div className="flex items-center gap-2">
               <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>

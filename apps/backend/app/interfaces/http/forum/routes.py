@@ -7,7 +7,7 @@
 - 发帖/回帖：登录即可（不设积分门槛——参考前面身份体系 3.0 的原则）
 - 置顶/锁定/删除他人帖子：编辑或管理员（版主权限）
 
-版块设计：树形社区版块（文章 / 选题与计划 / 过程记录 / 现场观察 / 失败复盘 / 写作讨论 / 创作生存 / 组队招募 / 站务），
+版块设计：树形社区版块（记录与复盘 / 组队招募 / 招生与导师 / 创作生活 / 站务与反馈），
 不做树状子版。本刊是内容库社区，不是大型论坛；五个版块足够让帖子有归属，
 又不会在冷启动阶段把每个子版都做成空壳。
 """
@@ -713,7 +713,8 @@ def _auto_board_slug(title: str, body: str) -> str:
         return "records"
     if any(term in text for term in ("生活", "日常", "焦虑", "失眠", "写作", "创作", "心情")):
         return "life"
-    return "discussion"
+    # 「写作讨论」已并入「记录与复盘」：没有更明确的去处时，落在那里。
+    return "records"
 
 
 COVER_PREFIXES = ("/uploads/", "/api/forum/images/", "/api/media/images/")
@@ -1430,7 +1431,7 @@ async def create_topic(
         board = await _resolve_board(db, tenant_id, board_slug=inferred_slug)
         if board is None:
             await ensure_default_forum_boards(db, tenant_id)
-            board = await _resolve_board(db, tenant_id, board_slug="discussion")
+            board = await _resolve_board(db, tenant_id, board_slug="records")
     if board is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块尚未初始化")
     if not board.is_active:

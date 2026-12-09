@@ -8,8 +8,7 @@ from __future__ import annotations
 
 # slug, parent slug, name, description, sort_order
 BOARD_TREE: tuple[tuple[str, str | None, str, str, int], ...] = (
-    ("discussion", None, "写作讨论", "写法、材料、证据与继续追问", 0),
-    ("records", None, "记录与复盘", "选题、过程、现场与失败，都放在这里；用标签区分阶段", 1),
+    ("records", None, "记录与复盘", "写法、材料、证据，选题、过程与失败，都用标签区分阶段", 0),
     ("collab", None, "组队招募", "找合作、找数据、找同伴", 2),
     ("admissions", None, "招生与导师", "导师发布招生名额，学生寻找方向与导师", 0),
     ("admissions-recruit", "admissions", "导师招生", "硕士、博士、博士后与研究助理名额", 0),

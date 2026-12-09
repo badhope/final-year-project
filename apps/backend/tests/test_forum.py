@@ -82,7 +82,8 @@ async def test_create_topic_and_list(client: AsyncClient, test_user: dict) -> No
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["title"] == "如何选择发布赛道？"
-    assert body["board_slug"] == "discussion"
+    # 「写作讨论」已并入「记录与复盘」，未选区时自动落到 records。
+    assert body["board_slug"] == "records"
     assert "category" not in body
     assert body["board_id"]
     assert body["author"]["username"] == test_user["username"]
