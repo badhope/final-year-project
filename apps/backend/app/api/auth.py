@@ -460,7 +460,7 @@ async def refresh(
     response: Response,
     payload: RefreshTokenRequest | None = None,
     db: AsyncSession = Depends(get_db),
-) -> TokenResponse:
+) -> TokenResponse | Response:
     """Exchange a refresh token for a fresh access + refresh token pair.
 
     Per-token revocation via JTI denylist: the consumed refresh token's
@@ -472,9 +472,10 @@ async def refresh(
     body_token = payload.refresh_token if payload else None
     raw_token = _extract_refresh_token(request, body_token)
     if raw_token is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        )
+        # 匿名访客（从未登录，或 cookie 已被本地清除）不是错误：没有凭据就
+        # 没有可续期的会话。返回 204 让前端静默跳过，否则每个匿名访客每次
+        # 冷启动都会打出一条 401，在浏览器 console 里显示为加载失败。
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     decoded = decode_refresh_token(raw_token)
     if decoded is None or "sub" not in decoded:
