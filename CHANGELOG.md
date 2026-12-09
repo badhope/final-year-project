@@ -1,3 +1,7 @@
+## [1.37.36] — 2026-12-09
+
+- 修复（1.37.35 回归）：`sort=popular` 仍 500，换成 PostgreSQL 的 `GroupingError`——`GROUP BY` 里重新写了一遍 `cast(substr(path, 10))`，PostgreSQL 不认为它与 select 列表里的同名表达式相同，要求 `page_views.path` 出现在聚合里。改为 `GROUP BY 1`（按输出列位置），别名引用一定一致。这一版在 psql 里先跑过等价 SQL 才发。
+
 ## [1.37.35] — 2026-12-09
 
 - 修复（1.37.34 回归）：`sort=popular` 直接 500。热度排序里用 `cast(..., Integer)` 把 `/catalog/{id}` 的数字段转成整数做连接键，但文件头只导入了 `String`/`Text`/`cast`，漏了 `Integer`——`py_compile` 不检查未定义名，所以本地构建全绿、线上第一个请求才炸。已补导入并用 `ruff check` 全过（此前只跑编译检查，这次把 lint 加进发布前检查）。

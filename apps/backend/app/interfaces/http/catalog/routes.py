@@ -25,7 +25,20 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Integer, String, Text, and_, case, cast, desc, func, or_, select, update
+from sqlalchemy import (
+    Integer,
+    String,
+    Text,
+    and_,
+    case,
+    cast,
+    desc,
+    func,
+    literal_column,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -461,6 +474,9 @@ async def list_resources(
         # page_views(path=/catalog/{id})；讨论数在 forum_topics.paper_id 上。
         # 都走聚合子查询后 outer join，未命中的作品计 0，仍参与分页。
         if sort == "popular":
+            # GROUP BY 1（按第一列位置）而不是重复写一遍 cast 表达式：PostgreSQL
+            # 会认为 select 列表与 group by 里的表达式不相等（GroupingError），
+            # 位置引用则一定一致。
             counts = (
                 select(
                     cast(func.substr(PageView.path, 10), Integer).label("rid"),
@@ -468,7 +484,7 @@ async def list_resources(
                 )
                 .where(PageView.tenant_id == tenant_id)
                 .where(PageView.path.like("/catalog/%"))
-                .group_by(cast(func.substr(PageView.path, 10), Integer))
+                .group_by(literal_column("1"))
                 .subquery("pv_cnt")
             )
         else:
