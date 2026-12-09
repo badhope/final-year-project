@@ -95,3 +95,22 @@ createRoot(root).render(
     </ThemeProvider>
   </StrictMode>,
 )
+
+// 服务端在 #root 前写了一段静态首屏外壳（见 seo.py 的 _boot_splash），
+// 目的是 JS 到之前不要白屏。React 挂载完成后淡出移除；即使移除失败，
+// 它也只是一层 fixed 覆盖，不会把真实内容挤下去。
+const bootSplash = document.getElementById('boot-splash')
+if (bootSplash) {
+  const dismiss = () => {
+    bootSplash.classList.add('boot-out')
+    window.setTimeout(() => bootSplash.remove(), 260)
+  }
+  // 等 #root 里真的出现第一帧再撤；撤早了会露出空白，比不撤更糟。
+  let frames = 0
+  const waitFirstPaint = () => {
+    if (root.childElementCount > 0 || frames > 40) return dismiss()
+    frames += 1
+    window.requestAnimationFrame(waitFirstPaint)
+  }
+  waitFirstPaint()
+}

@@ -704,6 +704,53 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
     ).scalar_one_or_none()
 
 
+_BOOT_SPLASH_CSS = (
+    "<style>"
+    "#boot-splash{position:fixed;inset:0;z-index:88;background:#003F27;color:#eaf3ec;"
+    "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
+    "#boot-splash.boot-out{opacity:0}"
+    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
+    "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;"
+    "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
+    "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
+    "margin:0 0 10px;letter-spacing:-.01em}"
+    "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
+    "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
+    "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
+    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:3px;"
+    "background:rgba(234,243,236,.15);animation:boot-ph 1.5s ease-in-out infinite}"
+    "#boot-splash .boot-bars i:nth-child(2){width:82%;animation-delay:.12s}"
+    "#boot-splash .boot-bars i:nth-child(3){width:64%;animation-delay:.24s}"
+    "@keyframes boot-ph{0%,100%{opacity:.45}50%{opacity:.9}}"
+    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i{animation:none}}"
+    "</style>"
+)
+
+
+def _boot_splash(*, home: bool) -> str:
+    """静态首屏外壳，直接写进 SSR 的 HTML。
+
+    SPA 在 JS 下载并执行前，body 里只有一个空的 ``#root``：实测 0.5–1.6 秒的
+    白屏窗口，且这段时间浏览器连品牌都没有。这里把首页主视觉做成纯 HTML/CSS
+    （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
+    """
+    title = (
+        '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
+        '<p class="boot-deck" data-i18n-skip>'
+        "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
+        if home
+        else ""
+    )
+    return (
+        _BOOT_SPLASH_CSS
+        + '<div id="boot-splash" aria-hidden="true">'
+        '<div class="boot-in">'
+        '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
+        + title
+        + '<div class="boot-bars"><i></i><i></i><i></i></div>'
+        "</div></div>"
+    )
+
 async def build_index_html(
     index_html: str,
     full_path: str,
@@ -1112,6 +1159,13 @@ async def build_index_html(
         out = out[:start] + f"<title>{html.escape(title)}</title>" + out[end + len("</title>") :]
     if "</head>" in out:
         out = out.replace("</head>", f"    {block}\n  </head>", 1)
+    # 首屏外壳放在 <body> 之后、#root 之前：它只占视觉，不占文档流（fixed 覆盖），
+    # 前端挂载后淡出移除，因此不会与 React 的 DOM 相互干扰。
+    if "<body" in out:
+        body_open = out.find(">", out.find("<body"))
+        if body_open > 0:
+            splash = _boot_splash(home=(path == ""))
+            out = out[: body_open + 1] + splash + out[body_open + 1 :]
     return out, status
 
 
