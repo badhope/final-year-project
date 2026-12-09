@@ -2372,24 +2372,46 @@ async def related_resources(
         shared = [tag for tag in target_tags if tag in (row.tags or [])]
         same_owner = target.owner_id is not None and row.owner_id == target.owner_id
         same_author = bool(target.authors and row.authors and target.authors[0] == row.authors[0])
-        score = len(shared) * 3.0
-        if same_owner or same_author:
-            score += 4.0
+        score = len(shared) * 4.0
         if row.discipline == target.discipline:
-            score += 1.5
+            score += 2.0
+        # 同作者曾经给 +4.0，比同标签还高，结果一篇作品下面四条推荐全是
+        # 同一个人的其他文章——读者看到的是「作者作品集」，不是「同类阅读」。
+        # 作者是弱信号，压到 +1.2：只有内容确实沾不上边时才靠它兜底。
+        if same_owner or same_author:
+            score += 1.2
         if score <= 0:
             continue
-        if same_owner or same_author:
-            reason = "同一个作者"
-        elif shared:
+        if shared:
             reason = f"同标签 · {shared[0]}"
-        else:
+        elif row.discipline == target.discipline:
             reason = "同一方向"
+        else:
+            reason = "同一个作者"
         ranked.append((score, row, reason))
 
     ranked.sort(key=lambda item: (item[0], item[1].publish_at or item[1].created_at), reverse=True)
+
+    # 单个作者最多占两条：二十七篇里有作者写了八篇，不设配额时一个名字就能
+    # 占满整块推荐位，跨方向的发现能力就没了。凑不满 limit 时再放开补齐。
+    picked: list[tuple[float, Resource, str]] = []
+    spill: list[tuple[float, Resource, str]] = []
+    owner_count: dict[int, int] = {}
+    for item in ranked:
+        if len(picked) >= limit:
+            break
+        key = item[1].owner_id
+        if key is not None and owner_count.get(key, 0) >= 2:
+            spill.append(item)
+            continue
+        picked.append(item)
+        if key is not None:
+            owner_count[key] = owner_count.get(key, 0) + 1
+    if len(picked) < limit:
+        picked.extend(spill[: limit - len(picked)])
+
     cards: list[RelatedResourceCard] = []
-    for _score, row, reason in ranked[:limit]:
+    for _score, row, reason in picked:
         owner = owner_map.get(row.owner_id) if row.owner_id else None
         author_name = (
             (owner.display_name or owner.username) if owner else ((row.authors or ["佚名"])[0])

@@ -20,13 +20,13 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.site_settings import get_access_policy
-from app.domain.catalog.models import Resource
+from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
 from app.domain.forum.models import ForumReply, ForumTopic
 from app.models import Tenant, User
@@ -101,6 +101,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "search": (
         "检索 · 从一句话开始",
         "输入主题或作者，作品、讨论、标签一起找；不必先选图书馆还是论坛。",
+    ),
+    "hot": (
+        "热榜 · 这阵子在烧什么",
+        "近七天被反复打开、被回帖推高的长文与讨论。分数是窗口内的相对热度，不是评价。",
     ),
     "accessibility": (
         "可访问性 · 键盘、对比与阅读",
@@ -329,6 +333,42 @@ async def _published_sitemap_rows(db: AsyncSession) -> list[Any]:
     return rows
 
 
+async def _sitemap_field_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
+    """学科聚合页的 ``(slug, lastmod)``，只给真正有公开作品的学科。
+
+    27 个学科里有一批是零作品的空页；把空页塞进 sitemap 只会给爬虫送薄页，
+    所以这里以作品数为门槛，而不是以学科表为准。
+    """
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    slugs = (
+        await db.execute(
+            select(Discipline.slug, Discipline.name).where(Discipline.tenant_id == tenant_id)
+        )
+    ).all()
+    per_field = (
+        await db.execute(
+            select(Resource.discipline, func.max(Resource.publish_at), func.count())
+            .where(*public_conditions())
+            .group_by(Resource.discipline)
+        )
+    ).all()
+    known: dict[str, tuple[Any, int]] = {
+        name: (latest, count) for name, latest, count in per_field if name
+    }
+    rows: list[tuple[str, str | None]] = []
+    for slug, name in slugs:
+        hit = known.get(name)
+        if not hit or hit[1] <= 0:
+            continue
+        latest = hit[0]
+        rows.append((slug, latest.date().isoformat() if latest else None))
+    return rows
+
+
 async def _published_forum_sitemap_rows(db: AsyncSession, limit: int = 5000) -> list[Any]:
     """公开主题帖只取 id 与时间戳，避免为 sitemap 加载正文。"""
     tenant_id = (
@@ -405,6 +445,9 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
                 lastmod.date().isoformat() if lastmod else None,
             )
         )
+
+    for slug, lastmod in await _sitemap_field_rows(db):
+        urls.append((f"{root}/fields/{slug}", "weekly", "0.6", lastmod))
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -763,6 +806,52 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{json_ld}</script>'
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
+
+    if path.startswith("fields/"):
+        # 学科页是内容的天然聚合入口，但之前 27 个页面共用首页的 title 与
+        # description，在搜索结果里几乎无法区分。这里按 slug 取学科名，并统计
+        # 公开作品数：零作品的学科页保留可读的空态，但不让爬虫把它当内容页收录。
+        slug = path.split("/", 1)[1]
+        discipline = None
+        tenant = (
+            await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+        ).scalar_one_or_none()
+        if slug and "/" not in slug and tenant is not None:
+            discipline = (
+                await db.execute(
+                    select(Discipline).where(
+                        Discipline.slug == slug,
+                        Discipline.tenant_id == tenant.id,
+                    )
+                )
+            ).scalar_one_or_none()
+        if discipline is None:
+            title = f"未找到这个方向 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            assert tenant is not None
+            count = (
+                (
+                    await db.execute(
+                        select(func.count())
+                        .select_from(Resource)
+                        .where(
+                            Resource.discipline == discipline.name,
+                            Resource.tenant_id == tenant.id,
+                            *public_conditions(),
+                        )
+                    )
+                ).scalar()
+                or 0
+            )
+            title = f"{discipline.name} · 这个方向 — {SITE_NAME}"
+            description = _excerpt(discipline.description or "", 160) or (
+                f"{discipline.name} 方向下的公开长文与讨论，共 {count} 篇。"
+            )
+            if count == 0:
+                extra = '<meta name="robots" content="noindex, follow" />\n'
 
     if path.startswith("forum/"):
         topic_part = path.split("/", 1)[1]
