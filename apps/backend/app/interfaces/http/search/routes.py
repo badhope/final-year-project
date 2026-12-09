@@ -105,11 +105,18 @@ def _resource_match(q: str):
             Resource.short_title.ilike(like),
             Resource.abstract.ilike(like),
             Resource.preview.ilike(like),
-            Resource.editor_note.ilike(like),
+            # editor_note 只在编辑台与后台展示，是站务内部判断；曾经把它放进
+            # 公开搜索条件，匿名用户随手搜「待补」「疑似」这类词就能反推某篇
+            # 的内部状态。公开检索不该有这条。
             Resource.discipline.ilike(like),
+            Resource.subdiscipline.ilike(like),
             Resource.doi.ilike(like),
             cast(Resource.authors, Text).ilike(like),
             cast(Resource.tags, Text).ilike(like),
+            # 作者实际填了 5-6 个关键词，公开标签却只留 1-2 个。关键词不并进
+            # 标签（会把标签页淹成 1400 个长尾词），但检索必须认它们，
+            # 否则站内搜不到作者自己写下的术语。
+            cast(Resource.keywords, Text).ilike(like),
         ),
     ]
 

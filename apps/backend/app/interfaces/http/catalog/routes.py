@@ -2327,13 +2327,20 @@ async def related_resources(
         raise HTTPException(status_code=404, detail="作品不存在或尚未公开")
 
     target_tags = [str(tag) for tag in (target.tags or []) if str(tag).strip()]
+    target_keywords = [str(k) for k in (target.keywords or []) if str(k).strip()][:4]
     clauses = [Resource.discipline == target.discipline]
     if target.owner_id is not None:
         clauses.append(Resource.owner_id == target.owner_id)
     if target.authors:
         clauses.append(cast(Resource.authors, Text).ilike(f'%"{target.authors[0]}"%'))
+    if target.subdiscipline:
+        clauses.append(Resource.subdiscipline == target.subdiscipline)
     for tag in target_tags[:4]:
         clauses.append(cast(Resource.tags, Text).ilike(f'%"{tag}"%'))
+    # 作者填的关键词比公开标签多得多：只用标签找邻居，长尾作品几乎没有同类，
+    # 推荐就会退化成「同一个作者」。关键词进来以后同主题的候选才够用。
+    for kw in target_keywords:
+        clauses.append(cast(Resource.keywords, Text).ilike(f'%"{kw}"%'))
 
     rows = (
         (
@@ -2370,9 +2377,13 @@ async def related_resources(
     ranked: list[tuple[float, Resource, str]] = []
     for row in rows:
         shared = [tag for tag in target_tags if tag in (row.tags or [])]
+        shared_kw = [kw for kw in target_keywords if kw in (row.keywords or [])]
         same_owner = target.owner_id is not None and row.owner_id == target.owner_id
         same_author = bool(target.authors and row.authors and target.authors[0] == row.authors[0])
         score = len(shared) * 4.0
+        score += len(shared_kw) * 2.5
+        if target.subdiscipline and row.subdiscipline == target.subdiscipline:
+            score += 2.0
         if row.discipline == target.discipline:
             score += 2.0
         # 同作者曾经给 +4.0，比同标签还高，结果一篇作品下面四条推荐全是
@@ -2384,6 +2395,10 @@ async def related_resources(
             continue
         if shared:
             reason = f"同标签 · {shared[0]}"
+        elif shared_kw:
+            reason = f"同关键词 · {shared_kw[0]}"
+        elif target.subdiscipline and row.subdiscipline == target.subdiscipline:
+            reason = f"同子学科 · {row.subdiscipline}"
         elif row.discipline == target.discipline:
             reason = "同一方向"
         else:
