@@ -420,6 +420,9 @@ def _passage_out(t: ForumTopic, show: bool) -> PassageOut | None:
     )
 
 
+# 允许（并鼓励）贴站外链接的板块：工具与资源推荐。
+LINK_FRIENDLY_BOARDS = ("tools", "research")
+ANON_LINK_LIMIT = 2
 ANON_TOPIC_HOURLY_LIMIT = 3
 ANON_REPLY_HOURLY_LIMIT = 10
 
@@ -469,6 +472,22 @@ async def _anonymous_rate_guard(
                 "如果只是想读，直接翻就行，不必非发言。"
             ),
         )
+
+
+def _helpful_count():
+    """当前主题帖的「好用」票数，标量子查询。
+
+    资源与工具板块用它排序：不改表结构，直接数 ``kind='helpful'`` 的
+    反应。排序里再叠回复与浏览，避免一个早年的高票帖永远压着新推荐。
+    """
+    return (
+        select(func.count(ForumReaction.id))
+        .where(
+            ForumReaction.topic_id == ForumTopic.id,
+            ForumReaction.kind == "helpful",
+        )
+        .scalar_subquery()
+    )
 
 
 def _topic_out(
@@ -759,12 +778,19 @@ async def list_topics(
     q: str | None = Query(
         default=None, min_length=1, max_length=80, description="标题或正文关键词"
     ),
-    sort: Literal["latest", "hot", "unanswered", "following", "featured"] = Query(default="latest"),
+    sort: Literal["latest", "hot", "useful", "unanswered", "following", "featured"] = Query(
+        default="latest"
+    ),
     include_pending: bool = Query(default=False, description="运营端包含待人工核验主题"),
     current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> TopicListOut:
-    """主题帖列表：置顶优先。latest 按最近活跃，hot 按回复数，unanswered 只看零回应，following 只看当前用户关注的主题帖。"""
+    """主题帖列表：置顶优先。
+
+    latest 按最近活跃；hot 按回复与浏览加权；useful 额外把「好用」票数
+    算进去（资源与工具板块用它，让真好用的东西自己浮上来）；unanswered
+    只看零回应；following 只看当前用户关注的主题帖。
+    """
     tenant_id = require_tenant_id()
     all_boards = (
         (
@@ -866,6 +892,16 @@ async def list_topics(
                 desc(ForumTopic.last_reply_at),
             )
             if sort == "hot"
+            else (
+                desc(ForumTopic.is_pinned),
+                desc(
+                    _helpful_count() * 3
+                    + ForumTopic.reply_count * 2
+                    + ForumTopic.view_count
+                ),
+                desc(ForumTopic.last_reply_at),
+            )
+            if sort == "useful"
             else (
                 desc(ForumTopic.is_pinned),
                 desc(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at)),
@@ -1453,13 +1489,28 @@ async def create_topic(
             else (current_user.role if current_user is not None else "guest")
         ),
     )
+    # 推荐工具/资源本来就要带链接：在「资源与工具」「研究杂谈」里把外链
+    # 权重压下来，别让一条正常推荐卡进人工核验。匿名账号收紧到两链以内，
+    # 超过直接拒——匿名没有账号可追责，放开等于欢迎投毒。
+    weights = policy.weights
+    if board.slug in LINK_FRIENDLY_BOARDS:
+        weights = {**(policy.weights or {}), "external_link": 6}
+    if current_user is None and board.slug in LINK_FRIENDLY_BOARDS:
+        link_count = len(re.findall(r"https?://", payload.body or ""))
+        if link_count > ANON_LINK_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"匿名推荐最多带 {ANON_LINK_LIMIT} 个链接；要贴一整套书签，先登录再发。"
+                ),
+            )
     assessment = assess_text(
         payload.title,
         payload.body,
         manual_threshold=policy.manual_threshold,
         auto_publish_enabled=policy.auto_publish_enabled,
         sla_minutes=policy.sla_minutes,
-        weights=policy.weights,
+        weights=weights,
     )
     if assessment.action == "blocked":
         raise HTTPException(

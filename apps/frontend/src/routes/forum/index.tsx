@@ -212,7 +212,7 @@ function saveForumDraft(draft: ForumDraft) {
   }
 }
 
-type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following' | 'featured'
+type ForumSort = 'latest' | 'hot' | 'useful' | 'unanswered' | 'following' | 'featured'
 type ForumKind = 'all' | 'question' | 'discussion'
 
 interface ReplyHit {
@@ -292,13 +292,17 @@ function ForumListPage() {
   const sort: ForumSort =
     search.sort === 'hot'
       ? 'hot'
+      : search.sort === 'useful'
+        ? 'useful'
       : search.sort === 'featured'
         ? 'featured'
         : search.sort === 'unanswered'
         ? 'unanswered'
         : search.sort === 'following'
           ? 'following'
-          : 'latest'
+          : boardSlug === 'tools'
+            ? 'useful'
+            : 'latest'
   const kindFilter: ForumKind =
     search.kind === 'question' ? 'question' : search.kind === 'discussion' ? 'discussion' : 'all'
   const keyword = search.q ?? ''
@@ -658,6 +662,9 @@ function ForumListPage() {
               >
                 {[
                   { key: 'latest' as const, label: '最新', icon: Clock3 },
+                  ...(boardSlug === 'tools'
+                    ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }]
+                    : []),
                   { key: 'hot' as const, label: '活跃', icon: Flame },
                   { key: 'featured' as const, label: '精华', icon: Star },
                   { key: 'unanswered' as const, label: kindFilter === 'question' ? '待回答' : '零回应', icon: CircleHelp },
@@ -1036,7 +1043,8 @@ function ForumListPage() {
                 const authorName = t.anonymous
                   ? '匿名读者'
                   : t.author?.display_name || t.author?.username || '已注销用户'
-                const agreed = t.reactions?.agree ?? 0
+                const agreed =
+                  (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
                 const showModeration =
                   t.moderation_status &&
                   !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
@@ -1162,6 +1170,7 @@ function ForumListPage() {
                             <span className="inline-flex items-center gap-1">
                               <ThumbsUp className="h-3.5 w-3.5" />
                               {agreed}
+                              {boardSlug === 'tools' ? ' 好用' : ''}
                             </span>
                           ) : null}
                           {isAuthenticated ? (
