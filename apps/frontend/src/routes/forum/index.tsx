@@ -549,8 +549,11 @@ function ForumListPage() {
   return (
     <div>
         <PageHeader
-          title="主题论坛"
-          description="短话、问题、复盘、组队。写在这里，等人接一句。"
+          title={activeBoard ? activeBoard.name : '主题论坛'}
+          description={
+            activeBoard?.description ||
+            '短话、问题、复盘、组队。写在这里，等人接一句。'
+          }
           actions={
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
