@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_tenant_id
@@ -59,7 +59,17 @@ async def list_toolbox(
     stmt = (
         select(ToolboxItem)
         .where(ToolboxItem.tenant_id == tenant_id, ToolboxItem.is_active.is_(True))
-        .order_by(ToolboxItem.category, ToolboxItem.sort_order, ToolboxItem.id)
+        # 分类按 CATEGORY_LABELS 的顺序（查文献在前），而不是字母序，
+        # 否则「全部」视图第一条会是课程。
+        .order_by(
+            case(
+                {key: idx for idx, (key, _label) in enumerate(CATEGORY_LABELS)},
+                value=ToolboxItem.category,
+                else_=99,
+            ),
+            ToolboxItem.sort_order,
+            ToolboxItem.id,
+        )
     )
     if category:
         stmt = stmt.where(ToolboxItem.category == category)
