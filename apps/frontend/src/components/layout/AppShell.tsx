@@ -21,6 +21,7 @@ import {
   FileText,
   Flame,
   MessagesSquare,
+  Wrench,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -63,6 +64,8 @@ const NAV: NavItem[] = [
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
   { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
+  // 工具库是站点自己维护的推荐清单，和读者在板块里的讨论分开。
+  { to: '/toolbox', label: '工具库', icon: Wrench, group: '一级入口' },
   // 热榜是第二个浏览入口：不按时间、按"这阵子有动静"排，给新帖一个被看见的机会。
   { to: '/hot', label: '热榜', icon: Flame, group: '一级入口' },
   // 「关注」以前只藏在发现页的 tab 里，登录后几乎没人能找到。
@@ -145,6 +148,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
     return '/catalog'
   }
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
+  if (pathname === '/toolbox') return '/toolbox'
   if (pathname === '/messages') return '/messages'
   if (pathname === '/workbench') return '/workbench'
   if (pathname === '/moderation') return '/moderation'

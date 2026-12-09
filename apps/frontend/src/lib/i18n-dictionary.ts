@@ -452,6 +452,7 @@ export const TEXT_EN: Record<string, string> = {
   "讨论": 'Discussion',
   "写作讨论": 'Writing discussion',
   "资源与工具": 'Tools & resources',
+  "工具库": 'Toolbox',
   "研究杂谈": 'Research talk',
   "创作生活": 'Writing life',
   "失败与复盘": 'Failure notes',

@@ -195,6 +195,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "invite",
         "levels",
         "forum",
+        "toolbox",
         "library",
         "me",
         "messages",
