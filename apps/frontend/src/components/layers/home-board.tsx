@@ -51,6 +51,7 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], children
       </div>
       {notice && <div className="home-notice">{notice}</div>}
       <div className="home-work" aria-busy={!work || !ready || undefined}>
+        {!work && <div className="home-work-placeholder" aria-hidden="true"><span /><span /><span /></div>}
         {work && <>
           <div>
             <Link to="/catalog/$resourceId" params={params} className="home-work-title">
