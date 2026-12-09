@@ -227,7 +227,8 @@ export function MobileAppShell() {
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-4">
+          {/* pb-28 给底部固定区留位：不加的话最后一个分组会被「全部功能 / 登录」压住，看起来像没写完。 */}
+          <div className="flex-1 overflow-y-auto px-4 pb-28 pt-4">
             <div className="mb-3 flex items-center gap-3 border-b pb-3">
               <LanguageButton /><AppearanceMenu align="start" />
               <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
