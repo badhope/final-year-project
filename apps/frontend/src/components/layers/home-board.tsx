@@ -60,7 +60,14 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], children
           </div>
           {structure ? <ExplodedWork key={work.id} structure={structure} maxHeight={small ? 200 : 450}
             label={(index, content) => <Link to="/catalog/$resourceId" params={params} hash={`layer-${index}`}>{content}</Link>} />
-            : ready && <WorkLayers id={work.id} className="max-w-[320px]" />}
+            : ready ? <WorkLayers id={work.id} className="max-w-[320px]" />
+            // 数据没到之前这块是纯空白：hero 的其余元素都已就位，中间要空 2–3 秒，
+            // 首屏看上去就是一片深绿。给等高占位，避免无反馈与布局跳动。
+            : (
+              <div className="home-work-placeholder" aria-hidden="true">
+                <span /><span /><span />
+              </div>
+            )}
         </>}
       </div>
       {structure && <EdgeBoard structure={structure} small={small} className="home-edge-board" />}
