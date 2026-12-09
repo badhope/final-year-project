@@ -129,6 +129,8 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               <li><Link to="/forum" className="hover:text-primary">{en ? 'Forum' : '主题论坛'}</Link></li>
               <li><Link to="/search" className="hover:text-primary">{en ? 'Search' : '站内搜索'}</Link></li>
               <li><Link to="/tags" className="hover:text-primary">{en ? 'Tags' : '标签与归档'}</Link></li>
+              <li><Link to="/toolbox" className="hover:text-primary">{en ? 'Toolbox' : '工具库'}</Link></li>
+              <li><Link to="/levels" className="hover:text-primary">{en ? 'Growth' : '成长记录'}</Link></li>
               <li><Link to="/issues" search={{ tab: 'reader' }} className="hover:text-primary">{en ? 'Reading lists' : '读者书单'}</Link></li>
               <li><Link to="/guide" search={{ tab: 'start' }} className="hover:text-primary">{en ? 'Guide' : '指南'}</Link></li>
             </ul>
@@ -143,6 +145,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               <li><Link to="/status" className="hover:text-primary">{en ? 'Status' : '站点状态'}</Link></li>
               <li><Link to="/accessibility" className="hover:text-primary">{en ? 'Accessibility' : '可访问性说明'}</Link></li>
               <li><Link to="/about" className="hover:text-primary">{en ? 'About' : '关于此处'}</Link></li>
+              <li><Link to="/invite" className="hover:text-primary">{en ? 'Invitation' : '邀请函'}</Link></li>
               <li><a href="mailto:info@rubbishasci.cn" className="break-all hover:text-primary">info@rubbishasci.cn</a></li>
             </ul>
           </div>

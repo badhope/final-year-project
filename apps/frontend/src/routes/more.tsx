@@ -44,7 +44,7 @@ function MorePage() {
     <div className="mx-auto w-full max-w-screen-sm space-y-6">
       <PageHeader
         title="全部功能"
-        description="按用途分组。先看组，再展开要用的一项；不把所有入口一次铺在首屏。"
+        description="按用途分组，先看组再展开。写作品、读作品、论坛与个人中心仍在顶栏（手机端在导航抽屉）；这里收的是次级入口与站务页。"
       />
 
       <div className="divide-y border-y">
@@ -117,7 +117,7 @@ function MorePage() {
 
       <p className="flex items-center gap-1.5 text-[11px] leading-5 text-muted-foreground">
         <Sparkles className="h-3.5 w-3.5" />
-        这里只放次级入口；写、读、论坛、个人中心仍在底部固定栏。
+        一级入口在顶栏 / 手机抽屉；这一页是给「我记得有这功能、但没找到」准备的总目录。
       </p>
     </div>
   )

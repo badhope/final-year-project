@@ -7,7 +7,15 @@ import {
   Home,
   Building2,
   Compass,
+  Flame,
   Kanban,
+  Layers,
+  BookMarked,
+  FileText,
+  Mail,
+  Tags,
+  Trophy,
+  Wrench,
   LayoutDashboard,
   MessagesSquare,
   MessageSquareText,
@@ -40,7 +48,7 @@ export interface MobileMoreItem {
 }
 
 // 折叠菜单分组顺序
-export const MOBILE_MORE_GROUP_ORDER = ['工作台', '关于本站', '管理'] as const
+export const MOBILE_MORE_GROUP_ORDER = ['工作台', '浏览', '我的空间', '关于本站', '管理'] as const
 
 // 手机端不再渲染底部固定栏：四个一级入口进入左侧抽屉，
 // 页面本身不再被底部多切掉一层。写作动作在抽屉顶部单独列出。
@@ -80,6 +88,21 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
     group: '工作台',
   },
+  // 浏览：桌面有热榜与工具库的一级入口，手机折叠进这里，别让功能在手机上消失。
+  { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
+  { to: '/hot', label: '热榜', icon: Flame, group: '浏览' },
+  { to: '/issues', label: '合集', icon: Layers, group: '浏览' },
+  { to: '/tags', label: '标签与归档', icon: Tags, group: '浏览' },
+  { to: '/submissions', label: '我的稿件', icon: FileText, auth: true, group: '我的空间' },
+  {
+    to: '/issues',
+    search: { tab: 'reader' },
+    label: '读者书单',
+    icon: BookMarked,
+    group: '我的空间',
+  },
+  { to: '/levels', label: '成长记录', icon: Trophy, group: '我的空间' },
+  { to: '/invite', label: '邀请函', icon: Mail, group: '关于本站' },
   { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
   { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },

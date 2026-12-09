@@ -1,7 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  MessagesSquare,
+  PenLine,
+  Search,
+  X,
+} from 'lucide-react'
 import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
@@ -355,6 +366,14 @@ export function MobileAppShell() {
           </div>
 
           <div className="border-t px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
+            <Link
+              to="/more"
+              onClick={() => setDrawerOpen(false)}
+              className="mb-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-dashed text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {text('全部功能', lang)}
+            </Link>
             {isAuthenticated ? (
               <Button
                 variant="outline"

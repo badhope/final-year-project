@@ -5,6 +5,7 @@ import {
   Building2,
   ChevronDown,
   Compass,
+  LayoutGrid,
   MessageSquareText,
   MoreHorizontal,
   ShieldCheck,
@@ -19,6 +20,9 @@ import {
 import { navLabel, text, useLang } from '@/lib/i18n'
 
 const ABOUT_ITEMS = [
+  // 功能一多，「找到某个页面」本身就成了问题。这一项把所有入口摊在一页上：
+  // 一级导航只放每天要用的，其余都从这里进，不在首屏堆按钮。
+  { to: '/more', label: '全部功能', icon: LayoutGrid },
   { to: '/guide', label: '指南', icon: Compass },
   { to: '/about', label: '关于此处', icon: Building2 },
   { to: '/status', label: '站点状态', icon: Activity },

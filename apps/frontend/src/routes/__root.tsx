@@ -37,6 +37,7 @@ const PUBLIC_PATHS = new Set([
   '/guide',
   '/status',
   '/toolbox',
+  '/more',
   '/403',
 ])
 
