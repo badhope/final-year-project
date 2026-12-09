@@ -334,7 +334,12 @@ function CatalogDetailPage() {
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
-  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>{en ? 'Discuss' : '讨论'}{discussCount > 0 && ' ' + discussCount}</Link>
+  // 零讨论时点进去直接弹出写帖表单；已有讨论时只落到板块列表，不打断浏览。
+  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined, compose: discussCount === 0 ? 1 : undefined }}>
+    {discussCount > 0
+      ? en ? `Discuss ${discussCount}` : `讨论 ${discussCount}`
+      : en ? 'Start a discussion' : '开个讨论'}
+  </Link>
   const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
     <div className="locator-paper">
@@ -415,7 +420,7 @@ function CatalogDetailPage() {
             Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。
           </p>
 
-          {discussTopics.length > 0 && (
+          {discussTopics.length > 0 ? (
             <section className="paper-discussion" aria-label={en ? 'Recent discussion' : '最近讨论'}>
               <div className="paper-discussion-head">
                 <h2>{en ? 'Recent discussion' : '最近讨论'}</h2>
@@ -449,7 +454,21 @@ function CatalogDetailPage() {
                 {discussionLink}
               </div>
             </section>
-          )}
+          ) : data.content_track !== 'essay' ? (
+            // 零讨论曾经整块不渲染：读者读完一篇文章，看不到任何「这里可以说话」的
+            // 痕迹，只有顶栏一个孤零零的「讨论」。空态不是占位，是入口。
+            <section className="paper-discussion paper-discussion-empty" aria-label={en ? 'Discussion' : '讨论'}>
+              <div className="paper-discussion-head">
+                <h2>{en ? 'Discussion' : '讨论'}</h2>
+              </div>
+              <p>
+                {en
+                  ? 'Nobody has picked this up yet. One question is enough to start.'
+                  : '这篇还没有人开口。读完有想法，就起个头——一句话就够。'}
+              </p>
+              <div className="paper-discussion-foot">{discussionLink}</div>
+            </section>
+          ) : null}
 
         </div>
 

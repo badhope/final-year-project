@@ -95,6 +95,8 @@
 .paper-discussion-head a { color: var(--muted-foreground); font-size: 12px; text-decoration: none; }
 .paper-discussion-head a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .2em; }
 .paper-discussion-list { margin-top: 10px; border-top: 1px solid var(--border); }
+.paper-discussion-empty p { margin: 12px 0 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.7; max-width: 46em; }
+
 .paper-discussion-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--border); text-decoration: none; }
 .paper-discussion-list a:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .paper-discussion-list span { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.5; }
