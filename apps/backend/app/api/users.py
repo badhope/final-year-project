@@ -292,7 +292,7 @@ async def get_public_profile(
     访客版本不返回账号 email、密码、内部 id 列表等敏感字段。
     """
     from app.core.time import utcnow
-    from app.domain.catalog.models import Resource
+    from app.domain.catalog.models import PageView, Resource
     from app.domain.follows.models import AuthorFollow
     from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
     from app.domain.gamification.badges import BADGE_BY_KEY
@@ -335,6 +335,37 @@ async def get_public_profile(
             .limit(PUBLIC_PROFILE_WORKS_LIMIT)
         )
     ).all()
+    # 阅读数与讨论数：都按作品 id 精确取，不做全表聚合——主页每次只渲
+    # PUBLIC_PROFILE_WORKS_LIMIT 篇。阅读数来自 page_views(path=/catalog/{id})，
+    # 讨论数取 forum_topics.paper_id 的主题数 + 回复数（主题本身算 1 分）。
+    work_ids = [resource.id for _sub, resource in rows]
+    path_map = {f"/catalog/{rid}": rid for rid in work_ids}
+    read_map: dict[int, int] = {}
+    discuss_map: dict[int, int] = {}
+    if work_ids:
+        for path, count in (
+            await db.execute(
+                select(PageView.path, func.count())
+                .where(PageView.tenant_id == tenant_id)
+                .where(PageView.path.in_(list(path_map)))
+                .group_by(PageView.path)
+            )
+        ).all():
+            rid = path_map.get(path)
+            if rid is not None:
+                read_map[rid] = int(count or 0)
+        for paper_id, total in (
+            await db.execute(
+                select(ForumTopic.paper_id, func.sum(ForumTopic.reply_count + 1))
+                .where(ForumTopic.tenant_id == tenant_id)
+                .where(ForumTopic.paper_id.in_(work_ids))
+                .where(ForumTopic.deleted_at.is_(None))
+                .group_by(ForumTopic.paper_id)
+            )
+        ).all():
+            if paper_id is not None:
+                discuss_map[int(paper_id)] = int(total or 0)
+
     works = [
         {
             "id": resource.id,
@@ -344,6 +375,8 @@ async def get_public_profile(
             "published_at": (resource.publish_at.isoformat() if resource.publish_at else None),
             "authors": resource.authors or [],
             "discipline": resource.discipline,
+            "read_count": read_map.get(resource.id, 0),
+            "discuss_count": discuss_map.get(resource.id, 0),
         }
         for _sub, resource in rows
     ]
