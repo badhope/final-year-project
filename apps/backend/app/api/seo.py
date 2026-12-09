@@ -714,6 +714,7 @@ _BOOT_SPLASH_CSS = (
     "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
     "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
     "margin:0 0 10px;letter-spacing:-.01em}"
+    "#boot-splash .boot-title.boot-sm{font-size:22px;margin:0 0 14px}"
     "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
     "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
     "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
@@ -727,20 +728,53 @@ _BOOT_SPLASH_CSS = (
 )
 
 
-def _boot_splash(*, home: bool) -> str:
+_SPLASH_LABELS: dict[str, tuple[str, str]] = {
+    "catalog": ("作品目录", "一篇作品"),
+    "forum": ("主题论坛", "一个主题帖"),
+    "search": ("在站里找", "在站里找"),
+    "explore": ("发现", "发现"),
+    "hot": ("热榜", "热榜"),
+    "collections": ("合集", "合集"),
+    "fields": ("学科", "一个学科"),
+    "series": ("系列", "一个系列"),
+    "u": ("作者主页", "作者主页"),
+    "me": ("我的", "我的"),
+    "messages": ("通知", "通知"),
+    "login": ("登录", "登录"),
+}
+
+
+def _splash_label(path: str) -> str:
+    """给内页首屏外壳一句"这是哪"。
+
+    等待期只有站名和三条占位条，用户不知道自己点进了哪里。详情页
+    （``/catalog/327``）用单数说法，列表页用复数说法。
+    """
+    parts = [part for part in path.strip("/").split("/") if part]
+    if not parts or parts[0] not in _SPLASH_LABELS:
+        return ""
+    listing, detail = _SPLASH_LABELS[parts[0]]
+    return detail if len(parts) > 1 else listing
+
+
+def _boot_splash(*, home: bool, path: str = "") -> str:
     """静态首屏外壳，直接写进 SSR 的 HTML。
 
     SPA 在 JS 下载并执行前，body 里只有一个空的 ``#root``：实测 0.5–1.6 秒的
     白屏窗口，且这段时间浏览器连品牌都没有。这里把首页主视觉做成纯 HTML/CSS
     （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
     """
-    title = (
-        '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
-        '<p class="boot-deck" data-i18n-skip>'
-        "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
-        if home
-        else ""
-    )
+    if home:
+        title = (
+            '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
+            '<p class="boot-deck" data-i18n-skip>'
+            "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
+        )
+    else:
+        label = _splash_label(path)
+        title = (
+            f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
+        )
     return (
         _BOOT_SPLASH_CSS
         + '<div id="boot-splash" aria-hidden="true">'
@@ -1164,7 +1198,7 @@ async def build_index_html(
     if "<body" in out:
         body_open = out.find(">", out.find("<body"))
         if body_open > 0:
-            splash = _boot_splash(home=(path == ""))
+            splash = _boot_splash(home=(path == ""), path=path)
             out = out[: body_open + 1] + splash + out[body_open + 1 :]
     return out, status
 
