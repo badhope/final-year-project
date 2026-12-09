@@ -219,9 +219,14 @@ async def test_refresh_rejects_after_logout(client: AsyncClient, test_user: dict
     )
     assert logout.status_code == 204
 
-    # Old refresh token (cookie) must be invalid because token_version bumped.
-    refresh = await client.post("/api/auth/refresh")
-    assert refresh.status_code == 401
+    signed_out = await client.post("/api/auth/refresh")
+    assert signed_out.status_code == 204
+    assert signed_out.content == b""
+
+    revoked = await client.post(
+        "/api/auth/refresh", json={"refresh_token": test_user["refresh_token"]}
+    )
+    assert revoked.status_code == 401
 
 
 async def test_logout_requires_auth(client: AsyncClient) -> None:
