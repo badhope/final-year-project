@@ -25,7 +25,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import String, Text, and_, case, cast, desc, func, or_, select, update
+from sqlalchemy import Integer, String, Text, and_, case, cast, desc, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,7 +60,6 @@ from app.domain.catalog.models import (
     Resource,
     ResourcePublicEvent,
 )
-from app.domain.forum.models import ForumTopic
 from app.domain.catalog.preview_render import (
     redact_essay_sensitive as _redact_essay_sensitive,
 )
@@ -73,6 +72,7 @@ from app.domain.catalog.visibility import (
     viewer_can_read_bodies,
 )
 from app.domain.follows.fanout import notify_publication
+from app.domain.forum.models import ForumTopic
 from app.interfaces.http.catalog.appeals import router as appeals_router
 from app.interfaces.http.catalog.ontology_routes import router as ontology_router
 from app.interfaces.http.catalog.schemas import (
