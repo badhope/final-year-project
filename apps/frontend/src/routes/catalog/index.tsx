@@ -668,6 +668,22 @@ function Filters({
                 >
                   合集顺序
                 </Button>
+                <Button
+                  type="button"
+                  variant={search.sort === 'popular' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'popular', page: 1 })}
+                >
+                  最多阅读
+                </Button>
+                <Button
+                  type="button"
+                  variant={search.sort === 'discussed' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'discussed', page: 1 })}
+                >
+                  最多讨论
+                </Button>
                 {onShuffle && (
                   <Button type="button" variant="outline" size="sm" onClick={onShuffle}>
                     <RefreshCw className="mr-1 h-4 w-4" />
