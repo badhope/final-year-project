@@ -5,16 +5,20 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import require_chief_editor, require_tenant_id
+from app.api.deps import get_current_user_optional, require_chief_editor, require_tenant_id
+from app.core.config import get_settings
 from app.core.db import get_db
-from app.domain.toolbox.models import ToolboxItem
+from app.core.mainland_gate import client_ip
+from app.domain.forum.models import ForumBoard, ForumTopic
+from app.domain.toolbox.models import ToolboxItem, ToolboxItemUse
 from app.models import AuditLog, User
 
 router = APIRouter(prefix="/toolbox", tags=["toolbox"])
@@ -39,6 +43,15 @@ class ToolboxItemOut(BaseModel):
     caveat: str
     tags: str | None = None
     sort_order: int
+    used_count: int = 0
+    used_by_me: bool = False
+
+
+class ToolboxDiscussionOut(BaseModel):
+    id: int
+    title: str
+    reply_count: int
+    last_activity_at: object | None = None
 
 
 class ToolboxCategoryOut(BaseModel):
@@ -50,13 +63,30 @@ class ToolboxCategoryOut(BaseModel):
 class ToolboxResponse(BaseModel):
     items: list[ToolboxItemOut]
     categories: list[ToolboxCategoryOut]
+    discussions: list[ToolboxDiscussionOut] = []
+
+
+class UsedResponse(BaseModel):
+    used_count: int
+    already: bool
+
+
+def _actor_key(request: Request, tenant_id: object, viewer: User | None) -> str:
+    """去重用的身份短码：登录走 u:<id>，匿名走 g:<访客短码>。"""
+    if viewer is not None:
+        return f"u:{viewer.id}"
+    ip = client_ip(request)
+    salt = get_settings().secret_key or "rubbish"
+    return "g:" + hashlib.sha256(f"{salt}:{tenant_id}:{ip}".encode()).hexdigest()[:16]
 
 
 @router.get("", response_model=ToolboxResponse)
 async def list_toolbox(
+    request: Request,
     category: str | None = Query(default=None, max_length=16),
     q: str | None = Query(default=None, max_length=60),
     db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
 ) -> ToolboxResponse:
     tenant_id = require_tenant_id()
     stmt = (
@@ -100,10 +130,139 @@ async def list_toolbox(
         ToolboxCategoryOut(key=key, label=label, count=int(counts.get(key, 0)))
         for key, label in CATEGORY_LABELS
     ]
-    return ToolboxResponse(
-        items=[ToolboxItemOut.model_validate(item) for item in items],
-        categories=categories,
+    ids = [item.id for item in items]
+    used_counts: dict[int, int] = {}
+    used_by_me: set[int] = set()
+    if ids:
+        used_counts = dict(
+            (
+                await db.execute(
+                    select(ToolboxItemUse.item_id, func.count(ToolboxItemUse.id))
+                    .where(
+                        ToolboxItemUse.tenant_id == tenant_id,
+                        ToolboxItemUse.item_id.in_(ids),
+                    )
+                    .group_by(ToolboxItemUse.item_id)
+                )
+            ).all()
+        )
+        used_by_me = set(
+            (
+                await db.execute(
+                    select(ToolboxItemUse.item_id).where(
+                        ToolboxItemUse.tenant_id == tenant_id,
+                        ToolboxItemUse.item_id.in_(ids),
+                        ToolboxItemUse.actor_key == _actor_key(request, tenant_id, viewer),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+
+    out_items = [
+        ToolboxItemOut(
+            id=item.id,
+            slug=item.slug,
+            name=item.name,
+            url=item.url,
+            category=item.category,
+            summary=item.summary,
+            caveat=item.caveat,
+            tags=item.tags,
+            sort_order=item.sort_order,
+            used_count=int(used_counts.get(item.id, 0)),
+            used_by_me=item.id in used_by_me,
+        )
+        for item in items
+    ]
+
+    discussions = await _recent_discussions(db, tenant_id)
+    return ToolboxResponse(items=out_items, categories=categories, discussions=discussions)
+
+
+async def _recent_discussions(
+    db: AsyncSession, tenant_id: object, limit: int = 3
+) -> list[ToolboxDiscussionOut]:
+    """「资源与工具」板块最近三条：入口和讨论之间不该靠读者自己跳。"""
+    board_id = (
+        await db.execute(
+            select(ForumBoard.id).where(
+                ForumBoard.tenant_id == tenant_id, ForumBoard.slug == "tools"
+            )
+        )
+    ).scalar_one_or_none()
+    if board_id is None:
+        return []
+    rows = (
+        (
+            await db.execute(
+                select(ForumTopic.id, ForumTopic.title, ForumTopic.reply_count, ForumTopic.last_reply_at)
+                .where(ForumTopic.tenant_id == tenant_id, ForumTopic.board_id == board_id)
+                .order_by(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc())
+                .limit(limit)
+            )
+        )
+        .all()
     )
+    return [
+        ToolboxDiscussionOut(
+            id=int(row.id),
+            title=row.title,
+            reply_count=int(row.reply_count or 0),
+            last_activity_at=row.last_reply_at,
+        )
+        for row in rows
+    ]
+
+
+@router.post("/items/{item_id}/used", response_model=UsedResponse)
+async def mark_used(
+    item_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> UsedResponse:
+    """记一次「我用了」。同一身份同一条目只算一次，所以这是人数。"""
+    tenant_id = require_tenant_id()
+    item = (
+        await db.execute(
+            select(ToolboxItem.id).where(
+                ToolboxItem.id == item_id,
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=404, detail="条目不存在或已下架")
+
+    actor = _actor_key(request, tenant_id, viewer)
+    already = (
+        await db.execute(
+            select(ToolboxItemUse.id).where(
+                ToolboxItemUse.tenant_id == tenant_id,
+                ToolboxItemUse.item_id == item_id,
+                ToolboxItemUse.actor_key == actor,
+            )
+        )
+    ).scalar_one_or_none()
+    if already is None:
+        db.add(
+            ToolboxItemUse(tenant_id=tenant_id, item_id=item_id, actor_key=actor)
+        )
+        await db.commit()
+    count = int(
+        (
+            await db.execute(
+                select(func.count(ToolboxItemUse.id)).where(
+                    ToolboxItemUse.tenant_id == tenant_id,
+                    ToolboxItemUse.item_id == item_id,
+                )
+            )
+        ).scalar_one()
+    )
+    return UsedResponse(used_count=count, already=already is not None)
 
 
 # ---------------------------------------------------------------------------
@@ -187,7 +346,20 @@ async def admin_list_items(
         .scalars()
         .all()
     )
-    return {"data": [_item_dict(item) for item in rows]}
+    counts = dict(
+        (
+            await db.execute(
+                select(ToolboxItemUse.item_id, func.count(ToolboxItemUse.id))
+                .where(ToolboxItemUse.tenant_id == tenant_id)
+                .group_by(ToolboxItemUse.item_id)
+            )
+        ).all()
+    )
+    return {
+        "data": [
+            {**_item_dict(item), "used_count": int(counts.get(item.id, 0))} for item in rows
+        ]
+    }
 
 
 @router.post("/admin/items", status_code=201)

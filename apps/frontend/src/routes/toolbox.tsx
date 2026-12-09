@@ -1,7 +1,8 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ExternalLink, Search, Wrench } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, Check, ExternalLink, Search, Wrench } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
@@ -18,11 +19,21 @@ interface ToolboxItem {
   caveat: string
   tags: string | null
   sort_order: number
+  used_count: number
+  used_by_me: boolean
+}
+
+interface ToolboxDiscussion {
+  id: number
+  title: string
+  reply_count: number
+  last_activity_at: string | null
 }
 
 interface ToolboxResponse {
   items: ToolboxItem[]
   categories: { key: string; label: string; count: number }[]
+  discussions: ToolboxDiscussion[]
 }
 
 /** 英文界面下的分类名；条目正文仍是中文（与站内其他内容一致）。 */
@@ -39,6 +50,7 @@ export const Route = createFileRoute('/toolbox')({
 
 function ToolboxPage() {
   const lang = useLang()
+  const qc = useQueryClient()
   const [category, setCategory] = useState<string>('')
   const [keyword, setKeyword] = useState('')
   const query = useDeferredValue(keyword.trim())
@@ -52,6 +64,17 @@ function ToolboxPage() {
         })
       ).data,
     staleTime: 5 * 60_000,
+  })
+
+  const useMut = useMutation({
+    mutationFn: async (id: number) =>
+      (await api.post<{ used_count: number; already: boolean }>(`/toolbox/items/${id}/used`)).data,
+    onSuccess: (res) => {
+      if (res.already) toast('这条已经记过了')
+      else toast('记下了，谢谢')
+      void qc.invalidateQueries({ queryKey: ['toolbox'] })
+    },
+    onError: () => toast.error('没能记上，过会儿再试'),
   })
 
   const total = useMemo(
@@ -156,6 +179,37 @@ function ToolboxPage() {
                     ))}
                 </div>
               ) : null}
+
+              <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
+                <span className="text-[11px] text-muted-foreground">
+                  {item.used_count > 0
+                    ? lang === 'en'
+                      ? `${item.used_count} used it`
+                      : `${item.used_count} 人用过`
+                    : lang === 'en'
+                      ? 'no one logged it yet'
+                      : '还没人记下用过'}
+                </span>
+                <button
+                  type="button"
+                  disabled={item.used_by_me || useMut.isPending}
+                  onClick={() => useMut.mutate(item.id)}
+                  className={
+                    item.used_by_me
+                      ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-1 text-[11px] text-emerald-900/70'
+                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-emerald-700/40 hover:text-emerald-900'
+                  }
+                >
+                  {item.used_by_me ? <Check className="h-3 w-3" /> : null}
+                  {item.used_by_me
+                    ? lang === 'en'
+                      ? 'logged'
+                      : '已记下'
+                    : lang === 'en'
+                      ? 'I used it'
+                      : '我用了'}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -169,6 +223,24 @@ function ToolboxPage() {
         <p className="mt-1 text-muted-foreground">
           怎么用、踩过什么坑、有没有更好的替代——这些写在论坛的「资源与工具」里，谁都能回一句。
         </p>
+        {data?.discussions?.length ? (
+          <ul className="mt-3 space-y-1.5 border-t pt-3">
+            {data.discussions.map((d) => (
+              <li key={d.id} className="flex items-baseline justify-between gap-3">
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(d.id) }}
+                  className="min-w-0 flex-1 truncate text-foreground/80 underline-offset-4 hover:text-emerald-800 hover:underline"
+                >
+                  {d.title}
+                </Link>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {d.reply_count} 回复
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <Link
           to="/forum"
           search={{ board: 'tools', sort: 'useful' }}

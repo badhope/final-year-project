@@ -9,11 +9,11 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models import Base, TenantScopedMixin
 from app.core.time import utcnow
+from app.models import Base, TenantScopedMixin
 
 
 class ToolboxItem(Base, TenantScopedMixin):
@@ -32,6 +32,26 @@ class ToolboxItem(Base, TenantScopedMixin):
     tags: Mapped[str | None] = mapped_column(String(120), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utcnow
+    )
+
+
+class ToolboxItemUse(Base, TenantScopedMixin):
+    """「我用了」的一次记录。
+
+    只用来去重和计数，不存任何个人数据：``actor_key`` 登录时是
+    ``u:<user_id>``，匿名时是 ``g:<访客短码>``。同一个人同一条目只算一次，
+    所以这个数字是「有多少人真去用了」，不是点击次数。
+    """
+
+    __tablename__ = "toolbox_item_uses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    item_id: Mapped[int] = mapped_column(
+        ForeignKey("toolbox_items.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    actor_key: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
