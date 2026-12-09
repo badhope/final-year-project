@@ -208,7 +208,17 @@ function CatalogListPage() {
             : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
-                  : <p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>}</div>}
+                  : <><p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>
+                    {/* 目录只搜作品。搜不到时常被当成「站里没有」，其实论坛与成员
+                        是另一套索引：把这次搜不到直接接到全站搜索，别让人从这里离开。 */}
+                    <p className="mt-2">
+                      <Link to="/search" search={{ q: search.q }}>
+                        {lang === 'en'
+                          ? `Search “${search.q}” across the Forum and members →`
+                          : `在论坛和成员里找「${search.q}」→`}
+                      </Link>
+                    </p>
+                  </>}</div>}
           {data && <Pagination page={data.meta.page} totalPages={data.meta.total_pages} onPageChange={(page) => updateSearch({ page })} />}
         </section>
     </div>
