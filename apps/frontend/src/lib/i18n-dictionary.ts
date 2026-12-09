@@ -458,7 +458,6 @@ export const TEXT_EN: Record<string, string> = {
   "选题与计划": 'Proposals & plans',
   "过程与现场记录": 'Process & field notes',
   "组队招募": 'Call for collaborators',
-  "研究杂谈": 'Research talk',
   "招生与导师": 'Admissions & supervision',
   "导师招生": 'Supervisor openings',
   "学生找导师": 'Seeking a supervisor',
