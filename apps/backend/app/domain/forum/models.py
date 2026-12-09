@@ -62,9 +62,12 @@ class ForumTopic(Base, TenantScopedMixin):
     __tablename__ = "forum_topics"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    author_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    # 允许匿名发帖/回复：未登录访客的 author_id 为 NULL，身份只在 guest_key
+    # 里留一个不可逆的短码，用于限流与展示（"匿名读者"）。
+    author_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    guest_key: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     # 版块是唯一归属：发帖时一定会解析到一个既有版块，不再保留旧 category 副本。
@@ -157,9 +160,12 @@ class ForumReply(Base, TenantScopedMixin):
     topic_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("forum_topics.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    author_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    # 允许匿名发帖/回复：未登录访客的 author_id 为 NULL，身份只在 guest_key
+    # 里留一个不可逆的短码，用于限流与展示（"匿名读者"）。
+    author_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
+    guest_key: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)
     # 楼中楼：回复某条回复时带 parent_id；只保留两级，回复子楼时归到根楼。
     parent_id: Mapped[int | None] = mapped_column(

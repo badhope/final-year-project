@@ -97,6 +97,7 @@ interface DiscussionPreviewTopic {
   reply_count: number
   last_reply_at?: string | null
   author?: { display_name?: string | null; username: string } | null
+  anonymous?: boolean
 }
 
 function CatalogDetailPage() {
@@ -430,7 +431,9 @@ function CatalogDetailPage() {
               </div>
               <div className="paper-discussion-list">
                 {discussTopics.map((topic) => {
-                  const authorName = topic.author?.display_name || topic.author?.username
+                  const authorName = topic.anonymous
+                    ? '匿名读者'
+                    : topic.author?.display_name || topic.author?.username
                   return (
                     <Link
                       key={topic.id}

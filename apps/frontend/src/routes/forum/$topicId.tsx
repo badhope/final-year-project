@@ -103,6 +103,7 @@ interface ForumTopic {
     avatar_url?: string | null
     verified?: boolean
   } | null
+  anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
 }
@@ -128,6 +129,7 @@ interface ForumReply {
     avatar_url?: string | null
     verified?: boolean
   } | null
+  anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
   viewer_can_edit?: boolean
@@ -305,7 +307,9 @@ function ReplyCard({
                 />
               ) : null}
               <span className="font-medium text-foreground">
-                {reply.author?.display_name || reply.author?.username || '已注销用户'}
+                {reply.anonymous
+                ? '匿名读者'
+                : reply.author?.display_name || reply.author?.username || '已注销用户'}
               </span>
               {reply.author?.verified ? (
                 <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
@@ -848,7 +852,7 @@ function ForumTopicPage() {
     return (
       <div className="mt-2 rounded-lg border bg-muted/25 p-2.5">
         <div className="mb-2 text-[11px] text-muted-foreground">
-          回复 @{target.author?.display_name || target.author?.username || '已注销用户'}
+          回复 @{target.anonymous ? '匿名读者' : target.author?.display_name || target.author?.username || '已注销用户'}
         </div>
         {target.body ? (
           <p className="mb-2 line-clamp-2 rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2 py-1 text-[12px] text-muted-foreground">
@@ -862,7 +866,7 @@ function ForumTopicPage() {
             onUploadImage={uploadForumImage}
             minHeight={120}
             autoFocus
-            ariaLabel={`回复 @${target.author?.display_name || target.author?.username || '已注销用户'}`}
+            ariaLabel={`回复 @${target.anonymous ? '匿名读者' : target.author?.display_name || target.author?.username || '已注销用户'}`}
             onSubmitShortcut={sendReply}
             placeholder="写在这条回应下面；Ctrl / ⌘ + Enter 发送"
           />
@@ -946,7 +950,7 @@ function ForumTopicPage() {
                 {topic.author.display_name || topic.author.username}
               </Link>
             ) : (
-              <span>已注销用户</span>
+              <span>{topic.anonymous ? '匿名读者' : '已注销用户'}</span>
             )}
             <span aria-hidden>·</span>
             <span>发布于 {formatDateTime(topic.created_at)}</span>
@@ -1212,8 +1216,17 @@ function ForumTopicPage() {
       ) : replyTo ? null : (
         <Card id="topic-reply-composer" className="scroll-mt-24">
           <CardContent className="space-y-2 py-4">
-            {isAuthenticated ? (
-              composerOpen ? (
+            {isAuthenticated ? null : (
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                不用注册也能回应，这条会署名「匿名读者」，同一网络每小时最多 10 条。
+                想改稿、收回复通知就{' '}
+                <Link to="/login" search={{ redirect: `/forum/${topicId}` }} className="text-primary hover:underline">
+                  登录
+                </Link>
+                。
+              </p>
+            )}
+            {composerOpen ? (
                 <>
                   <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
                     <ForumEditor
@@ -1240,24 +1253,16 @@ function ForumTopicPage() {
                     </Button>
                   </div>
                 </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setComposerOpen(true)}
+            ) : (
+              <button
+                type="button"
+                onClick={() => setComposerOpen(true)}
                   className="flex w-full items-center gap-2 rounded-md border border-dashed bg-card px-3 py-4 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
                 >
                   <MessageSquare className="h-4 w-4 shrink-0" />
                   <span>写下你的楼层互动…</span>
                   <span className="ml-auto text-[11px]">Markdown / 图片 / 表情</span>
                 </button>
-              )
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                <Link to="/login" search={{ redirect: `/forum/${topicId}` }} className="text-primary hover:underline">
-                  登录
-                </Link>{' '}
-                后可以参与楼层互动。
-              </p>
             )}
           </CardContent>
         </Card>

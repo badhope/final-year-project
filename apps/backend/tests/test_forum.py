@@ -27,9 +27,46 @@ async def test_forum_topics_publicly_readable(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_topic_requires_login(client: AsyncClient) -> None:
-    r = await client.post("/api/forum/topics", json={"title": "测试帖", "body": "内容"})
-    assert r.status_code == 401
+async def test_anonymous_can_post_topic_and_reply(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """未注册也能发帖、回帖（讨论区开放）；作者缺省，界面显示「匿名读者」。"""
+    from app.interfaces.http.forum import routes as forum_routes
+
+    monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-aaaa")
+
+    created = await client.post("/api/forum/topics", json={"title": "路过问一句", "body": "内容"})
+    assert created.status_code == 201, created.text
+    topic = created.json()
+    assert topic["author"] is None
+
+    replied = await client.post(
+        f"/api/forum/topics/{topic['id']}/replies", json={"body": "同问"}
+    )
+    assert replied.status_code == 201, replied.text
+    assert replied.json()["author"] is None
+    # 匿名楼层不可编辑、不可删除（没有账号可追责）。
+    assert replied.json()["viewer_can_edit"] is False
+    assert replied.json()["viewer_can_delete"] is False
+
+
+@pytest.mark.asyncio
+async def test_anonymous_posting_is_rate_limited(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同一 IP 每小时限 3 帖；第 4 帖给 429，并提示登录后不限。"""
+    from app.interfaces.http.forum import routes as forum_routes
+
+    monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-flood")
+
+    for i in range(3):
+        r = await client.post(
+            "/api/forum/topics", json={"title": f"第 {i} 帖", "body": "内容"}
+        )
+        assert r.status_code == 201, r.text
+    blocked = await client.post("/api/forum/topics", json={"title": "第四帖", "body": "内容"})
+    assert blocked.status_code == 429
+    assert "每小时最多 3 条" in blocked.json()["detail"]
 
 
 @pytest.mark.asyncio

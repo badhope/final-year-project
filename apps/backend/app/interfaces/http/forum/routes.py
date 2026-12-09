@@ -14,12 +14,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import and_, case, desc, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
@@ -37,12 +38,14 @@ from app.api.deps import (
     user_has_role,
 )
 from app.core.bootstrap import ensure_default_forum_boards
+from app.core.config import get_settings
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
     IMAGE_NAME_RE,
     image_mime_for_name,
 )
+from app.core.mainland_gate import client_ip
 from app.core.moderation import assess_text, rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
@@ -189,6 +192,8 @@ class TopicOut(BaseModel):
     published_at: datetime | None = None
     reviewed_at: datetime | None = None
     author: AuthorBrief | None = None
+    # 匿名内容（未登录发布）：前端据此署「匿名读者」，而不是「已注销用户」。
+    anonymous: bool = False
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
     viewer_following: bool = False
@@ -258,7 +263,8 @@ class ReplyOut(BaseModel):
 
 
 async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorBrief]:
-    """批量查作者，避免列表页 N+1。"""
+    """批量查作者，避免列表页 N+1。匿名内容没有 author_id，先剔掉 None。"""
+    user_ids = {uid for uid in user_ids if uid is not None}
     if not user_ids:
         return {}
     rows = (
@@ -414,6 +420,57 @@ def _passage_out(t: ForumTopic, show: bool) -> PassageOut | None:
     )
 
 
+ANON_TOPIC_HOURLY_LIMIT = 3
+ANON_REPLY_HOURLY_LIMIT = 10
+
+
+def _guest_key(request: Request, tenant_id: object) -> str:
+    """匿名访客的稳定短码：sha256(secret:tenant:ip)[:16]。
+
+    只用于按 IP 限流和在界面上显示「匿名读者 · a1b2」，不可逆，也不进导出。
+    未登录的请求拿不到用户 id，IP 是唯一能跨帖子关联的标识。
+    """
+    ip = client_ip(request)
+    salt = get_settings().secret_key or "rubbish"
+    return hashlib.sha256(f"{salt}:{tenant_id}:{ip}".encode()).hexdigest()[:16]
+
+
+async def _anonymous_rate_guard(
+    db: AsyncSession,
+    *,
+    model: type[ForumTopic] | type[ForumReply],
+    tenant_id: object,
+    guest_key: str,
+    limit: int,
+    kind: str,
+) -> None:
+    """匿名发帖限流：同一 IP 每小时限 N 条。
+
+    登录用户不设上限（有账号可追责），匿名必须设，否则讨论区会立刻变成
+    垃圾场。窗口按 created_at 回看 60 分钟，不做缓存。
+    """
+    since = utcnow() - timedelta(minutes=60)
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(model)
+            .where(
+                model.tenant_id == tenant_id,  # type: ignore[attr-defined]
+                model.guest_key == guest_key,  # type: ignore[attr-defined]
+                model.created_at >= since,  # type: ignore[attr-defined]
+            )
+        )
+    ).scalar_one()
+    if count >= limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"匿名{kind}每小时最多 {limit} 条。登录后不限，还能收到回复通知；"
+                "如果只是想读，直接翻就行，不必非发言。"
+            ),
+        )
+
+
 def _topic_out(
     t: ForumTopic,
     authors: dict[int, AuthorBrief],
@@ -455,6 +512,7 @@ def _topic_out(
         published_at=getattr(t, "published_at", None),
         reviewed_at=getattr(t, "reviewed_at", None),
         author=authors.get(t.author_id),
+        anonymous=t.author_id is None,
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_following=viewer_following,
@@ -537,6 +595,7 @@ def _reply_out(
         edited_at=r.edited_at,
         parent_excerpt=_excerpt(parent_body) if parent_body else None,
         author=authors.get(r.author_id),
+        anonymous=r.author_id is None,
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_can_edit=can_edit,
@@ -1346,11 +1405,16 @@ async def list_replies(
 
 @router.post("/topics", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
 async def create_topic(
+    request: Request,
     payload: TopicCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> TopicOut:
-    """发帖。登录即可，不设积分门槛。"""
+    """发帖。登录用户署名；未登录以「匿名读者」发布（按 IP 限流）。
+
+    讨论区是开放入口：不注册也能参与，否则第一次来的人只能看着。
+    投稿（作品）仍然要求登录——那一步要署名、要能改稿、要收到审稿意见。
+    """
     blocked = rejection_detail(f"{payload.title}\n{payload.body}")
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
@@ -1375,7 +1439,11 @@ async def create_topic(
     policy = moderation.effective_policy(
         base_policy,
         board_slug=board.slug,
-        role="admin" if current_user.is_admin else current_user.role,
+        role=(
+            "admin"
+            if current_user is not None and current_user.is_admin
+            else (current_user.role if current_user is not None else "guest")
+        ),
     )
     assessment = assess_text(
         payload.title,
@@ -1427,9 +1495,21 @@ async def create_topic(
         passage_suffix = passages.clean_context(payload.passage.suffix, keep="head")
     review_status = "manual_review" if assessment.action == "manual_review" else "published"
     now = utcnow()
+    guest_key = None
+    if current_user is None:
+        guest_key = _guest_key(request, tenant_id)
+        await _anonymous_rate_guard(
+            db,
+            model=ForumTopic,
+            tenant_id=tenant_id,
+            guest_key=guest_key,
+            limit=ANON_TOPIC_HOURLY_LIMIT,
+            kind="发帖",
+        )
     topic = ForumTopic(
         tenant_id=tenant_id,
-        author_id=current_user.id,
+        author_id=current_user.id if current_user is not None else None,
+        guest_key=guest_key,
         title=payload.title.strip(),
         body=payload.body.strip(),
         kind=payload.kind,
@@ -1467,16 +1547,21 @@ async def create_topic(
             "signals": [asdict(s) for s in assessment.signals],
         },
     )
-    author = AuthorBrief(
-        id=current_user.id,
-        username=current_user.username,
-        display_name=current_user.display_name,
-        avatar_url=current_user.avatar_url,
+    author = (
+        AuthorBrief(
+            id=current_user.id,
+            username=current_user.username,
+            display_name=current_user.display_name,
+            avatar_url=current_user.avatar_url,
+        )
+        if current_user is not None
+        else None
     )
     await db.commit()
     await db.refresh(topic)
     # 只有已公开的主题才计入活跃经验/积分；待核验主题在人工通过后补记。
-    if review_status == "published":
+    # 匿名发帖没有账号可记，跳过经验与代币。
+    if review_status == "published" and current_user is not None:
         try:
             from app.domain.gamification import service as gamification
 
@@ -1504,7 +1589,9 @@ async def create_topic(
         except Exception:
             await db.rollback()
     boards = await _board_index(db, tenant_id)
-    return _topic_out(topic, {author.id: author}, boards=boards, show_passage=True)
+    return _topic_out(
+        topic, {author.id: author} if author is not None else {}, boards=boards, show_passage=True
+    )
 
 
 @router.post(
@@ -1513,11 +1600,13 @@ async def create_topic(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_reply(
+    request: Request,
     topic_id: int,
     payload: ReplyCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> ReplyOut:
+    """回帖。登录署名；未登录同样可以回，按 IP 限流。"""
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
@@ -1564,18 +1653,40 @@ async def create_reply(
         parent_id = parent.parent_id or parent.id
         parent_author_id = parent.author_id
 
+    guest_key = None
+    if current_user is None:
+        guest_key = _guest_key(request, tenant_id)
+        await _anonymous_rate_guard(
+            db,
+            model=ForumReply,
+            tenant_id=tenant_id,
+            guest_key=guest_key,
+            limit=ANON_REPLY_HOURLY_LIMIT,
+            kind="回帖",
+        )
     reply = ForumReply(
         tenant_id=tenant_id,
         topic_id=topic_id,
-        author_id=current_user.id,
+        author_id=current_user.id if current_user is not None else None,
+        guest_key=guest_key,
         body=payload.body.strip(),
         parent_id=parent_id,
     )
-    author = AuthorBrief(
-        id=current_user.id,
-        username=current_user.username,
-        display_name=current_user.display_name,
-        avatar_url=current_user.avatar_url,
+    author = (
+        AuthorBrief(
+            id=current_user.id,
+            username=current_user.username,
+            display_name=current_user.display_name,
+            avatar_url=current_user.avatar_url,
+        )
+        if current_user is not None
+        else None
+    )
+    # 匿名回帖在通知与摘要里都署这个名，不暴露任何 IP 线索。
+    sender_name = (
+        (current_user.display_name or current_user.username)
+        if current_user is not None
+        else "匿名读者"
     )
     db.add(reply)
     # 反冗余计数与最近活跃时间在同一事务里更新；问题只把顶层计为回答。
@@ -1603,7 +1714,9 @@ async def create_reply(
         .all()
     )
     recipient_ids.update(follower_ids)
-    recipient_ids.discard(current_user.id)
+    recipient_ids.discard(None)
+    if current_user is not None:
+        recipient_ids.discard(current_user.id)
     if recipient_ids:
         recipients = (
             (await db.execute(select(User).where(User.id.in_(recipient_ids)))).scalars().all()
@@ -1617,7 +1730,7 @@ async def create_reply(
                     user_id=recipient.id,
                     type_="forum.reply",
                     title=f"主题帖「{topic.title[:80]}」有新的楼层互动",
-                    body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
+                    body=f"{sender_name}：{payload.body.strip()[:120]}",
                     # 「主题:楼层」而不是只指主题：点通知应该落在这一层，
                     # 而不是整篇的顶部再让用户自己滚。老数据（纯数字 id）
                     # 前端仍按主题处理，不强制迁移。
@@ -1632,14 +1745,15 @@ async def create_reply(
                     event_type="forum.reply",
                     recipient_email=recipient.email,
                     subject=f"Rubbish：{topic.title[:80]} 有新的楼层互动",
-                    text=f"{current_user.display_name or current_user.username} 回复了主题帖「{topic.title[:80]}」：\n\n{payload.body.strip()[:500]}",
+                    text=f"{sender_name} 回复了主题帖「{topic.title[:80]}」：\n\n{payload.body.strip()[:500]}",
                     related_type="forum_topic",
                     related_id=str(topic.id),
                 )
     # @提及：把被点到的人单独通知一次，类型独立（forum.mention），
     # 前端「提及」分类直接筛它，不与「有人回复了本帖」混在一起。
     mentioned = {name.lower() for name in MENTION_RE.findall(payload.body)}
-    mentioned.discard((current_user.username or "").lower())
+    if current_user is not None:
+        mentioned.discard((current_user.username or "").lower())
     if mentioned:
         mentioned_users = (
             (await db.execute(select(User).where(func.lower(User.username).in_(mentioned))))
@@ -1647,7 +1761,7 @@ async def create_reply(
             .all()
         )
         for mentioned_user in mentioned_users:
-            if mentioned_user.id == current_user.id:
+            if current_user is not None and mentioned_user.id == current_user.id:
                 continue
             prefs = notifications.merged_prefs(mentioned_user)
             if not prefs.get("in_app_forum"):
@@ -1658,49 +1772,51 @@ async def create_reply(
                 user_id=mentioned_user.id,
                 type_="forum.mention",
                 title=f"「{topic.title[:80]}」里有人提到了你",
-                body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
+                body=f"{sender_name}：{payload.body.strip()[:120]}",
                 related_type="forum_topic_reply",
                 related_id=f"{topic.id}:{reply.id}",
             )
 
     await db.commit()
     await db.refresh(reply)
-    # 回帖计入全站活跃经验；失败不影响回帖本身。
-    try:
-        from app.domain.gamification import service as gamification
+    # 回帖计入全站活跃经验；失败不影响回帖本身。匿名没有账号可记，跳过。
+    if current_user is not None:
+        try:
+            from app.domain.gamification import service as gamification
 
-        await gamification.award(
-            db,
-            current_user,
-            "forum.reply",
-            ref_type="forum_reply",
-            ref_id=str(reply.id),
-            commit=True,
-        )
-    except Exception:
-        await db.rollback()
+            await gamification.award(
+                db,
+                current_user,
+                "forum.reply",
+                ref_type="forum_reply",
+                ref_id=str(reply.id),
+                commit=True,
+            )
+        except Exception:
+            await db.rollback()
     # 积分（与活跃经验是两套账）；失败不影响回帖本身。
-    try:
-        from app.domain.gamification import currency
+    if current_user is not None:
+        try:
+            from app.domain.gamification import currency
 
-        await currency.award(
-            db,
-            current_user,
-            "forum.reply",
-            ref_type="forum_reply",
-            ref_id=str(reply.id),
-            commit=True,
-        )
-    except Exception:
-        await db.rollback()
+            await currency.award(
+                db,
+                current_user,
+                "forum.reply",
+                ref_type="forum_reply",
+                ref_id=str(reply.id),
+                commit=True,
+            )
+        except Exception:
+            await db.rollback()
     quoted = parent.body if parent_id is not None else None
     return _reply_out(
         reply,
-        {author.id: author},
+        {author.id: author} if author is not None else {},
         {k: 0 for k in REACTION_KINDS},
         [],
-        can_edit=not topic.is_locked,
-        can_delete=True,
+        can_edit=current_user is not None and not topic.is_locked,
+        can_delete=current_user is not None,
         parent_body=quoted,
     )
 

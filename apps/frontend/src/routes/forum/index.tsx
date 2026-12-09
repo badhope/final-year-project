@@ -103,6 +103,7 @@ interface ForumTopic {
   risk_score?: number | null
   review_eta_at?: string | null
   author: { id: number; username: string; display_name?: string | null; avatar_url?: string | null } | null
+  anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
   viewer_following?: boolean
@@ -470,10 +471,7 @@ function ForumListPage() {
     boardId?: number | null
     kind?: 'discussion' | 'question'
   }) => {
-    if (!isAuthenticated) {
-      void navigate({ to: '/login', search: { redirect: '/forum' } })
-      return
-    }
+    // 讨论区对未登录开放：不注册也能起个话头，署名是「匿名读者」。
     const stored = paperId ? null : readForumDraft()
     const usableDraft = stored?.paper_id === null ? stored : null
     const storedBoardId =
@@ -513,10 +511,6 @@ function ForumListPage() {
 
   useEffect(() => {
     if (search.compose !== 1) return
-    if (!isAuthenticated) {
-      void navigate({ to: '/login', search: { redirect: window.location.pathname + window.location.search } })
-      return
-    }
     openComposer()
     // openComposer 每次渲染都会重新创建；只在 compose 参数变化时触发一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1033,7 +1027,9 @@ function ForumListPage() {
           ) : (
             <div className="divide-y">
               {topics.map((t, topicIndex) => {
-                const authorName = t.author?.display_name || t.author?.username || '已注销用户'
+                const authorName = t.anonymous
+                  ? '匿名读者'
+                  : t.author?.display_name || t.author?.username || '已注销用户'
                 const agreed = t.reactions?.agree ?? 0
                 const showModeration =
                   t.moderation_status &&
@@ -1257,6 +1253,23 @@ function ForumListPage() {
 
           <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-[780px] space-y-5 py-2">
+              {isAuthenticated ? null : (
+                <p className="rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+                  你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
+                  想留名字、改稿、收到回复通知，就先{' '}
+                  <button
+                    type="button"
+                    className="text-primary underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setOpen(false)
+                      void navigate({ to: '/login', search: { redirect: '/forum' } })
+                    }}
+                  >
+                    登录
+                  </button>
+                  ；只想说一句话，直接发就行。
+                </p>
+              )}
               <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
                 {[
                   { key: 'discussion' as const, label: '发起讨论' },

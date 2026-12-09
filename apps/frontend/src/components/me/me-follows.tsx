@@ -32,6 +32,7 @@ interface FollowedTopic {
   last_reply_at?: string | null
   created_at?: string
   author?: { username?: string; display_name?: string | null } | null
+  anonymous?: boolean
 }
 
 interface FollowedTopicList {
@@ -345,7 +346,7 @@ function TopicsTab() {
                   <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{topic.body}</p>
                 ) : null}
                 <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                  <span>{topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
+                  <span>{topic.anonymous ? '匿名读者' : topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
                   <span>· {topic.reply_count} 条回应</span>
                   {topic.board_name ? <span>· {topic.board_name}</span> : null}
                   {topic.last_reply_at ? (
