@@ -993,19 +993,26 @@ async def search_replies(
 
 
 @router.get("/boards")
-async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
+async def board_stats(
+    include_inactive: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
     """树形版块及帖子数。
 
     ``tree`` 给前台按「父板块 → 子板块 → 子子板块」渲染。
     父板块的 ``total_topics`` 是整棵子树的合计。
+
+    关闭的板块（``is_active=false``）默认不返回：它们发不了帖、也不该在
+    选择器里占一个位置。运营要盘点时可以传 ``include_inactive=1``。
     """
     tenant_id = require_tenant_id()
+    board_filter = select(ForumBoard).where(ForumBoard.tenant_id == tenant_id)
+    if not include_inactive:
+        board_filter = board_filter.where(ForumBoard.is_active.is_(True))
     boards = (
         (
             await db.execute(
-                select(ForumBoard)
-                .where(ForumBoard.tenant_id == tenant_id)
-                .order_by(ForumBoard.sort_order, ForumBoard.id)
+                board_filter.order_by(ForumBoard.sort_order, ForumBoard.id)
             )
         )
         .scalars()
