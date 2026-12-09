@@ -50,6 +50,26 @@ p=Scripts(); p.entries=[]; p.feed(sys.stdin.read())
 if not p.entries: sys.exit(1)
 print(p.entries[0])'
 }
+warm_slot() {
+  # 蓝绿新槽的第一个真实请求要付进程启动、连接池建立与查询缓存的代价：
+  # 切槽后实测首个 /hot 请求 21.8s、/login 9s，同一路径第二个请求回到 1.5s。
+  # 切流前把贵接口各打两轮，访客进来时槽就是热的。预热失败不影响发布。
+  local base=$1 host=${2:-rubbish.argjiemi.cn} base_path p i
+  local paths=(
+    "/"
+    "/login"
+    "/api/explore/hot"
+    "/api/catalog?page_size=10"
+    "/api/catalog?sort=popular&page_size=10"
+    "/api/forum/topics?page_size=10"
+  )
+  for i in 1 2; do
+    for p in "${paths[@]}"; do
+      curl -fsS -m 30 -o /dev/null -H "Host: $host" "$base$p" >/dev/null 2>&1 || true
+    done
+  done
+}
+
 verify_pair() {
   local base=$1 expected=$2 entry=$3 html actual
   [ "$(health_version "$base")" = "$expected" ] || return 1
