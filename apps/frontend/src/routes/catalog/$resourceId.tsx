@@ -334,7 +334,8 @@ function CatalogDetailPage() {
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
-  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>
+  // 零讨论时点进去直接弹出写帖表单；已有讨论时只落到板块列表，不打断浏览。
+  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined, compose: discussCount === 0 ? 1 : undefined }}>
     {discussCount > 0
       ? en ? `Discuss ${discussCount}` : `讨论 ${discussCount}`
       : en ? 'Start a discussion' : '开个讨论'}
