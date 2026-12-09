@@ -833,19 +833,16 @@ async def build_index_html(
         else:
             assert tenant is not None
             count = (
-                (
-                    await db.execute(
-                        select(func.count())
-                        .select_from(Resource)
-                        .where(
-                            Resource.discipline == discipline.name,
-                            Resource.tenant_id == tenant.id,
-                            *public_conditions(),
-                        )
+                await db.execute(
+                    select(func.count())
+                    .select_from(Resource)
+                    .where(
+                        Resource.discipline == discipline.name,
+                        Resource.tenant_id == tenant.id,
+                        *public_conditions(),
                     )
-                ).scalar()
-                or 0
-            )
+                )
+            ).scalar() or 0
             title = f"{discipline.name} · 这个方向 — {SITE_NAME}"
             description = _excerpt(discipline.description or "", 160) or (
                 f"{discipline.name} 方向下的公开长文与讨论，共 {count} 篇。"
