@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ExternalLink, Search, Wrench } from 'lucide-react'
 
 import { api } from '@/lib/api'
+import { useLang } from '@/lib/i18n'
 import { Masthead } from '@/components/layout/masthead'
 import { Input } from '@/components/ui/input'
 
@@ -24,11 +25,20 @@ interface ToolboxResponse {
   categories: { key: string; label: string; count: number }[]
 }
 
+/** 英文界面下的分类名；条目正文仍是中文（与站内其他内容一致）。 */
+const CATEGORY_LABELS_EN: Record<string, string> = {
+  finder: 'Finders',
+  tool: 'Writing tools',
+  data: 'Data',
+  course: 'Courses',
+}
+
 export const Route = createFileRoute('/toolbox')({
   component: ToolboxPage,
 })
 
 function ToolboxPage() {
+  const lang = useLang()
   const [category, setCategory] = useState<string>('')
   const [keyword, setKeyword] = useState('')
   const query = useDeferredValue(keyword.trim())
@@ -50,7 +60,7 @@ function ToolboxPage() {
   )
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <Masthead
         title="工具库"
         note="站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的。每条都写了代价——不写代价的推荐不算推荐。"
@@ -58,7 +68,13 @@ function ToolboxPage() {
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
-          {[{ key: '', label: '全部', count: total }, ...(data?.categories ?? [])].map((tab) => {
+          {[
+            { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
+            ...(data?.categories ?? []).map((c) => ({
+              ...c,
+              label: lang === 'en' ? (CATEGORY_LABELS_EN[c.key] ?? c.label) : c.label,
+            })),
+          ].map((tab) => {
             const active = category === tab.key
             return (
               <button
@@ -121,7 +137,7 @@ function ToolboxPage() {
               <p className="text-sm leading-relaxed text-foreground/80">{item.summary}</p>
 
               <p className="mt-2 text-xs leading-relaxed text-amber-900/70">
-                <span className="mr-1 font-medium">代价</span>
+                <span className="mr-1 font-medium">{lang === 'en' ? 'Cost' : '代价'}</span>
                 {item.caveat}
               </p>
 
