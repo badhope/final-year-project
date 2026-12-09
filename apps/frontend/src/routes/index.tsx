@@ -211,7 +211,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         <ModuleHead
           index="04"
           kicker={en ? 'In discussion' : '正在讨论'}
-          title={en ? 'What people are arguing about' : '论坛里正在吵什么'}
+          title={en ? 'What people are talking about' : '论坛里正在聊什么'}
           icon={MessagesSquare}
           action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>}
         />
