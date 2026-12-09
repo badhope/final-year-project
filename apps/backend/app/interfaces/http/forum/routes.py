@@ -483,7 +483,8 @@ def _helpful_count():
     return (
         select(func.count(ForumReaction.id))
         .where(
-            ForumReaction.topic_id == ForumTopic.id,
+            ForumReaction.target_type == "topic",
+            ForumReaction.target_id == ForumTopic.id,
             ForumReaction.kind == "helpful",
         )
         .scalar_subquery()
