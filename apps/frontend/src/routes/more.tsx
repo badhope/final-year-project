@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronDown, LogOut, Search, Sparkles, X } from 'lucide-react'
+import { ChevronDown, Clock3, LogOut, Search, Sparkles, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
 import { groupLabel, navLabel, useLang } from '@/lib/i18n'
+import { readRecentPages, type RecentPage } from '@/lib/recent-pages'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,7 @@ function MorePage() {
   const logoutMut = useLogout()
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ 我的空间: true })
   const [keyword, setKeyword] = useState('')
+  const [recent, setRecent] = useState<RecentPage[]>([])
   const lang = useLang()
 
   const items = filterNav(MOBILE_MORE, {
@@ -51,6 +53,10 @@ function MorePage() {
       )
     : []
 
+  useEffect(() => {
+    setRecent(readRecentPages().slice(0, 3))
+  }, [])
+
   const onLogout = async () => {
     try {
       await logoutMut.mutateAsync()
@@ -67,6 +73,22 @@ function MorePage() {
         title="全部功能"
         description="按用途分组，先看组再展开。写作品、读作品、论坛与个人中心仍在顶栏（手机端在导航抽屉）；这里收的是次级入口与站务页。"
       />
+
+      {!query && recent.length ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <Clock3 className="h-3.5 w-3.5" />
+          <span>最近打开</span>
+          {recent.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className="rounded-full border px-2.5 py-1 text-foreground/75 transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              {navLabel(item.path, item.label, lang)}
+            </Link>
+          ))}
+        </div>
+      ) : null}
 
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
