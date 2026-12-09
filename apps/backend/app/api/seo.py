@@ -706,7 +706,7 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
 
 _BOOT_SPLASH_CSS = (
     "<style>"
-    "#boot-splash{position:fixed;inset:0;z-index:88;background:#003F27;color:#eaf3ec;"
+    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#003F27;color:#eaf3ec;"
     "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
     "#boot-splash.boot-out{opacity:0}"
     "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
