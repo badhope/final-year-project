@@ -918,7 +918,7 @@ async def build_index_html(
                 author_name = (
                     (author.display_name or author.username)
                     if author is not None
-                    else "Rubbish 用户"
+                    else ("匿名读者" if topic.author_id is None else "Rubbish 用户")
                 )
                 published_dt = topic.published_at or topic.created_at
                 modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
