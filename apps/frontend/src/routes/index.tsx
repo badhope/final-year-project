@@ -213,7 +213,20 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           kicker={en ? 'In discussion' : '正在讨论'}
           title={en ? 'What people are talking about' : '论坛里正在聊什么'}
           icon={MessagesSquare}
-          action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>}
+          action={
+            <>
+              {publicViewer && (
+                <Link
+                  to="/forum"
+                  search={{ compose: 1 }}
+                  className="home-talk-cta"
+                >
+                  {en ? 'Say a line, no signup' : '说一句，不用注册'} →
+                </Link>
+              )}
+              <Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>
+            </>
+          }
         />
         {todayTopic && (
           <Link className="home-talk-today" to="/forum/$topicId" params={{ topicId: String(todayTopic.id) }}>
