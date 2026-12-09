@@ -32,6 +32,14 @@
   .home-pinned-kicker { font-size: 10px; }
   .home-pinned-title { font-size: 13px; }
 
+  /* 首屏高度：390×844 上 masthead 曾占 624px，加上站头与 Cookie 条，
+     「最近公开的研究」整段落在视口之外——首次访问看到的就是一屏深绿。
+     这里只收垂直留白与标题字号，配色与版式不动。 */
+  .masthead-in { padding: 14px 16px 16px; }
+  .masthead h1 { font-size: clamp(26px, 7.6vw, 34px); line-height: 1.16; letter-spacing: -.02em; }
+  .masthead-note { margin-top: 6px; font-size: 13px; line-height: 1.55; }
+  .page-tabs { margin-top: 10px; }
+
   /* Header: icon and compact text buttons need a 44px finger target. */
   .site-search,
   .site-tools > button,
