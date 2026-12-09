@@ -75,8 +75,8 @@ interface CatalogSearch {
   issue?: string
   /** 旧目录字段：合集 ID。 */
   issue_id?: number
-  /** 目录排序；random=随机，issue=合集顺序，latest=最近更新。 */
-  sort?: 'issue' | 'random' | 'latest'
+  /** 目录排序；random=随机，issue=合集顺序，latest=最近更新，popular=最多阅读，discussed=最多讨论。 */
+  sort?: 'issue' | 'random' | 'latest' | 'popular' | 'discussed'
   page?: number
   view?: 'list' | 'index'
 }
@@ -117,7 +117,9 @@ function CatalogListPage() {
     !search.author &&
     !search.owner &&
     search.sort !== 'latest' &&
-    search.sort !== 'issue'
+    search.sort !== 'issue' &&
+    search.sort !== 'popular' &&
+    search.sort !== 'discussed'
 
   const params = {
     q: search.q || undefined,
@@ -146,7 +148,11 @@ function CatalogListPage() {
           ? ('random' as const)
           : search.sort === 'issue'
             ? ('issue' as const)
-            : randomFeed
+            : search.sort === 'popular'
+              ? ('popular' as const)
+              : search.sort === 'discussed'
+                ? ('discussed' as const)
+                : randomFeed
               ? ('random' as const)
               : undefined,
     seed: randomFeed ? feedSeed : undefined,
@@ -575,6 +581,28 @@ function Filters({
           aria-label="按最近更新排序"
         >
           最新
+        </Button>
+        <Button
+          type="button"
+          variant={search.sort === 'popular' ? 'default' : 'outline'}
+          size="sm"
+          className="h-9 shrink-0 px-3 text-xs"
+          onClick={() => updateSearch({ sort: 'popular', page: 1 })}
+          aria-label="按阅读量排序"
+          title="按有人真读过的次数排序"
+        >
+          最多阅读
+        </Button>
+        <Button
+          type="button"
+          variant={search.sort === 'discussed' ? 'default' : 'outline'}
+          size="sm"
+          className="h-9 shrink-0 px-3 text-xs"
+          onClick={() => updateSearch({ sort: 'discussed', page: 1 })}
+          aria-label="按讨论量排序"
+          title="按围绕作品发起的讨论与回复排序"
+        >
+          最多讨论
         </Button>
         {onShuffle && (
           <Button

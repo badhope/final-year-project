@@ -56,9 +56,11 @@ from app.domain.catalog.genre import classify_essay_genre
 from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import (
     AuthorClaim,
+    PageView,
     Resource,
     ResourcePublicEvent,
 )
+from app.domain.forum.models import ForumTopic
 from app.domain.catalog.preview_render import (
     redact_essay_sensitive as _redact_essay_sensitive,
 )
@@ -203,7 +205,8 @@ async def list_resources(
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     count_only: bool = Query(default=False, description="仅返回分页总数，data 为空。"),
     sort: str | None = Query(
-        default=None, pattern=r"^(year|title|created_at|issue|published_at|random)$"
+        default=None,
+        pattern=r"^(year|title|created_at|issue|published_at|random|popular|discussed)$",
     ),
     order: str | None = Query(default=None, pattern=r"^(asc|desc)$"),
     # 随机浏览/随机推荐的稳定种子：同一种子分页不重不漏，换种子即换一批。
@@ -450,6 +453,45 @@ async def list_resources(
             page=page,
             page_size=page_size,
             order_by=(random_expr, Resource.id.asc()),
+        )
+        return ResourceListResponse(data=await _with_engagement(db, rows), meta=meta)
+
+    if sort in ("popular", "discussed"):
+        # 两种「热度」排序。阅读数不在 resources 表里：详情页每次访问写一行
+        # page_views(path=/catalog/{id})；讨论数在 forum_topics.paper_id 上。
+        # 都走聚合子查询后 outer join，未命中的作品计 0，仍参与分页。
+        if sort == "popular":
+            counts = (
+                select(
+                    cast(func.substr(PageView.path, 10), Integer).label("rid"),
+                    func.count().label("cnt"),
+                )
+                .where(PageView.tenant_id == tenant_id)
+                .where(PageView.path.like("/catalog/%"))
+                .group_by(cast(func.substr(PageView.path, 10), Integer))
+                .subquery("pv_cnt")
+            )
+        else:
+            # 主题本身算 1 分：只发帖没回复也是有人在说话。
+            counts = (
+                select(
+                    ForumTopic.paper_id.label("rid"),
+                    func.sum(ForumTopic.reply_count + 1).label("cnt"),
+                )
+                .where(ForumTopic.tenant_id == tenant_id)
+                .where(ForumTopic.paper_id.isnot(None))
+                .where(ForumTopic.deleted_at.is_(None))
+                .group_by(ForumTopic.paper_id)
+                .subquery("ft_cnt")
+            )
+        heat = func.coalesce(counts.c.cnt, 0)
+        stmt = stmt.outerjoin(counts, counts.c.rid == Resource.id)
+        rows, meta = await paginate(
+            db,
+            stmt,
+            page=page,
+            page_size=page_size,
+            order_by=(heat.desc(), Resource.created_at.desc(), Resource.id.asc()),
         )
         return ResourceListResponse(data=await _with_engagement(db, rows), meta=meta)
 
