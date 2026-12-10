@@ -1,3 +1,7 @@
+## [1.37.79] — 2026-12-10
+
+- nginx 里那份 `rubbish-legacy-redirects.inc` 整份删除：24 条旧站 301（/dashboard、/papers、/fun、/archive、/rules、/appeals、/tools、/authors、/shop、/feedback、/bookmarks、/history…）。旧站的后台、商店、反馈板在现站都不存在，留着这些 301 是把外部旧链接永远引向一段不存在的历史。备份在服务器 /root。
+- `/collections` 加一个索引跳转：合集没有「全部」列表页，索引就是 /issues。此前路径在 SPA 前缀里但没有前端页面，深链是 200 配一张前端 404。
 ## [1.37.78] — 2026-12-10
 
 把旧的清掉，不保留兼容层。

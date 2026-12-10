@@ -42,6 +42,7 @@ import { Route as AdminPeopleRouteImport } from './routes/admin/people'
 import { Route as AdminSystemRouteImport } from './routes/admin/system'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourceId'
+import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
 import { Route as EditorCalibrationRouteImport } from './routes/editor/calibration'
 import { Route as EditorIssuePlanRouteImport } from './routes/editor/issue-plan'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
@@ -225,6 +226,11 @@ const CatalogResourceIdRoute = CatalogResourceIdRouteImport.update({
   path: '/catalog/$resourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CollectionsIndexRoute = CollectionsIndexRouteImport.update({
+  id: '/collections/',
+  path: '/collections/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorCalibrationRoute = EditorCalibrationRouteImport.update({
   id: '/editor/calibration',
   path: '/editor/calibration',
@@ -356,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/collections/': typeof CollectionsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
@@ -407,6 +414,7 @@ export interface FileRoutesByTo {
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
   '/catalog': typeof CatalogIndexRoute
+  '/collections': typeof CollectionsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
@@ -460,6 +468,7 @@ export interface FileRoutesById {
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/collections/': typeof CollectionsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
@@ -514,6 +523,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
+    | '/collections/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
@@ -565,6 +575,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/admin'
     | '/catalog'
+    | '/collections'
     | '/forum'
     | '/review'
     | '/submissions'
@@ -617,6 +628,7 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
+    | '/collections/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
@@ -665,6 +677,7 @@ export interface RootRouteChildren {
   TagsTagRoute: typeof TagsTagRoute
   UUsernameRoute: typeof UUsernameRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
+  CollectionsIndexRoute: typeof CollectionsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
@@ -906,6 +919,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogResourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/collections/': {
+      id: '/collections/'
+      path: '/collections'
+      fullPath: '/collections/'
+      preLoaderRoute: typeof CollectionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/editor/calibration': {
       id: '/editor/calibration'
       path: '/editor/calibration'
@@ -1086,6 +1106,7 @@ const rootRouteChildren: RootRouteChildren = {
   TagsTagRoute: TagsTagRoute,
   UUsernameRoute: UUsernameRoute,
   CatalogIndexRoute: CatalogIndexRoute,
+  CollectionsIndexRoute: CollectionsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
