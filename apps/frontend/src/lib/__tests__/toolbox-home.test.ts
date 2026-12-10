@@ -54,6 +54,12 @@ describe('pickDailyToolbox', () => {
     const picks = pickDailyToolbox([tool(1, 'finder'), tool(2, 'tool')], 7)
     expect(picks.map((p) => p.category)).toEqual(['finder', 'tool'])
   })
+
+  it('客户端不占首页四格', () => {
+    const picks = pickDailyToolbox([...shelf, tool(12, 'client')], 100)
+    expect(picks).toHaveLength(4)
+    expect(picks.some((p) => p.category === 'client')).toBe(false)
+  })
 })
 
 describe('localDayIndex', () => {
