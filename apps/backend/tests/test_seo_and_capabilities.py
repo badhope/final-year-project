@@ -52,7 +52,10 @@ def test_spa_shell_carries_search_verification_and_browser_discovery() -> None:
     """验证码与浏览器发现文件必须在 SPA 壳里，动态 head 注入不能把它们删掉。"""
     frontend = Path(__file__).parents[2] / "frontend"
     shell = (frontend / "index.html").read_text(encoding="utf-8")
-    assert '<meta name="baidu-site-verification" content="codeva-Eg1a92YhCj" />' in shell
+    baidu_token = "codeva-EgIa92YhCj"
+    assert f'<meta name="baidu-site-verification" content="{baidu_token}" />' in shell
+    verification_file = frontend / "public" / f"baidu_verify_{baidu_token}.html"
+    assert verification_file.read_text(encoding="utf-8").strip() == baidu_token
     assert (
         '<meta name="google-site-verification" content="c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig" />'
         in shell
@@ -116,6 +119,46 @@ async def test_head_metadata_noindex_for_draft(
     body, _ = await build_index_html(index_html, f"catalog/{rid}", _FakeRequest(), db_session)
     assert 'name="robots" content="noindex"' in body
     assert '"@type": "Article"' not in body
+
+
+async def test_toolbox_item_page_has_own_metadata(
+    client: AsyncClient, admin_user: dict, db_session
+) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    created = await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "seo-tool",
+            "name": "检索试验工具",
+            "url": "https://example.org/",
+            "category": "tool",
+            "summary": "一句用途：替读者省下第一步。",
+            "caveat": "一句代价：中文界面要自己翻。",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    index_html = "<html><head><title>Rubbish — 荒诞科研社区</title></head><body></body></html>"
+
+    body, status = await build_index_html(
+        index_html, "toolbox/seo-tool", _FakeRequest(), db_session
+    )
+    assert status == "200"
+    assert "<title>检索试验工具 · 工具库 — Rubbish</title>" in body
+    assert "一句代价：中文界面要自己翻。" in body
+    assert 'name="robots" content="noindex"' not in body
+
+    # 下架的条目与错地址一样：404 + noindex，不对外承认它存在过。
+    await client.patch(
+        f"/api/toolbox/admin/items/{created.json()['id']}",
+        json={"is_active": False},
+        headers=headers,
+    )
+    body, status = await build_index_html(
+        index_html, "toolbox/seo-tool", _FakeRequest(), db_session
+    )
+    assert status == "404"
+    assert 'name="robots" content="noindex"' in body
 
 
 async def test_capabilities_reports_console_email(client: AsyncClient, monkeypatch) -> None:
@@ -222,7 +265,7 @@ async def test_public_page_metadata_covers_accessibility_and_status(
     for path, needle in (
         ("accessibility", "可访问性"),
         ("status", "站点状态"),
-        ("more", "更多"),
+        ("more", "全部功能"),
     ):
         body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert status == "200"

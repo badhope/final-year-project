@@ -1,7 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Bell, ChevronDown, ChevronRight, LogOut, Menu, MessagesSquare, PenLine, Search, X } from 'lucide-react'
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  MessagesSquare,
+  PenLine,
+  Search,
+  Wrench,
+  X,
+} from 'lucide-react'
 import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
@@ -18,6 +30,7 @@ import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
+import { PageViewTracker } from '@/components/common/page-view-tracker'
 import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER, MOBILE_PRIMARY } from './mobile-nav'
 import { SiteFooter } from './site-footer'
 
@@ -32,6 +45,7 @@ export function MobileAppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
+
   const mainRef = useRef<HTMLElement>(null)
   const scrollMemory = useRef(new Map<string, number>())
   const activeScrollKey = useRef(location.href)
@@ -216,7 +230,8 @@ export function MobileAppShell() {
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-4">
+          {/* pb-28 给底部固定区留位：不加的话最后一个分组会被「全部功能 / 登录」压住，看起来像没写完。 */}
+          <div className="flex-1 overflow-y-auto px-4 pb-28 pt-4">
             <div className="mb-3 flex items-center gap-3 border-b pb-3">
               <LanguageButton /><AppearanceMenu align="start" />
               <button onClick={() => { setDrawerOpen(false); setSearchOpen(true) }} aria-label={text('搜索', lang)}><Search className="size-5" /></button>
@@ -294,6 +309,22 @@ export function MobileAppShell() {
               </div>
             </section>
 
+            {/* 工具库此前只藏在「浏览」折叠组里，手机上要滚两屏才看见。 */}
+            <Link
+              to="/toolbox"
+              onClick={() => setDrawerOpen(false)}
+              className="mt-3 flex min-h-[56px] items-center gap-3 rounded-lg border border-border/80 bg-muted/25 px-3 transition-colors hover:bg-background"
+            >
+              <Wrench className="h-[18px] w-[18px] shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium">{text('工具库', lang)}</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  {text('找文献、写作、数据、课程', lang)}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+
             <div className="mt-4">
               {MOBILE_MORE_GROUP_ORDER.map((group) => {
                 const items = moreItems.filter((item) => item.group === group)
@@ -355,6 +386,14 @@ export function MobileAppShell() {
           </div>
 
           <div className="border-t px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
+            <Link
+              to="/more"
+              onClick={() => setDrawerOpen(false)}
+              className="mb-3 flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-dashed text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              {text('全部功能', lang)}
+            </Link>
             {isAuthenticated ? (
               <Button
                 variant="outline"
@@ -385,6 +424,9 @@ export function MobileAppShell() {
         </aside>
       </div>
       <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
+      {/* 手机端此前没有任何访问打点：tracker 只挂在桌面壳上。
+          统计与「最近打开」都靠它，这里补上，口径与桌面一致。 */}
+      <PageViewTracker />
     </div>
   )
 }

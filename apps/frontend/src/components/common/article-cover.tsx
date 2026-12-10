@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import type { ResourceResponse } from '@/lib/types'
+import { coverTheme } from '@/lib/cover-theme'
 
 // 专题封面：优先用编辑选定的主题图（/covers/xx.jpg，已本地化，
 // 1600×900，无外链依赖）；没有封面时回退到生成式纸面卡（CoverArt 的
@@ -94,7 +95,10 @@ export function ArticleCover({
         />
       ) : null}
       {showDiscipline && resource.discipline ? (
-        <span className="absolute bottom-2.5 left-3 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/90 backdrop-blur-sm">
+        <span
+          className="absolute bottom-2.5 left-3 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/95 backdrop-blur-sm"
+          style={{ backgroundColor: coverTheme(resource.cover_image).base }}
+        >
           {resource.discipline}
         </span>
       ) : null}

@@ -1534,3 +1534,85 @@ html {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--medal-ink) 12%, transparent), 0 6px 16px -10px var(--medal-ink);
 }
 
+
+/* ── 作品主题：从封面取的三档色，只做点缀 ──────────────────────────────
+   封面是照片、页面是纸，直接把照片当背景会让正文难读。这里只用主色画
+   一条短横线、给记录号与进度上色：能看出这篇文章"和它的封面是一家的"，
+   又不会被照片抢走注意力。默认值就是站点绿，没有封面时不跳色。 */
+.article-theme {
+  --theme-soft: var(--accent);
+  --theme-base: var(--primary);
+  --theme-ink: var(--primary);
+  --theme-on-board: var(--primary-foreground);
+}
+.article-theme .reading-progress {
+  background: var(--theme-on-board);
+}
+.article-theme .paper-record-number {
+  color: var(--theme-on-board);
+}
+.article-theme .paper-heading::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 16px;
+  background: var(--theme-on-board);
+  border-radius: 1px;
+}
+.article-theme .paper-heading:has(h1[data-long])::after {
+  margin-top: 12px;
+}
+
+/* 列表行：hover 时行首出现该作品封面的主题色细线，编号跟着变色。
+   一屏里十几行，如果每行都常驻彩色，列表会变成色卡；只在经过时亮一下，
+   让读者把"这篇的色"和刚才看到的封面联系起来。 */
+.locator-row-work::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--row-theme, var(--primary));
+  opacity: 0;
+  transition: opacity .16s ease;
+}
+.locator-row-work:hover::before,
+.locator-row-work:focus-visible::before {
+  opacity: .9;
+}
+.locator-row-work:hover .locator-id,
+.locator-row-work:focus-visible .locator-id {
+  color: var(--row-theme, var(--primary));
+}
+
+/* 详情页右栏：当前章节用这篇文章的主题色，和标题下的短线同一支色相。 */
+.article-theme .paper-rail button[data-lit] {
+  color: var(--theme-ink);
+}
+.article-theme .paper-progress-fill {
+  background: var(--theme-base);
+}
+
+/* 合集页：封面不存在，主题色来自「卷·期」，只画一条与期号同色的短线。 */
+.collection-rule {
+  width: 44px;
+  height: 2px;
+  margin-top: 14px;
+  border-radius: 1px;
+  background: var(--theme-base, var(--primary));
+}
+
+/* 书单页：没有封面，用标题算出的色。板面上一条与标题同色的短线，
+   和阅读页标题下那条 44px 的线是同一套语言。 */
+.series-theme .masthead h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 12px;
+  border-radius: 1px;
+  background: var(--theme-on-board, var(--primary-foreground));
+}

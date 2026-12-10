@@ -48,7 +48,7 @@ async def test_single_review_is_enough_and_public_reviews_are_opt_in(
         email="named-reviewer@example.com",
         username="named_reviewer",
         display_name="署名审稿人",
-        hashed_password=hash_password("password123"),
+        hashed_password=hash_password("rubbish-pass-9f2c"),
         is_active=True,
     )
     db_session.add(reviewer)

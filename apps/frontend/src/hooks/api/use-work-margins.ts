@@ -85,7 +85,7 @@ export function useCreateMarginTopic() {
         body: draft.body.trim(),
         paper_id: draft.resourceId,
         passage: draft.passage,
-        board_slug: 'discussion',
+        board_slug: 'records',
       }
       try {
         return (await api.post<MarginTopic>('/forum/topics', payload)).data

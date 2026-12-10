@@ -806,7 +806,7 @@ def _hours_since(now: datetime, then: datetime) -> float:
 
 @router.get("/hot", response_model=HotResponse)
 async def hot(
-    window: Literal["24h", "7d"] = Query(default="24h"),
+    window: Literal["24h", "7d"] = Query(default="7d"),
     limit: int = Query(default=20, ge=5, le=50),
     db: AsyncSession = Depends(get_db),
     _viewer: User | None = Depends(get_current_user_optional),
@@ -874,6 +874,10 @@ async def hot(
         )
         scored.append((engagement / ((age + 2) ** 1.5), last, topic))
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    # 原始分值随窗口衰减到 0.0x，直接 round(3) 会把长尾全压成 0.000，
+    # 前端画出来的热度条条条一样长。这里按榜首归一化成 0–100 的相对热度，
+    # 排序仍在原始分值上做，归一化只影响展示。
+    top_score = scored[0][0] if scored else 0.0
 
     return HotResponse(
         window=window,
@@ -887,7 +891,7 @@ async def hot(
                 reply_count=topic.reply_count or 0,
                 agree_count=agree.get(topic.id, 0),
                 view_count=topic.view_count or 0,
-                score=round(score, 3),
+                score=round(score / top_score * 100, 1) if top_score > 0 else 0.0,
                 age_hours=round(_hours_since(now, topic.last_reply_at or topic.created_at), 1),
                 last_activity_at=topic.last_reply_at or topic.created_at,
             )

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/common/password-input'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -92,9 +93,8 @@ export function RestoreAccountPage() {
               </div>
               <div>
                 <Label htmlFor="restore-password">新的密码</Label>
-                <Input
+                <PasswordInput
                   id="restore-password"
-                  type="password"
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

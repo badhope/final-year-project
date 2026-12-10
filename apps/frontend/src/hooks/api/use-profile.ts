@@ -34,6 +34,10 @@ export interface PublicProfileWork {
   published_at: string | null
   authors: string[]
   discipline: string
+  /** 详情页被打开的次数（page_views 按 /catalog/{id} 聚合）。 */
+  read_count: number
+  /** 围绕这篇发起的主题数 + 回复数（forum_topics.paper_id）。 */
+  discuss_count: number
 }
 
 export interface PublicProfileTopic {

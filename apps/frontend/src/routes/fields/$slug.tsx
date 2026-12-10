@@ -125,7 +125,9 @@ function FieldPage() {
   const people = useUnifiedSearch('people', undefined, memberPage, slug, 8)
   const resourcesQ = useResources(
     { discipline: area?.name, page: workPage, page_size: 6 },
-    Boolean(area?.name) && isAuthenticated,
+    // 学科页是内容的聚合入口：匿名访客与爬虫都应该看到这个方向的作品，
+    // 否则 27 个方向页对搜索引擎是一整片空白，也和「作品匿名可读」的规则相悖。
+    Boolean(area?.name),
   )
   const expertise = usePublicExpertise()
   const subscription = useDisciplineSubscriptionStatus(area?.name ?? '')
@@ -259,18 +261,7 @@ function FieldPage() {
                   看全部 <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>
-              {!isAuthenticated ? (
-                <p className="py-6 text-sm text-muted-foreground">
-                  登录后可读这个方向的公开作品。{' '}
-                  <Link
-                    to="/login"
-                    search={{ redirect: `/fields/${slug}` }}
-                    className="text-primary hover:underline"
-                  >
-                    去登录
-                  </Link>
-                </p>
-              ) : resourcesQ.isLoading ? (
+              {resourcesQ.isLoading ? (
                 <div className="py-8 text-sm text-muted-foreground">正在读作品…</div>
               ) : resourcesQ.isError ? (
                 <p className="py-8 text-sm text-muted-foreground">
@@ -284,17 +275,34 @@ function FieldPage() {
                   </button>
                 </p>
               ) : works.length > 0 ? (
-                <div className="mt-3 divide-y">
-                  {works.map((row) => (
-                    <WorkRow key={row.id} row={row} />
-                  ))}
-                </div>
+                <>
+                  <div className="mt-3 divide-y">
+                    {(isAuthenticated ? works : works.slice(0, 3)).map((row) => (
+                      <WorkRow key={row.id} row={row} />
+                    ))}
+                  </div>
+                  {!isAuthenticated && (
+                    <p className="pt-4 text-sm text-muted-foreground">
+                      这里先露出三篇。{' '}
+                      <Link
+                        to="/login"
+                        search={{ redirect: `/fields/${slug}` }}
+                        className="text-primary hover:underline"
+                      >
+                        登录
+                      </Link>{' '}
+                      可以看到这个方向的全部作品，也能订阅新作提醒。
+                    </p>
+                  )}
+                </>
               ) : (
                 <p className="py-6 text-sm text-muted-foreground">
                   这个方向还没有公开作品。等第一篇落地，这里会自动出现。
                 </p>
               )}
-              <Pagination page={workPage} totalPages={workPages} onPageChange={setWorkPage} />
+              {isAuthenticated && (
+                <Pagination page={workPage} totalPages={workPages} onPageChange={setWorkPage} />
+              )}
             </CardContent>
           </Card>
 

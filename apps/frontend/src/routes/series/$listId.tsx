@@ -20,6 +20,7 @@ import { extractError } from '@/lib/utils'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
+import { seriesTheme } from '@/lib/cover-theme'
 
 export const Route = createFileRoute('/series/$listId')({
   component: SeriesPage,
@@ -36,6 +37,24 @@ function SeriesPage() {
   const { data, isLoading, isError, error, refetch } = useReadingList(id)
   const status = (error as { response?: { status?: number } } | null)?.response?.status
   const isPrivate = Boolean(data && data.is_owner === false && data.visibility !== 'public')
+  // Masthead 通过 portal 渲染到页面顶部，变量挂在组件根 div 上读不到；
+  // 所以挂 documentElement，离开时清掉，和后端一页一主题的做法一致。
+  const theme = seriesTheme(data?.name ?? '')
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('series-theme')
+    root.style.setProperty('--theme-soft', theme.soft)
+    root.style.setProperty('--theme-base', theme.base)
+    root.style.setProperty('--theme-ink', theme.ink)
+    root.style.setProperty('--theme-on-board', theme.onBoard)
+    return () => {
+      root.classList.remove('series-theme')
+      root.style.removeProperty('--theme-soft')
+      root.style.removeProperty('--theme-base')
+      root.style.removeProperty('--theme-ink')
+      root.style.removeProperty('--theme-on-board')
+    }
+  }, [theme.soft, theme.base, theme.ink, theme.onBoard])
 
   useEffect(() => {
     if (isPrivate) {

@@ -72,13 +72,15 @@ async def test_restricted_region_blocks_anonymous_but_overseas_can_read(
     )
     assert review_restricted.status_code == 403
 
-    # Reads are open; publishing is still a write and must be authenticated.
+    # 论坛讨论是开放入口：匿名（含境外匿名）可以发帖，由 test_forum 的
+    # test_anonymous_can_post_topic_and_reply 覆盖。这里只确认「板不存在」时
+    # 仍然是 404，而不是被地区闸门挡住——读的边界不该溢出到写。
     write = await client.post(
         "/api/forum/topics",
         headers={"x-forwarded-for": "8.8.8.8"},
-        json={"board_id": 1, "title": "guest should not post", "body": "nope"},
+        json={"board_id": 1, "title": "guest probe", "body": "board 1 should not exist"},
     )
-    assert write.status_code == 401
+    assert write.status_code == 404
 
 
 async def test_restricted_region_valid_bearer_reaches_download_route(

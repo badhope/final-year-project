@@ -23,11 +23,19 @@ import { GuestCover } from '@/components/layout/guest-cover'
 import { ModuleHead } from '@/components/home/module-head'
 import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
-import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles } from 'lucide-react'
+import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
+import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles, Wrench } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
+
+/** 首页只放四条：每个分类各一条，比清一色的 finder 更能说明这张清单有什么。 */
+function onePerCategory<T extends { category: string }>(items: T[], limit = 4): T[] {
+  const seen = new Map<string, T>()
+  for (const item of items) if (!seen.has(item.category)) seen.set(item.category, item)
+  return [...seen.values()].slice(0, limit)
+}
 
 interface HomeTopic {
   id: number
@@ -84,6 +92,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   function searchWorks(q: string, next: Scope) {
     void navigate({ to: '/catalog', search: { q: q || undefined, ...scopeSearch(next) } })
   }
+  // 工具库首页只取前四条：它是清单，不是内容流。
+  const toolboxQ = useQuery({
+    queryKey: ['home', 'toolbox'],
+    queryFn: async () => (await api.get('/toolbox')).data,
+    staleTime: 5 * 60_000,
+  })
   const forumQ = useQuery({
     queryKey: ['home', 'forum-latest'],
     queryFn: async () =>
@@ -211,9 +225,22 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         <ModuleHead
           index="04"
           kicker={en ? 'In discussion' : '正在讨论'}
-          title={en ? 'What people are arguing about' : '论坛里正在吵什么'}
+          title={en ? 'What people are talking about' : '论坛里正在聊什么'}
           icon={MessagesSquare}
-          action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>}
+          action={
+            <>
+              {publicViewer && (
+                <Link
+                  to="/forum"
+                  search={{ compose: 1 }}
+                  className="home-talk-cta"
+                >
+                  {en ? 'Say a line, no signup' : '说一句，不用注册'} →
+                </Link>
+              )}
+              <Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>
+            </>
+          }
         />
         {todayTopic && (
           <Link className="home-talk-today" to="/forum/$topicId" params={{ topicId: String(todayTopic.id) }}>
@@ -265,6 +292,33 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           ))}
         </ol>
       </section>}
+      {toolboxQ.data?.items?.length ? <section className="sheet home-module" data-module="toolbox">
+        <ModuleHead
+          index="07"
+          kicker={en ? 'Toolbox' : '工具库'}
+          title={en ? 'Tools and research helpers' : '工具与科研助手'}
+          note={en ? 'A short list the site keeps by hand: finders, writing tools, data, courses.' : '站点自己维护的一小张清单：找文献、写作、数据、课程。'}
+          icon={Wrench}
+          action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
+        />
+        <ol className="home-tools">
+          {onePerCategory(toolboxQ.data.items as { id: number; name: string; summary: string; category: string }[]).map((tool) => (
+            <li key={tool.id} className="relative">
+              <span
+                aria-hidden
+                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[tool.category] ?? 'bg-emerald-600/40'}`}
+              />
+              <span className="tool-name" data-i18n-skip>{tool.name}</span>
+              <span className="tool-note" data-i18n-skip>{tool.summary}</span>
+              <span className="tool-cat">
+                {en
+                  ? toolboxCategoryLabel(tool.category, true)
+                  : ((toolboxQ.data.categories as { key: string; label: string }[]).find((c) => c.key === tool.category)?.label ?? tool.category)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section> : null}
     </>
   )
 }

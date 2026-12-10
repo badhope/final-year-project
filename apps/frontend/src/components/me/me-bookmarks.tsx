@@ -14,6 +14,7 @@ interface BookmarkTopic {
   reply_count: number
   last_reply_at: string | null
   author: { username: string; display_name?: string | null } | null
+  anonymous?: boolean
 }
 
 interface BookmarkResponse {
@@ -76,7 +77,7 @@ export function MeBookmarks() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <span>{topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
+                  <span>{topic.anonymous ? '匿名读者' : topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
                   <span aria-hidden>·</span>
                   <span>最后活跃 {ago(topic.last_reply_at)}</span>
                   <span className="inline-flex items-center gap-1"><MessageSquare className="h-3 w-3" />{topic.reply_count}</span>

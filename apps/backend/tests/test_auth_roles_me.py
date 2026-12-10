@@ -17,7 +17,7 @@ async def test_login_response_includes_roles(
     """登录响应必须带 roles 字段：无角色为 []，被授予后立刻反映。"""
     login = await client.post(
         "/api/auth/login",
-        json={"username": "testuser", "password": "password123"},
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
     )
     assert login.status_code == 200
     assert login.json()["roles"] == []
@@ -29,7 +29,7 @@ async def test_login_response_includes_roles(
     )
     relogin = await client.post(
         "/api/auth/login",
-        json={"username": "testuser", "password": "password123"},
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
     )
     assert relogin.status_code == 200
     assert relogin.json()["roles"] == ["reviewer"]

@@ -75,8 +75,8 @@ interface CatalogSearch {
   issue?: string
   /** 旧目录字段：合集 ID。 */
   issue_id?: number
-  /** 目录排序；random=随机，issue=合集顺序，latest=最近更新。 */
-  sort?: 'issue' | 'random' | 'latest'
+  /** 目录排序；random=随机，issue=合集顺序，latest=最近更新，popular=最多阅读，discussed=最多讨论。 */
+  sort?: 'issue' | 'random' | 'latest' | 'popular' | 'discussed'
   page?: number
   view?: 'list' | 'index'
 }
@@ -117,7 +117,9 @@ function CatalogListPage() {
     !search.author &&
     !search.owner &&
     search.sort !== 'latest' &&
-    search.sort !== 'issue'
+    search.sort !== 'issue' &&
+    search.sort !== 'popular' &&
+    search.sort !== 'discussed'
 
   const params = {
     q: search.q || undefined,
@@ -146,7 +148,11 @@ function CatalogListPage() {
           ? ('random' as const)
           : search.sort === 'issue'
             ? ('issue' as const)
-            : randomFeed
+            : search.sort === 'popular'
+              ? ('popular' as const)
+              : search.sort === 'discussed'
+                ? ('discussed' as const)
+                : randomFeed
               ? ('random' as const)
               : undefined,
     seed: randomFeed ? feedSeed : undefined,
@@ -202,7 +208,17 @@ function CatalogListPage() {
             : <div className="locator-empty" role="status"><h2>{noWorks ? (lang === 'en' ? `Nothing matches “${search.q}”` : `没有找到“${search.q}”`) : (lang === 'en' ? `No matches for “${search.q}” in ${scopeLabel}` : `${scopeLabel}里没有“${search.q}”`)}</h2>
                 {alternate.length ? <><p>{lang === 'en' ? 'Other scopes with results' : '其他范围里有'}</p>
                   {alternate.map((item) => <button key={item.key} onClick={() => setScope(item.key, search.q!)}>{item[lang]} {counts[item.key]}</button>)}</>
-                  : <p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>}</div>}
+                  : <><p>{lang === 'en' ? 'Try a shorter term. Words separated by spaces match individually.' : '试试更短的词。空格分开的词，命中一个就算。'}</p>
+                    {/* 目录只搜作品。搜不到时常被当成「站里没有」，其实论坛与成员
+                        是另一套索引：把这次搜不到直接接到全站搜索，别让人从这里离开。 */}
+                    <p className="mt-2">
+                      <Link to="/search" search={{ q: search.q }}>
+                        {lang === 'en'
+                          ? `Search “${search.q}” across the Forum and members →`
+                          : `在论坛和成员里找「${search.q}」→`}
+                      </Link>
+                    </p>
+                  </>}</div>}
           {data && <Pagination page={data.meta.page} totalPages={data.meta.total_pages} onPageChange={(page) => updateSearch({ page })} />}
         </section>
     </div>
@@ -576,6 +592,28 @@ function Filters({
         >
           最新
         </Button>
+        <Button
+          type="button"
+          variant={search.sort === 'popular' ? 'default' : 'outline'}
+          size="sm"
+          className="h-9 shrink-0 px-3 text-xs"
+          onClick={() => updateSearch({ sort: 'popular', page: 1 })}
+          aria-label="按阅读量排序"
+          title="按有人真读过的次数排序"
+        >
+          最多阅读
+        </Button>
+        <Button
+          type="button"
+          variant={search.sort === 'discussed' ? 'default' : 'outline'}
+          size="sm"
+          className="h-9 shrink-0 px-3 text-xs"
+          onClick={() => updateSearch({ sort: 'discussed', page: 1 })}
+          aria-label="按讨论量排序"
+          title="按围绕作品发起的讨论与回复排序"
+        >
+          最多讨论
+        </Button>
         {onShuffle && (
           <Button
             type="button"
@@ -639,6 +677,22 @@ function Filters({
                   onClick={() => updateSearch({ sort: 'issue', page: 1 })}
                 >
                   合集顺序
+                </Button>
+                <Button
+                  type="button"
+                  variant={search.sort === 'popular' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'popular', page: 1 })}
+                >
+                  最多阅读
+                </Button>
+                <Button
+                  type="button"
+                  variant={search.sort === 'discussed' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => updateSearch({ sort: 'discussed', page: 1 })}
+                >
+                  最多讨论
                 </Button>
                 {onShuffle && (
                   <Button type="button" variant="outline" size="sm" onClick={onShuffle}>

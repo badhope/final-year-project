@@ -103,6 +103,7 @@ interface ForumTopic {
   risk_score?: number | null
   review_eta_at?: string | null
   author: { id: number; username: string; display_name?: string | null; avatar_url?: string | null } | null
+  anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
   viewer_following?: boolean
@@ -211,7 +212,7 @@ function saveForumDraft(draft: ForumDraft) {
   }
 }
 
-type ForumSort = 'latest' | 'hot' | 'unanswered' | 'following' | 'featured'
+type ForumSort = 'latest' | 'hot' | 'useful' | 'unanswered' | 'following' | 'featured'
 type ForumKind = 'all' | 'question' | 'discussion'
 
 interface ReplyHit {
@@ -283,18 +284,25 @@ function ForumListPage() {
     compose?: number
   }
   const view = search.view === 'feedback' ? 'feedback' : 'list'
-  const boardSlug = search.board ?? 'all'
+  // 「写作讨论」已并入「记录与复盘」：旧链接（收藏、外链）仍带着
+  // ?board=discussion，直接映射过去，别让人落到一个空板块。
+  const boardSlug =
+    search.board === 'discussion' ? 'records' : (search.board ?? 'all')
   const page = search.page ?? 1
   const sort: ForumSort =
     search.sort === 'hot'
       ? 'hot'
+      : search.sort === 'useful'
+        ? 'useful'
       : search.sort === 'featured'
         ? 'featured'
         : search.sort === 'unanswered'
         ? 'unanswered'
         : search.sort === 'following'
           ? 'following'
-          : 'latest'
+          : boardSlug === 'tools'
+            ? 'useful'
+            : 'latest'
   const kindFilter: ForumKind =
     search.kind === 'question' ? 'question' : search.kind === 'discussion' ? 'discussion' : 'all'
   const keyword = search.q ?? ''
@@ -470,10 +478,7 @@ function ForumListPage() {
     boardId?: number | null
     kind?: 'discussion' | 'question'
   }) => {
-    if (!isAuthenticated) {
-      void navigate({ to: '/login', search: { redirect: '/forum' } })
-      return
-    }
+    // 讨论区对未登录开放：不注册也能起个话头，署名是「匿名读者」。
     const stored = paperId ? null : readForumDraft()
     const usableDraft = stored?.paper_id === null ? stored : null
     const storedBoardId =
@@ -513,10 +518,6 @@ function ForumListPage() {
 
   useEffect(() => {
     if (search.compose !== 1) return
-    if (!isAuthenticated) {
-      void navigate({ to: '/login', search: { redirect: window.location.pathname + window.location.search } })
-      return
-    }
     openComposer()
     // openComposer 每次渲染都会重新创建；只在 compose 参数变化时触发一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -552,8 +553,11 @@ function ForumListPage() {
   return (
     <div>
         <PageHeader
-          title="主题论坛"
-          description="短话、问题、复盘、组队。写在这里，等人接一句。"
+          title={activeBoard ? activeBoard.name : '主题论坛'}
+          description={
+            activeBoard?.description ||
+            '短话、问题、复盘、组队。写在这里，等人接一句。'
+          }
           actions={
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
@@ -658,6 +662,9 @@ function ForumListPage() {
               >
                 {[
                   { key: 'latest' as const, label: '最新', icon: Clock3 },
+                  ...(boardSlug === 'tools'
+                    ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }]
+                    : []),
                   { key: 'hot' as const, label: '活跃', icon: Flame },
                   { key: 'featured' as const, label: '精华', icon: Star },
                   { key: 'unanswered' as const, label: kindFilter === 'question' ? '待回答' : '零回应', icon: CircleHelp },
@@ -1033,8 +1040,11 @@ function ForumListPage() {
           ) : (
             <div className="divide-y">
               {topics.map((t, topicIndex) => {
-                const authorName = t.author?.display_name || t.author?.username || '已注销用户'
-                const agreed = t.reactions?.agree ?? 0
+                const authorName = t.anonymous
+                  ? '匿名读者'
+                  : t.author?.display_name || t.author?.username || '已注销用户'
+                const agreed =
+                  (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
                 const showModeration =
                   t.moderation_status &&
                   !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
@@ -1160,6 +1170,7 @@ function ForumListPage() {
                             <span className="inline-flex items-center gap-1">
                               <ThumbsUp className="h-3.5 w-3.5" />
                               {agreed}
+                              {boardSlug === 'tools' ? ' 好用' : ''}
                             </span>
                           ) : null}
                           {isAuthenticated ? (
@@ -1257,6 +1268,23 @@ function ForumListPage() {
 
           <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
             <div className="mx-auto max-w-[780px] space-y-5 py-2">
+              {isAuthenticated ? null : (
+                <p className="rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+                  你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
+                  想留名字、改稿、收到回复通知，就先{' '}
+                  <button
+                    type="button"
+                    className="text-primary underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setOpen(false)
+                      void navigate({ to: '/login', search: { redirect: '/forum' } })
+                    }}
+                  >
+                    登录
+                  </button>
+                  ；只想说一句话，直接发就行。
+                </p>
+              )}
               <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
                 {[
                   { key: 'discussion' as const, label: '发起讨论' },

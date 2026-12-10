@@ -346,7 +346,8 @@ function SearchPage() {
       {!q && !discipline ? (
         <EmptyState
           title="输入一个词，四类结果一起出现"
-          description="不用先选去内容库还是论坛。搜作者名会看到人和作品，搜标签会看到同题内容。也可以从领域页直接找同方向的人。"
+          description="不用先选去内容库还是论坛。搜作者名会看到人和作品，搜标签会看到同题内容。也可以从领域页直接找同方向的人。要找现成的工具和站点，去工具库。"
+          action={<Link to="/toolbox" className="text-sm text-primary hover:underline">打开工具库 →</Link>}
         />
       ) : query.isPending ? (
         <LoadingSkeleton rows={5} />
@@ -419,6 +420,9 @@ function SearchPage() {
                     </Button>
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/forum">去主题论坛</Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/toolbox">去工具库</Link>
                     </Button>
                   </div>
                 </div>

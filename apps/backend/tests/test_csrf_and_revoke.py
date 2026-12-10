@@ -59,7 +59,7 @@ async def test_csrf_disabled_by_default_allows_post(
     assert settings.csrf_enabled is False  # baseline
     r = await client.post(
         "/api/auth/login",
-        json={"username": "testuser", "password": "password123"},
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
     )
     assert r.status_code == 200
 

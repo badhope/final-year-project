@@ -17,18 +17,20 @@ import html
 import json
 import re
 import time
+from urllib.parse import quote, unquote
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import or_, select
+from sqlalchemy import Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.site_settings import get_access_policy
-from app.domain.catalog.models import Resource
+from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
 from app.domain.forum.models import ForumReply, ForumTopic
+from app.domain.toolbox.models import ToolboxItem
 from app.models import Tenant, User
 
 router = APIRouter(tags=["seo"])
@@ -61,6 +63,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "forum": (
         "主题论坛 · 写法、复盘与组队",
         "写法、复盘、组队，以及写作之外的生活。登录即可发帖，不必攒经验。",
+    ),
+    "toolbox": (
+        "工具库 · 查文献、写作与数据",
+        "站点自己认账的一份清单：查文献、写作工具、数据与课程，每条都写了代价。",
     ),
     "issues": (
         "合集 · 一组一组地读",
@@ -102,6 +108,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "检索 · 从一句话开始",
         "输入主题或作者，作品、讨论、标签一起找；不必先选图书馆还是论坛。",
     ),
+    "hot": (
+        "热榜 · 这阵子在烧什么",
+        "近七天被反复打开、被回帖推高的长文与讨论。分数是窗口内的相对热度，不是评价。",
+    ),
     "accessibility": (
         "可访问性 · 键盘、对比与阅读",
         "键盘操作、读屏语义、颜色对比、字号与窄屏排版的公开说明；发现障碍可以直接反馈。",
@@ -111,8 +121,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。",
     ),
     "more": (
-        "更多 · 站内入口",
-        "手机上集中查看作品、主题论坛、书单与账号入口；桌面端可从主导航进入同一组页面。",
+        "全部功能 · 站内入口目录",
+        "按用途分组列出全站入口：写、读、论坛、书单、成长与站务。一级入口在顶栏，这一页是总目录。",
     ),
     "privacy": (
         "隐私政策",
@@ -329,6 +339,197 @@ async def _published_sitemap_rows(db: AsyncSession) -> list[Any]:
     return rows
 
 
+async def _sitemap_field_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
+    """学科聚合页的 ``(slug, lastmod)``，只给真正有公开作品的学科。
+
+    27 个学科里有一批是零作品的空页；把空页塞进 sitemap 只会给爬虫送薄页，
+    所以这里以作品数为门槛，而不是以学科表为准。
+    """
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    slugs = (
+        await db.execute(
+            select(Discipline.slug, Discipline.name).where(Discipline.tenant_id == tenant_id)
+        )
+    ).all()
+    per_field = (
+        await db.execute(
+            select(Resource.discipline, func.max(Resource.publish_at), func.count())
+            .where(*public_conditions())
+            .group_by(Resource.discipline)
+        )
+    ).all()
+    known: dict[str, tuple[Any, int]] = {
+        name: (latest, count) for name, latest, count in per_field if name
+    }
+    rows: list[tuple[str, str | None]] = []
+    for slug, name in slugs:
+        hit = known.get(name)
+        if not hit or hit[1] <= 0:
+            continue
+        latest = hit[0]
+        rows.append((slug, latest.date().isoformat() if latest else None))
+    return rows
+
+
+async def _public_collection_count(db: AsyncSession, volume: str, issue: str) -> int:
+    """公开作品的卷期计数；合集本身没有独立表，卷期是作品上的两个字段。"""
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return 0
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(Resource)
+            .where(
+                Resource.tenant_id == tenant.id,
+                Resource.volume == volume,
+                Resource.issue == issue,
+                *public_conditions(),
+            )
+        )
+    ).scalar()
+    return int(count or 0)
+
+
+async def _public_tag_count(db: AsyncSession, tag: str) -> int:
+    """某个标签下的公开作品数；标签不是实体，只能按 JSON 数组整词匹配。"""
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None or not tag:
+        return 0
+    # 按数组元素等值比较（同 catalog 的 tag 过滤）：LIKE 会误命中 "AIoT"，
+    # 且 SQLite 把中文存成 \uXXXX，中文标签在文本匹配下永远查不到。
+    if db.get_bind().dialect.name == "postgresql":
+        _tags = (
+            func.jsonb_array_elements_text(Resource.tags)
+            .table_valued("value")
+            .render_derived()
+        )
+    else:
+        _tags = func.json_each(Resource.tags).table_valued("value")
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(Resource)
+            .where(
+                Resource.tenant_id == tenant.id,
+                select(1).select_from(_tags).where(_tags.c.value == tag).exists(),
+                *public_conditions(),
+            )
+        )
+    ).scalar()
+    return int(count or 0)
+
+
+async def _sitemap_tag_rows(
+    db: AsyncSession, limit: int = 40
+) -> list[tuple[str, str | None]]:
+    """标签页的 sitemap 行：按出现次数取前 limit 个。
+
+    标签没有独立表，长尾标签一个作品就一个，收进 sitemap 只会摊薄抓取预算。
+    """
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return []
+    # 不能在这里对 tags 做 GROUP BY：tags 是数组，Postgres 会要求按数组聚合，
+    # 而我们要的是按元素计数。拉回 tags 与时间戳，在 Python 里累计；
+    # 公开作品量在几千量级，这一步比 SQL 展开数组更简单也更好读。
+    rows = await db.execute(
+        select(
+            Resource.tags,
+            func.coalesce(Resource.updated_at, Resource.created_at),
+        )
+        .where(Resource.tenant_id == tenant.id, *public_conditions())
+        .limit(5000)
+    )
+    counts: dict[str, int] = {}
+    lastmods: dict[str, Any] = {}
+    for tags, lastmod in rows.all():
+        for tag in tags or []:
+            tag = str(tag).strip()
+            if not tag:
+                continue
+            counts[tag] = counts.get(tag, 0) + 1
+            if lastmod is not None and (
+                tag not in lastmods or lastmod > lastmods[tag]
+            ):
+                lastmods[tag] = lastmod
+    picked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+    return [
+        (tag, lastmods[tag].date().isoformat() if tag in lastmods else None)
+        for tag, _count in picked
+    ]
+
+
+async def _sitemap_collection_rows(db: AsyncSession) -> list[tuple[str, str, str | None]]:
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return []
+    rows = await db.execute(
+        select(
+            Resource.volume,
+            Resource.issue,
+            func.max(func.coalesce(Resource.updated_at, Resource.created_at)),
+        )
+        .where(
+            Resource.tenant_id == tenant.id,
+            Resource.volume.is_not(None),
+            Resource.issue.is_not(None),
+            Resource.volume != "",
+            Resource.issue != "",
+            *public_conditions(),
+        )
+        .group_by(Resource.volume, Resource.issue)
+    )
+    out: list[tuple[str, str, str | None]] = []
+    for volume, issue, lastmod in rows.all():
+        out.append(
+            (
+                str(volume),
+                str(issue),
+                lastmod.date().isoformat() if lastmod is not None else None,
+            )
+        )
+    return out
+
+
+async def _sitemap_toolbox_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
+    """工具库条目页：一条一个用途，都是站内自己写的，值得让搜索引擎知道。"""
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    rows = (
+        (
+            await db.execute(
+                select(ToolboxItem.slug, ToolboxItem.created_at)
+                .where(
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+            )
+        )
+        .all()
+    )
+    return [
+        (str(slug), created_at.date().isoformat() if created_at else None)
+        for slug, created_at in rows
+    ]
+
+
 async def _published_forum_sitemap_rows(db: AsyncSession, limit: int = 5000) -> list[Any]:
     """公开主题帖只取 id 与时间戳，避免为 sitemap 加载正文。"""
     tenant_id = (
@@ -376,14 +577,20 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
+        (f"{root}/toolbox", "weekly", "0.7", None),
         (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
-        (f"{root}/invite", "monthly", "0.5", None),
         (f"{root}/accessibility", "yearly", "0.3", None),
         (f"{root}/privacy", "yearly", "0.3", None),
     ]
+    for volume, issue, lastmod in await _sitemap_collection_rows(db):
+        urls.append((f"{root}/collections/{volume}/{issue}", "weekly", "0.5", lastmod))
+    for tag, lastmod in await _sitemap_tag_rows(db):
+        urls.append((f"{root}/tags/{quote(tag, safe='')}", "weekly", "0.5", lastmod))
+    for slug, lastmod in await _sitemap_toolbox_rows(db):
+        urls.append((f"{root}/toolbox/{quote(slug, safe='')}", "monthly", "0.5", lastmod))
     rows = await _published_sitemap_rows(db)
     for rid, publish_at, updated_at, created_at in rows:
         lastmod = publish_at or updated_at or created_at
@@ -405,6 +612,9 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
                 lastmod.date().isoformat() if lastmod else None,
             )
         )
+
+    for slug, lastmod in await _sitemap_field_rows(db):
+        urls.append((f"{root}/fields/{slug}", "weekly", "0.6", lastmod))
 
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -661,13 +871,103 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
     ).scalar_one_or_none()
 
 
+_BOOT_SPLASH_CSS = (
+    "<style>"
+    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#003F27;color:#eaf3ec;"
+    "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
+    "#boot-splash.boot-out{opacity:0}"
+    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
+    "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;"
+    "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
+    "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
+    "margin:0 0 10px;letter-spacing:-.01em}"
+    "#boot-splash .boot-title.boot-sm{font-size:22px;margin:0 0 14px}"
+    "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
+    "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
+    "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
+    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:3px;"
+    "background:rgba(234,243,236,.15);animation:boot-ph 1.5s ease-in-out infinite}"
+    "#boot-splash .boot-bars i:nth-child(2){width:82%;animation-delay:.12s}"
+    "#boot-splash .boot-bars i:nth-child(3){width:64%;animation-delay:.24s}"
+    "@keyframes boot-ph{0%,100%{opacity:.45}50%{opacity:.9}}"
+    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i{animation:none}}"
+    "</style>"
+)
+
+
+_SPLASH_LABELS: dict[str, tuple[str, str]] = {
+    "catalog": ("作品目录", "一篇作品"),
+    "forum": ("主题论坛", "一个主题帖"),
+    "search": ("在站里找", "在站里找"),
+    "explore": ("发现", "发现"),
+    "hot": ("热榜", "热榜"),
+    "collections": ("合集", "合集"),
+    "fields": ("学科", "一个学科"),
+    "series": ("系列", "一个系列"),
+    "u": ("作者主页", "作者主页"),
+    "me": ("我的", "我的"),
+    "messages": ("通知", "通知"),
+    "login": ("登录", "登录"),
+    "toolbox": ("工具库", "工具库"),
+    "more": ("全部功能", "全部功能"),
+}
+
+
+def _splash_label(path: str) -> str:
+    """给内页首屏外壳一句"这是哪"。
+
+    等待期只有站名和三条占位条，用户不知道自己点进了哪里。详情页
+    （``/catalog/327``）用单数说法，列表页用复数说法。
+    """
+    parts = [part for part in path.strip("/").split("/") if part]
+    if not parts or parts[0] not in _SPLASH_LABELS:
+        return ""
+    listing, detail = _SPLASH_LABELS[parts[0]]
+    return detail if len(parts) > 1 else listing
+
+
+def _boot_splash(*, home: bool, path: str = "") -> str:
+    """静态首屏外壳，直接写进 SSR 的 HTML。
+
+    SPA 在 JS 下载并执行前，body 里只有一个空的 ``#root``：实测 0.5–1.6 秒的
+    白屏窗口，且这段时间浏览器连品牌都没有。这里把首页主视觉做成纯 HTML/CSS
+    （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
+    """
+    if home:
+        title = (
+            '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
+            '<p class="boot-deck" data-i18n-skip>'
+            "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
+        )
+    else:
+        label = _splash_label(path)
+        title = (
+            f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
+        )
+    return (
+        _BOOT_SPLASH_CSS
+        + '<div id="boot-splash" aria-hidden="true">'
+        '<div class="boot-in">'
+        '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
+        + title
+        + '<div class="boot-bars"><i></i><i></i><i></i></div>'
+        "</div></div>"
+    )
+
 async def build_index_html(
     index_html: str,
     full_path: str,
     request: Request,
     db: AsyncSession,
+    *,
+    not_found: bool = False,
 ) -> tuple[str, str]:
-    """Return ``(html, status)`` for a SPA route."""
+    """Return ``(html, status)`` for a SPA route.
+
+    ``not_found`` is for a path that is not a route at all (a typo, an old link):
+    the shell is still served so the browser shows the site's own 404 page, but
+    the metadata must say so instead of advertising the generic homepage copy.
+    """
     if get_access_policy().auth_wall_enabled:
         # The SPA shell itself is public, but per-route title/description/JSON-LD
         # would leak article metadata to anonymous crawlers. Let the frontend
@@ -764,6 +1064,134 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if path.startswith("collections/"):
+        parts = path.split("/")
+        if len(parts) != 3 or not parts[1] or not parts[2]:
+            title = f"未找到这一期 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            count = await _public_collection_count(db, parts[1], parts[2])
+            if count == 0:
+                # 空卷期与错地址一律 404：不告诉外面这里"本来可能有内容"。
+                title = f"未找到这一期 — {SITE_NAME}"
+                description = DEFAULT_DESCRIPTION
+                extra = '<meta name="robots" content="noindex" />\n'
+                status = "404"
+            else:
+                title = f"卷 {parts[1]} · 第 {parts[2]} 期 — {SITE_NAME}"
+                description = f"卷 {parts[1]} 第 {parts[2]} 期：{count} 篇公开作品放在一起，顺着读即可。"
+                extra = (
+                    '<meta property="article:section" content="合集" />\n'
+                    '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+                )
+
+    if path.startswith("tags/"):
+        raw = unquote(path.split("/", 1)[1])
+        tag = raw.strip().strip("/")
+        if not tag or "/" in tag:
+            title = f"未找到这个标签 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            count = await _public_tag_count(db, tag)
+            if count == 0:
+                # 零作品的标签页不收录：它和错地址没有区别。
+                title = f"未找到这个标签 — {SITE_NAME}"
+                description = DEFAULT_DESCRIPTION
+                extra = '<meta name="robots" content="noindex" />\n'
+                status = "404"
+            else:
+                title = f"标签：{tag} — {SITE_NAME}"
+                description = f"{tag}：{count} 篇公开作品，从具体的词进去，看同一件事被不同人怎么写。"
+                extra = (
+                    f'<meta property="article:tag" content="{html.escape(tag)}" />\n'
+                    '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+                )
+
+    if path.startswith("toolbox/"):
+        slug = unquote(path.split("/", 1)[1]).strip("/")
+        item = None
+        tenant = (
+            await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+        ).scalar_one_or_none()
+        if slug and "/" not in slug and tenant is not None:
+            item = (
+                await db.execute(
+                    select(ToolboxItem.name, ToolboxItem.summary, ToolboxItem.caveat)
+                    .where(
+                        ToolboxItem.tenant_id == tenant.id,
+                        ToolboxItem.slug == slug,
+                        ToolboxItem.is_active.is_(True),
+                    )
+                )
+            ).first()
+        if item is None:
+            # 下架的工具不再对外承认：和错地址一样处理。
+            title = f"未找到这个工具 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            title = f"{item.name} · 工具库 — {SITE_NAME}"
+            description = f"{item.summary} 代价：{item.caveat}"
+            extra = (
+                '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+            )
+
+    if path.startswith("issues/"):
+        # 合集详情走 /collections/<volume>/<issue>；/issues/<x> 不是路由，
+        # 之前落到通用标题 + index，等于把拼错地址当列表页收录。
+        title = f"未找到这个合集 — {SITE_NAME}"
+        description = DEFAULT_DESCRIPTION
+        extra = '<meta name="robots" content="noindex" />\n'
+        status = "404"
+
+    if path.startswith("fields/"):
+        # 学科页是内容的天然聚合入口，但之前 27 个页面共用首页的 title 与
+        # description，在搜索结果里几乎无法区分。这里按 slug 取学科名，并统计
+        # 公开作品数：零作品的学科页保留可读的空态，但不让爬虫把它当内容页收录。
+        slug = path.split("/", 1)[1]
+        discipline = None
+        tenant = (
+            await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+        ).scalar_one_or_none()
+        if slug and "/" not in slug and tenant is not None:
+            discipline = (
+                await db.execute(
+                    select(Discipline).where(
+                        Discipline.slug == slug,
+                        Discipline.tenant_id == tenant.id,
+                    )
+                )
+            ).scalar_one_or_none()
+        if discipline is None:
+            title = f"未找到这个方向 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            assert tenant is not None
+            count = (
+                await db.execute(
+                    select(func.count())
+                    .select_from(Resource)
+                    .where(
+                        Resource.discipline == discipline.name,
+                        Resource.tenant_id == tenant.id,
+                        *public_conditions(),
+                    )
+                )
+            ).scalar() or 0
+            title = f"{discipline.name} · 这个方向 — {SITE_NAME}"
+            description = _excerpt(discipline.description or "", 160) or (
+                f"{discipline.name} 方向下的公开长文与讨论，共 {count} 篇。"
+            )
+            if count == 0:
+                extra = '<meta name="robots" content="noindex, follow" />\n'
+
     if path.startswith("forum/"):
         topic_part = path.split("/", 1)[1]
         if not topic_part.isdigit() or "/" in topic_part:
@@ -785,7 +1213,7 @@ async def build_index_html(
                 author_name = (
                     (author.display_name or author.username)
                     if author is not None
-                    else "Rubbish 用户"
+                    else ("匿名读者" if topic.author_id is None else "Rubbish 用户")
                 )
                 published_dt = topic.published_at or topic.created_at
                 modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
@@ -982,6 +1410,12 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if not_found:
+        title = f"未找到这个页面 — {SITE_NAME}"
+        description = "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        extra = '<meta name="robots" content="noindex" />\n'
+        status = "404"
+
     if path in NOINDEX_PATHS or any(path.startswith(prefix) for prefix in NOINDEX_PREFIXES):
         extra += '<meta name="robots" content="noindex" />\n'
 
@@ -1026,7 +1460,34 @@ async def build_index_html(
         out = out[:start] + f"<title>{html.escape(title)}</title>" + out[end + len("</title>") :]
     if "</head>" in out:
         out = out.replace("</head>", f"    {block}\n  </head>", 1)
+    # 首屏外壳放在 <body> 之后、#root 之前：它只占视觉，不占文档流（fixed 覆盖），
+    # 前端挂载后淡出移除，因此不会与 React 的 DOM 相互干扰。
+    if "<body" in out and not not_found:
+        body_open = out.find(">", out.find("<body"))
+        if body_open > 0:
+            splash = _boot_splash(home=(path == ""), path=path)
+            out = out[: body_open + 1] + splash + out[body_open + 1 :]
+    if not_found:
+        # 旧地址与拼错的路径不启动 SPA：脚本一跑，路由守卫会把访客送回登录页，
+        # 结果是「HTTP 404 配一张登录页」。这里直接把外壳换成静态的 404 内容。
+        out = re.sub(r'<script[^>]*type="module"[^>]*></script>', "", out)
+        out = re.sub(r'<link[^>]*rel="modulepreload"[^>]*>(?:\s*)', "", out)
+        out = out.replace('<div id="root"></div>', f'<div id="root">{STATIC_NOT_FOUND}</div>', 1)
+        out = out.replace("</head>", "    <style>#initial-opening{display:none}</style>\n  </head>", 1)
     return out, status
+
+
+STATIC_NOT_FOUND = """
+<section style="max-width:560px;margin:14vh auto;padding:0 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Noto Sans SC',sans-serif;color:#22302a">
+  <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:#2F5D46">404</p>
+  <h1 style="margin:10px 0 0;font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:600">未找到这个页面</h1>
+  <p style="margin:14px 0 0;font-size:15px;line-height:1.7;color:#5a6a62">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
+  <span style="font-size:13px;color:#7a877f">This page does not exist. It may have moved, or the link may be out of date.</span></p>
+  <p style="margin:22px 0 0;font-size:14px"><a href="/" style="color:#2F5D46">回首页</a>
+  <span style="color:#c3cbc5"> · </span><a href="/catalog" style="color:#2F5D46">去作品库</a>
+  <span style="color:#c3cbc5"> · </span><a href="/search" style="color:#2F5D46">搜索</a></p>
+</section>
+"""
 
 
 __all__: list[Any] = ["build_index_html", "router"]

@@ -125,7 +125,7 @@ async def test_list_users_search_filters_before_pagination(
                 "accepted_agreement_version": AGREEMENT_VERSION,
                 "email": f"page{i}@example.com",
                 "username": f"pageuser{i}",
-                "password": "password123",
+                "password": "rubbish-pass-9f2c",
             },
         )
 
@@ -206,7 +206,7 @@ async def test_admin_access_settings_gate_registration(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "no-invite@example.com",
             "username": "noinvite",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     assert denied.status_code == 403
@@ -217,7 +217,7 @@ async def test_admin_access_settings_gate_registration(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "with-invite@example.com",
             "username": "withinvite",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
             "invite_code": code,
         },
     )

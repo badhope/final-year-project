@@ -40,6 +40,7 @@ interface TopicRow {
   created_at: string
   last_reply_at: string | null
   author: { id: number; username: string; display_name?: string | null } | null
+  anonymous?: boolean
 }
 
 interface TopicPage {
@@ -217,7 +218,7 @@ export default function ForumInspectionPage() {
                     </p>
                     <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span>{row.board_path || row.board_name || '未分区'}</span>
-                      <span>作者：{row.author?.display_name || row.author?.username || '已注销'}</span>
+                      <span>作者：{row.anonymous ? '匿名读者' : row.author?.display_name || row.author?.username || '已注销'}</span>
                       <span>{row.reply_count} 层互动</span>
                       <span>发布 {fmtTime(row.created_at)}</span>
                       <span>最后活跃 {fmtTime(row.last_reply_at)}</span>

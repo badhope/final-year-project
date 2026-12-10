@@ -146,7 +146,7 @@ const markdownComponents: Components = {
         href={href}
         {...props}
         className={mention ? cn('md-mention', (props as { className?: string }).className) : (props as { className?: string }).className}
-        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        {...(external ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {})}
       >
         {children}
       </a>

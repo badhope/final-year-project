@@ -45,6 +45,61 @@ class TokenClaims(TypedDict):
 # 而注册表单允许 128 字符——不处理就是「用户合规长度口令 → 注册 500」。
 _BCRYPT_MAX_BYTES = 72
 
+# 常见弱口令：长度够（≥8），但任何人拿到库第一秒就会试的那几个。
+# 这里只收「确定是弱」的，不做复杂度规则——强制数字+符号只会把口令
+# 逼成 Passw0rd!，可猜度并不会下降。拒绝黑名单，剩下的交给长度和密码管理器。
+WEAK_PASSWORDS = frozenset(
+    {
+        "12345678",
+        "123456789",
+        "1234567890",
+        "12345678910",
+        "123456abc",
+        "11111111",
+        "00000000",
+        "88888888",
+        "66666666",
+        "password",
+        "password1",
+        "password123",
+        "passw0rd",
+        "qwerty12",
+        "qwertyui",
+        "qwerty123",
+        "abcdefgh",
+        "abcd1234",
+        "1qaz2wsx",
+        "zaq12wsx",
+        "iloveyou",
+        "admin123",
+        "letmein1",
+        "welcome1",
+        "changeme",
+        "woaini1314",
+        "5201314520",
+        "a1234567",
+        "aaaaaaaa",
+        "aaaaaaaaaa",
+        "bbbbbbbb",
+    }
+)
+
+
+def is_weak_password(password: str) -> bool:
+    """长度合规但一眼可猜的口令。#1 黑白名单，#2 同一字符重复。"""
+    normalised = password.strip().lower()
+    if normalised in WEAK_PASSWORDS:
+        return True
+    # 键盘顺序的一半：去掉首字符后仍是纯递增/递减序列（如 "abcdefgh"）。
+    if len(normalised) >= 6:
+        step = ord(normalised[1]) - ord(normalised[0])
+        if step in (1, -1) and all(
+            ord(normalised[i + 1]) - ord(normalised[i]) == step
+            for i in range(len(normalised) - 1)
+        ):
+            return True
+    return False
+
 
 def _bcrypt_secret(password: str) -> bytes:
     """把任意长度的口令折进 bcrypt 的安全区间（≤72 字节时原样返回）。

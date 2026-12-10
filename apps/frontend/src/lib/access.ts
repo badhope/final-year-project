@@ -5,10 +5,14 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/catalog\/\d+$/,
   /^\/forum$/,
   /^\/forum\/\d+$/,
+  /^\/hot$/,
   /^\/tags$/,
+  /^\/tags\/[^/]+$/,
   /^\/search$/,
   /^\/collections\/[^/]+\/[^/]+$/,
   /^\/u\/[^/]+$/,
+  /^\/series\/[^/]+$/,
+  /^\/collections$/,
 ]
 
 /** Read the server-set region cookie. Defaults to restricted when absent. */
@@ -37,6 +41,9 @@ const PUBLIC_READ_PATTERNS = [
   /^\/issues$/,
   /^\/collections\/[^/]+\/[^/]+$/,
   /^\/levels$/,
+  /^\/toolbox$/,
+  /^\/toolbox\/[^/]+$/,
+  /^\/more$/,
   /^\/explore$/,
   /^\/fields\/[^/]+$/,
 ]

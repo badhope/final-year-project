@@ -97,6 +97,7 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 echo "new slot healthy on :$tgt_port"
+warm_slot "http://127.0.0.1:$tgt_port" || echo "WARN: warmup skipped" >&2
 
 
 printf 'version=%s\ncommit=%s\ndeployed_at=%s\nstatic_asset=%s\nslot=%s\nstatic_layout=slot\n' \

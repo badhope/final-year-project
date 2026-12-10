@@ -27,9 +27,46 @@ async def test_forum_topics_publicly_readable(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_create_topic_requires_login(client: AsyncClient) -> None:
-    r = await client.post("/api/forum/topics", json={"title": "测试帖", "body": "内容"})
-    assert r.status_code == 401
+async def test_anonymous_can_post_topic_and_reply(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """未注册也能发帖、回帖（讨论区开放）；作者缺省，界面显示「匿名读者」。"""
+    from app.interfaces.http.forum import routes as forum_routes
+
+    monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-aaaa")
+
+    created = await client.post("/api/forum/topics", json={"title": "路过问一句", "body": "内容"})
+    assert created.status_code == 201, created.text
+    topic = created.json()
+    assert topic["author"] is None
+
+    replied = await client.post(
+        f"/api/forum/topics/{topic['id']}/replies", json={"body": "同问"}
+    )
+    assert replied.status_code == 201, replied.text
+    assert replied.json()["author"] is None
+    # 匿名楼层不可编辑、不可删除（没有账号可追责）。
+    assert replied.json()["viewer_can_edit"] is False
+    assert replied.json()["viewer_can_delete"] is False
+
+
+@pytest.mark.asyncio
+async def test_anonymous_posting_is_rate_limited(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """同一 IP 每小时限 3 帖；第 4 帖给 429，并提示登录后不限。"""
+    from app.interfaces.http.forum import routes as forum_routes
+
+    monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-flood")
+
+    for i in range(3):
+        r = await client.post(
+            "/api/forum/topics", json={"title": f"第 {i} 帖", "body": "内容"}
+        )
+        assert r.status_code == 201, r.text
+    blocked = await client.post("/api/forum/topics", json={"title": "第四帖", "body": "内容"})
+    assert blocked.status_code == 429
+    assert "每小时最多 3 条" in blocked.json()["detail"]
 
 
 @pytest.mark.asyncio
@@ -45,7 +82,8 @@ async def test_create_topic_and_list(client: AsyncClient, test_user: dict) -> No
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["title"] == "如何选择发布赛道？"
-    assert body["board_slug"] == "discussion"
+    # 「写作讨论」已并入「记录与复盘」，未选区时自动落到 records。
+    assert body["board_slug"] == "records"
     assert "category" not in body
     assert body["board_id"]
     assert body["author"]["username"] == test_user["username"]
@@ -533,3 +571,53 @@ def test_admissions_auto_board_terms_do_not_fall_into_collab() -> None:
     )
     assert _auto_board_slug("寻找遥感方向导师", "附自荐信与作品链接。") == "admissions-seek"
     assert _auto_board_slug("组队做城市热岛调查", "缺一名会 GIS 的同伴。") == "collab"
+
+
+@pytest.mark.asyncio
+async def test_tools_board_publishes_link_heavy_roundup(
+    client: AsyncClient, test_user: dict
+) -> None:
+    """资源与工具板块：三条链接也应当自动公开，而不是被推进人工核验。"""
+    # 测试库的板块是发帖时按需落地的：先打一条，确保 BOARD_TREE 全部建出来。
+    await client.post(
+        "/api/forum/topics",
+        json={"title": "先把板块建出来", "body": "这一条会落到默认板块。"},
+        headers=auth_headers(test_user),
+    )
+    body = (
+        "整理一下文献管理：\n"
+        "- https://www.zotero.org/ 免费开源，适合长期积累\n"
+        "- https://www.mendeley.com/ 学校有订阅时同步快\n"
+        "- https://paperpile.com/ 与 Google Docs 配合好，但要付费\n"
+        "共同代价是第一次迁移要把旧 PDF 的元数据洗干净，不然引用全是脏的。"
+    )
+    created = await client.post(
+        "/api/forum/topics",
+        json={"title": "[工具] 三个文献管理工具的实际取舍", "body": body, "board_slug": "tools"},
+        headers=auth_headers(test_user),
+    )
+    assert created.status_code == 201, created.text
+    payload = created.json()
+    assert payload["board_slug"] == "tools"
+    assert payload["moderation_status"] in ("published", "approved", "auto_approved")
+
+
+@pytest.mark.asyncio
+async def test_anonymous_links_are_capped_in_tools(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """匿名在同一板块最多带两个链接，超过直接拒。"""
+    from app.interfaces.http.forum import routes as forum_routes
+
+    monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-links")
+    await client.post(
+        "/api/forum/topics",
+        json={"title": "先把板块建出来", "body": "这一条会落到默认板块。"},
+    )
+    body = "三个链接：https://a.example https://b.example https://c.example"
+    r = await client.post(
+        "/api/forum/topics",
+        json={"title": "[网站] 顺手攒的三个入口", "body": body, "board_slug": "tools"},
+    )
+    assert r.status_code == 422
+    assert "最多带 2 个链接" in r.json()["detail"]

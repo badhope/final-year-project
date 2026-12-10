@@ -70,6 +70,7 @@ import { ClaimDialog } from '@/components/catalog/claim-dialog'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FunArticle } from '@/components/catalog/fun-article'
 import { Masthead } from '@/components/layout/masthead'
+import { coverThemeVars } from '@/lib/cover-theme'
 import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
 import { LayerMark } from '@/components/layers/layer-stack'
 import { titlePhrases } from '@/lib/title'
@@ -97,6 +98,7 @@ interface DiscussionPreviewTopic {
   reply_count: number
   last_reply_at?: string | null
   author?: { display_name?: string | null; username: string } | null
+  anonymous?: boolean
 }
 
 function CatalogDetailPage() {
@@ -235,6 +237,20 @@ function CatalogDetailPage() {
     return () => document.removeEventListener('scroll', onScroll, { capture: true })
   }, [])
 
+  // 页头通过 portal 渲染到顶部 slot，不在本页的 DOM 子树里：主题变量必须挂在
+  // 根元素上，桌面壳与移动壳才能同时读到。只在详情页期间打这个类名，离开即清。
+  useEffect(() => {
+    if (!data) return
+    const root = document.documentElement
+    const vars = coverThemeVars(data.cover_image)
+    Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value))
+    root.classList.add('article-theme')
+    return () => {
+      Object.entries(vars).forEach(([key]) => root.style.removeProperty(key))
+      root.classList.remove('article-theme')
+    }
+  }, [data])
+
   if (isLoading) return <><Masthead className="paper-board"><div className="paper-board-wait" /></Masthead><LoadingSkeleton rows={6} /></>
   if (isError || !data) {
     const status = axios.isAxiosError(resourceQ.error)
@@ -334,7 +350,12 @@ function CatalogDetailPage() {
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
-  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined }}>{en ? 'Discuss' : '讨论'}{discussCount > 0 && ' ' + discussCount}</Link>
+  // 零讨论时点进去直接弹出写帖表单；已有讨论时只落到板块列表，不打断浏览。
+  const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined, compose: discussCount === 0 ? 1 : undefined }}>
+    {discussCount > 0
+      ? en ? `Discuss ${discussCount}` : `讨论 ${discussCount}`
+      : en ? 'Start a discussion' : '开个讨论'}
+  </Link>
   const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
     <div className="locator-paper">
@@ -415,7 +436,7 @@ function CatalogDetailPage() {
             Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。
           </p>
 
-          {discussTopics.length > 0 && (
+          {discussTopics.length > 0 ? (
             <section className="paper-discussion" aria-label={en ? 'Recent discussion' : '最近讨论'}>
               <div className="paper-discussion-head">
                 <h2>{en ? 'Recent discussion' : '最近讨论'}</h2>
@@ -425,7 +446,9 @@ function CatalogDetailPage() {
               </div>
               <div className="paper-discussion-list">
                 {discussTopics.map((topic) => {
-                  const authorName = topic.author?.display_name || topic.author?.username
+                  const authorName = topic.anonymous
+                    ? '匿名读者'
+                    : topic.author?.display_name || topic.author?.username
                   return (
                     <Link
                       key={topic.id}
@@ -449,7 +472,21 @@ function CatalogDetailPage() {
                 {discussionLink}
               </div>
             </section>
-          )}
+          ) : data.content_track !== 'essay' ? (
+            // 零讨论曾经整块不渲染：读者读完一篇文章，看不到任何「这里可以说话」的
+            // 痕迹，只有顶栏一个孤零零的「讨论」。空态不是占位，是入口。
+            <section className="paper-discussion paper-discussion-empty" aria-label={en ? 'Discussion' : '讨论'}>
+              <div className="paper-discussion-head">
+                <h2>{en ? 'Discussion' : '讨论'}</h2>
+              </div>
+              <p>
+                {en
+                  ? 'Nobody has picked this up yet. One question is enough to start.'
+                  : '这篇还没有人开口。读完有想法，就起个头——一句话就够。'}
+              </p>
+              <div className="paper-discussion-foot">{discussionLink}</div>
+            </section>
+          ) : null}
 
         </div>
 

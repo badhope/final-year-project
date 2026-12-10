@@ -95,6 +95,8 @@
 .paper-discussion-head a { color: var(--muted-foreground); font-size: 12px; text-decoration: none; }
 .paper-discussion-head a:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: .2em; }
 .paper-discussion-list { margin-top: 10px; border-top: 1px solid var(--border); }
+.paper-discussion-empty p { margin: 12px 0 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.7; max-width: 46em; }
+
 .paper-discussion-list a { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--border); text-decoration: none; }
 .paper-discussion-list a:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .paper-discussion-list span { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.5; }
@@ -500,3 +502,12 @@ main:has(.paper-board) { overflow-x: clip; }
 @media (max-width: 767px) { :is(.locator-paper, .fun-paper) .markdown-body :is(p, h2, h3) { scroll-margin-top: 18px; } }
 /* Full-width grounds must not make a phone page wider than the phone. */
 @media (max-width: 767px) { main[data-scroll-restoration-id] > * { overflow-x: clip; } }
+
+/* 首页「今日一篇」的结构图加载中占位：与 ExplodedWork 等高，数据到达时不跳版。 */
+.home-work-placeholder { display: grid; align-content: center; gap: 10px; width: min(320px, 100%); height: 200px; }
+.home-work-placeholder span { display: block; height: 10px; border-radius: 3px; background: color-mix(in oklab, var(--board-ink) 11%, transparent); animation: work-ph 1.6s ease-in-out infinite; }
+.home-work-placeholder span:nth-child(2) { width: 84%; animation-delay: .12s; }
+.home-work-placeholder span:nth-child(3) { width: 66%; animation-delay: .24s; }
+@media (min-width: 768px) { .home-work-placeholder { height: 450px; } }
+@keyframes work-ph { 0%, 100% { opacity: .55 } 50% { opacity: .95 } }
+@media (prefers-reduced-motion: reduce) { .home-work-placeholder span { animation: none; } }

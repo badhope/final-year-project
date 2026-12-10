@@ -1,0 +1,287 @@
+import { useDeferredValue, useMemo, useState } from 'react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight, Check, ExternalLink, MessageSquare, Search, Wrench } from 'lucide-react'
+import { toast } from 'sonner'
+
+import { api } from '@/lib/api'
+import { useLang } from '@/lib/i18n'
+import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
+import { Masthead } from '@/components/layout/masthead'
+import { Input } from '@/components/ui/input'
+
+interface ToolboxItem {
+  id: number
+  slug: string
+  name: string
+  url: string
+  category: string
+  summary: string
+  caveat: string
+  tags: string | null
+  sort_order: number
+  used_count: number
+  used_by_me: boolean
+  discussion: ToolboxDiscussion | null
+}
+
+interface ToolboxDiscussion {
+  id: number
+  title: string
+  reply_count: number
+  last_activity_at: string | null
+}
+
+interface ToolboxResponse {
+  items: ToolboxItem[]
+  categories: { key: string; label: string; count: number }[]
+  discussions: ToolboxDiscussion[]
+}
+
+// 分类名与顶线颜色跟首页、详情页共用一份，改口径只改 lib/toolbox-category。
+
+
+export const Route = createFileRoute('/toolbox/')({
+  component: ToolboxPage,
+})
+
+function ToolboxPage() {
+  const lang = useLang()
+  const qc = useQueryClient()
+  const [category, setCategory] = useState<string>('')
+  const [keyword, setKeyword] = useState('')
+  const query = useDeferredValue(keyword.trim())
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['toolbox', category, query],
+    queryFn: async () =>
+      (
+        await api.get<ToolboxResponse>('/toolbox', {
+          params: { category: category || undefined, q: query || undefined },
+        })
+      ).data,
+    staleTime: 5 * 60_000,
+  })
+
+  const useMut = useMutation({
+    mutationFn: async (id: number) =>
+      (await api.post<{ used_count: number; already: boolean }>(`/toolbox/items/${id}/used`)).data,
+    onSuccess: (res) => {
+      if (res.already) toast('这条已经记过了')
+      else toast('记下了，谢谢')
+      void qc.invalidateQueries({ queryKey: ['toolbox'] })
+    },
+    onError: () => toast.error('没能记上，过会儿再试'),
+  })
+
+  const total = useMemo(
+    () => (data?.categories ?? []).reduce((sum, c) => sum + c.count, 0),
+    [data],
+  )
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-6">
+      <Masthead
+        title={lang === 'en' ? 'Toolbox' : '工具库'}
+        note={
+          lang === 'en'
+            ? 'A list the site stands behind: where to look things up, what to write with, where the data is, whose course to sit in. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的。每条都写了代价——不写代价的推荐不算推荐。'
+        }
+      />
+
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
+            ...(data?.categories ?? []).map((c) => ({
+              ...c,
+              label: lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
+            })),
+          ].map((tab) => {
+            const active = category === tab.key
+            return (
+              <button
+                key={tab.key || 'all'}
+                type="button"
+                onClick={() => setCategory(tab.key)}
+                className={
+                  active
+                    ? 'rounded-full border border-emerald-700/40 bg-emerald-700/10 px-3 py-1 text-xs font-medium text-emerald-900'
+                    : 'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-emerald-700/30 hover:text-foreground'
+                }
+              >
+                {tab.label}
+                <span className="ml-1 opacity-60">{tab.count}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="relative sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="搜名字、用途或标签"
+            className="h-9 pl-8 text-sm"
+            aria-label="搜索工具"
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">正在翻抽屉……</p>
+      ) : !data?.items.length ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">
+          没找到。换个词，或者去论坛里问一句。
+        </p>
+      ) : (
+        <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {data.items.map((item) => (
+            <li
+              key={item.id}
+              className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
+            >
+              <span
+                aria-hidden
+                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40'}`}
+              />
+              <div className="mb-1.5 flex items-start justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <Link
+                    to="/toolbox/$slug"
+                    params={{ slug: item.slug }}
+                    className="truncate font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
+                  >
+                    {item.name}
+                  </Link>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="nofollow ugc noopener noreferrer"
+                    aria-label={lang === 'en' ? `Open ${item.name}` : `打开 ${item.name}`}
+                    className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </span>
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                  {lang === 'en'
+                    ? toolboxCategoryLabel(item.category, true)
+                    : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
+                </span>
+              </div>
+
+              <p className="line-clamp-3 text-sm leading-relaxed text-foreground/80">
+                {item.summary}
+              </p>
+
+              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-amber-900/70">
+                <span className="mr-1 font-medium">{lang === 'en' ? 'Cost' : '代价'}</span>
+                {item.caveat}
+              </p>
+
+              {item.tags ? (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {item.tags
+                    .split(',')
+                    .filter(Boolean)
+                    .slice(0, 3)
+                    .map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-[11px] text-emerald-900/70"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                </div>
+              ) : null}
+
+              {item.discussion ? (
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(item.discussion.id) }}
+                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-emerald-900/70 hover:underline"
+                >
+                  <MessageSquare className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    {item.discussion.title} · {item.discussion.reply_count} 回复
+                  </span>
+                </Link>
+              ) : null}
+
+              <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5">
+                <span className="text-[11px] text-muted-foreground">
+                  {item.used_count > 0
+                    ? lang === 'en'
+                      ? `${item.used_count} used it`
+                      : `${item.used_count} 人用过`
+                    : lang === 'en'
+                      ? 'no one logged it yet'
+                      : '还没人记下用过'}
+                </span>
+                <button
+                  type="button"
+                  disabled={item.used_by_me || useMut.isPending}
+                  onClick={() => useMut.mutate(item.id)}
+                  className={
+                    item.used_by_me
+                      ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-1 text-[11px] text-emerald-900/70'
+                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-emerald-700/40 hover:text-emerald-900'
+                  }
+                >
+                  {item.used_by_me ? <Check className="h-3 w-3" /> : null}
+                  {item.used_by_me
+                    ? lang === 'en'
+                      ? 'logged'
+                      : '已记下'
+                    : lang === 'en'
+                      ? 'I used it'
+                      : '我用了'}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="mt-10 rounded-lg border border-dashed p-5 text-sm">
+        <p className="flex items-center gap-2 font-medium">
+          <Wrench className="h-4 w-4 text-emerald-800" />
+          这里只放入口
+        </p>
+        <p className="mt-1 text-muted-foreground">
+          每条点进去都有单独一页：谁用过、踩过什么坑、有没有更好的替代，都能在那一条下面说。说出来的帖子落在论坛的「资源与工具」。
+        </p>
+        {data?.discussions?.length ? (
+          <ul className="mt-3 space-y-1.5 border-t pt-3">
+            {data.discussions.map((d) => (
+              <li key={d.id} className="flex items-baseline justify-between gap-3">
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(d.id) }}
+                  className="min-w-0 flex-1 truncate text-foreground/80 underline-offset-4 hover:text-emerald-800 hover:underline"
+                >
+                  {d.title}
+                </Link>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {d.reply_count} 回复
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Link
+          to="/forum"
+          search={{ board: 'tools', sort: 'useful' }}
+          className="mt-3 inline-flex items-center gap-1 text-emerald-800 hover:underline"
+        >
+          去「资源与工具」看大家在用什么
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+    </div>
+  )
+}

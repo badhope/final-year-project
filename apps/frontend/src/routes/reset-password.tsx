@@ -7,6 +7,7 @@ import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extractError } from '@/lib/utils'
+import { PasswordInput } from '@/components/common/password-input'
 
 export const Route = createFileRoute('/reset-password')({
   component: ResetPasswordPage,
@@ -71,9 +72,8 @@ function ResetPasswordPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">新密码</Label>
-              <Input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 minLength={8}
@@ -83,13 +83,16 @@ function ResetPasswordPage() {
               />
               {attempted && passwordHint ? (
                 <p className="text-xs text-destructive">{passwordHint}</p>
-              ) : null}
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  至少 8 位。口令长一点比堆符号更有用，别用生日或键盘顺序。
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirm">确认密码</Label>
-              <Input
+              <PasswordInput
                 id="confirm"
-                type="password"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 minLength={8}

@@ -7,19 +7,20 @@
 - 发帖/回帖：登录即可（不设积分门槛——参考前面身份体系 3.0 的原则）
 - 置顶/锁定/删除他人帖子：编辑或管理员（版主权限）
 
-版块设计：树形社区版块（文章 / 选题与计划 / 过程记录 / 现场观察 / 失败复盘 / 写作讨论 / 创作生存 / 组队招募 / 站务），
+版块设计：树形社区版块（记录与复盘 / 组队招募 / 招生与导师 / 创作生活 / 站务与反馈），
 不做树状子版。本刊是内容库社区，不是大型论坛；五个版块足够让帖子有归属，
 又不会在冷启动阶段把每个子版都做成空壳。
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import and_, case, desc, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
@@ -37,12 +38,14 @@ from app.api.deps import (
     user_has_role,
 )
 from app.core.bootstrap import ensure_default_forum_boards
+from app.core.config import get_settings
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
     IMAGE_NAME_RE,
     image_mime_for_name,
 )
+from app.core.mainland_gate import client_ip
 from app.core.moderation import assess_text, rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
@@ -60,6 +63,7 @@ from app.domain.forum.models import (
     ForumTopicFollow,
 )
 from app.domain.forum.related import find_related
+from app.domain.toolbox.models import ToolboxItem
 from app.domain.users.badge import is_verified_badge
 from app.models import AuditLog, User
 from app.schemas import AdminPreflightItem, AdminPreflightResponse
@@ -107,6 +111,8 @@ class TopicCreate(BaseModel):
     board_id: int | None = Field(default=None, ge=1)
     board_slug: str | None = Field(default=None, max_length=40)
     paper_id: int | None = Field(default=None, ge=1)
+    # 工具库条目：从工具详情页发起的讨论带上条目 id，工具页据此聚合。
+    toolbox_item_id: int | None = Field(default=None, ge=1)
     passage: PassageIn | None = None
     # 可选封面；留空就是不配图。
     cover_image_url: str | None = Field(default=None, max_length=300)
@@ -155,6 +161,13 @@ class AuthorBrief(BaseModel):
     verified: bool = False
 
 
+class ToolboxLinkOut(BaseModel):
+    """帖子挂在工具库哪一条上：详情页据此给一个回工具页的入口。"""
+
+    slug: str
+    name: str
+
+
 class TopicOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -178,6 +191,8 @@ class TopicOut(BaseModel):
     created_at: datetime
     last_reply_at: datetime | None
     paper_id: int | None = None
+    toolbox_item_id: int | None = None
+    toolbox_item: ToolboxLinkOut | None = None
     # The quoted passage follows the work's own body visibility: viewers who
     # cannot open the manuscript get ``has_passage`` without the words.
     passage: PassageOut | None = None
@@ -189,6 +204,8 @@ class TopicOut(BaseModel):
     published_at: datetime | None = None
     reviewed_at: datetime | None = None
     author: AuthorBrief | None = None
+    # 匿名内容（未登录发布）：前端据此署「匿名读者」，而不是「已注销用户」。
+    anonymous: bool = False
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
     viewer_following: bool = False
@@ -258,7 +275,8 @@ class ReplyOut(BaseModel):
 
 
 async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorBrief]:
-    """批量查作者，避免列表页 N+1。"""
+    """批量查作者，避免列表页 N+1。匿名内容没有 author_id，先剔掉 None。"""
+    user_ids = {uid for uid in user_ids if uid is not None}
     if not user_ids:
         return {}
     rows = (
@@ -414,6 +432,77 @@ def _passage_out(t: ForumTopic, show: bool) -> PassageOut | None:
     )
 
 
+# 允许（并鼓励）贴站外链接的板块：工具与资源推荐。
+LINK_FRIENDLY_BOARDS = ("tools", "research")
+ANON_LINK_LIMIT = 2
+ANON_TOPIC_HOURLY_LIMIT = 3
+ANON_REPLY_HOURLY_LIMIT = 10
+
+
+def _guest_key(request: Request, tenant_id: object) -> str:
+    """匿名访客的稳定短码：sha256(secret:tenant:ip)[:16]。
+
+    只用于按 IP 限流和在界面上显示「匿名读者 · a1b2」，不可逆，也不进导出。
+    未登录的请求拿不到用户 id，IP 是唯一能跨帖子关联的标识。
+    """
+    ip = client_ip(request)
+    salt = get_settings().secret_key or "rubbish"
+    return hashlib.sha256(f"{salt}:{tenant_id}:{ip}".encode()).hexdigest()[:16]
+
+
+async def _anonymous_rate_guard(
+    db: AsyncSession,
+    *,
+    model: type[ForumTopic] | type[ForumReply],
+    tenant_id: object,
+    guest_key: str,
+    limit: int,
+    kind: str,
+) -> None:
+    """匿名发帖限流：同一 IP 每小时限 N 条。
+
+    登录用户不设上限（有账号可追责），匿名必须设，否则讨论区会立刻变成
+    垃圾场。窗口按 created_at 回看 60 分钟，不做缓存。
+    """
+    since = utcnow() - timedelta(minutes=60)
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(model)
+            .where(
+                model.tenant_id == tenant_id,  # type: ignore[attr-defined]
+                model.guest_key == guest_key,  # type: ignore[attr-defined]
+                model.created_at >= since,  # type: ignore[attr-defined]
+            )
+        )
+    ).scalar_one()
+    if count >= limit:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"匿名{kind}每小时最多 {limit} 条。登录后不限，还能收到回复通知；"
+                "如果只是想读，直接翻就行，不必非发言。"
+            ),
+        )
+
+
+def _helpful_count():
+    """当前主题帖的「好用」票数，标量子查询。
+
+    资源与工具板块用它排序：不改表结构，直接数 ``kind='helpful'`` 的
+    反应。排序里再叠回复与浏览，避免一个早年的高票帖永远压着新推荐。
+    """
+    return (
+        select(func.count(ForumReaction.id))
+        .where(
+            ForumReaction.target_type == "topic",
+            ForumReaction.target_id == ForumTopic.id,
+            ForumReaction.kind == "helpful",
+        )
+        .scalar_subquery()
+    )
+
+
 def _topic_out(
     t: ForumTopic,
     authors: dict[int, AuthorBrief],
@@ -423,6 +512,7 @@ def _topic_out(
     viewer_following: bool = False,
     viewer_unread: bool = False,
     show_passage: bool = False,
+    toolbox_item: ToolboxLinkOut | None = None,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -446,6 +536,8 @@ def _topic_out(
         created_at=t.created_at,
         last_reply_at=t.last_reply_at,
         paper_id=t.paper_id,
+        toolbox_item_id=getattr(t, "toolbox_item_id", None),
+        toolbox_item=toolbox_item,
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -455,6 +547,7 @@ def _topic_out(
         published_at=getattr(t, "published_at", None),
         reviewed_at=getattr(t, "reviewed_at", None),
         author=authors.get(t.author_id),
+        anonymous=t.author_id is None,
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_following=viewer_following,
@@ -537,6 +630,7 @@ def _reply_out(
         edited_at=r.edited_at,
         parent_excerpt=_excerpt(parent_body) if parent_body else None,
         author=authors.get(r.author_id),
+        anonymous=r.author_id is None,
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_can_edit=can_edit,
@@ -654,7 +748,8 @@ def _auto_board_slug(title: str, body: str) -> str:
         return "records"
     if any(term in text for term in ("生活", "日常", "焦虑", "失眠", "写作", "创作", "心情")):
         return "life"
-    return "discussion"
+    # 「写作讨论」已并入「记录与复盘」：没有更明确的去处时，落在那里。
+    return "records"
 
 
 COVER_PREFIXES = ("/uploads/", "/api/forum/images/", "/api/media/images/")
@@ -699,12 +794,19 @@ async def list_topics(
     q: str | None = Query(
         default=None, min_length=1, max_length=80, description="标题或正文关键词"
     ),
-    sort: Literal["latest", "hot", "unanswered", "following", "featured"] = Query(default="latest"),
+    sort: Literal["latest", "hot", "useful", "unanswered", "following", "featured"] = Query(
+        default="latest"
+    ),
     include_pending: bool = Query(default=False, description="运营端包含待人工核验主题"),
     current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> TopicListOut:
-    """主题帖列表：置顶优先。latest 按最近活跃，hot 按回复数，unanswered 只看零回应，following 只看当前用户关注的主题帖。"""
+    """主题帖列表：置顶优先。
+
+    latest 按最近活跃；hot 按回复与浏览加权；useful 额外把「好用」票数
+    算进去（资源与工具板块用它，让真好用的东西自己浮上来）；unanswered
+    只看零回应；following 只看当前用户关注的主题帖。
+    """
     tenant_id = require_tenant_id()
     all_boards = (
         (
@@ -806,6 +908,16 @@ async def list_topics(
                 desc(ForumTopic.last_reply_at),
             )
             if sort == "hot"
+            else (
+                desc(ForumTopic.is_pinned),
+                desc(
+                    _helpful_count() * 3
+                    + ForumTopic.reply_count * 2
+                    + ForumTopic.view_count
+                ),
+                desc(ForumTopic.last_reply_at),
+            )
+            if sort == "useful"
             else (
                 desc(ForumTopic.is_pinned),
                 desc(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at)),
@@ -933,19 +1045,26 @@ async def search_replies(
 
 
 @router.get("/boards")
-async def board_stats(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
+async def board_stats(
+    include_inactive: bool = Query(default=False),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
     """树形版块及帖子数。
 
     ``tree`` 给前台按「父板块 → 子板块 → 子子板块」渲染。
     父板块的 ``total_topics`` 是整棵子树的合计。
+
+    关闭的板块（``is_active=false``）默认不返回：它们发不了帖、也不该在
+    选择器里占一个位置。运营要盘点时可以传 ``include_inactive=1``。
     """
     tenant_id = require_tenant_id()
+    board_filter = select(ForumBoard).where(ForumBoard.tenant_id == tenant_id)
+    if not include_inactive:
+        board_filter = board_filter.where(ForumBoard.is_active.is_(True))
     boards = (
         (
             await db.execute(
-                select(ForumBoard)
-                .where(ForumBoard.tenant_id == tenant_id)
-                .order_by(ForumBoard.sort_order, ForumBoard.id)
+                board_filter.order_by(ForumBoard.sort_order, ForumBoard.id)
             )
         )
         .scalars()
@@ -1144,6 +1263,19 @@ async def get_topic(
         viewer_id=current_user.id if current_user else None,
     )
     boards = await _board_index(db, tenant_id)
+    toolbox_item: ToolboxLinkOut | None = None
+    if topic.toolbox_item_id is not None:
+        box = (
+            await db.execute(
+                select(ToolboxItem.slug, ToolboxItem.name).where(
+                    ToolboxItem.id == topic.toolbox_item_id,
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+            )
+        ).first()
+        if box is not None:
+            toolbox_item = ToolboxLinkOut(slug=str(box.slug), name=str(box.name))
     return _topic_out(
         topic,
         authors,
@@ -1151,6 +1283,7 @@ async def get_topic(
         viewers.get(topic.id),
         boards,
         show_passage=_can_read_bodies(current_user),
+        toolbox_item=toolbox_item,
     )
 
 
@@ -1346,18 +1479,52 @@ async def list_replies(
 
 @router.post("/topics", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
 async def create_topic(
+    request: Request,
     payload: TopicCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> TopicOut:
-    """发帖。登录即可，不设积分门槛。"""
+    """发帖。登录用户署名；未登录以「匿名读者」发布（按 IP 限流）。
+
+    讨论区是开放入口：不注册也能参与，否则第一次来的人只能看着。
+    投稿（作品）仍然要求登录——那一步要署名、要能改稿、要收到审稿意见。
+    """
     blocked = rejection_detail(f"{payload.title}\n{payload.body}")
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
+    toolbox_item_id = payload.toolbox_item_id
+    box_item_name: str | None = None
+    if toolbox_item_id is not None:
+        box_row = (
+            await db.execute(
+                select(ToolboxItem.id, ToolboxItem.name).where(
+                    ToolboxItem.id == toolbox_item_id,
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+            )
+        ).first()
+        if box_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="工具条目不存在或已下线"
+            )
+        box_item_name = box_row.name
+    board_slug = payload.board_slug
+    # 工具页开的讨论默认落在「资源与工具」板：从工具来的问题不该散到其他版块。
+    if (
+        toolbox_item_id is not None
+        and payload.board_id is None
+        and board_slug is None
+    ):
+        board_slug = "tools"
     board = await _resolve_board(
-        db, tenant_id, board_id=payload.board_id, board_slug=payload.board_slug
+        db, tenant_id, board_id=payload.board_id, board_slug=board_slug
     )
+    # 新库上「资源与工具」可能还没播种：工具来的讨论等不起一次自动归类。
+    if board is None and toolbox_item_id is not None and payload.board_id is None:
+        await ensure_default_forum_boards(db, tenant_id)
+        board = await _resolve_board(db, tenant_id, board_slug="tools")
     if (payload.board_id is not None or payload.board_slug is not None) and board is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="版块不存在")
     # 用户不选分区时，系统按标题/正文自动落到最接近的既有版块。
@@ -1366,7 +1533,7 @@ async def create_topic(
         board = await _resolve_board(db, tenant_id, board_slug=inferred_slug)
         if board is None:
             await ensure_default_forum_boards(db, tenant_id)
-            board = await _resolve_board(db, tenant_id, board_slug="discussion")
+            board = await _resolve_board(db, tenant_id, board_slug="records")
     if board is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块尚未初始化")
     if not board.is_active:
@@ -1375,15 +1542,34 @@ async def create_topic(
     policy = moderation.effective_policy(
         base_policy,
         board_slug=board.slug,
-        role="admin" if current_user.is_admin else current_user.role,
+        role=(
+            "admin"
+            if current_user is not None and current_user.is_admin
+            else (current_user.role if current_user is not None else "guest")
+        ),
     )
+    # 推荐工具/资源本来就要带链接：在「资源与工具」「研究杂谈」里把外链
+    # 权重压下来，别让一条正常推荐卡进人工核验。匿名账号收紧到两链以内，
+    # 超过直接拒——匿名没有账号可追责，放开等于欢迎投毒。
+    weights = policy.weights
+    if board.slug in LINK_FRIENDLY_BOARDS:
+        weights = {**(policy.weights or {}), "external_link": 6}
+    if current_user is None and board.slug in LINK_FRIENDLY_BOARDS:
+        link_count = len(re.findall(r"https?://", payload.body or ""))
+        if link_count > ANON_LINK_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"匿名推荐最多带 {ANON_LINK_LIMIT} 个链接；要贴一整套书签，先登录再发。"
+                ),
+            )
     assessment = assess_text(
         payload.title,
         payload.body,
         manual_threshold=policy.manual_threshold,
         auto_publish_enabled=policy.auto_publish_enabled,
         sla_minutes=policy.sla_minutes,
-        weights=policy.weights,
+        weights=weights,
     )
     if assessment.action == "blocked":
         raise HTTPException(
@@ -1427,9 +1613,21 @@ async def create_topic(
         passage_suffix = passages.clean_context(payload.passage.suffix, keep="head")
     review_status = "manual_review" if assessment.action == "manual_review" else "published"
     now = utcnow()
+    guest_key = None
+    if current_user is None:
+        guest_key = _guest_key(request, tenant_id)
+        await _anonymous_rate_guard(
+            db,
+            model=ForumTopic,
+            tenant_id=tenant_id,
+            guest_key=guest_key,
+            limit=ANON_TOPIC_HOURLY_LIMIT,
+            kind="发帖",
+        )
     topic = ForumTopic(
         tenant_id=tenant_id,
-        author_id=current_user.id,
+        author_id=current_user.id if current_user is not None else None,
+        guest_key=guest_key,
         title=payload.title.strip(),
         body=payload.body.strip(),
         kind=payload.kind,
@@ -1437,6 +1635,7 @@ async def create_topic(
         cover_image_url=_clean_cover(payload.cover_image_url),
         board_id=board.id,
         paper_id=linked_paper_id,
+        toolbox_item_id=toolbox_item_id,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,
@@ -1467,16 +1666,21 @@ async def create_topic(
             "signals": [asdict(s) for s in assessment.signals],
         },
     )
-    author = AuthorBrief(
-        id=current_user.id,
-        username=current_user.username,
-        display_name=current_user.display_name,
-        avatar_url=current_user.avatar_url,
+    author = (
+        AuthorBrief(
+            id=current_user.id,
+            username=current_user.username,
+            display_name=current_user.display_name,
+            avatar_url=current_user.avatar_url,
+        )
+        if current_user is not None
+        else None
     )
     await db.commit()
     await db.refresh(topic)
     # 只有已公开的主题才计入活跃经验/积分；待核验主题在人工通过后补记。
-    if review_status == "published":
+    # 匿名发帖没有账号可记，跳过经验与代币。
+    if review_status == "published" and current_user is not None:
         try:
             from app.domain.gamification import service as gamification
 
@@ -1504,7 +1708,9 @@ async def create_topic(
         except Exception:
             await db.rollback()
     boards = await _board_index(db, tenant_id)
-    return _topic_out(topic, {author.id: author}, boards=boards, show_passage=True)
+    return _topic_out(
+        topic, {author.id: author} if author is not None else {}, boards=boards, show_passage=True
+    )
 
 
 @router.post(
@@ -1513,11 +1719,13 @@ async def create_topic(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_reply(
+    request: Request,
     topic_id: int,
     payload: ReplyCreate,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> ReplyOut:
+    """回帖。登录署名；未登录同样可以回，按 IP 限流。"""
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
@@ -1564,18 +1772,40 @@ async def create_reply(
         parent_id = parent.parent_id or parent.id
         parent_author_id = parent.author_id
 
+    guest_key = None
+    if current_user is None:
+        guest_key = _guest_key(request, tenant_id)
+        await _anonymous_rate_guard(
+            db,
+            model=ForumReply,
+            tenant_id=tenant_id,
+            guest_key=guest_key,
+            limit=ANON_REPLY_HOURLY_LIMIT,
+            kind="回帖",
+        )
     reply = ForumReply(
         tenant_id=tenant_id,
         topic_id=topic_id,
-        author_id=current_user.id,
+        author_id=current_user.id if current_user is not None else None,
+        guest_key=guest_key,
         body=payload.body.strip(),
         parent_id=parent_id,
     )
-    author = AuthorBrief(
-        id=current_user.id,
-        username=current_user.username,
-        display_name=current_user.display_name,
-        avatar_url=current_user.avatar_url,
+    author = (
+        AuthorBrief(
+            id=current_user.id,
+            username=current_user.username,
+            display_name=current_user.display_name,
+            avatar_url=current_user.avatar_url,
+        )
+        if current_user is not None
+        else None
+    )
+    # 匿名回帖在通知与摘要里都署这个名，不暴露任何 IP 线索。
+    sender_name = (
+        (current_user.display_name or current_user.username)
+        if current_user is not None
+        else "匿名读者"
     )
     db.add(reply)
     # 反冗余计数与最近活跃时间在同一事务里更新；问题只把顶层计为回答。
@@ -1603,7 +1833,9 @@ async def create_reply(
         .all()
     )
     recipient_ids.update(follower_ids)
-    recipient_ids.discard(current_user.id)
+    recipient_ids.discard(None)
+    if current_user is not None:
+        recipient_ids.discard(current_user.id)
     if recipient_ids:
         recipients = (
             (await db.execute(select(User).where(User.id.in_(recipient_ids)))).scalars().all()
@@ -1617,7 +1849,7 @@ async def create_reply(
                     user_id=recipient.id,
                     type_="forum.reply",
                     title=f"主题帖「{topic.title[:80]}」有新的楼层互动",
-                    body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
+                    body=f"{sender_name}：{payload.body.strip()[:120]}",
                     # 「主题:楼层」而不是只指主题：点通知应该落在这一层，
                     # 而不是整篇的顶部再让用户自己滚。老数据（纯数字 id）
                     # 前端仍按主题处理，不强制迁移。
@@ -1632,14 +1864,15 @@ async def create_reply(
                     event_type="forum.reply",
                     recipient_email=recipient.email,
                     subject=f"Rubbish：{topic.title[:80]} 有新的楼层互动",
-                    text=f"{current_user.display_name or current_user.username} 回复了主题帖「{topic.title[:80]}」：\n\n{payload.body.strip()[:500]}",
+                    text=f"{sender_name} 回复了主题帖「{topic.title[:80]}」：\n\n{payload.body.strip()[:500]}",
                     related_type="forum_topic",
                     related_id=str(topic.id),
                 )
     # @提及：把被点到的人单独通知一次，类型独立（forum.mention），
     # 前端「提及」分类直接筛它，不与「有人回复了本帖」混在一起。
     mentioned = {name.lower() for name in MENTION_RE.findall(payload.body)}
-    mentioned.discard((current_user.username or "").lower())
+    if current_user is not None:
+        mentioned.discard((current_user.username or "").lower())
     if mentioned:
         mentioned_users = (
             (await db.execute(select(User).where(func.lower(User.username).in_(mentioned))))
@@ -1647,7 +1880,7 @@ async def create_reply(
             .all()
         )
         for mentioned_user in mentioned_users:
-            if mentioned_user.id == current_user.id:
+            if current_user is not None and mentioned_user.id == current_user.id:
                 continue
             prefs = notifications.merged_prefs(mentioned_user)
             if not prefs.get("in_app_forum"):
@@ -1658,49 +1891,51 @@ async def create_reply(
                 user_id=mentioned_user.id,
                 type_="forum.mention",
                 title=f"「{topic.title[:80]}」里有人提到了你",
-                body=f"{current_user.display_name or current_user.username}：{payload.body.strip()[:120]}",
+                body=f"{sender_name}：{payload.body.strip()[:120]}",
                 related_type="forum_topic_reply",
                 related_id=f"{topic.id}:{reply.id}",
             )
 
     await db.commit()
     await db.refresh(reply)
-    # 回帖计入全站活跃经验；失败不影响回帖本身。
-    try:
-        from app.domain.gamification import service as gamification
+    # 回帖计入全站活跃经验；失败不影响回帖本身。匿名没有账号可记，跳过。
+    if current_user is not None:
+        try:
+            from app.domain.gamification import service as gamification
 
-        await gamification.award(
-            db,
-            current_user,
-            "forum.reply",
-            ref_type="forum_reply",
-            ref_id=str(reply.id),
-            commit=True,
-        )
-    except Exception:
-        await db.rollback()
+            await gamification.award(
+                db,
+                current_user,
+                "forum.reply",
+                ref_type="forum_reply",
+                ref_id=str(reply.id),
+                commit=True,
+            )
+        except Exception:
+            await db.rollback()
     # 积分（与活跃经验是两套账）；失败不影响回帖本身。
-    try:
-        from app.domain.gamification import currency
+    if current_user is not None:
+        try:
+            from app.domain.gamification import currency
 
-        await currency.award(
-            db,
-            current_user,
-            "forum.reply",
-            ref_type="forum_reply",
-            ref_id=str(reply.id),
-            commit=True,
-        )
-    except Exception:
-        await db.rollback()
+            await currency.award(
+                db,
+                current_user,
+                "forum.reply",
+                ref_type="forum_reply",
+                ref_id=str(reply.id),
+                commit=True,
+            )
+        except Exception:
+            await db.rollback()
     quoted = parent.body if parent_id is not None else None
     return _reply_out(
         reply,
-        {author.id: author},
+        {author.id: author} if author is not None else {},
         {k: 0 for k in REACTION_KINDS},
         [],
-        can_edit=not topic.is_locked,
-        can_delete=True,
+        can_edit=current_user is not None and not topic.is_locked,
+        can_delete=current_user is not None,
         parent_body=quoted,
     )
 

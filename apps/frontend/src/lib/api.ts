@@ -53,7 +53,7 @@ export function csrfHeaders(): Record<string, string> {
   return match ? { 'X-CSRF-Token': decodeURIComponent(match[1]) } : {}
 }
 
-let refreshing: Promise<void> | null = null
+let refreshing: Promise<boolean> | null = null
 
 // A rate-limited GET is safe to retry once. Keep the wait bounded: if the
 // server asks for a long cool-down (a freshly filled 60s bucket), retrying in
@@ -183,15 +183,19 @@ function reportApiProblem(error: AxiosError, title?: string): void {
 // new access_token. Concurrent 401s share the same refresh promise so we never
 // fire multiple /auth/refresh calls in parallel (which would invalidate each
 // other's cookies).
-async function refreshOnce(): Promise<void> {
+async function refreshOnce(): Promise<boolean> {
   if (refreshing) return refreshing
   refreshing = (async () => {
     try {
-      const { data } = await axios.post(
+      const res = await axios.post(
         `${baseURL}/auth/refresh`,
         {},
         { withCredentials: true, timeout: 5_000, headers: csrfHeaders() }, // shorter timeout for refresh
       )
+      // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
+      // 不是错误，也不能把空 token 写进 store。
+      if (res.status === 204 || !res.data?.access_token) return false
+      const data = res.data
       const current = useAuthStore.getState().user
       useAuthStore.getState().setAuth(data.access_token, {
         ...(current ?? {}),
@@ -202,6 +206,7 @@ async function refreshOnce(): Promise<void> {
         // 导航（互评/编辑工作台）会突然消失，看起来像“身份掉了”。
         roles: data.roles ?? current?.roles ?? [],
       })
+      return true
     } finally {
       refreshing = null
     }
@@ -224,7 +229,13 @@ export function bootstrapSession(): Promise<boolean> {
   bootstrapPending = (async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        await refreshOnce()
+        const restored = await refreshOnce()
+        if (!restored) {
+          // 204 = 没有 refresh cookie（匿名访客）。短路后续每次冷启动，避免
+          // 路由守卫反复探测同一个不存在的会话。
+          nextBootstrapAt = Infinity
+          return false
+        }
         nextBootstrapAt = 0
         return Boolean(useAuthStore.getState().token)
       } catch (error) {
@@ -326,7 +337,15 @@ api.interceptors.response.use(
     }
 
     try {
-      await refreshOnce()
+      const refreshed = await refreshOnce()
+      if (!refreshed) {
+        // 本地还留着 access token，但服务端已经没有可续期的 refresh cookie：
+        // 这是真会话结束（不是匿名访客）。构造同形状的 401 交给下面统一处理。
+        throw Object.assign(new Error('refresh session missing'), {
+          isAxiosError: true,
+          response: { status: 401 },
+        })
+      }
     } catch (refreshError) {
       // A timeout, rate limit or unavailable server leaves the cookie usable
       // for a later request. Only a rejected refresh proves the session is over.

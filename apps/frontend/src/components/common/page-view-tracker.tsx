@@ -4,6 +4,7 @@ import {
   isPrivatePath,
   trackProductEventOnce,
 } from '@/lib/product-events'
+import { recordRecentPage } from '@/lib/recent-pages'
 import { resolveTrafficSource } from '@/lib/traffic-source'
 
 /**
@@ -19,6 +20,8 @@ export function PageViewTracker() {
     const previousPath = lastPathRef.current
     lastPathRef.current = currentPath
     const path = location.pathname
+    // 只记功能页，给「全部功能」页的「最近打开」用；不涉及任何上报。
+    recordRecentPage(path)
     if (isPrivatePath(path)) return
     const key = `pv:${path}`
     if (sessionStorage.getItem(key)) return

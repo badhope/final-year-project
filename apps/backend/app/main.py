@@ -181,7 +181,6 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "403",
         "about",
         "accessibility",
-        "account",
         "admin",
         "auth",
         "catalog",
@@ -195,23 +194,20 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "invite",
         "levels",
         "forum",
+        "toolbox",
         "library",
         "me",
         "messages",
         "moderation",
         "login",
         "more",
-        "notifications",
         "privacy",
-        "profile",
-        "reader",
         "register",
         "reset-password",
         "restore-account",
         "review",
         "search",
         "series",
-        "settings",
         "status",
         "submissions",
         "tags",
@@ -547,7 +543,7 @@ if _static_dir_env:
                 accepts_html = "text/html" in request.headers.get("accept", "")
                 if full_path not in _RESERVED_SOFT_404 and accepts_html and index_file.is_file():
                     html_text, _status = await seo.build_index_html(
-                        index_file.read_text(encoding="utf-8"), full_path, request, db
+                        index_file.read_text(encoding="utf-8"), full_path, request, db, not_found=True
                     )
                     return Response(
                         content=html_text,

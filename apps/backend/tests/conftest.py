@@ -230,7 +230,7 @@ async def register_user(
     *,
     email: str,
     username: str,
-    password: str = "password123",
+    password: str = "rubbish-pass-9f2c",
 ) -> dict[str, str | int | bool]:
     """Create a user through the public API and return authenticated creds.
 
@@ -302,7 +302,7 @@ async def admin_user(client: AsyncClient, db_session: AsyncSession) -> dict[str,
             tenant_id=tenant.id,
             email="admin@example.com",
             username="adminuser",
-            hashed_password=hash_password("adminpass123"),
+            hashed_password=hash_password("rubbish-admin-4k7q"),
             is_active=True,
             is_admin=True,
         )
@@ -311,14 +311,14 @@ async def admin_user(client: AsyncClient, db_session: AsyncSession) -> dict[str,
 
     response = await client.post(
         "/api/auth/login",
-        json={"username": "adminuser", "password": "adminpass123"},
+        json={"username": "adminuser", "password": "rubbish-admin-4k7q"},
     )
     response.raise_for_status()
     data = response.json()
     return {
         "email": "admin@example.com",
         "username": "adminuser",
-        "password": "adminpass123",
+        "password": "rubbish-admin-4k7q",
         "token": data["access_token"],
         "refresh_token": data["refresh_token"],
         "user_id": data["user_id"],

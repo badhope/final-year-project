@@ -34,7 +34,7 @@ async def test_registration_requires_invite_and_email_code(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
             "invite_code": "WRONG-CODE",
         },
     )
@@ -47,7 +47,7 @@ async def test_registration_requires_invite_and_email_code(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
             "invite_code": INVITE,
         },
     )
@@ -72,7 +72,7 @@ async def test_registration_requires_invite_and_email_code(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "invitee@example.com",
             "username": "invitee",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
             "invite_code": INVITE.lower(),
             "email_code": "123456",
         },
@@ -82,7 +82,7 @@ async def test_registration_requires_invite_and_email_code(
 
     login = await client.post(
         "/api/auth/login",
-        json={"username": "invitee", "password": "password123"},
+        json={"username": "invitee", "password": "rubbish-pass-9f2c"},
     )
     assert login.status_code == 200
     me = await client.get(

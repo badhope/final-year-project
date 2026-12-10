@@ -25,7 +25,20 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import String, Text, and_, case, cast, desc, func, or_, select, update
+from sqlalchemy import (
+    Integer,
+    String,
+    Text,
+    and_,
+    case,
+    cast,
+    desc,
+    func,
+    literal_column,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -56,6 +69,7 @@ from app.domain.catalog.genre import classify_essay_genre
 from app.domain.catalog.journal import sync_resource_issue
 from app.domain.catalog.models import (
     AuthorClaim,
+    PageView,
     Resource,
     ResourcePublicEvent,
 )
@@ -71,6 +85,7 @@ from app.domain.catalog.visibility import (
     viewer_can_read_bodies,
 )
 from app.domain.follows.fanout import notify_publication
+from app.domain.forum.models import ForumTopic
 from app.interfaces.http.catalog.appeals import router as appeals_router
 from app.interfaces.http.catalog.ontology_routes import router as ontology_router
 from app.interfaces.http.catalog.schemas import (
@@ -198,12 +213,16 @@ async def list_resources(
     issue_part: str | None = None,
     # 中图分类号前缀筛选（P0）：?clc=TP 命中 TP / TP3 / TP311.13 等。
     clc: str | None = Query(default=None, pattern=r"^[A-Za-z]{1,2}\d{0,3}$"),
+    # 标签精确筛选：命中 tags 数组里的同一个词。标签云点进来时用，
+    # 不用 q（那会按词模糊匹配，把标题里恰好出现同字的也算上）。
+    tag: str | None = Query(default=None, max_length=100),
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     count_only: bool = Query(default=False, description="仅返回分页总数，data 为空。"),
     sort: str | None = Query(
-        default=None, pattern=r"^(year|title|created_at|issue|published_at|random)$"
+        default=None,
+        pattern=r"^(year|title|created_at|issue|published_at|random|popular|discussed)$",
     ),
     order: str | None = Query(default=None, pattern=r"^(asc|desc)$"),
     # 随机浏览/随机推荐的稳定种子：同一种子分页不重不漏，换种子即换一批。
@@ -390,6 +409,21 @@ async def list_resources(
     # 中图分类号前缀筛选：?clc=TP → clc_code 以 TP 开头（大小写不敏感）。
     if clc:
         stmt = stmt.where(Resource.clc_code.ilike(f"{clc.upper()}%"))
+    if tag and tag.strip():
+        # tags 是 JSON 数组，要按元素等值比较：LIKE 会把 "AI" 命中 "AIoT"，
+        # 而把数组拍成文本再匹配，SQLite 下中文还会被存成 \uXXXX 转义。
+        tag = tag.strip()
+        if db.get_bind().dialect.name == "postgresql":
+            _tags = (
+                func.jsonb_array_elements_text(Resource.tags)
+                .table_valued("value")
+                .render_derived()
+            )
+        else:
+            _tags = func.json_each(Resource.tags).table_valued("value")
+        stmt = stmt.where(
+            select(1).select_from(_tags).where(_tags.c.value == tag).exists()
+        )
     # 排序扩展：合集归档按「卷 → 期 → 期内序号」排（pages 存三位期内序号）。
     # 注意不能先 stmt.order_by(...) 再交给 paginate：paginate 会以传入的
     # order_by 覆盖（空元组等于清空排序）。
@@ -450,6 +484,48 @@ async def list_resources(
             page=page,
             page_size=page_size,
             order_by=(random_expr, Resource.id.asc()),
+        )
+        return ResourceListResponse(data=await _with_engagement(db, rows), meta=meta)
+
+    if sort in ("popular", "discussed"):
+        # 两种「热度」排序。阅读数不在 resources 表里：详情页每次访问写一行
+        # page_views(path=/catalog/{id})；讨论数在 forum_topics.paper_id 上。
+        # 都走聚合子查询后 outer join，未命中的作品计 0，仍参与分页。
+        if sort == "popular":
+            # GROUP BY 1（按第一列位置）而不是重复写一遍 cast 表达式：PostgreSQL
+            # 会认为 select 列表与 group by 里的表达式不相等（GroupingError），
+            # 位置引用则一定一致。
+            counts = (
+                select(
+                    cast(func.substr(PageView.path, 10), Integer).label("rid"),
+                    func.count().label("cnt"),
+                )
+                .where(PageView.tenant_id == tenant_id)
+                .where(PageView.path.like("/catalog/%"))
+                .group_by(literal_column("1"))
+                .subquery("pv_cnt")
+            )
+        else:
+            # 主题本身算 1 分：只发帖没回复也是有人在说话。
+            counts = (
+                select(
+                    ForumTopic.paper_id.label("rid"),
+                    func.sum(ForumTopic.reply_count + 1).label("cnt"),
+                )
+                .where(ForumTopic.tenant_id == tenant_id)
+                .where(ForumTopic.paper_id.isnot(None))
+                .where(ForumTopic.deleted_at.is_(None))
+                .group_by(ForumTopic.paper_id)
+                .subquery("ft_cnt")
+            )
+        heat = func.coalesce(counts.c.cnt, 0)
+        stmt = stmt.outerjoin(counts, counts.c.rid == Resource.id)
+        rows, meta = await paginate(
+            db,
+            stmt,
+            page=page,
+            page_size=page_size,
+            order_by=(heat.desc(), Resource.created_at.desc(), Resource.id.asc()),
         )
         return ResourceListResponse(data=await _with_engagement(db, rows), meta=meta)
 
@@ -2327,13 +2403,20 @@ async def related_resources(
         raise HTTPException(status_code=404, detail="作品不存在或尚未公开")
 
     target_tags = [str(tag) for tag in (target.tags or []) if str(tag).strip()]
+    target_keywords = [str(k) for k in (target.keywords or []) if str(k).strip()][:4]
     clauses = [Resource.discipline == target.discipline]
     if target.owner_id is not None:
         clauses.append(Resource.owner_id == target.owner_id)
     if target.authors:
         clauses.append(cast(Resource.authors, Text).ilike(f'%"{target.authors[0]}"%'))
+    if target.subdiscipline:
+        clauses.append(Resource.subdiscipline == target.subdiscipline)
     for tag in target_tags[:4]:
         clauses.append(cast(Resource.tags, Text).ilike(f'%"{tag}"%'))
+    # 作者填的关键词比公开标签多得多：只用标签找邻居，长尾作品几乎没有同类，
+    # 推荐就会退化成「同一个作者」。关键词进来以后同主题的候选才够用。
+    for kw in target_keywords:
+        clauses.append(cast(Resource.keywords, Text).ilike(f'%"{kw}"%'))
 
     rows = (
         (
@@ -2370,26 +2453,56 @@ async def related_resources(
     ranked: list[tuple[float, Resource, str]] = []
     for row in rows:
         shared = [tag for tag in target_tags if tag in (row.tags or [])]
+        shared_kw = [kw for kw in target_keywords if kw in (row.keywords or [])]
         same_owner = target.owner_id is not None and row.owner_id == target.owner_id
         same_author = bool(target.authors and row.authors and target.authors[0] == row.authors[0])
-        score = len(shared) * 3.0
-        if same_owner or same_author:
-            score += 4.0
+        score = len(shared) * 4.0
+        score += len(shared_kw) * 2.5
+        if target.subdiscipline and row.subdiscipline == target.subdiscipline:
+            score += 2.0
         if row.discipline == target.discipline:
-            score += 1.5
+            score += 2.0
+        # 同作者曾经给 +4.0，比同标签还高，结果一篇作品下面四条推荐全是
+        # 同一个人的其他文章——读者看到的是「作者作品集」，不是「同类阅读」。
+        # 作者是弱信号，压到 +1.2：只有内容确实沾不上边时才靠它兜底。
+        if same_owner or same_author:
+            score += 1.2
         if score <= 0:
             continue
-        if same_owner or same_author:
-            reason = "同一个作者"
-        elif shared:
+        if shared:
             reason = f"同标签 · {shared[0]}"
-        else:
+        elif shared_kw:
+            reason = f"同关键词 · {shared_kw[0]}"
+        elif target.subdiscipline and row.subdiscipline == target.subdiscipline:
+            reason = f"同子学科 · {row.subdiscipline}"
+        elif row.discipline == target.discipline:
             reason = "同一方向"
+        else:
+            reason = "同一个作者"
         ranked.append((score, row, reason))
 
     ranked.sort(key=lambda item: (item[0], item[1].publish_at or item[1].created_at), reverse=True)
+
+    # 单个作者最多占两条：二十七篇里有作者写了八篇，不设配额时一个名字就能
+    # 占满整块推荐位，跨方向的发现能力就没了。凑不满 limit 时再放开补齐。
+    picked: list[tuple[float, Resource, str]] = []
+    spill: list[tuple[float, Resource, str]] = []
+    owner_count: dict[int, int] = {}
+    for item in ranked:
+        if len(picked) >= limit:
+            break
+        key = item[1].owner_id
+        if key is not None and owner_count.get(key, 0) >= 2:
+            spill.append(item)
+            continue
+        picked.append(item)
+        if key is not None:
+            owner_count[key] = owner_count.get(key, 0) + 1
+    if len(picked) < limit:
+        picked.extend(spill[: limit - len(picked)])
+
     cards: list[RelatedResourceCard] = []
-    for _score, row, reason in ranked[:limit]:
+    for _score, row, reason in picked:
         owner = owner_map.get(row.owner_id) if row.owner_id else None
         author_name = (
             (owner.display_name or owner.username) if owner else ((row.authors or ["佚名"])[0])

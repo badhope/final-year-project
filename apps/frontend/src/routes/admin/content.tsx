@@ -5,6 +5,7 @@ import { requireChiefGuard } from '@/lib/route-guards'
 import { AdminSectionTabs, type AdminSectionItem } from '@/components/admin/admin-section-tabs'
 import AnnouncementsPage from '@/components/admin/pages/content/announcements'
 import ForumBoardsPage from '@/components/admin/pages/content/forum-boards'
+import ToolboxAdminPage from '@/components/admin/pages/content/toolbox'
 import ForumInspectionPage from '@/components/admin/pages/content/forum-inspection'
 import ForumModerationPage from '@/components/admin/pages/content/moderation'
 import ReportsPage from '@/components/admin/pages/content/reports'
@@ -12,7 +13,7 @@ import CommentsPage from '@/components/admin/pages/content/comments'
 import AppealsPage from '@/components/admin/pages/content/appeals'
 import PreviewAssetsPage from '@/components/admin/pages/content/preview-assets'
 
-type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'reports' | 'comments' | 'appeals' | 'previews'
+type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'toolbox' | 'reports' | 'comments' | 'appeals' | 'previews'
 
 interface ContentSearch {
   section?: string
@@ -25,6 +26,7 @@ const SECTIONS: readonly AdminSectionItem<SectionKey>[] = [
   { key: 'forum', label: '主题巡检' },
   { key: 'announcements', label: '公告' },
   { key: 'boards', label: '分区' },
+  { key: 'toolbox', label: '工具库' },
   { key: 'reports', label: '举报' },
   { key: 'comments', label: '评论' },
   { key: 'appeals', label: '申诉' },
@@ -37,6 +39,7 @@ function isSectionKey(value: string | undefined): value is SectionKey {
     value === 'forum' ||
     value === 'announcements' ||
     value === 'boards' ||
+    value === 'toolbox' ||
     value === 'reports' ||
     value === 'comments' ||
     value === 'appeals' ||
@@ -150,6 +153,7 @@ function AdminContentPage() {
       {section === 'forum' ? <ForumInspectionPage /> : null}
       {section === 'announcements' ? <AnnouncementsPage /> : null}
       {section === 'boards' ? <ForumBoardsPage /> : null}
+      {section === 'toolbox' ? <ToolboxAdminPage /> : null}
       {section === 'reports' ? <ReportsPage /> : null}
       {section === 'comments' ? <CommentsPage /> : null}
       {section === 'appeals' ? (

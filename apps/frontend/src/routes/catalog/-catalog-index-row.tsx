@@ -7,6 +7,7 @@ import { translateText, useLang } from '@/lib/i18n'
 import { workTypeLabel } from '@/lib/work-type'
 import { WorkLayers } from '@/components/layers/layer-stack'
 import { ArticleCover } from '@/components/common/article-cover'
+import { coverTheme } from '@/lib/cover-theme'
 import type { WorkStructure } from '@/lib/layers'
 
 interface RowProps {
@@ -105,7 +106,13 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
       onClick={(event) => {
         if (!origin || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         rememberOpened(resource.id, origin, null, { href, query: query ?? '', total, windowY: window.scrollY, innerY: link.current?.closest('main')?.scrollTop ?? 0 })
-      }} style={{ '--motion-delay': `${Math.min(index * ROW_STEP_MS, ROW_DELAY_CAP_MS)}ms` } as CSSProperties}
+      }}
+      style={
+        {
+          '--motion-delay': `${Math.min(index * ROW_STEP_MS, ROW_DELAY_CAP_MS)}ms`,
+          '--row-theme': coverTheme(resource.cover_image).base,
+        } as CSSProperties
+      }
       className="locator-row locator-row-work motion-reveal" data-reveal="up" data-record={resource.id} data-motion="work-row">
       <span className="locator-id"><span className="sr-only">{lang === 'en' ? 'Record ' : '编号 '}</span>{recordNumber(resource.id)}</span>
       <span className="locator-row-body" data-i18n-skip>

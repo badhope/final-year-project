@@ -6,9 +6,13 @@ const TABS = [
   { to: '/issues', label: '合集' },
   { to: '/explore', label: '发现' },
   { to: '/tags', label: '标签' },
+  { to: '/toolbox', label: '工具库' },
 ] as const
 
-/** 作品、合集、发现、标签是同一批内容的四种读法：同一排入口，永远在标题板的同一个位置。 */
+/**
+ * 作品、合集、发现、标签是同一批内容的四种读法，工具库是站外清单的入口。
+ * 都放在标题板的同一排，不各占一个顶部导航。
+ */
 export function BrowseHubTabs() {
   const pathname = useLocation().pathname
   const lang = useLang()

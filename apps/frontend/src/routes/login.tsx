@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
+import { PasswordInput } from '@/components/common/password-input'
 
 export const Route = createFileRoute('/login')({
   component: LoginPage,
@@ -259,9 +260,8 @@ function LoginPage() {
                     忘记密码？
                   </Link>
                 </div>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"

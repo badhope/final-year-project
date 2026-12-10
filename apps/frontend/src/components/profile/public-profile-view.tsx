@@ -414,7 +414,11 @@ export function PublicProfileView({
                             {typeLabel(work.type)} · {work.discipline}
                           </span>
                           <span className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-                            <span>{work.published_at ? fmtDate(work.published_at) : '未排期'}</span>
+                            <span>
+                              {work.published_at ? fmtDate(work.published_at) : '未排期'}
+                              {work.read_count > 0 ? ` · ${work.read_count} 读` : ''}
+                              {work.discuss_count > 0 ? ` · ${work.discuss_count} 讨论` : ''}
+                            </span>
                             <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
                           </span>
                         </span>
