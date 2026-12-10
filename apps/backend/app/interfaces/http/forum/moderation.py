@@ -152,7 +152,9 @@ async def moderation_queue(
         order_by=order_by,
     )
     authors = await _author_map(
-        db, {r.author_id for r in rows} | {r.reviewed_by for r in rows if r.reviewed_by}
+        db,
+        {r.author_id for r in rows if r.author_id is not None}
+        | {r.reviewed_by for r in rows if r.reviewed_by is not None},
     )
     boards = await _board_index(db, tenant_id)
     items: list[ModerationQueueItem] = []
@@ -166,7 +168,7 @@ async def moderation_queue(
                 body=row.body,
                 board_name=board.name if board else None,
                 board_path=_board_path(board, boards) if board else None,
-                author=authors.get(row.author_id),
+                author=authors.get(row.author_id) if row.author_id is not None else None,
                 moderation_status=row.moderation_status,
                 risk_score=row.risk_score,
                 moderation_signals=[
@@ -564,7 +566,7 @@ async def decide_topic(
     await moderation.notify_author(
         db, tenant_id=tenant_id, topic=topic, action=payload.action, note=payload.note.strip()
     )
-    authors = await _author_map(db, {topic.author_id})
+    authors = await _author_map(db, {topic.author_id} if topic.author_id is not None else set())
     boards = await _board_index(db, tenant_id)
     return _topic_out(topic, authors, boards=boards)
 
@@ -750,16 +752,17 @@ async def undo_batch_decision(
                 created_at=utcnow(),
             )
         )
-        await notifications.create(
-            db,
-            tenant_id=tenant_id,
-            user_id=topic.author_id,
-            type_="forum.moderation",
-            title=f"审核结果已撤销：{topic.title[:80]}",
-            body="之前的一次批量处置已撤销，帖子状态恢复到操作前。",
-            related_type="forum_topic",
-            related_id=str(topic.id),
-        )
+        if topic.author_id is not None:
+            await notifications.create(
+                db,
+                tenant_id=tenant_id,
+                user_id=topic.author_id,
+                type_="forum.moderation",
+                title=f"审核结果已撤销：{topic.title[:80]}",
+                body="之前的一次批量处置已撤销，帖子状态恢复到操作前。",
+                related_type="forum_topic",
+                related_id=str(topic.id),
+            )
         restored += 1
     await db.commit()
     return {"restored": restored}

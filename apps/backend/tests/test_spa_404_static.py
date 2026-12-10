@@ -29,7 +29,9 @@ class _FakeRequest:
 
 @pytest.mark.asyncio
 async def test_unknown_path_serves_static_404_without_spa(db_session) -> None:
-    body, status = await build_index_html(_INDEX, "settings", _FakeRequest(), db_session, not_found=True)
+    body, status = await build_index_html(
+        _INDEX, "settings", _FakeRequest(), db_session, not_found=True
+    )
     assert status == "404"
     assert "未找到这个页面" in body
     # 脚本一跑，路由守卫会把访客送回登录页；404 页不能带入口脚本。
@@ -39,7 +41,9 @@ async def test_unknown_path_serves_static_404_without_spa(db_session) -> None:
 
 @pytest.mark.asyncio
 async def test_known_path_keeps_spa_script(db_session) -> None:
-    body, status = await build_index_html(_INDEX, "catalog", _FakeRequest(), db_session, not_found=False)
+    body, status = await build_index_html(
+        _INDEX, "catalog", _FakeRequest(), db_session, not_found=False
+    )
     assert status == "200"
     assert 'type="module"' in body
     assert "未找到这个页面" not in body

@@ -415,15 +415,11 @@ async def list_resources(
         tag = tag.strip()
         if db.get_bind().dialect.name == "postgresql":
             _tags = (
-                func.jsonb_array_elements_text(Resource.tags)
-                .table_valued("value")
-                .render_derived()
+                func.jsonb_array_elements_text(Resource.tags).table_valued("value").render_derived()
             )
         else:
             _tags = func.json_each(Resource.tags).table_valued("value")
-        stmt = stmt.where(
-            select(1).select_from(_tags).where(_tags.c.value == tag).exists()
-        )
+        stmt = stmt.where(select(1).select_from(_tags).where(_tags.c.value == tag).exists())
     # 排序扩展：合集归档按「卷 → 期 → 期内序号」排（pages 存三位期内序号）。
     # 注意不能先 stmt.order_by(...) 再交给 paginate：paginate 会以传入的
     # order_by 覆盖（空元组等于清空排序）。

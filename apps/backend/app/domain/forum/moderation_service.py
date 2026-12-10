@@ -319,6 +319,8 @@ async def notify_author(
     note: str,
 ) -> None:
     """Tell the author the decision. Notification failure never rolls back the decision."""
+    if topic.author_id is None:
+        return
     try:
         from app.domain.notifications import services as notifications
 

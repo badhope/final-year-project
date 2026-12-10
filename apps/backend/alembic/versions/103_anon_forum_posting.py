@@ -18,9 +18,7 @@ depends_on = None
 def upgrade() -> None:
     for table in ("forum_topics", "forum_replies"):
         with op.batch_alter_table(table) as batch:
-            batch.alter_column(
-                "author_id", existing_type=sa.Integer(), nullable=True
-            )
+            batch.alter_column("author_id", existing_type=sa.Integer(), nullable=True)
             batch.add_column(sa.Column("guest_key", sa.String(length=24), nullable=True))
             batch.create_index(f"ix_{table}_guest_key", ["guest_key"])
 
@@ -38,6 +36,4 @@ def downgrade() -> None:
         with op.batch_alter_table(table) as batch:
             batch.drop_index(f"ix_{table}_guest_key")
             batch.drop_column("guest_key")
-            batch.alter_column(
-                "author_id", existing_type=sa.Integer(), nullable=False
-            )
+            batch.alter_column("author_id", existing_type=sa.Integer(), nullable=False)
