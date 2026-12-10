@@ -237,6 +237,9 @@ async def register(
             detail="Tenant context not resolved",
         )
     require_current_agreement(payload.accepted_agreement_version)
+    # 先看口令再看验证码：邮箱验证码是一次性的，等它被消费完再告诉用户
+    # 「密码太常见」，人得重新收一封信。纯校验，不落库。
+    _checked_password(payload.password)
     # CAPTCHA policy is tenant-editable (admin settings), with the process
     # default as the fallback. Read it before validating the token.
     from app.core.site_settings import get_site_flag
