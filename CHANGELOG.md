@@ -1,3 +1,14 @@
+## [1.37.95] — 2026-12-10
+
+第五批 15 条，工具库到 74 条。四个格子第一次都过了两位数：查文献 24、写作与工具 21、数据 17、课程 12。
+
+- 查文献（18→24）：行业标准信息服务平台、地方标准信息服务平台、国家科技报告服务系统、bioRxiv、中国哲学书电子化计划、书格。
+- 写作与工具（18→21）：Python、Jupyter、Tables Generator。
+- 数据（13→17）：ClinicalTrials.gov、中国临床试验注册中心、Addgene、OSF。
+- 课程（10→12）：TED、3Blue1Brown。
+
+标准三段补齐：std.samr 查题录、openstd 读国标全文、hbba/dbba 管行业与地方。生命科学也成串：PubChem 查化合物、PDB 看结构、Addgene 取质粒、protocols 照步骤、ChiCTR/ClinicalTrials 看别人做到哪一步。代价照写：科技报告多数只公开摘要、古籍扫描无校勘、OSF 默认公开、Addgene 部分质粒要 MTA。迁移 `115_toolbox_batch5`，按 slug 去重。
+
 ## [1.37.94] — 2026-12-10
 
 1.37.93 的补丁。PubChem 和 RCSB PDB 同属生命科学数据，标签却各写各的，详情页互相认不出，只能退回 CFPS、国家统计局。
