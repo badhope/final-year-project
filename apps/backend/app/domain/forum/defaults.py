@@ -10,7 +10,13 @@ from __future__ import annotations
 BOARD_TREE: tuple[tuple[str, str | None, str, str, int], ...] = (
     ("records", None, "记录与复盘", "写法、材料、证据，选题、过程与失败，都用标签区分阶段", 0),
     ("collab", None, "组队招募", "找合作、找数据、找同伴", 2),
-    ("research", None, "研究杂谈", "学科里的真问题、论文与方法、跨方向的观察。吐槽可以，论据要留。", 3),
+    (
+        "research",
+        None,
+        "研究杂谈",
+        "学科里的真问题、论文与方法、跨方向的观察。吐槽可以，论据要留。",
+        3,
+    ),
     (
         "tools",
         None,
