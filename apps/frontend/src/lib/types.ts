@@ -593,6 +593,8 @@ export interface ResourceListParams {
   section?: string
   issue_part?: string
   clc?: string
+  /** 标签精确筛选：命中 tags 数组里的同一个词。 */
+  tag?: string
   q?: string
   page?: number
   page_size?: number

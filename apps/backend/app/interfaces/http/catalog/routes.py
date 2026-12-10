@@ -213,6 +213,9 @@ async def list_resources(
     issue_part: str | None = None,
     # 中图分类号前缀筛选（P0）：?clc=TP 命中 TP / TP3 / TP311.13 等。
     clc: str | None = Query(default=None, pattern=r"^[A-Za-z]{1,2}\d{0,3}$"),
+    # 标签精确筛选：命中 tags 数组里的同一个词。标签云点进来时用，
+    # 不用 q（那会按词模糊匹配，把标题里恰好出现同字的也算上）。
+    tag: str | None = Query(default=None, max_length=100),
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
@@ -406,6 +409,21 @@ async def list_resources(
     # 中图分类号前缀筛选：?clc=TP → clc_code 以 TP 开头（大小写不敏感）。
     if clc:
         stmt = stmt.where(Resource.clc_code.ilike(f"{clc.upper()}%"))
+    if tag and tag.strip():
+        # tags 是 JSON 数组，要按元素等值比较：LIKE 会把 "AI" 命中 "AIoT"，
+        # 而把数组拍成文本再匹配，SQLite 下中文还会被存成 \uXXXX 转义。
+        tag = tag.strip()
+        if db.get_bind().dialect.name == "postgresql":
+            _tags = (
+                func.jsonb_array_elements_text(Resource.tags)
+                .table_valued("value")
+                .render_derived()
+            )
+        else:
+            _tags = func.json_each(Resource.tags).table_valued("value")
+        stmt = stmt.where(
+            select(1).select_from(_tags).where(_tags.c.value == tag).exists()
+        )
     # 排序扩展：合集归档按「卷 → 期 → 期内序号」排（pages 存三位期内序号）。
     # 注意不能先 stmt.order_by(...) 再交给 paginate：paginate 会以传入的
     # order_by 覆盖（空元组等于清空排序）。

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R403RouteImport } from './routes/403'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
+import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -26,13 +27,16 @@ import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
+import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ReaderRouteImport } from './routes/reader'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatusRouteImport } from './routes/status'
-import { Route as TagsRouteImport } from './routes/tags'
 import { Route as ToolboxRouteImport } from './routes/toolbox'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WorkbenchRouteImport } from './routes/workbench'
@@ -55,6 +59,8 @@ import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
+import { Route as TagsIndexRouteImport } from './routes/tags/index'
+import { Route as TagsTagRouteImport } from './routes/tags/$tag'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
 import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
@@ -77,6 +83,11 @@ const AboutRoute = AboutRouteImport.update({
 const AccessibilityRoute = AccessibilityRouteImport.update({
   id: '/accessibility',
   path: '/accessibility',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -144,9 +155,24 @@ const MoreRoute = MoreRouteImport.update({
   path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NotificationsRoute = NotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReaderRoute = ReaderRouteImport.update({
+  id: '/reader',
+  path: '/reader',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -169,14 +195,14 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TagsRoute = TagsRouteImport.update({
-  id: '/tags',
-  path: '/tags',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolboxRoute = ToolboxRouteImport.update({
@@ -289,6 +315,16 @@ const SubmissionsPendingRoute = SubmissionsPendingRouteImport.update({
   path: '/submissions/pending',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TagsIndexRoute = TagsIndexRouteImport.update({
+  id: '/tags/',
+  path: '/tags/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TagsTagRoute = TagsTagRouteImport.update({
+  id: '/tags/$tag',
+  path: '/tags/$tag',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -310,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -323,13 +360,16 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
-  '/tags': typeof TagsRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -347,12 +387,14 @@ export interface FileRoutesByFullPath {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/tags/$tag': typeof TagsTagRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
+  '/tags/': typeof TagsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -361,6 +403,7 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/account': typeof AccountRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
@@ -373,13 +416,16 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
-  '/tags': typeof TagsRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -397,12 +443,14 @@ export interface FileRoutesByTo {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/tags/$tag': typeof TagsTagRoute
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/forum': typeof ForumIndexRoute
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
+  '/tags': typeof TagsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -412,6 +460,7 @@ export interface FileRoutesById {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -425,13 +474,16 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
+  '/profile': typeof ProfileRoute
+  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
-  '/tags': typeof TagsRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -449,12 +501,14 @@ export interface FileRoutesById {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/tags/$tag': typeof TagsTagRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
+  '/tags/': typeof TagsIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -465,6 +519,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
+    | '/account'
     | '/admin'
     | '/explore'
     | '/forgot-password'
@@ -478,13 +533,16 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/notifications'
     | '/privacy'
+    | '/profile'
+    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/settings'
     | '/status'
-    | '/tags'
     | '/toolbox'
     | '/verify-email'
     | '/workbench'
@@ -502,12 +560,14 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/tags/$tag'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
+    | '/tags/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   fileRoutesByTo: FileRoutesByTo
@@ -516,6 +576,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
+    | '/account'
     | '/explore'
     | '/forgot-password'
     | '/guide'
@@ -528,13 +589,16 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/notifications'
     | '/privacy'
+    | '/profile'
+    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/settings'
     | '/status'
-    | '/tags'
     | '/toolbox'
     | '/verify-email'
     | '/workbench'
@@ -552,12 +616,14 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/tags/$tag'
     | '/u/$username'
     | '/admin'
     | '/catalog'
     | '/forum'
     | '/review'
     | '/submissions'
+    | '/tags'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   id:
@@ -566,6 +632,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
+    | '/account'
     | '/admin'
     | '/explore'
     | '/forgot-password'
@@ -579,13 +646,16 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/notifications'
     | '/privacy'
+    | '/profile'
+    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/settings'
     | '/status'
-    | '/tags'
     | '/toolbox'
     | '/verify-email'
     | '/workbench'
@@ -603,12 +673,14 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/tags/$tag'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
+    | '/tags/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   fileRoutesById: FileRoutesById
@@ -618,6 +690,7 @@ export interface RootRouteChildren {
   R403Route: typeof R403Route
   AboutRoute: typeof AboutRoute
   AccessibilityRoute: typeof AccessibilityRoute
+  AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -631,13 +704,16 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   ModerationRoute: typeof ModerationRoute
   MoreRoute: typeof MoreRoute
+  NotificationsRoute: typeof NotificationsRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProfileRoute: typeof ProfileRoute
+  ReaderRoute: typeof ReaderRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
   SearchRoute: typeof SearchRoute
+  SettingsRoute: typeof SettingsRoute
   StatusRoute: typeof StatusRoute
-  TagsRoute: typeof TagsRoute
   ToolboxRoute: typeof ToolboxRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WorkbenchRoute: typeof WorkbenchRoute
@@ -651,11 +727,13 @@ export interface RootRouteChildren {
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
+  TagsTagRoute: typeof TagsTagRoute
   UUsernameRoute: typeof UUsernameRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
+  TagsIndexRoute: typeof TagsIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
   CollectionsVolumeIssueRoute: typeof CollectionsVolumeIssueRoute
 }
@@ -688,6 +766,13 @@ declare module '@tanstack/react-router' {
       path: '/accessibility'
       fullPath: '/accessibility'
       preLoaderRoute: typeof AccessibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -781,11 +866,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/notifications': {
+      id: '/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof NotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reader': {
+      id: '/reader'
+      path: '/reader'
+      fullPath: '/reader'
+      preLoaderRoute: typeof ReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -816,18 +922,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/status': {
       id: '/status'
       path: '/status'
       fullPath: '/status'
       preLoaderRoute: typeof StatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tags': {
-      id: '/tags'
-      path: '/tags'
-      fullPath: '/tags'
-      preLoaderRoute: typeof TagsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/toolbox': {
@@ -984,6 +1090,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmissionsPendingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tags/': {
+      id: '/tags/'
+      path: '/tags'
+      fullPath: '/tags/'
+      preLoaderRoute: typeof TagsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tags/$tag': {
+      id: '/tags/$tag'
+      path: '/tags/$tag'
+      fullPath: '/tags/$tag'
+      preLoaderRoute: typeof TagsTagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -1031,6 +1151,7 @@ const rootRouteChildren: RootRouteChildren = {
   R403Route: R403Route,
   AboutRoute: AboutRoute,
   AccessibilityRoute: AccessibilityRoute,
+  AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -1044,13 +1165,16 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   ModerationRoute: ModerationRoute,
   MoreRoute: MoreRoute,
+  NotificationsRoute: NotificationsRoute,
   PrivacyRoute: PrivacyRoute,
+  ProfileRoute: ProfileRoute,
+  ReaderRoute: ReaderRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
   SearchRoute: SearchRoute,
+  SettingsRoute: SettingsRoute,
   StatusRoute: StatusRoute,
-  TagsRoute: TagsRoute,
   ToolboxRoute: ToolboxRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WorkbenchRoute: WorkbenchRoute,
@@ -1064,11 +1188,13 @@ const rootRouteChildren: RootRouteChildren = {
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
+  TagsTagRoute: TagsTagRoute,
   UUsernameRoute: UUsernameRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
+  TagsIndexRoute: TagsIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,
   CollectionsVolumeIssueRoute: CollectionsVolumeIssueRoute,
 }

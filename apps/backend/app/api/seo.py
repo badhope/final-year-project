@@ -17,10 +17,11 @@ import html
 import json
 import re
 import time
+from urllib.parse import quote, unquote
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import Text, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -395,6 +396,74 @@ async def _public_collection_count(db: AsyncSession, volume: str, issue: str) ->
     return int(count or 0)
 
 
+async def _public_tag_count(db: AsyncSession, tag: str) -> int:
+    """某个标签下的公开作品数；标签不是实体，只能按 JSON 数组整词匹配。"""
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None or not tag:
+        return 0
+    # 按数组元素等值比较（同 catalog 的 tag 过滤）：LIKE 会误命中 "AIoT"，
+    # 且 SQLite 把中文存成 \uXXXX，中文标签在文本匹配下永远查不到。
+    if db.get_bind().dialect.name == "postgresql":
+        _tags = (
+            func.jsonb_array_elements_text(Resource.tags)
+            .table_valued("value")
+            .render_derived()
+        )
+    else:
+        _tags = func.json_each(Resource.tags).table_valued("value")
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(Resource)
+            .where(
+                Resource.tenant_id == tenant.id,
+                select(1).select_from(_tags).where(_tags.c.value == tag).exists(),
+                *public_conditions(),
+            )
+        )
+    ).scalar()
+    return int(count or 0)
+
+
+async def _sitemap_tag_rows(
+    db: AsyncSession, limit: int = 40
+) -> list[tuple[str, str | None]]:
+    """标签页的 sitemap 行：按出现次数取前 limit 个。
+
+    标签没有独立表，长尾标签一个作品就一个，收进 sitemap 只会摊薄抓取预算。
+    """
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return []
+    rows = await db.execute(
+        select(
+            Resource.tags,
+            func.max(func.coalesce(Resource.updated_at, Resource.created_at)),
+        ).where(Resource.tenant_id == tenant.id, *public_conditions())
+    )
+    counts: dict[str, int] = {}
+    lastmods: dict[str, Any] = {}
+    for tags, lastmod in rows.all():
+        for tag in tags or []:
+            tag = str(tag).strip()
+            if not tag:
+                continue
+            counts[tag] = counts.get(tag, 0) + 1
+            if lastmod is not None and (
+                tag not in lastmods or lastmod > lastmods[tag]
+            ):
+                lastmods[tag] = lastmod
+    picked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
+    return [
+        (tag, lastmods[tag].date().isoformat() if tag in lastmods else None)
+        for tag, _count in picked
+    ]
+
+
 async def _sitemap_collection_rows(db: AsyncSession) -> list[tuple[str, str, str | None]]:
     tenant = (
         await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
@@ -485,6 +554,8 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     ]
     for volume, issue, lastmod in await _sitemap_collection_rows(db):
         urls.append((f"{root}/collections/{volume}/{issue}", "weekly", "0.5", lastmod))
+    for tag, lastmod in await _sitemap_tag_rows(db):
+        urls.append((f"{root}/tags/{quote(tag, safe='')}", "weekly", "0.5", lastmod))
     rows = await _published_sitemap_rows(db)
     for rid, publish_at, updated_at, created_at in rows:
         lastmod = publish_at or updated_at or created_at
@@ -978,6 +1049,30 @@ async def build_index_html(
                 description = f"卷 {parts[1]} 第 {parts[2]} 期：{count} 篇公开作品放在一起，顺着读即可。"
                 extra = (
                     '<meta property="article:section" content="合集" />\n'
+                    '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+                )
+
+    if path.startswith("tags/"):
+        raw = unquote(path.split("/", 1)[1])
+        tag = raw.strip().strip("/")
+        if not tag or "/" in tag:
+            title = f"未找到这个标签 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            count = await _public_tag_count(db, tag)
+            if count == 0:
+                # 零作品的标签页不收录：它和错地址没有区别。
+                title = f"未找到这个标签 — {SITE_NAME}"
+                description = DEFAULT_DESCRIPTION
+                extra = '<meta name="robots" content="noindex" />\n'
+                status = "404"
+            else:
+                title = f"标签：{tag} — {SITE_NAME}"
+                description = f"{tag}：{count} 篇公开作品，从具体的词进去，看同一件事被不同人怎么写。"
+                extra = (
+                    f'<meta property="article:tag" content="{html.escape(tag)}" />\n'
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
                 )
 

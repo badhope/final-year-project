@@ -14,7 +14,7 @@ import { EdgeBoard } from '@/components/layers/paper-board'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 
-export const Route = createFileRoute('/tags')({
+export const Route = createFileRoute('/tags/')({
   component: TagsPage,
 })
 
@@ -46,11 +46,14 @@ function FacetCloud({
   to,
   search,
   empty,
+  tags,
 }: {
   buckets: FacetBucket[]
   to: '/search' | '/catalog'
   search: (value: string) => Record<string, string | number>
   empty: string
+  /** 标签云点进去是标签专页，不是全站搜索：搜索会把标题里恰好同字的也算上。 */
+  tags?: boolean
 }) {
   if (buckets.length === 0) {
     return <p className="text-sm text-muted-foreground">{empty}</p>
@@ -59,6 +62,16 @@ function FacetCloud({
     <div className="flex flex-wrap gap-2">
       {buckets.map((b, index) => (
         <Reveal asChild key={b.value} direction="up" delay={Math.min(index * 30, 300)}>
+          {tags ? (
+            <Link
+              to="/tags/$tag"
+              params={{ tag: b.value }}
+              className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              <span className="min-w-0 truncate" title={b.value}>{b.value}</span>
+              <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={b.count} /></span>
+            </Link>
+          ) : (
           <Link
             to={to}
             search={search(b.value)}
@@ -69,6 +82,7 @@ function FacetCloud({
           </span>
             <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={b.count} /></span>
           </Link>
+          )}
         </Reveal>
       ))}
     </div>
@@ -144,6 +158,7 @@ function TagsPage() {
           <FacetCloud
             buckets={visibleTags}
             to="/search"
+            tags
             search={(value) => ({ q: value })}
             empty="还没有标签。作品公开后，标签会出现在这里。"
           />
@@ -194,8 +209,8 @@ function TagsPage() {
               {disciplineRows.map((d) => (
                 <Link
                   key={d.slug}
-                  to="/catalog"
-                  search={{ discipline: d.name }}
+                  to="/fields/$slug"
+                  params={{ slug: d.slug }}
                   className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   <span className="min-w-0 truncate">{d.name}</span>
