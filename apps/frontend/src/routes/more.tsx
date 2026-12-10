@@ -60,18 +60,22 @@ function MorePage() {
   const onLogout = async () => {
     try {
       await logoutMut.mutateAsync()
-      toast.success('已退出登录')
+      toast.success(lang === 'en' ? 'Signed out' : '已退出登录')
       void navigate({ to: '/' })
     } catch {
-      toast.error('退出没成功，过一会儿再试')
+      toast.error(lang === 'en' ? 'Sign-out failed; try again in a moment.' : '退出没成功，过一会儿再试')
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-screen-sm space-y-6">
       <PageHeader
-        title="全部功能"
-        description="按用途分组，先看组再展开。写作品、读作品、论坛与个人中心仍在顶栏（手机端在导航抽屉）；这里收的是次级入口与站务页。"
+        title={lang === 'en' ? 'All features' : '全部功能'}
+        description={
+          lang === 'en'
+            ? 'Grouped by use; open a group before reading it. Writing, reading, the forum and your own space stay in the top bar (the drawer on phones). What lives here is the second tier and the housekeeping pages.'
+            : '按用途分组，先看组再展开。写作品、读作品、论坛与个人中心仍在顶栏（手机端在导航抽屉）；这里收的是次级入口与站务页。'
+        }
       />
 
       {!query && recent.length ? (

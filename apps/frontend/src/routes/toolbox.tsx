@@ -85,8 +85,12 @@ function ToolboxPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <Masthead
-        title="工具库"
-        note="站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的。每条都写了代价——不写代价的推荐不算推荐。"
+        title={lang === 'en' ? 'Toolbox' : '工具库'}
+        note={
+          lang === 'en'
+            ? 'A list the site stands behind: where to look things up, what to write with, where the data is, whose course to sit in. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的。每条都写了代价——不写代价的推荐不算推荐。'
+        }
       />
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

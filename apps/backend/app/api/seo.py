@@ -373,6 +373,62 @@ async def _sitemap_field_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
     return rows
 
 
+async def _public_collection_count(db: AsyncSession, volume: str, issue: str) -> int:
+    """公开作品的卷期计数；合集本身没有独立表，卷期是作品上的两个字段。"""
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return 0
+    count = (
+        await db.execute(
+            select(func.count())
+            .select_from(Resource)
+            .where(
+                Resource.tenant_id == tenant.id,
+                Resource.volume == volume,
+                Resource.issue == issue,
+                *public_conditions(),
+            )
+        )
+    ).scalar()
+    return int(count or 0)
+
+
+async def _sitemap_collection_rows(db: AsyncSession) -> list[tuple[str, str, str | None]]:
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant is None:
+        return []
+    rows = await db.execute(
+        select(
+            Resource.volume,
+            Resource.issue,
+            func.max(func.coalesce(Resource.updated_at, Resource.created_at)),
+        )
+        .where(
+            Resource.tenant_id == tenant.id,
+            Resource.volume.is_not(None),
+            Resource.issue.is_not(None),
+            Resource.volume != "",
+            Resource.issue != "",
+            *public_conditions(),
+        )
+        .group_by(Resource.volume, Resource.issue)
+    )
+    out: list[tuple[str, str, str | None]] = []
+    for volume, issue, lastmod in rows.all():
+        out.append(
+            (
+                str(volume),
+                str(issue),
+                lastmod.date().isoformat() if lastmod is not None else None,
+            )
+        )
+    return out
+
+
 async def _published_forum_sitemap_rows(db: AsyncSession, limit: int = 5000) -> list[Any]:
     """公开主题帖只取 id 与时间戳，避免为 sitemap 加载正文。"""
     tenant_id = (
@@ -424,10 +480,11 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
-        (f"{root}/invite", "monthly", "0.5", None),
         (f"{root}/accessibility", "yearly", "0.3", None),
         (f"{root}/privacy", "yearly", "0.3", None),
     ]
+    for volume, issue, lastmod in await _sitemap_collection_rows(db):
+        urls.append((f"{root}/collections/{volume}/{issue}", "weekly", "0.5", lastmod))
     rows = await _published_sitemap_rows(db)
     for rid, publish_at, updated_at, created_at in rows:
         lastmod = publish_at or updated_at or created_at
@@ -796,8 +853,15 @@ async def build_index_html(
     full_path: str,
     request: Request,
     db: AsyncSession,
+    *,
+    not_found: bool = False,
 ) -> tuple[str, str]:
-    """Return ``(html, status)`` for a SPA route."""
+    """Return ``(html, status)`` for a SPA route.
+
+    ``not_found`` is for a path that is not a route at all (a typo, an old link):
+    the shell is still served so the browser shows the site's own 404 page, but
+    the metadata must say so instead of advertising the generic homepage copy.
+    """
     if get_access_policy().auth_wall_enabled:
         # The SPA shell itself is public, but per-route title/description/JSON-LD
         # would leak article metadata to anonymous crawlers. Let the frontend
@@ -893,6 +957,37 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{json_ld}</script>'
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
+
+    if path.startswith("collections/"):
+        parts = path.split("/")
+        if len(parts) != 3 or not parts[1] or not parts[2]:
+            title = f"未找到这一期 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            count = await _public_collection_count(db, parts[1], parts[2])
+            if count == 0:
+                # 空卷期与错地址一律 404：不告诉外面这里"本来可能有内容"。
+                title = f"未找到这一期 — {SITE_NAME}"
+                description = DEFAULT_DESCRIPTION
+                extra = '<meta name="robots" content="noindex" />\n'
+                status = "404"
+            else:
+                title = f"卷 {parts[1]} · 第 {parts[2]} 期 — {SITE_NAME}"
+                description = f"卷 {parts[1]} 第 {parts[2]} 期：{count} 篇公开作品放在一起，顺着读即可。"
+                extra = (
+                    '<meta property="article:section" content="合集" />\n'
+                    '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+                )
+
+    if path.startswith("issues/"):
+        # 合集详情走 /collections/<volume>/<issue>；/issues/<x> 不是路由，
+        # 之前落到通用标题 + index，等于把拼错地址当列表页收录。
+        title = f"未找到这个合集 — {SITE_NAME}"
+        description = DEFAULT_DESCRIPTION
+        extra = '<meta name="robots" content="noindex" />\n'
+        status = "404"
 
     if path.startswith("fields/"):
         # 学科页是内容的天然聚合入口，但之前 27 个页面共用首页的 title 与
@@ -1155,6 +1250,12 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if not_found:
+        title = f"未找到这个页面 — {SITE_NAME}"
+        description = "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        extra = '<meta name="robots" content="noindex" />\n'
+        status = "404"
+
     if path in NOINDEX_PATHS or any(path.startswith(prefix) for prefix in NOINDEX_PREFIXES):
         extra += '<meta name="robots" content="noindex" />\n'
 
@@ -1201,7 +1302,7 @@ async def build_index_html(
         out = out.replace("</head>", f"    {block}\n  </head>", 1)
     # 首屏外壳放在 <body> 之后、#root 之前：它只占视觉，不占文档流（fixed 覆盖），
     # 前端挂载后淡出移除，因此不会与 React 的 DOM 相互干扰。
-    if "<body" in out:
+    if "<body" in out and not not_found:
         body_open = out.find(">", out.find("<body"))
         if body_open > 0:
             splash = _boot_splash(home=(path == ""), path=path)

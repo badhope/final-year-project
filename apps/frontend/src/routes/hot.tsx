@@ -5,6 +5,7 @@ import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { Masthead } from '@/components/layout/masthead'
+import { useLang } from '@/lib/i18n'
 
 type HotWindow = '24h' | '7d'
 
@@ -40,6 +41,7 @@ export const Route = createFileRoute('/hot')({
 })
 
 function HotPage() {
+  const lang = useLang()
   const [window, setWindow] = useState<HotWindow>('7d')
   const { data, isLoading } = useQuery({
     queryKey: ['hot', window],
@@ -50,8 +52,12 @@ function HotPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <Masthead
-        title="这阵子在烧什么"
-        note="按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。"
+        title={lang === 'en' ? "What's burning right now" : '这阵子在烧什么'}
+        note={
+          lang === 'en'
+            ? 'Weighted by replies, upvotes and reads, decayed by the hour. Only threads with movement inside the window make the list — on a young site that is short, and short is fine.'
+            : '按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。'
+        }
       />
 
       <div className="mb-6 inline-flex rounded-full border p-1">
@@ -64,7 +70,7 @@ function HotPage() {
               window === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
             }`}
           >
-            {value === '24h' ? '24 小时' : '7 天'}
+            {value === '24h' ? (lang === 'en' ? '24 hours' : '24 小时') : lang === 'en' ? '7 days' : '7 天'}
           </button>
         ))}
       </div>

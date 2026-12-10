@@ -225,7 +225,7 @@ async def test_public_page_metadata_covers_accessibility_and_status(
     for path, needle in (
         ("accessibility", "可访问性"),
         ("status", "站点状态"),
-        ("more", "更多"),
+        ("more", "全部功能"),
     ):
         body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert status == "200"

@@ -120,7 +120,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     group: '我的空间',
   },
   { to: '/levels', label: '成长记录', icon: Trophy, group: '我的空间' },
-  { to: '/invite', label: '邀请函', icon: Mail, group: '关于本站' },
+  { to: '/invite', label: '邀请函', icon: Mail, auth: true, group: '关于本站' },
   { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
   { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },
