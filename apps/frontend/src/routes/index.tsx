@@ -24,18 +24,12 @@ import { ModuleHead } from '@/components/home/module-head'
 import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
 import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
+import { pickDailyToolbox } from '@/lib/toolbox-home'
 import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles, Wrench } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
 })
-
-/** 首页只放四条：每个分类各一条，比清一色的 finder 更能说明这张清单有什么。 */
-function onePerCategory<T extends { category: string }>(items: T[], limit = 4): T[] {
-  const seen = new Map<string, T>()
-  for (const item of items) if (!seen.has(item.category)) seen.set(item.category, item)
-  return [...seen.values()].slice(0, limit)
-}
 
 interface HomeTopic {
   id: number
@@ -297,12 +291,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           index="07"
           kicker={en ? 'Toolbox' : '工具库'}
           title={en ? 'Tools and research helpers' : '工具与科研助手'}
-          note={en ? 'A short list the site keeps by hand: finders, writing tools, data, courses.' : '站点自己维护的一小张清单：找文献、写作、数据、课程。'}
+          note={en ? 'A short hand-kept shelf: finders, writing tools, data, courses. One per shelf, rotated daily.' : '站点自己维护的一小张清单：找文献、写作、数据、课程。每天每类换一条。'}
           icon={Wrench}
           action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
         />
         <ol className="home-tools">
-          {onePerCategory(toolboxQ.data.items as { id: number; name: string; summary: string; category: string }[]).map((tool) => (
+          {pickDailyToolbox(toolboxQ.data.items as { id: number; name: string; summary: string; category: string; sort_order: number }[]).map((tool) => (
             <li key={tool.id} className="relative">
               <span
                 aria-hidden
