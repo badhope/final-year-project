@@ -163,7 +163,7 @@ function ToolboxItemPage() {
         {/* 标题板下那条 44px 短线，颜色跟类别走：从列表点进来，颜色不断。 */}
         <span
           aria-hidden
-          className={`mt-4 block h-[3px] w-11 rounded-full ${
+          className={`mt-4 hidden h-[3px] w-11 rounded-full sm:block ${
             isOfficial
               ? TOOLBOX_OFFICIAL_RULE_ON_DARK
               : (TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-emerald-400/70')
