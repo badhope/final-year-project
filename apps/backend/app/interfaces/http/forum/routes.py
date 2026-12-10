@@ -162,10 +162,11 @@ class AuthorBrief(BaseModel):
 
 
 class ToolboxLinkOut(BaseModel):
-    """帖子挂在工具库哪一条上：详情页据此给一个回工具页的入口。"""
+    """帖子挂在工具库哪一条上：详情页给回工具页的入口，列表用类别定色。"""
 
     slug: str
     name: str
+    category: str = "tool"
 
 
 class TopicOut(BaseModel):
@@ -503,6 +504,42 @@ def _helpful_count():
     )
 
 
+async def _toolbox_link_map(
+    db: AsyncSession, tenant_id: object, topics: list[ForumTopic]
+) -> dict[int, ToolboxLinkOut]:
+    """列表里挂在哪条工具上的帖子，一次查出 slug/名字/分类，不为每帖打一轮库。"""
+    ids = {
+        int(t.toolbox_item_id)
+        for t in topics
+        if getattr(t, "toolbox_item_id", None)
+    }
+    if not ids:
+        return {}
+    rows = (
+        (
+            await db.execute(
+                select(
+                    ToolboxItem.id,
+                    ToolboxItem.slug,
+                    ToolboxItem.name,
+                    ToolboxItem.category,
+                ).where(
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.id.in_(ids),
+                    ToolboxItem.is_active.is_(True),
+                )
+            )
+        )
+        .all()
+    )
+    return {
+        int(row.id): ToolboxLinkOut(
+            slug=str(row.slug), name=str(row.name), category=str(row.category)
+        )
+        for row in rows
+    }
+
+
 def _topic_out(
     t: ForumTopic,
     authors: dict[int, AuthorBrief],
@@ -513,6 +550,7 @@ def _topic_out(
     viewer_unread: bool = False,
     show_passage: bool = False,
     toolbox_item: ToolboxLinkOut | None = None,
+    toolbox_items: dict[int, ToolboxLinkOut] | None = None,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -537,7 +575,12 @@ def _topic_out(
         last_reply_at=t.last_reply_at,
         paper_id=t.paper_id,
         toolbox_item_id=getattr(t, "toolbox_item_id", None),
-        toolbox_item=toolbox_item,
+        toolbox_item=toolbox_item
+        or (
+            (toolbox_items or {}).get(getattr(t, "toolbox_item_id", None) or 0)
+            if toolbox_items
+            else None
+        ),
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -956,6 +999,7 @@ async def list_topics(
         ).all()
         followed_topic_ids = {tid for tid, _ in follow_rows}
         follow_read_at = {tid: read_at for tid, read_at in follow_rows}
+    toolbox_items = await _toolbox_link_map(db, tenant_id, list(rows))
     return TopicListOut(
         data=[
             _topic_out(
@@ -971,6 +1015,7 @@ async def list_topics(
                     and (follow_read_at.get(r.id) is None or r.last_reply_at > follow_read_at[r.id])
                 ),
                 show_passage=_can_read_bodies(current_user),
+                toolbox_items=toolbox_items,
             )
             for r in rows
         ],
@@ -1267,7 +1312,7 @@ async def get_topic(
     if topic.toolbox_item_id is not None:
         box = (
             await db.execute(
-                select(ToolboxItem.slug, ToolboxItem.name).where(
+                select(ToolboxItem.slug, ToolboxItem.name, ToolboxItem.category).where(
                     ToolboxItem.id == topic.toolbox_item_id,
                     ToolboxItem.tenant_id == tenant_id,
                     ToolboxItem.is_active.is_(True),
@@ -1275,7 +1320,9 @@ async def get_topic(
             )
         ).first()
         if box is not None:
-            toolbox_item = ToolboxLinkOut(slug=str(box.slug), name=str(box.name))
+            toolbox_item = ToolboxLinkOut(
+                slug=str(box.slug), name=str(box.name), category=str(box.category)
+            )
     return _topic_out(
         topic,
         authors,

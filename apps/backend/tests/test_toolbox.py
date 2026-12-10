@@ -251,7 +251,16 @@ async def test_tool_discussion_attaches_to_item(
 
     # 帖子详情要认得自己挂在哪条工具上，读者才回得去。
     thread = (await client.get(f"/api/forum/topics/{payload['id']}")).json()
-    assert thread["toolbox_item"] == {"slug": "talk-test", "name": "讨论测试"}
+    assert thread["toolbox_item"] == {
+        "slug": "talk-test",
+        "name": "讨论测试",
+        "category": "finder",
+    }
+
+    # 列表也带一条：论坛「资源与工具」板靠它给帖子上一颗类别色的点。
+    board = (await client.get("/api/forum/topics", params={"board": "tools"})).json()
+    row = next(t for t in board["data"] if t["id"] == payload["id"])
+    assert row["toolbox_item"]["category"] == "finder"
 
     bad = await client.post(
         "/api/forum/topics",
