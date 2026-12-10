@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
 import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
+import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
 import { Input } from '@/components/ui/input'
 
 interface ToolboxItem {
@@ -15,6 +16,7 @@ interface ToolboxItem {
   slug: string
   name: string
   url: string
+  github_download_url?: string | null
   category: string
   summary: string
   caveat: string
@@ -156,15 +158,17 @@ function ToolboxPage() {
                   >
                     {item.name}
                   </Link>
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="nofollow ugc noopener noreferrer"
-                    aria-label={lang === 'en' ? `Open ${item.name}` : `打开 ${item.name}`}
-                    className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
+                  {!item.github_download_url && (
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="nofollow ugc noopener noreferrer"
+                      aria-label={lang === 'en' ? `Open ${item.name}` : `打开 ${item.name}`}
+                      className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
                 </span>
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                   {lang === 'en'
@@ -177,8 +181,18 @@ function ToolboxPage() {
                 {item.summary}
               </p>
 
+              {item.github_download_url && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <AndroidDownloadLinks officialUrl={item.url} githubUrl={item.github_download_url} />
+                </div>
+              )}
+
               <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-amber-900/70">
-                <span className="mr-1 font-medium">{lang === 'en' ? 'Cost' : '代价'}</span>
+                <span className="mr-1 font-medium">
+                  {item.github_download_url
+                    ? (lang === 'en' ? 'Installation' : '安装要求')
+                    : (lang === 'en' ? 'Cost' : '代价')}
+                </span>
                 {item.caveat}
               </p>
 
