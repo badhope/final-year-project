@@ -17,7 +17,8 @@ interface AndroidClientItem {
  * 「全部」视图顶部那条官网客户端。
  *
  * 它不该和普通工具挤在同一行：两颗下载按钮会把第一行卡片一起撑高，分类也说不通
- * （安卓版不是「写作与工具」）。单独一条横带，下载、备用、安装说明都在手边。
+ * （安卓版是站点自己的客户端，不是「写作与工具」）。单独一条横带，下载、备用、
+ * 安装说明都在手边。
  */
 export function AndroidClientBanner({ item }: { item: AndroidClientItem }) {
   const en = useLang() === 'en'

@@ -35,6 +35,7 @@ CATEGORY_LABELS: tuple[tuple[str, str], ...] = (
     ("tool", "写作与工具"),
     ("data", "数据"),
     ("course", "课程"),
+    ("client", "客户端"),
 )
 
 
@@ -599,7 +600,7 @@ def _item_dict(item: ToolboxItem) -> dict[str, object]:
 def _validate(payload: ToolboxItemCreate | ToolboxItemUpdate) -> None:
     """字段级检查：分类必须在册、代价不能空、外链必须是 http(s)。"""
     if payload.category is not None and payload.category not in {k for k, _ in CATEGORY_LABELS}:
-        raise HTTPException(status_code=422, detail="分类只能是 finder / tool / data / course")
+        raise HTTPException(status_code=422, detail="分类只能是 finder / tool / data / course / client")
     if payload.caveat is not None and not payload.caveat.strip():
         raise HTTPException(status_code=422, detail="代价不能空：不写代价的推荐不算推荐")
     if payload.url is not None and not payload.url.strip().startswith(("http://", "https://")):

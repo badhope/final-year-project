@@ -60,6 +60,7 @@ const CATEGORIES = [
   { key: 'tool', label: '写作与工具' },
   { key: 'data', label: '数据' },
   { key: 'course', label: '课程' },
+  { key: 'client', label: '客户端' },
 ] as const
 
 const EMPTY_FORM: ItemForm = {

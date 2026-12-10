@@ -13,7 +13,7 @@ async def test_toolbox_is_public_and_grouped(client: AsyncClient) -> None:
     body = r.json()
     assert isinstance(body["items"], list)
     keys = [c["key"] for c in body["categories"]]
-    assert keys == ["finder", "tool", "data", "course"]
+    assert keys == ["finder", "tool", "data", "course", "client"]
 
 
 @pytest.mark.asyncio

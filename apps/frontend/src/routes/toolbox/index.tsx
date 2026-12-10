@@ -88,10 +88,10 @@ function ToolboxPage() {
     [data],
   )
 
-  // 「全部」首屏单独给官网客户端一条横带，普通网格里不再重复它；
-  // 按分类或搜索时仍按普通条目出现，保证搜「安卓」能找到。
+  // 「全部」和「客户端」视图单独给官网客户端一条横带，普通网格里不再重复它；
+  // 搜索时仍按普通条目出现，保证搜「安卓」能找到。
   const androidItem = data?.items.find((item) => item.slug === TOOLBOX_OFFICIAL_SLUG)
-  const showAndroidBanner = Boolean(!category && !query && androidItem)
+  const showAndroidBanner = Boolean(!query && (!category || category === 'client') && androidItem)
   const gridItems = showAndroidBanner
     ? (data?.items ?? []).filter((item) => item.slug !== TOOLBOX_OFFICIAL_SLUG)
     : (data?.items ?? [])
@@ -155,7 +155,7 @@ function ToolboxPage() {
         <p className="py-16 text-center text-sm text-muted-foreground">
           没找到。换个词，或者去论坛里问一句。
         </p>
-      ) : (
+      ) : gridItems.length ? (
         <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {gridItems.map((item) => (
             <li
@@ -284,7 +284,7 @@ function ToolboxPage() {
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
 
       <div className="mt-10 rounded-lg border border-dashed p-5 text-sm">
         <p className="flex items-center gap-2 font-medium">

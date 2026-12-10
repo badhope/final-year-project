@@ -297,9 +297,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
         <ol className="home-tools">
           {pickDailyToolbox(
-            (toolboxQ.data.items as { id: number; slug: string; name: string; summary: string; category: string; sort_order: number }[]).filter(
-              (tool) => tool.slug !== 'rubbish-android',
-            ),
+            toolboxQ.data.items as { id: number; slug: string; name: string; summary: string; category: string; sort_order: number }[],
           ).map((tool) => (
             <li key={tool.id} className="relative">
               <span

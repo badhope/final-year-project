@@ -32,21 +32,24 @@ async def test_official_android_downloads(
 
     def seed(connection: Connection) -> None:
         scripts = ScriptDirectory(str(Path(__file__).resolve().parents[1] / "alembic"))
-        revision = scripts.get_revision("118_toolbox_android")
-        assert revision is not None
         with Operations.context(MigrationContext.configure(connection)):
-            revision.module.upgrade()
+            for revision_id in ("118_toolbox_android", "119_toolbox_client_category"):
+                revision = scripts.get_revision(revision_id)
+                assert revision is not None
+                revision.module.upgrade()
 
     await (await db_session.connection()).run_sync(seed)
     await db_session.commit()
     listed = (await client.get("/api/toolbox")).json()["items"]
     assert [item["slug"] for item in listed[:2]] == ["rubbish-android", "ordinary-tool"]
+    assert listed[0]["category"] == "client"
     assert listed[1]["github_download_url"] is None
     detail = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
     assert listed[0]["url"] == detail["url"] == official
     assert listed[0]["github_download_url"] == detail["github_download_url"] == github
+    assert any(c["key"] == "client" and c["count"] == 1 for c in (await client.get("/api/toolbox")).json()["categories"])
     for word in ("Android", "安卓", "APK"):
-        result = await client.get("/api/toolbox", params={"category": "tool", "q": word})
+        result = await client.get("/api/toolbox", params={"category": "client", "q": word})
         assert [item["id"] for item in result.json()["items"]] == [detail["id"]]
 
     updated = await client.patch(
