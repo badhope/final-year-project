@@ -115,62 +115,65 @@ internal fun JournalNavigation(api: JournalApi, library: LibraryStore, palette: 
     val paper: (Long) -> Unit = { open("paper/$it") }
     val topic: (Long) -> Unit = { open("topic/$it") }
 
-    CompositionLocalProvider(LocalUriHandler provides handler) {
-        Scaffold(modifier = Modifier.imePadding(), topBar = {
-            if (screen != null) Surface {
-                Column(Modifier.fillMaxWidth().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
-                        Text(screenTitle(screen), style = MaterialTheme.typography.titleMedium)
+    // Recreate the visible shell when the account changes so its subcompositions discard the old session.
+    key(account?.uid) {
+        CompositionLocalProvider(LocalUriHandler provides handler) {
+            Scaffold(modifier = Modifier.imePadding(), topBar = {
+                if (screen != null) Surface {
+                    Column(Modifier.fillMaxWidth().statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(Modifier.widthIn(max = 760.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = ::back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回") }
+                            Text(screenTitle(screen), style = MaterialTheme.typography.titleMedium)
+                        }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
                 }
-            }
-        }, bottomBar = {
-            if (screen == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                JournalTab.entries.forEach { item ->
-                    NavigationBarItem(selected = tab == item, onClick = { focus.clearFocus(); tab = item },
-                        icon = { when (item) {
-                            JournalTab.Library -> Icon(Icons.Default.Search, null)
-                            JournalTab.Forum -> ForumIcon()
-                            JournalTab.Shelf -> Icon(Icons.AutoMirrored.Filled.List, null)
-                            JournalTab.Account -> Icon(Icons.Default.Person, null)
-                        } }, label = { Text(item.label) })
+            }, bottomBar = {
+                if (screen == null) NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    JournalTab.entries.forEach { item ->
+                        NavigationBarItem(selected = tab == item, onClick = { focus.clearFocus(); tab = item },
+                            icon = { when (item) {
+                                JournalTab.Library -> Icon(Icons.Default.Search, null)
+                                JournalTab.Forum -> ForumIcon()
+                                JournalTab.Shelf -> Icon(Icons.AutoMirrored.Filled.List, null)
+                                JournalTab.Account -> Icon(Icons.Default.Person, null)
+                            } }, label = { Text(item.label) })
+                    }
                 }
-            }
-        }) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
-                    holder.SaveableStateProvider(screen ?: "tab/${tab.name}") {
-                        val id = screen?.substringAfter('/', "")?.toLongOrNull()
-                        when (screen?.substringBefore('/')) {
-                            "login" -> LoginScreen(api, { open("register") }, { open("recover") }) {
-                                if (stack.lastOrNull() == "login") back()
-                            }
-                            "register" -> RegisterScreen(api, ::back)
-                            "recover" -> RecoveryScreen(api, ::back)
-                            "agreement" -> AgreementScreen(api)
-                            "workbench" -> WorkbenchScreen(api, account, login) { open("submission/$it") }
-                            "submission" -> SubmissionScreen(api, requireNotNull(id), account, login)
-                            "topic" -> TopicScreen(api, requireNotNull(id), account, login, paper)
-                            "forum" -> ForumScreen(api, account, topic, login)
-                            "reader" -> ReaderScreen(api, requireNotNull(id), account, login)
-                            "paper" -> DetailScreen(api, requireNotNull(id), account, shelf.any { it.id == id },
-                                onRead = { open("reader/$id") }, onSignIn = login, onBookmark = { item ->
-                                    val uid = account?.uid
-                                    if (uid == null) login() else {
-                                        shelf = if (shelf.any { it.id == item.id }) shelf.filterNot { it.id == item.id }
-                                        else listOf(Bookmark(item.id, item.title, item.authors.joinToString("、"))) + shelf
-                                        library.save(uid, shelf)
-                                    }
-                                })
-                            else -> when (tab) {
-                                JournalTab.Library -> CatalogScreen(catalog, catalogScroll, query, section,
-                                    { query = it }, { section = it }, paper, login)
-                                JournalTab.Forum -> ForumScreen(api, account, topic, login)
-                                JournalTab.Shelf -> ShelfScreen(account, shelf, paper, login)
-                                JournalTab.Account -> AccountScreen(api, account, palette, changePalette, login,
-                                    { open("workbench") }, { open("agreement") })
+            }) { padding ->
+                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
+                        holder.SaveableStateProvider(screen ?: "tab/${tab.name}") {
+                            val id = screen?.substringAfter('/', "")?.toLongOrNull()
+                            when (screen?.substringBefore('/')) {
+                                "login" -> LoginScreen(api, { open("register") }, { open("recover") }) {
+                                    if (stack.lastOrNull() == "login") back()
+                                }
+                                "register" -> RegisterScreen(api, ::back)
+                                "recover" -> RecoveryScreen(api, ::back)
+                                "agreement" -> AgreementScreen(api)
+                                "workbench" -> WorkbenchScreen(api, account, login) { open("submission/$it") }
+                                "submission" -> SubmissionScreen(api, requireNotNull(id), account, login)
+                                "topic" -> TopicScreen(api, requireNotNull(id), account, login, paper)
+                                "forum" -> ForumScreen(api, account, topic, login)
+                                "reader" -> ReaderScreen(api, requireNotNull(id), account, login)
+                                "paper" -> DetailScreen(api, requireNotNull(id), account, shelf.any { it.id == id },
+                                    onRead = { open("reader/$id") }, onSignIn = login, onBookmark = { item ->
+                                        val uid = account?.uid
+                                        if (uid == null) login() else {
+                                            shelf = if (shelf.any { it.id == item.id }) shelf.filterNot { it.id == item.id }
+                                            else listOf(Bookmark(item.id, item.title, item.authors.joinToString("、"))) + shelf
+                                            library.save(uid, shelf)
+                                        }
+                                    })
+                                else -> when (tab) {
+                                    JournalTab.Library -> CatalogScreen(catalog, catalogScroll, query, section,
+                                        { query = it }, { section = it }, paper, login)
+                                    JournalTab.Forum -> ForumScreen(api, account, topic, login)
+                                    JournalTab.Shelf -> ShelfScreen(account, shelf, paper, login)
+                                    JournalTab.Account -> AccountScreen(api, account, palette, changePalette, login,
+                                        { open("workbench") }, { open("agreement") })
+                                }
                             }
                         }
                     }
