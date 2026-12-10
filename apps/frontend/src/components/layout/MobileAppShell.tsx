@@ -17,7 +17,6 @@ import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { filterNav } from '@/lib/nav'
-import { recordRecentPage } from '@/lib/recent-pages'
 import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
@@ -30,6 +29,7 @@ import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
+import { PageViewTracker } from '@/components/common/page-view-tracker'
 import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER, MOBILE_PRIMARY } from './mobile-nav'
 import { SiteFooter } from './site-footer'
 
@@ -45,11 +45,6 @@ export function MobileAppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
-  // PageViewTracker 只挂在桌面壳上，手机端不会触发；「最近打开」在这里单独记，
-  // 只写 localStorage，不上报，也不改统计口径。
-  useEffect(() => {
-    recordRecentPage(location.pathname)
-  }, [location.pathname])
   const mainRef = useRef<HTMLElement>(null)
   const scrollMemory = useRef(new Map<string, number>())
   const activeScrollKey = useRef(location.href)
@@ -412,6 +407,9 @@ export function MobileAppShell() {
         </aside>
       </div>
       <SearchOverlay open={searchOpen} onOpenChange={setSearchOpen} />
+      {/* 手机端此前没有任何访问打点：tracker 只挂在桌面壳上。
+          统计与「最近打开」都靠它，这里补上，口径与桌面一致。 */}
+      <PageViewTracker />
     </div>
   )
 }
