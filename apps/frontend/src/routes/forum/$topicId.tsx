@@ -21,6 +21,7 @@ import {
   ThumbsUp,
   Trash2,
   UserPlus,
+  Wrench,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -83,6 +84,7 @@ interface ForumTopic {
   is_locked: boolean
   view_count?: number
   paper_id?: number | null
+  toolbox_item?: { slug: string; name: string } | null
   passage?: Passage | null
   has_passage?: boolean
   kind?: 'discussion' | 'question'
@@ -980,6 +982,17 @@ function ForumTopicPage() {
               </Badge>
             )}
             <Badge variant="outline">{topic.board_name ?? '主题帖'}</Badge>
+            {topic.toolbox_item ? (
+              <Link to="/toolbox/$slug" params={{ slug: topic.toolbox_item.slug }}>
+                <Badge
+                  variant="outline"
+                  className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800 hover:border-emerald-500 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200"
+                >
+                  <Wrench className="h-3 w-3" />
+                  来自工具库 · {topic.toolbox_item.name}
+                </Badge>
+              </Link>
+            ) : null}
             {topic.moderation_status && topic.moderation_status !== 'published' ? (
               <Badge variant="outline">{MODERATION_STATUS_LABEL[topic.moderation_status] ?? topic.moderation_status}</Badge>
             ) : null}

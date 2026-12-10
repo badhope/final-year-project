@@ -249,6 +249,10 @@ async def test_tool_discussion_attaches_to_item(
     detail = (await client.get("/api/toolbox/talk-test")).json()
     assert [d["id"] for d in detail["discussions"]] == [payload["id"]]
 
+    # 帖子详情要认得自己挂在哪条工具上，读者才回得去。
+    thread = (await client.get(f"/api/forum/topics/{payload['id']}")).json()
+    assert thread["toolbox_item"] == {"slug": "talk-test", "name": "讨论测试"}
+
     bad = await client.post(
         "/api/forum/topics",
         json={"title": "挂不存在的工具", "body": "应该被拒绝。", "toolbox_item_id": 999999},

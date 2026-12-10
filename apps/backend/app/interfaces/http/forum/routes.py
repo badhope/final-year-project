@@ -161,6 +161,13 @@ class AuthorBrief(BaseModel):
     verified: bool = False
 
 
+class ToolboxLinkOut(BaseModel):
+    """帖子挂在工具库哪一条上：详情页据此给一个回工具页的入口。"""
+
+    slug: str
+    name: str
+
+
 class TopicOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -185,6 +192,7 @@ class TopicOut(BaseModel):
     last_reply_at: datetime | None
     paper_id: int | None = None
     toolbox_item_id: int | None = None
+    toolbox_item: ToolboxLinkOut | None = None
     # The quoted passage follows the work's own body visibility: viewers who
     # cannot open the manuscript get ``has_passage`` without the words.
     passage: PassageOut | None = None
@@ -504,6 +512,7 @@ def _topic_out(
     viewer_following: bool = False,
     viewer_unread: bool = False,
     show_passage: bool = False,
+    toolbox_item: ToolboxLinkOut | None = None,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -528,6 +537,7 @@ def _topic_out(
         last_reply_at=t.last_reply_at,
         paper_id=t.paper_id,
         toolbox_item_id=getattr(t, "toolbox_item_id", None),
+        toolbox_item=toolbox_item,
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -1253,6 +1263,19 @@ async def get_topic(
         viewer_id=current_user.id if current_user else None,
     )
     boards = await _board_index(db, tenant_id)
+    toolbox_item: ToolboxLinkOut | None = None
+    if topic.toolbox_item_id is not None:
+        box = (
+            await db.execute(
+                select(ToolboxItem.slug, ToolboxItem.name).where(
+                    ToolboxItem.id == topic.toolbox_item_id,
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+            )
+        ).first()
+        if box is not None:
+            toolbox_item = ToolboxLinkOut(slug=str(box.slug), name=str(box.name))
     return _topic_out(
         topic,
         authors,
@@ -1260,6 +1283,7 @@ async def get_topic(
         viewers.get(topic.id),
         boards,
         show_passage=_can_read_bodies(current_user),
+        toolbox_item=toolbox_item,
     )
 
 
