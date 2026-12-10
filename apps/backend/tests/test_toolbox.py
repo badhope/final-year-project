@@ -290,3 +290,34 @@ async def test_toolbox_items_are_in_sitemap(
     board = (await client.get("/sitemap.xml")).text
     assert "/toolbox/sitemap-test" in board
     assert "/toolbox</loc>" in board
+
+
+@pytest.mark.asyncio
+async def test_related_prefers_shared_tags(client: AsyncClient, admin_user: dict) -> None:
+    """同标签的排前面：45 条之后只按排序号取前三，会永远看到同类开头那几条。"""
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+
+    async def _create(slug: str, tags: str | None, sort_order: int) -> None:
+        resp = await client.post(
+            "/api/toolbox/admin/items",
+            json={
+                "slug": slug,
+                "name": slug,
+                "url": "https://example.org/",
+                "category": "finder",
+                "summary": "一句用途。",
+                "caveat": "一句代价。",
+                "tags": tags,
+                "sort_order": sort_order,
+            },
+            headers=headers,
+        )
+        assert resp.status_code == 201, resp.text
+
+    await _create("tag-anchor", "专利,中文", 1)
+    await _create("tag-plain", "课程", 2)
+    await _create("tag-near", "专利,全球", 9)
+    await _create("tag-far", "专利", 30)
+
+    body = (await client.get("/api/toolbox/tag-anchor")).json()
+    assert [r["slug"] for r in body["related"]] == ["tag-near", "tag-far", "tag-plain"]

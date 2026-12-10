@@ -411,10 +411,18 @@ async def get_toolbox_item(
             if uid in by_id
         ]
 
-    siblings = (
+    # 同分类里先挑「标签沾亲」的：45 条之后再按 sort_order 截前三，会永远只看见
+    # 同类开头那几条。标签重合越多越靠前，同分回落到排序号，结果稳定不随查询顺序漂。
+    sibling_rows = (
         (
             await db.execute(
-                select(ToolboxItem.slug, ToolboxItem.name, ToolboxItem.summary)
+                select(
+                    ToolboxItem.slug,
+                    ToolboxItem.name,
+                    ToolboxItem.summary,
+                    ToolboxItem.tags,
+                    ToolboxItem.sort_order,
+                )
                 .where(
                     ToolboxItem.tenant_id == tenant_id,
                     ToolboxItem.is_active.is_(True),
@@ -422,11 +430,25 @@ async def get_toolbox_item(
                     ToolboxItem.id != item.id,
                 )
                 .order_by(ToolboxItem.sort_order, ToolboxItem.id)
-                .limit(3)
+                .limit(40)
             )
         )
         .all()
     )
+
+    def _tag_set(raw: object) -> set[str]:
+        if not raw:
+            return set()
+        return {part.strip() for part in str(raw).split(",") if part.strip()}
+
+    own_tags = _tag_set(item.tags)
+    siblings = sorted(
+        sibling_rows,
+        key=lambda row: (
+            -len(own_tags & _tag_set(getattr(row, "tags", None))),
+            int(getattr(row, "sort_order") or 0),
+        ),
+    )[:3]
 
     return ToolboxDetailOut(
         related=[
