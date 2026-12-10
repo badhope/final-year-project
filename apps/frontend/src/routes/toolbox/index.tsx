@@ -45,6 +45,14 @@ const CATEGORY_LABELS_EN: Record<string, string> = {
   course: 'Courses',
 }
 
+/** 每类一条 2px 顶线：一屏十六张卡，靠颜色认类别比读标签快。 */
+const CATEGORY_RULE: Record<string, string> = {
+  finder: 'bg-sky-600/55',
+  tool: 'bg-amber-600/55',
+  data: 'bg-teal-600/55',
+  course: 'bg-violet-600/50',
+}
+
 export const Route = createFileRoute('/toolbox/')({
   component: ToolboxPage,
 })
@@ -141,12 +149,16 @@ function ToolboxPage() {
           没找到。换个词，或者去论坛里问一句。
         </p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.items.map((item) => (
             <li
               key={item.id}
-              className="group rounded-lg border bg-white/70 p-4 transition-colors hover:border-emerald-700/30"
+              className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
             >
+              <span
+                aria-hidden
+                className={`absolute inset-x-0 top-0 h-[2px] ${CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40'}`}
+              />
               <div className="mb-1.5 flex items-start justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
                   <Link
@@ -171,9 +183,11 @@ function ToolboxPage() {
                 </span>
               </div>
 
-              <p className="text-sm leading-relaxed text-foreground/80">{item.summary}</p>
+              <p className="line-clamp-3 text-sm leading-relaxed text-foreground/80">
+                {item.summary}
+              </p>
 
-              <p className="mt-2 text-xs leading-relaxed text-amber-900/70">
+              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-amber-900/70">
                 <span className="mr-1 font-medium">{lang === 'en' ? 'Cost' : '代价'}</span>
                 {item.caveat}
               </p>
@@ -183,6 +197,7 @@ function ToolboxPage() {
                   {item.tags
                     .split(',')
                     .filter(Boolean)
+                    .slice(0, 3)
                     .map((tag) => (
                       <span
                         key={tag}
@@ -207,7 +222,7 @@ function ToolboxPage() {
                 </Link>
               ) : null}
 
-              <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
+              <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5">
                 <span className="text-[11px] text-muted-foreground">
                   {item.used_count > 0
                     ? lang === 'en'
