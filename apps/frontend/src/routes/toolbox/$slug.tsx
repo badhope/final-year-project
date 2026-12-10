@@ -11,7 +11,11 @@ import { extractError } from '@/lib/utils'
 import {
   TOOLBOX_CATEGORY_CHIP,
   TOOLBOX_CATEGORY_RULE_ON_DARK,
+  TOOLBOX_OFFICIAL_CHIP,
+  TOOLBOX_OFFICIAL_RULE_ON_DARK,
+  TOOLBOX_OFFICIAL_SLUG,
   toolboxCategoryLabel,
+  toolboxItemLabel,
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
@@ -126,7 +130,10 @@ function ToolboxItemPage() {
   const discussions = data.discussions ?? []
   const users = data.users ?? []
   const related = data.related ?? []
-  const categoryLabel = toolboxCategoryLabel(item.category, en)
+  const isOfficial = item.slug === TOOLBOX_OFFICIAL_SLUG
+  const categoryLabel = isOfficial
+    ? toolboxItemLabel(item.slug, item.category, en)
+    : toolboxCategoryLabel(item.category, en)
   const tags = (item.tags ?? '').split(',').filter(Boolean)
 
   return (
@@ -157,7 +164,9 @@ function ToolboxItemPage() {
         <span
           aria-hidden
           className={`mt-4 block h-[3px] w-11 rounded-full ${
-            TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-emerald-400/70'
+            isOfficial
+              ? TOOLBOX_OFFICIAL_RULE_ON_DARK
+              : (TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-emerald-400/70')
           }`}
         />
       </Masthead>
@@ -166,7 +175,10 @@ function ToolboxItemPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
           <span
             className={`rounded-full border px-2 py-0.5 ${
-              TOOLBOX_CATEGORY_CHIP[item.category] ?? 'border-emerald-700/25 bg-emerald-700/10 text-emerald-900'
+              isOfficial
+                ? TOOLBOX_OFFICIAL_CHIP
+                : (TOOLBOX_CATEGORY_CHIP[item.category] ??
+                  'border-emerald-700/25 bg-emerald-700/10 text-emerald-900')
             }`}
           >
             {categoryLabel ?? '其他'}
@@ -201,11 +213,38 @@ function ToolboxItemPage() {
           </button>
         </div>
 
-        <div className="mt-5 border-l-2 border-amber-600/50 pl-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-900/60">
+        <div
+          className={
+            item.github_download_url
+              ? 'mt-5 border-l-2 border-emerald-700/45 pl-4'
+              : 'mt-5 border-l-2 border-amber-600/50 pl-4'
+          }
+        >
+          <p
+            className={
+              item.github_download_url
+                ? 'text-[11px] font-medium uppercase tracking-wide text-emerald-900/60'
+                : 'text-[11px] font-medium uppercase tracking-wide text-amber-900/60'
+            }
+          >
             {item.github_download_url ? (en ? 'Installation' : '安装要求') : (en ? 'Cost' : '代价')}
           </p>
-          <p className="mt-1 text-sm leading-relaxed text-amber-950/80">{item.caveat}</p>
+          <p
+            className={
+              item.github_download_url
+                ? 'mt-1 text-sm leading-relaxed text-emerald-950/80'
+                : 'mt-1 text-sm leading-relaxed text-amber-950/80'
+            }
+          >
+            {item.caveat}
+          </p>
+          {isOfficial ? (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
+              <li>下载 APK；浏览器提示「未知来源」时，只允许这一次。</li>
+              <li>安装后用网站账号登录：书架、投稿、审稿都在同一个账号下。</li>
+              <li>从 0.2.0 升上来可以直接覆盖，不用先卸载，本地数据会保留。</li>
+            </ol>
+          ) : null}
         </div>
       </section>
 
@@ -305,7 +344,7 @@ function ToolboxItemPage() {
         )}
       </section>
 
-      {related.length ? (
+      {related.length && !isOfficial ? (
         <section className="sheet">
           <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
             {en ? 'Same shelf' : '同类还有'}

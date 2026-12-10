@@ -55,3 +55,20 @@ export function toolboxCategoryLabel(category: string, en = false): string {
   const table = en ? TOOLBOX_CATEGORY_LABELS_EN : TOOLBOX_CATEGORY_LABELS
   return table[category] ?? (en ? category : '其他')
 }
+
+
+/**
+ * 本站自己的安卓客户端也放在工具库里，但它不是外部工具。
+ * 分类仍归 tool（列表接口、计数不变），展示上单独认一个名字、一套颜色。
+ */
+export const TOOLBOX_OFFICIAL_SLUG = 'rubbish-android'
+
+export const TOOLBOX_OFFICIAL_RULE = 'bg-emerald-700/60'
+export const TOOLBOX_OFFICIAL_RULE_ON_DARK = 'bg-emerald-300/90'
+export const TOOLBOX_OFFICIAL_CHIP =
+  'border-emerald-700/30 bg-emerald-700/10 text-emerald-900'
+
+export function toolboxItemLabel(slug: string, category: string, en = false): string {
+  if (slug === TOOLBOX_OFFICIAL_SLUG) return en ? 'Official app' : '官方客户端'
+  return toolboxCategoryLabel(category, en)
+}

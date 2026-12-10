@@ -6,8 +6,15 @@ import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
-import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
+import {
+  TOOLBOX_CATEGORY_RULE,
+  TOOLBOX_OFFICIAL_RULE,
+  TOOLBOX_OFFICIAL_SLUG,
+  toolboxCategoryLabel,
+  toolboxItemLabel,
+} from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
+import { AndroidClientBanner } from '@/components/toolbox/android-client'
 import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
 import { Input } from '@/components/ui/input'
 
@@ -81,6 +88,14 @@ function ToolboxPage() {
     [data],
   )
 
+  // 「全部」首屏单独给官网客户端一条横带，普通网格里不再重复它；
+  // 按分类或搜索时仍按普通条目出现，保证搜「安卓」能找到。
+  const androidItem = data?.items.find((item) => item.slug === TOOLBOX_OFFICIAL_SLUG)
+  const showAndroidBanner = Boolean(!category && !query && androidItem)
+  const gridItems = showAndroidBanner
+    ? (data?.items ?? []).filter((item) => item.slug !== TOOLBOX_OFFICIAL_SLUG)
+    : (data?.items ?? [])
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <Masthead
@@ -132,6 +147,8 @@ function ToolboxPage() {
         </div>
       </div>
 
+      {showAndroidBanner && androidItem ? <AndroidClientBanner item={androidItem} /> : null}
+
       {isLoading ? (
         <p className="py-16 text-center text-sm text-muted-foreground">正在翻抽屉……</p>
       ) : !data?.items.length ? (
@@ -140,14 +157,18 @@ function ToolboxPage() {
         </p>
       ) : (
         <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.items.map((item) => (
+          {gridItems.map((item) => (
             <li
               key={item.id}
               className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
             >
               <span
                 aria-hidden
-                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40'}`}
+                className={`absolute inset-x-0 top-0 h-[2px] ${
+                  item.slug === TOOLBOX_OFFICIAL_SLUG
+                    ? TOOLBOX_OFFICIAL_RULE
+                    : (TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40')
+                }`}
               />
               <div className="mb-1.5 flex items-start justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
@@ -172,8 +193,10 @@ function ToolboxPage() {
                 </span>
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                   {lang === 'en'
-                    ? toolboxCategoryLabel(item.category, true)
-                    : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
+                    ? toolboxItemLabel(item.slug, item.category, true)
+                    : item.slug === TOOLBOX_OFFICIAL_SLUG
+                      ? toolboxItemLabel(item.slug, item.category)
+                      : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
                 </span>
               </div>
 
@@ -182,9 +205,11 @@ function ToolboxPage() {
               </p>
 
               {item.github_download_url && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <AndroidDownloadLinks officialUrl={item.url} githubUrl={item.github_download_url} />
-                </div>
+                <AndroidDownloadLinks
+                  officialUrl={item.url}
+                  githubUrl={item.github_download_url}
+                  compact
+                />
               )}
 
               <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-amber-900/70">

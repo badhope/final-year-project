@@ -296,7 +296,11 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
         />
         <ol className="home-tools">
-          {pickDailyToolbox(toolboxQ.data.items as { id: number; name: string; summary: string; category: string; sort_order: number }[]).map((tool) => (
+          {pickDailyToolbox(
+            (toolboxQ.data.items as { id: number; slug: string; name: string; summary: string; category: string; sort_order: number }[]).filter(
+              (tool) => tool.slug !== 'rubbish-android',
+            ),
+          ).map((tool) => (
             <li key={tool.id} className="relative">
               <span
                 aria-hidden
