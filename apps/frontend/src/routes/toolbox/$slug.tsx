@@ -8,7 +8,11 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { useLang } from '@/lib/i18n'
 import { extractError } from '@/lib/utils'
-import { toolboxCategoryLabel } from '@/lib/toolbox-category'
+import {
+  TOOLBOX_CATEGORY_CHIP,
+  TOOLBOX_CATEGORY_RULE_ON_DARK,
+  toolboxCategoryLabel,
+} from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -142,11 +146,25 @@ function ToolboxItemPage() {
             </a>
           </Button>
         }
-      />
+      >
+        {/* 标题板下那条 44px 短线，颜色跟类别走：从列表点进来，颜色不断。 */}
+        <span
+          aria-hidden
+          className={`mt-4 block h-[3px] w-11 rounded-full ${
+            TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-emerald-400/70'
+          }`}
+        />
+      </Masthead>
 
       <section className="sheet">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
-          <span className="rounded bg-muted px-1.5 py-0.5">{categoryLabel ?? '其他'}</span>
+          <span
+            className={`rounded-full border px-2 py-0.5 ${
+              TOOLBOX_CATEGORY_CHIP[item.category] ?? 'border-emerald-700/25 bg-emerald-700/10 text-emerald-900'
+            }`}
+          >
+            {categoryLabel ?? '其他'}
+          </span>
           {tags.map((tag) => (
             <span key={tag} className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-emerald-900/70">
               {tag}
