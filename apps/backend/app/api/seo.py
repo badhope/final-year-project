@@ -1407,7 +1407,27 @@ async def build_index_html(
         if body_open > 0:
             splash = _boot_splash(home=(path == ""), path=path)
             out = out[: body_open + 1] + splash + out[body_open + 1 :]
+    if not_found:
+        # 旧地址与拼错的路径不启动 SPA：脚本一跑，路由守卫会把访客送回登录页，
+        # 结果是「HTTP 404 配一张登录页」。这里直接把外壳换成静态的 404 内容。
+        out = re.sub(r'<script[^>]*type="module"[^>]*></script>', "", out)
+        out = re.sub(r'<link[^>]*rel="modulepreload"[^>]*>(?:\s*)', "", out)
+        out = out.replace('<div id="root"></div>', f'<div id="root">{STATIC_NOT_FOUND}</div>', 1)
+        out = out.replace("</head>", "    <style>#initial-opening{display:none}</style>\n  </head>", 1)
     return out, status
+
+
+STATIC_NOT_FOUND = """
+<section style="max-width:560px;margin:14vh auto;padding:0 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Noto Sans SC',sans-serif;color:#22302a">
+  <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:#2F5D46">404</p>
+  <h1 style="margin:10px 0 0;font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:600">未找到这个页面</h1>
+  <p style="margin:14px 0 0;font-size:15px;line-height:1.7;color:#5a6a62">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
+  <span style="font-size:13px;color:#7a877f">This page does not exist. It may have moved, or the link may be out of date.</span></p>
+  <p style="margin:22px 0 0;font-size:14px"><a href="/" style="color:#2F5D46">回首页</a>
+  <span style="color:#c3cbc5"> · </span><a href="/catalog" style="color:#2F5D46">去作品库</a>
+  <span style="color:#c3cbc5"> · </span><a href="/search" style="color:#2F5D46">搜索</a></p>
+</section>
+"""
 
 
 __all__: list[Any] = ["build_index_html", "router"]

@@ -12,6 +12,7 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/collections\/[^/]+\/[^/]+$/,
   /^\/u\/[^/]+$/,
   /^\/series\/[^/]+$/,
+  /^\/collections$/,
 ]
 
 /** Read the server-set region cookie. Defaults to restricted when absent. */
