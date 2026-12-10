@@ -20,8 +20,6 @@ export const PRIVATE_PREFIXES = [
   '/review',
   '/editor',
   '/me',
-  '/settings',
-  '/notifications',
 ]
 
 export function isPrivatePath(path: string): boolean {

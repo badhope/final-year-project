@@ -128,11 +128,20 @@ export function coverThemeVars(path?: string | null): Record<string, string> {
  * 合集页没有封面：用「卷·期」两个字符串算一个稳定的色相。
  * 同一期永远同一色，不随刷新变；落在警示红区间就往前挪 40°。
  */
-export function collectionTheme(volume: string, issue: string): CoverTheme {
+export function themeFromSeed(seed: string): CoverTheme {
   let hash = 0
-  for (const ch of `${volume}·${issue}`) {
+  for (const ch of seed) {
     hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 360
   }
   const hue = hash >= 330 || hash <= 12 ? (hash + 40) % 360 : hash
   return mix(hue, 0.28)
+}
+
+export function collectionTheme(volume: string, issue: string): CoverTheme {
+  return themeFromSeed(`${volume}·${issue}`)
+}
+
+/** 书单没有封面、也没有期号：用标题本身算色，改名就换色，同名永远同色。 */
+export function seriesTheme(title: string): CoverTheme {
+  return themeFromSeed(`series·${title}`)
 }

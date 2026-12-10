@@ -13,7 +13,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as R403RouteImport } from './routes/403'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
-import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -27,15 +26,11 @@ import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
-import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as ReaderRouteImport } from './routes/reader'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
-import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as ToolboxRouteImport } from './routes/toolbox'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
@@ -83,11 +78,6 @@ const AboutRoute = AboutRouteImport.update({
 const AccessibilityRoute = AccessibilityRouteImport.update({
   id: '/accessibility',
   path: '/accessibility',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AccountRoute = AccountRouteImport.update({
-  id: '/account',
-  path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -155,24 +145,9 @@ const MoreRoute = MoreRouteImport.update({
   path: '/more',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReaderRoute = ReaderRouteImport.update({
-  id: '/reader',
-  path: '/reader',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -193,11 +168,6 @@ const RestoreAccountRoute = RestoreAccountRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatusRoute = StatusRouteImport.update({
@@ -346,7 +316,6 @@ export interface FileRoutesByFullPath {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
-  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -360,15 +329,11 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
-  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
-  '/profile': typeof ProfileRoute
-  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -403,7 +368,6 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
-  '/account': typeof AccountRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
@@ -416,15 +380,11 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
-  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
-  '/profile': typeof ProfileRoute
-  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -460,7 +420,6 @@ export interface FileRoutesById {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
-  '/account': typeof AccountRoute
   '/admin': typeof AdminRouteWithChildren
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -474,15 +433,11 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
-  '/notifications': typeof NotificationsRoute
   '/privacy': typeof PrivacyRoute
-  '/profile': typeof ProfileRoute
-  '/reader': typeof ReaderRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
-  '/settings': typeof SettingsRoute
   '/status': typeof StatusRoute
   '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
@@ -519,7 +474,6 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
-    | '/account'
     | '/admin'
     | '/explore'
     | '/forgot-password'
@@ -533,15 +487,11 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
-    | '/notifications'
     | '/privacy'
-    | '/profile'
-    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
-    | '/settings'
     | '/status'
     | '/toolbox'
     | '/verify-email'
@@ -576,7 +526,6 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
-    | '/account'
     | '/explore'
     | '/forgot-password'
     | '/guide'
@@ -589,15 +538,11 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
-    | '/notifications'
     | '/privacy'
-    | '/profile'
-    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
-    | '/settings'
     | '/status'
     | '/toolbox'
     | '/verify-email'
@@ -632,7 +577,6 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
-    | '/account'
     | '/admin'
     | '/explore'
     | '/forgot-password'
@@ -646,15 +590,11 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
-    | '/notifications'
     | '/privacy'
-    | '/profile'
-    | '/reader'
     | '/register'
     | '/reset-password'
     | '/restore-account'
     | '/search'
-    | '/settings'
     | '/status'
     | '/toolbox'
     | '/verify-email'
@@ -690,7 +630,6 @@ export interface RootRouteChildren {
   R403Route: typeof R403Route
   AboutRoute: typeof AboutRoute
   AccessibilityRoute: typeof AccessibilityRoute
-  AccountRoute: typeof AccountRoute
   AdminRoute: typeof AdminRouteWithChildren
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -704,15 +643,11 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   ModerationRoute: typeof ModerationRoute
   MoreRoute: typeof MoreRoute
-  NotificationsRoute: typeof NotificationsRoute
   PrivacyRoute: typeof PrivacyRoute
-  ProfileRoute: typeof ProfileRoute
-  ReaderRoute: typeof ReaderRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
   SearchRoute: typeof SearchRoute
-  SettingsRoute: typeof SettingsRoute
   StatusRoute: typeof StatusRoute
   ToolboxRoute: typeof ToolboxRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
@@ -766,13 +701,6 @@ declare module '@tanstack/react-router' {
       path: '/accessibility'
       fullPath: '/accessibility'
       preLoaderRoute: typeof AccessibilityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/account': {
-      id: '/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -866,32 +794,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MoreRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reader': {
-      id: '/reader'
-      path: '/reader'
-      fullPath: '/reader'
-      preLoaderRoute: typeof ReaderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -920,13 +827,6 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/status': {
@@ -1151,7 +1051,6 @@ const rootRouteChildren: RootRouteChildren = {
   R403Route: R403Route,
   AboutRoute: AboutRoute,
   AccessibilityRoute: AccessibilityRoute,
-  AccountRoute: AccountRoute,
   AdminRoute: AdminRouteWithChildren,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
@@ -1165,15 +1064,11 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   ModerationRoute: ModerationRoute,
   MoreRoute: MoreRoute,
-  NotificationsRoute: NotificationsRoute,
   PrivacyRoute: PrivacyRoute,
-  ProfileRoute: ProfileRoute,
-  ReaderRoute: ReaderRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
   SearchRoute: SearchRoute,
-  SettingsRoute: SettingsRoute,
   StatusRoute: StatusRoute,
   ToolboxRoute: ToolboxRoute,
   VerifyEmailRoute: VerifyEmailRoute,

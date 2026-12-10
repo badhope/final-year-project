@@ -1604,3 +1604,15 @@ html {
   border-radius: 1px;
   background: var(--theme-base, var(--primary));
 }
+
+/* 书单页：没有封面，用标题算出的色。板面上一条与标题同色的短线，
+   和阅读页标题下那条 44px 的线是同一套语言。 */
+.series-theme .masthead h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 12px;
+  border-radius: 1px;
+  background: var(--theme-on-board, var(--primary-foreground));
+}
