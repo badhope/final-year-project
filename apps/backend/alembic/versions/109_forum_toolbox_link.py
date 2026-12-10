@@ -15,9 +15,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "forum_topics", sa.Column("toolbox_item_id", sa.Integer(), nullable=True)
-    )
+    op.add_column("forum_topics", sa.Column("toolbox_item_id", sa.Integer(), nullable=True))
     op.create_index(
         "ix_forum_topics_toolbox_item_id",
         "forum_topics",

@@ -30,9 +30,7 @@ def upgrade() -> None:
         ),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["item_id"], ["toolbox_items.id"], ondelete="CASCADE"),
-        sa.UniqueConstraint(
-            "tenant_id", "item_id", "actor_key", name="uq_toolbox_item_use_actor"
-        ),
+        sa.UniqueConstraint("tenant_id", "item_id", "actor_key", name="uq_toolbox_item_use_actor"),
     )
     op.create_index("ix_toolbox_item_uses_tenant_id", "toolbox_item_uses", ["tenant_id"])
     op.create_index("ix_toolbox_item_uses_item_id", "toolbox_item_uses", ["item_id"])

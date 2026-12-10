@@ -27,8 +27,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     old_boards = bind.execute(
         sa.text(
-            "SELECT id, tenant_id FROM forum_boards "
-            "WHERE slug = 'discussion' AND is_active IS TRUE"
+            "SELECT id, tenant_id FROM forum_boards WHERE slug = 'discussion' AND is_active IS TRUE"
         )
     ).all()
     for board_id, tenant_id in old_boards:
