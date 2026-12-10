@@ -1534,3 +1534,32 @@ html {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--medal-ink) 12%, transparent), 0 6px 16px -10px var(--medal-ink);
 }
 
+
+/* ── 作品主题：从封面取的三档色，只做点缀 ──────────────────────────────
+   封面是照片、页面是纸，直接把照片当背景会让正文难读。这里只用主色画
+   一条短横线、给记录号与进度上色：能看出这篇文章"和它的封面是一家的"，
+   又不会被照片抢走注意力。默认值就是站点绿，没有封面时不跳色。 */
+.article-theme {
+  --theme-soft: var(--accent);
+  --theme-base: var(--primary);
+  --theme-ink: var(--primary);
+  --theme-on-board: var(--primary-foreground);
+}
+.article-theme .reading-progress {
+  background: var(--theme-on-board);
+}
+.article-theme .paper-record-number {
+  color: var(--theme-on-board);
+}
+.article-theme .paper-heading::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-top: 16px;
+  background: var(--theme-on-board);
+  border-radius: 1px;
+}
+.article-theme .paper-heading:has(h1[data-long])::after {
+  margin-top: 12px;
+}

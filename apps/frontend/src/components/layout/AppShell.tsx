@@ -184,6 +184,7 @@ export function AppShell() {
   const lang = useLang()
   const opening = useHomeOpening()
 
+
   const visibleNav = filterNav(NAV, {
     isAuthenticated,
     isAdmin,
@@ -298,6 +299,16 @@ export function AppShell() {
     </div>
   )
 
+  // 左侧栏默认只开「一级入口」。人在工作台打开 /submissions 时，那一组却是
+  // 折叠的——先看到的是首页那一串，以为没有这个入口。这里跟随当前路径把
+  // 所在组展开；同一页内用户手动收起后不会被重开（依赖没变不重跑）。
+  useEffect(() => {
+    const active = resolveActiveNavPath(location.pathname, visibleNav)
+    if (!active) return
+    const current = visibleNav.find((item) => item.to === active)
+    if (current?.group && current.group !== '一级入口') setOpenGroup(current.group)
+  }, [location.pathname, visibleNav])
+
   // 按 group 切段，交给下面的手风琴渲染；不再把 30 多个入口平铺成一条长列表。
   const navGroups = visibleNav.reduce<Array<{ name: string; items: NavItem[] }>>((acc, item) => {
     const name = item.group ?? ''
@@ -317,6 +328,7 @@ export function AppShell() {
         to={item.to}
         data-active={active ? 'true' : 'false'}
         aria-label={collapsed ? navLabel(item.to, item.label, lang) : undefined}
+        title={collapsed ? navLabel(item.to, item.label, lang) : undefined}
         className={cn(
           'nav-item mb-1 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
           active

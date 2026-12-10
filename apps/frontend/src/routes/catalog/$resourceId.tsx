@@ -70,6 +70,7 @@ import { ClaimDialog } from '@/components/catalog/claim-dialog'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { FunArticle } from '@/components/catalog/fun-article'
 import { Masthead } from '@/components/layout/masthead'
+import { coverThemeVars } from '@/lib/cover-theme'
 import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
 import { LayerMark } from '@/components/layers/layer-stack'
 import { titlePhrases } from '@/lib/title'
@@ -235,6 +236,20 @@ function CatalogDetailPage() {
     document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     return () => document.removeEventListener('scroll', onScroll, { capture: true })
   }, [])
+
+  // 页头通过 portal 渲染到顶部 slot，不在本页的 DOM 子树里：主题变量必须挂在
+  // 根元素上，桌面壳与移动壳才能同时读到。只在详情页期间打这个类名，离开即清。
+  useEffect(() => {
+    if (!data) return
+    const root = document.documentElement
+    const vars = coverThemeVars(data.cover_image)
+    Object.entries(vars).forEach(([key, value]) => root.style.setProperty(key, value))
+    root.classList.add('article-theme')
+    return () => {
+      Object.entries(vars).forEach(([key]) => root.style.removeProperty(key))
+      root.classList.remove('article-theme')
+    }
+  }, [data])
 
   if (isLoading) return <><Masthead className="paper-board"><div className="paper-board-wait" /></Masthead><LoadingSkeleton rows={6} /></>
   if (isError || !data) {
