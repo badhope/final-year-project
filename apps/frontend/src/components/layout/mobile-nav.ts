@@ -60,7 +60,7 @@ export const MOBILE_PRIMARY: MobileNavItem[] = [
 ]
 
 // 抽屉里的次级入口只保留工作台、关于本站与管理，
-// 动态、合集、标签、书单都收进「作品」页内的浏览层级。
+// 抽屉补充按用途分组的入口，合集与读者书单也能从「作品」页打开。
 export const MOBILE_MORE: MobileMoreItem[] = [
   { to: '/messages', label: '消息', icon: Bell, auth: true, group: '工作台' },
   {

@@ -196,6 +196,39 @@ async def test_stats_events_batch_and_notifications(
 
 
 @pytest.mark.asyncio
+async def test_undo_batch_with_guest_restores_both_topics(
+    client: AsyncClient, test_user: dict, admin_user: dict
+) -> None:
+    await _set_threshold(client, admin_user, 30)
+    member = await _manual_topic(client, test_user)
+    guest_response = await client.post(
+        "/api/forum/topics", json={"title": "匿名投稿的修订说明", "body": "这份补充说明需要核对。"}
+    )
+    assert guest_response.status_code == 201, guest_response.text
+    guest = guest_response.json()
+    assert guest["author"] is None
+    ids = [guest["id"], member["id"]]
+    headers = auth_headers(admin_user)
+    batch = await client.post(
+        "/api/forum/moderation/batch",
+        json={"topic_ids": ids, "action": "reject", "note": "需要进一步核对。"},
+        headers=headers,
+    )
+    assert batch.status_code == 200, batch.text
+    undone = await client.post(
+        "/api/forum/moderation/batch/" + batch.json()["batch_id"] + "/undo", headers=headers
+    )
+    assert undone.status_code == 200, undone.text
+    assert undone.json()["restored"] == 2
+    for topic in (guest, member):
+        detail = await client.get(f"/api/forum/topics/{topic['id']}", headers=headers)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["moderation_status"] == topic["moderation_status"]
+    notes = await client.get("/api/notifications", headers=auth_headers(test_user))
+    assert any("审核结果已撤销" in row["title"] for row in notes.json()["data"])
+
+
+@pytest.mark.asyncio
 async def test_settings_returns_effective_default_weights(
     client: AsyncClient, test_user: dict, admin_user: dict
 ) -> None:

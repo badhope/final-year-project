@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import ColumnElement, Row, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_optional, require_chief_editor, require_tenant_id
@@ -46,7 +47,7 @@ class ToolboxItemOut(BaseModel):
     used_count: int = 0
     used_by_me: bool = False
     # 这条工具下最近的一帖；没有就是 None，卡片上不显示讨论入口。
-    discussion: "ToolboxDiscussionOut | None" = None
+    discussion: ToolboxDiscussionOut | None = None
 
 
 class ToolboxDiscussionOut(BaseModel):
@@ -100,19 +101,19 @@ class ToolboxDetailOut(BaseModel):
 _VISIBLE_STATUS = ("published", "auto_approved", "approved")
 
 
-def _visible_clause():
+def _visible_clause() -> ColumnElement[bool]:
     return or_(
         ForumTopic.moderation_status.in_(_VISIBLE_STATUS),
         ForumTopic.moderation_status.is_(None),
     )
 
 
-def _discussion_out(row: object) -> ToolboxDiscussionOut:
+def _discussion_out(row: Row[Any]) -> ToolboxDiscussionOut:
     return ToolboxDiscussionOut(
-        id=int(getattr(row, "id")),
-        title=str(getattr(row, "title")),
-        reply_count=int(getattr(row, "reply_count") or 0),
-        last_activity_at=getattr(row, "last_reply_at", None),
+        id=row.id,
+        title=row.title,
+        reply_count=row.reply_count or 0,
+        last_activity_at=row.last_reply_at,
     )
 
 
@@ -123,30 +124,25 @@ async def _discussions_for(
     if not item_ids:
         return {}
     rows = (
-        (
-            await db.execute(
-                select(
-                    ForumTopic.id,
-                    ForumTopic.title,
-                    ForumTopic.reply_count,
-                    ForumTopic.last_reply_at,
-                    ForumTopic.toolbox_item_id,
-                )
-                .where(
-                    ForumTopic.tenant_id == tenant_id,
-                    ForumTopic.toolbox_item_id.in_(item_ids),
-                    _visible_clause(),
-                )
-                .order_by(
-                    func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc()
-                )
+        await db.execute(
+            select(
+                ForumTopic.id,
+                ForumTopic.title,
+                ForumTopic.reply_count,
+                ForumTopic.last_reply_at,
+                ForumTopic.toolbox_item_id,
             )
+            .where(
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.toolbox_item_id.in_(item_ids),
+                _visible_clause(),
+            )
+            .order_by(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc())
         )
-        .all()
-    )
+    ).all()
     latest: dict[int, ToolboxDiscussionOut] = {}
     for row in rows:
-        key = int(getattr(row, "toolbox_item_id"))
+        key = row.toolbox_item_id
         if key in latest:
             continue
         latest[key] = _discussion_out(row)
@@ -206,7 +202,9 @@ async def list_toolbox(
                 .where(ToolboxItem.tenant_id == tenant_id, ToolboxItem.is_active.is_(True))
                 .group_by(ToolboxItem.category)
             )
-        ).all()
+        )
+        .tuples()
+        .all()
     )
     categories = [
         ToolboxCategoryOut(key=key, label=label, count=int(counts.get(key, 0)))
@@ -226,7 +224,9 @@ async def list_toolbox(
                     )
                     .group_by(ToolboxItemUse.item_id)
                 )
-            ).all()
+            )
+            .tuples()
+            .all()
         )
         used_by_me = set(
             (
@@ -280,16 +280,15 @@ async def _recent_discussions(
     if board_id is None:
         return []
     rows = (
-        (
-            await db.execute(
-                select(ForumTopic.id, ForumTopic.title, ForumTopic.reply_count, ForumTopic.last_reply_at)
-                .where(ForumTopic.tenant_id == tenant_id, ForumTopic.board_id == board_id)
-                .order_by(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc())
-                .limit(limit)
+        await db.execute(
+            select(
+                ForumTopic.id, ForumTopic.title, ForumTopic.reply_count, ForumTopic.last_reply_at
             )
+            .where(ForumTopic.tenant_id == tenant_id, ForumTopic.board_id == board_id)
+            .order_by(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc())
+            .limit(limit)
         )
-        .all()
-    )
+    ).all()
     return [
         ToolboxDiscussionOut(
             id=int(row.id),
@@ -344,27 +343,22 @@ async def get_toolbox_item(
     ).scalar_one_or_none() is not None
 
     topics = (
-        (
-            await db.execute(
-                select(
-                    ForumTopic.id,
-                    ForumTopic.title,
-                    ForumTopic.reply_count,
-                    ForumTopic.last_reply_at,
-                )
-                .where(
-                    ForumTopic.tenant_id == tenant_id,
-                    ForumTopic.toolbox_item_id == item.id,
-                    _visible_clause(),
-                )
-                .order_by(
-                    func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc()
-                )
-                .limit(20)
+        await db.execute(
+            select(
+                ForumTopic.id,
+                ForumTopic.title,
+                ForumTopic.reply_count,
+                ForumTopic.last_reply_at,
             )
+            .where(
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.toolbox_item_id == item.id,
+                _visible_clause(),
+            )
+            .order_by(func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc())
+            .limit(20)
         )
-        .all()
-    )
+    ).all()
 
     keys = (
         (
@@ -391,15 +385,12 @@ async def get_toolbox_item(
     users: list[ToolboxUserOut] = []
     if user_ids:
         rows = (
-            (
-                await db.execute(
-                    select(User.id, User.username, User.display_name, User.avatar_url).where(
-                        User.tenant_id == tenant_id, User.id.in_(user_ids[:8])
-                    )
+            await db.execute(
+                select(User.id, User.username, User.display_name, User.avatar_url).where(
+                    User.tenant_id == tenant_id, User.id.in_(user_ids[:8])
                 )
             )
-            .all()
-        )
+        ).all()
         by_id = {int(row.id): row for row in rows}
         users = [
             ToolboxUserOut(
@@ -415,26 +406,23 @@ async def get_toolbox_item(
     # 那几条（查专利的人被推去看知网）。主标签（第一个）算两分，其余每个一分；
     # 分数相同的先同分类、再按排序号，缺位才用同类补满，结果稳定不随查询顺序漂。
     pool = (
-        (
-            await db.execute(
-                select(
-                    ToolboxItem.slug,
-                    ToolboxItem.name,
-                    ToolboxItem.summary,
-                    ToolboxItem.tags,
-                    ToolboxItem.category,
-                    ToolboxItem.sort_order,
-                )
-                .where(
-                    ToolboxItem.tenant_id == tenant_id,
-                    ToolboxItem.is_active.is_(True),
-                    ToolboxItem.id != item.id,
-                )
-                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+        await db.execute(
+            select(
+                ToolboxItem.slug,
+                ToolboxItem.name,
+                ToolboxItem.summary,
+                ToolboxItem.tags,
+                ToolboxItem.category,
+                ToolboxItem.sort_order,
             )
+            .where(
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.is_active.is_(True),
+                ToolboxItem.id != item.id,
+            )
+            .order_by(ToolboxItem.sort_order, ToolboxItem.id)
         )
-        .all()
-    )
+    ).all()
 
     def _tag_list(raw: object) -> list[str]:
         if not raw:
@@ -445,8 +433,8 @@ async def get_toolbox_item(
     primary = own[0] if own else None
     own_set = set(own)
 
-    def _score(row: object) -> int:
-        tags = _tag_list(getattr(row, "tags", None))
+    def _score(raw_tags: str | None) -> int:
+        tags = _tag_list(raw_tags)
         score = len(own_set & set(tags))
         if primary and primary in tags:
             score += 1
@@ -455,19 +443,19 @@ async def get_toolbox_item(
     ranked = sorted(
         pool,
         key=lambda row: (
-            -_score(row),
-            0 if str(getattr(row, "category", "")) == item.category else 1,
-            int(getattr(row, "sort_order") or 0),
+            -_score(row.tags),
+            0 if row.category == item.category else 1,
+            row.sort_order or 0,
         ),
     )
-    picked = [row for row in ranked if _score(row) > 0][:3]
+    picked = [row for row in ranked if _score(row.tags) > 0][:3]
     if len(picked) < 3:
-        seen = {str(getattr(row, "slug")) for row in picked}
+        seen = {row.slug for row in picked}
         for row in ranked:
             if len(picked) >= 3:
                 break
-            slug = str(getattr(row, "slug"))
-            if slug in seen or str(getattr(row, "category", "")) != item.category:
+            slug = row.slug
+            if slug in seen or row.category != item.category:
                 continue
             picked.append(row)
             seen.add(slug)
@@ -528,9 +516,7 @@ async def mark_used(
         )
     ).scalar_one_or_none()
     if already is None:
-        db.add(
-            ToolboxItemUse(tenant_id=tenant_id, item_id=item_id, actor_key=actor)
-        )
+        db.add(ToolboxItemUse(tenant_id=tenant_id, item_id=item_id, actor_key=actor))
         await db.commit()
     count = int(
         (
@@ -633,12 +619,12 @@ async def admin_list_items(
                 .where(ToolboxItemUse.tenant_id == tenant_id)
                 .group_by(ToolboxItemUse.item_id)
             )
-        ).all()
+        )
+        .tuples()
+        .all()
     )
     return {
-        "data": [
-            {**_item_dict(item), "used_count": int(counts.get(item.id, 0))} for item in rows
-        ]
+        "data": [{**_item_dict(item), "used_count": int(counts.get(item.id, 0))} for item in rows]
     }
 
 
@@ -700,9 +686,7 @@ async def update_item(
     tenant_id = require_tenant_id()
     item = (
         await db.execute(
-            select(ToolboxItem).where(
-                ToolboxItem.id == item_id, ToolboxItem.tenant_id == tenant_id
-            )
+            select(ToolboxItem).where(ToolboxItem.id == item_id, ToolboxItem.tenant_id == tenant_id)
         )
     ).scalar_one_or_none()
     if item is None:
@@ -712,7 +696,9 @@ async def update_item(
     if "slug" in data and data["slug"] is not None:
         slug = str(data["slug"]).strip().lower()
         if not _SLUG_RE.match(slug):
-            raise HTTPException(status_code=422, detail="slug 只能是小写字母、数字、连字符（2-40 位）")
+            raise HTTPException(
+                status_code=422, detail="slug 只能是小写字母、数字、连字符（2-40 位）"
+            )
         if slug != item.slug:
             taken = (
                 await db.execute(
@@ -754,12 +740,8 @@ async def delete_item(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     tenant_id = require_tenant_id()
-    item = (
-        await db.execute(
-            select(ToolboxItem).where(
-                ToolboxItem.id == item_id, ToolboxItem.tenant_id == tenant_id
-            )
-        )
+    item = await db.execute(
+        select(ToolboxItem).where(ToolboxItem.id == item_id, ToolboxItem.tenant_id == tenant_id)
     )
     row = item.scalar_one_or_none()
     if row is None:

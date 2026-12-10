@@ -508,30 +508,23 @@ async def _toolbox_link_map(
     db: AsyncSession, tenant_id: object, topics: list[ForumTopic]
 ) -> dict[int, ToolboxLinkOut]:
     """列表里挂在哪条工具上的帖子，一次查出 slug/名字/分类，不为每帖打一轮库。"""
-    ids = {
-        int(t.toolbox_item_id)
-        for t in topics
-        if getattr(t, "toolbox_item_id", None)
-    }
+    ids = {int(t.toolbox_item_id) for t in topics if getattr(t, "toolbox_item_id", None)}
     if not ids:
         return {}
     rows = (
-        (
-            await db.execute(
-                select(
-                    ToolboxItem.id,
-                    ToolboxItem.slug,
-                    ToolboxItem.name,
-                    ToolboxItem.category,
-                ).where(
-                    ToolboxItem.tenant_id == tenant_id,
-                    ToolboxItem.id.in_(ids),
-                    ToolboxItem.is_active.is_(True),
-                )
+        await db.execute(
+            select(
+                ToolboxItem.id,
+                ToolboxItem.slug,
+                ToolboxItem.name,
+                ToolboxItem.category,
+            ).where(
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.id.in_(ids),
+                ToolboxItem.is_active.is_(True),
             )
         )
-        .all()
-    )
+    ).all()
     return {
         int(row.id): ToolboxLinkOut(
             slug=str(row.slug), name=str(row.name), category=str(row.category)
@@ -953,11 +946,7 @@ async def list_topics(
             if sort == "hot"
             else (
                 desc(ForumTopic.is_pinned),
-                desc(
-                    _helpful_count() * 3
-                    + ForumTopic.reply_count * 2
-                    + ForumTopic.view_count
-                ),
+                desc(_helpful_count() * 3 + ForumTopic.reply_count * 2 + ForumTopic.view_count),
                 desc(ForumTopic.last_reply_at),
             )
             if sort == "useful"
@@ -1107,11 +1096,7 @@ async def board_stats(
     if not include_inactive:
         board_filter = board_filter.where(ForumBoard.is_active.is_(True))
     boards = (
-        (
-            await db.execute(
-                board_filter.order_by(ForumBoard.sort_order, ForumBoard.id)
-            )
-        )
+        (await db.execute(board_filter.order_by(ForumBoard.sort_order, ForumBoard.id)))
         .scalars()
         .all()
     )
@@ -1541,33 +1526,23 @@ async def create_topic(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
     toolbox_item_id = payload.toolbox_item_id
-    box_item_name: str | None = None
     if toolbox_item_id is not None:
-        box_row = (
-            await db.execute(
-                select(ToolboxItem.id, ToolboxItem.name).where(
-                    ToolboxItem.id == toolbox_item_id,
-                    ToolboxItem.tenant_id == tenant_id,
-                    ToolboxItem.is_active.is_(True),
-                )
+        active_item_id = await db.scalar(
+            select(ToolboxItem.id).where(
+                ToolboxItem.id == toolbox_item_id,
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.is_active.is_(True),
             )
-        ).first()
-        if box_row is None:
+        )
+        if active_item_id is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="工具条目不存在或已下线"
             )
-        box_item_name = box_row.name
     board_slug = payload.board_slug
     # 工具页开的讨论默认落在「资源与工具」板：从工具来的问题不该散到其他版块。
-    if (
-        toolbox_item_id is not None
-        and payload.board_id is None
-        and board_slug is None
-    ):
+    if toolbox_item_id is not None and payload.board_id is None and board_slug is None:
         board_slug = "tools"
-    board = await _resolve_board(
-        db, tenant_id, board_id=payload.board_id, board_slug=board_slug
-    )
+    board = await _resolve_board(db, tenant_id, board_id=payload.board_id, board_slug=board_slug)
     # 新库上「资源与工具」可能还没播种：工具来的讨论等不起一次自动归类。
     if board is None and toolbox_item_id is not None and payload.board_id is None:
         await ensure_default_forum_boards(db, tenant_id)
@@ -1606,9 +1581,7 @@ async def create_topic(
         if link_count > ANON_LINK_LIMIT:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    f"匿名推荐最多带 {ANON_LINK_LIMIT} 个链接；要贴一整套书签，先登录再发。"
-                ),
+                detail=(f"匿名推荐最多带 {ANON_LINK_LIMIT} 个链接；要贴一整套书签，先登录再发。"),
             )
     assessment = assess_text(
         payload.title,
