@@ -49,9 +49,10 @@ internal suspend fun JournalApi.topics(query: String, sort: String, page: Int): 
 
 internal suspend fun JournalApi.topic(id: Long): Topic = Topic.from(JSONObject(read("forum/topics/$id")))
 
-internal suspend fun JournalApi.replies(id: Long, before: Long? = null): ReplyPage {
+internal suspend fun JournalApi.replies(id: Long, before: Long? = null, focus: Long? = null): ReplyPage {
     val params = mutableMapOf("limit" to "30")
     before?.let { params["before_id"] = it.toString() }
+    focus?.let { params["focus_id"] = it.toString() }
     val response = readPayload("forum/topics/$id/replies", params)
     val next = if (response.headers["X-Has-More"] == "1") {
         requireNotNull(response.headers["X-Next-Before-Id"]?.toLongOrNull()?.takeIf { it > 0 && it != before })

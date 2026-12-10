@@ -156,12 +156,16 @@ private fun RegistrationForm(api: JournalApi, policy: RegistrationPolicy, toLogi
 }
 
 @Composable
-internal fun RecoveryScreen(api: JournalApi, toLogin: () -> Unit) {
+internal fun RecoveryScreen(api: JournalApi, toLogin: () -> Unit, mailToken:String?=null) {
     var reset by rememberSaveable { mutableStateOf(false) }
     var sent by rememberSaveable { mutableStateOf(false) }
     var done by rememberSaveable { mutableStateOf(false) }
     var email by rememberSaveable { mutableStateOf("") }
     var link by remember { mutableStateOf("") }
+    LaunchedEffect(mailToken) { if(mailToken!=null) {
+        reset=true
+        link="$SITE/reset-password?token="+java.net.URLEncoder.encode(mailToken,"UTF-8")
+    } }
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }

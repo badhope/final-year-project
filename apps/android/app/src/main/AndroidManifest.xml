@@ -4,11 +4,51 @@
         android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules" android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Rubbish" android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="rubbish.argjiemi.cn" />
+                <data android:pathPrefix="/catalog" />
+                <data android:pathPrefix="/forum" />
+                <data android:pathPrefix="/review" />
+                <data android:pathPrefix="/submissions" />
+                <data android:pathPrefix="/workbench" />
+                <data android:pathPrefix="/editor" />
+                <data android:pathPrefix="/admin" />
+                <data android:pathPrefix="/moderation" />
+                <data android:pathPrefix="/messages" />
+                <data android:pathPrefix="/guide" />
+                <data android:pathPrefix="/privacy" />
+                <data android:pathPrefix="/me" />
+                <data android:pathPrefix="/toolbox" />
+                <data android:pathPrefix="/levels" />
+                <data android:pathPrefix="/fields" />
+                <data android:pathPrefix="/tags" />
+                <data android:pathPrefix="/collections" />
+                <data android:pathPrefix="/series" />
+                <data android:pathPrefix="/library" />
+                <data android:pathPrefix="/search" />
+                <data android:pathPrefix="/u/" />
+                <data android:pathPrefix="/issues" />
+                <data android:pathPrefix="/explore" />
+                <data android:pathPrefix="/hot" />
+                <data android:pathPrefix="/about" />
+                <data android:pathPrefix="/status" />
+                <data android:pathPrefix="/invite" />
+                <data android:pathPrefix="/accessibility" />
+                <data android:pathPrefix="/verify-email" />
+                <data android:pathPrefix="/restore-account" />
+                <data android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/forgot-password" />
+                <data android:pathPrefix="/login" />
+                <data android:pathPrefix="/register" />
             </intent-filter>
         </activity>
     </application>

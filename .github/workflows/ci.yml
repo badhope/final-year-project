@@ -44,7 +44,13 @@ jobs:
         run: uv run ruff check .
       - name: Format
         run: uv run ruff format --check .
-      - name: Type check
+      - name: Check native Android and website parity
+        # The Android catalogue and route tests are built from this same frontend/backend tree.
+        run: |
+          uv run python ../android/sync/sync_contract.py --check
+          uv run python ../android/sync/sync_guides.py --check
+          uv run python ../android/sync/sync_routes.py --check
+      - name: Backend type check
         run: >
           uv run mypy app
           --exclude 'app/domain/submission'
@@ -53,6 +59,20 @@ jobs:
           --exclude 'app/interfaces/http/review'
       - name: Tests
         run: uv run pytest -q -n auto
+
+  android:
+    name: Native Android
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: bash gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleDebugAndroidTest
 
   migrations:
     name: Migrations and RLS

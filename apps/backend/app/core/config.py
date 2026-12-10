@@ -153,6 +153,16 @@ class Settings(BaseSettings):
     # Expected origin for WebAuthn ceremonies. Must match the origin
     # the browser sends — typically the SPA base URL (e.g. "http://localhost:5173").
     webauthn_origin: str = "http://localhost:5173"
+    # An operator can opt in its signed Android app after publishing Digital Asset Links.
+    webauthn_android_cert_sha256: str = ""
+
+    @field_validator("webauthn_android_cert_sha256")
+    @classmethod
+    def validate_android_cert(cls, value: str) -> str:
+        digest = value.strip().replace(":", "").lower()
+        if digest and (len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest)):
+            raise ValueError("Expected a SHA-256 signing certificate fingerprint")
+        return digest
 
     # --- Admin 2FA policy ---
     # When True, callers reaching /api/admin/* must have TOTP enabled

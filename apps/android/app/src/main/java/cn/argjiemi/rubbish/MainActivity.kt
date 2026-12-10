@@ -25,10 +25,21 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private var openedLink by mutableStateOf<String?>(null)
+    private fun receive(linkIntent: Intent?) {
+        if (linkIntent?.action != Intent.ACTION_VIEW) return
+        val address = linkIntent.dataString ?: return
+        if (address.length > 4096 || nativeLink(address) == null) return
+        openedLink = address
+        // The link is consumed in memory. Keep the launch intent's task and lifecycle metadata.
+        setIntent(Intent(linkIntent).apply { data = null })
+    }
+    override fun onNewIntent(intent:Intent) { super.onNewIntent(intent); receive(intent) }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { JournalApp() }
+        receive(intent)
+        setContent { JournalApp(incoming=openedLink,consumed={openedLink=null}) }
     }
 }
 
@@ -57,7 +68,7 @@ fun openBrowser(context: Context, url: String) {
 }
 
 @Composable
-fun JournalApp(model: ReaderModel = viewModel()) {
+fun JournalApp(model: ReaderModel = viewModel(),incoming:String?=null,consumed:()->Unit={}) {
     var palette by remember { mutableStateOf(model.library.palette()) }
     JournalTheme(palette) {
         val api = model.api
@@ -69,7 +80,7 @@ fun JournalApp(model: ReaderModel = viewModel()) {
                 }
             }
         } else {
-            JournalNavigation(api, model.library, palette) { value -> palette = value; model.library.setPalette(value) }
+            JournalNavigation(api, model.library, palette,incoming,consumed) { value -> palette = value; model.library.setPalette(value) }
         }
     }
 }

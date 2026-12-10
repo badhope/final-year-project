@@ -195,7 +195,7 @@ class NativeFeaturesTest {
         assertEquals("topic/9", nativeLink("$SITE/forum/9"))
         assertEquals("paper/7", nativeLink("$SITE/catalog/7"))
         assertNull(nativeLink("$SITE/catalog/7?p=1"))
-        assertNull(nativeLink("$SITE/forum/9#reply-41"))
+        assertEquals("topic/9/41",nativeLink("$SITE/forum/9#reply-41"))
         assertNull(nativeLink("https://reader.example/forum/9"))
     }
 }

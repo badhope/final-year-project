@@ -149,7 +149,7 @@ fun summaryText(raw: String) = raw.replace(Regex("""\*\*([^*]+)\*\*"""), "$1").t
 
 @Composable
 fun DetailScreen(api: JournalApi, id: Long, account: Account?, saved: Boolean,
-                 onRead: () -> Unit, onSignIn: () -> Unit, onBookmark: (Paper) -> Unit) {
+                 onRead: () -> Unit, onSignIn: () -> Unit, onBookmark: (Paper) -> Unit, open:(String)->Unit={}) {
     var retry by remember { mutableIntStateOf(0) }
     val data = readResult(id, retry) { api.paper(id) }
     val context = LocalContext.current
@@ -160,6 +160,7 @@ fun DetailScreen(api: JournalApi, id: Long, account: Account?, saved: Boolean,
             is ResultState.Failed -> Failure(data.error, onSignIn) { retry++ }
             is ResultState.Ready -> {
                 val p = data.value
+                RecordPaperView(api,id,account?.uid)
                 Text(listOf(p.section, p.discipline, p.year).filter(String::isNotEmpty).joinToString("  ·  "),
                     style=MaterialTheme.typography.labelLarge, color=MaterialTheme.colorScheme.primary)
                 Text(p.title, style=MaterialTheme.typography.headlineMedium, fontWeight=FontWeight.Bold,
@@ -170,28 +171,37 @@ fun DetailScreen(api: JournalApi, id: Long, account: Account?, saved: Boolean,
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Button(onClick=onRead) { Text("阅读正文") }
                     OutlinedButton(onClick={ if (account == null) onSignIn() else onBookmark(p) }) {
-                        Text(if (saved) "移出书架" else "加入书架")
+                        Text(if (saved) "移出本机书架" else "加入本机书架")
                     }
                 }
+                if (account != null) CloudLibrary(api,id,account.uid,open)
+                if (p.section==Section.Essays.label) TextButton({open("margins/$id")}) {Text("作品页边讨论")}
                 if (p.abstract.isNotBlank()) {
                     HorizontalDivider()
                     Text("作者摘要", style=MaterialTheme.typography.titleMedium, modifier=Modifier.semantics { heading() })
                     Text(summaryText(p.abstract), style=MaterialTheme.typography.bodyLarge)
                 }
                 TextButton(onClick={ shareLink(context, p.title, "$SITE/catalog/$id") }) { Text("分享作品") }
-                TextButton(onClick={ openBrowser(context, "$SITE/catalog/$id") }) { Text("在官网查看作品") }
+                TextButton(onClick={ open("space/paper/$id") }) { Text("评论、引用与作品记录") }
+                TextButton(onClick={ open("space/lists/$id") }) { Text("书单与连载") }
             }
         }
     }
 }
 
 @Composable
-fun ShelfScreen(account: Account?, books: List<Bookmark>, open: (Long) -> Unit, signIn: () -> Unit) {
+fun ShelfScreen(account: Account?, books: List<Bookmark>, open: (Long) -> Unit, signIn: () -> Unit, navigate:(String)->Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding=PaddingValues(20.dp)) {
         item { Masthead("我的书架", "RUBBISH  /  收藏") }
+        if(account!=null) item {
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                TextButton({navigate(siteRoute("GET","reading-lists"))}) {Text("我的云书单")}
+                TextButton({navigate(siteRoute("GET","reader/history"))}) {Text("最近阅读")}
+            }
+        }
         when {
             account == null -> item { Notice("登录后，可以把打算细读的作品收入本机书架。", "登录", signIn) }
-            books.isEmpty() -> item { Notice("书架还是空的。在作品详情中点「加入书架」，就能从这里继续读。") }
+            books.isEmpty() -> item { Notice("本机书架还是空的。在作品详情中点「加入本机书架」，就能从这里继续读。") }
             else -> {
                 item { Text("本机已收藏 ${books.size} 篇", Modifier.padding(vertical=14.dp), style=MaterialTheme.typography.labelMedium) }
                 items(books, key=Bookmark::id) { book ->

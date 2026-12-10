@@ -70,6 +70,10 @@ fun LoginScreen(api: JournalApi, register: () -> Unit, recover: () -> Unit, done
         if (pending != null) TextButton(onClick={ pending=null; code=""; error="" }, enabled=!busy) { Text("返回账号登录") }
         else {
             HorizontalDivider()
+            OtherSignIn(api,identifier) { result -> when(result) {
+                is LoginResult.Challenge -> {pending=result.pending;password="";code=""}
+                LoginResult.SignedIn -> done()
+            } }
             TextButton(onClick=register, enabled=!busy) { Text("注册期刊账号") }
             TextButton(onClick=recover, enabled=!busy) { Text("找回密码") }
         }
@@ -78,7 +82,7 @@ fun LoginScreen(api: JournalApi, register: () -> Unit, recover: () -> Unit, done
 
 @Composable
 fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePalette: (String) -> Unit,
-                  onSignIn: () -> Unit, openDesk: () -> Unit, openAgreement: () -> Unit) {
+                  onSignIn: () -> Unit, openDesk: () -> Unit, openAgreement: () -> Unit, open:(String)->Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
@@ -106,6 +110,11 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
         }
         HorizontalDivider()
         TextButton(onClick=openDesk) { Text("投稿与审稿工作台") }
+        if (account!=null) {
+            TextButton({open("space/account")}) {Text("资料与账号安全")}
+            TextButton({open("space/inbox")}) {Text("消息与通知")}
+            TextButton({open("space/growth")}) {Text("贡献、等级与兑换")}
+        }
         TextButton(onClick=openAgreement) { Text("隐私政策及用户协议") }
         if (account != null) OutlinedButton(enabled=!leaving, onClick={
             leaving=true

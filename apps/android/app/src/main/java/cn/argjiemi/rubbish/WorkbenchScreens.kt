@@ -16,17 +16,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Unit, openSubmission: (Long) -> Unit) {
+internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Unit, open: (String) -> Unit, startReview:Boolean=false) {
     if (account == null) {
         Column(Modifier.fillMaxSize().padding(20.dp)) { Notice("登录后查看自己的投稿和审稿任务。", "登录", login) }
         return
     }
-    val context = LocalContext.current
-    var review by rememberSaveable(account.uid) { mutableStateOf(false) }
+    var review by rememberSaveable(account.uid,startReview) { mutableStateOf(startReview) }
     var page by rememberSaveable(account.uid) { mutableIntStateOf(1) }
     var revision by remember { mutableIntStateOf(0) }
-    val roles = readResult(account.uid, revision) { api.canReview() }
-    val reviewer = (roles as? ResultState.Ready)?.value == true
+    val roles = readResult(account.uid, revision) { api.siteIdentity(account.uid) }
+    val who = (roles as? ResultState.Ready)?.value
+    val reviewer = who?.allows("reviewer")==true
     val list = if (!review || !reviewer) readResult(page, revision) { api.mySubmissions(page) } else null
     val desk = if (review && reviewer) readResult(account.uid, revision) { api.reviewDesk() } else null
     val listState = key(review, page) { rememberLazyListState() }
@@ -40,14 +40,18 @@ internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Un
                 TextButton(onClick = { revision++ }) { Text("刷新") }
             }
             if (roles is ResultState.Failed) Notice("暂时无法读取审稿权限。", "重试", { revision++ })
+            if (who!=null && (who.allows("editor") || who.allows("economy"))) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                if (who.allows("editor")) OutlinedButton({open("editor")}) {Text("编辑工作台")}
+                OutlinedButton({open("manage")}) {Text("管理后台")}
+            }
         }
         if (list != null) {
-            item { OutlinedButton(onClick = { openBrowser(context, "$SITE/submissions/new") }) { Text("在官网提交新稿") } }
+            item { OutlinedButton(onClick = { open("studio/new") }) { Text("提交新稿") } }
             if (list is ResultState.Ready) {
                 val data = list.value
                 if (data.items.isEmpty()) item { Notice("还没有投稿记录。") }
                 items(data.items, key = { "submission-${it.id}" }) { item ->
-                    Column(Modifier.fillMaxWidth().clickable { openSubmission(item.id) }.padding(vertical = 10.dp),
+                    Column(Modifier.fillMaxWidth().clickable { open("submission/${item.id}") }.padding(vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(workflowStatus(item.status), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         Text(item.title, style = MaterialTheme.typography.titleMedium)
@@ -59,12 +63,13 @@ internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Un
             } else item { LoadResult(list, "正在读取投稿…", { revision++ }, login) {} }
         }
         if (desk != null) {
-            item { OutlinedButton(onClick = { openBrowser(context, "$SITE/review?tab=assignments") }) { Text("到官网处理审稿") } }
+            item { OutlinedButton(onClick = { open("space/reviewer") }) { Text("互评中心") } }
             if (desk is ResultState.Ready) {
                 listOf("待审" to desk.value.pending, "已审" to desk.value.completed).forEach { (label, tasks) ->
                     item { Text("$label（${tasks.size}）", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge) }
                     items(tasks, key = { "review-${it.id}" }) { task ->
-                        Text(task.title, style = MaterialTheme.typography.titleMedium)
+                        Text(task.title, Modifier.fillMaxWidth().clickable { open("assignment/${task.id}") }.padding(vertical=10.dp),
+                            style = MaterialTheme.typography.titleMedium)
                         Text(listOf(workflowStatus(task.status), task.due).filter(String::isNotBlank).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall)
                         HorizontalDivider()
@@ -76,8 +81,7 @@ internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Un
 }
 
 @Composable
-internal fun SubmissionScreen(api: JournalApi, id: Long, account: Account?, login: () -> Unit) {
-    val context = LocalContext.current
+internal fun SubmissionScreen(api: JournalApi, id: Long, account: Account?, login: () -> Unit, open: (String) -> Unit) {
     var revision by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -90,7 +94,20 @@ internal fun SubmissionScreen(api: JournalApi, id: Long, account: Account?, logi
                 Text("摘要", style = MaterialTheme.typography.titleMedium)
                 remember(item.abstract) { NativeMarkdown.blocks(item.abstract) }.forEach { BlockText(it) }
             }
-            OutlinedButton(onClick = { openBrowser(context, "$SITE/submissions?submission=$id") }) { Text("到官网处理此稿件") }
+            if (item.status in editableStatuses) OutlinedButton(onClick = { open("studio/$id") }) { Text("编辑稿件") }
+            if (item.status in revisionStatuses) Button(onClick = { open("revision/$id") }) { Text("提交修改稿") }
+            ManuscriptDownloadButtons(id,open,source=true)
+            OutlinedButton(onClick = { open("space/creator/$id") }) { Text("版本、附件与评审回应") }
+        }
+    }
+}
+
+@Composable
+internal fun ManuscriptDownloadButtons(submission:Long,open:(String)->Unit,source:Boolean=false) {
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        for(format in if(source) listOf("pdf","docx","md") else listOf("pdf","docx")) {
+            TextButton({open(siteRoute("GET","submissions/{submission_id}/files",
+                org.json.JSONObject().put("submission_id",submission).put("format",format)))}) {Text("保存 "+format.uppercase())}
         }
     }
 }

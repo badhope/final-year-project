@@ -1,0 +1,323 @@
+# A section is key | title | minimum role. Each action is a website operation and its native label.
+[discover|发现与动态|public]
+GET catalog | 浏览或筛选作品
+GET explore/overview | 社区概览
+GET explore/first-lines | 从首句挑一篇
+GET explore/hot | 热门作品与讨论
+GET search | 全站搜索
+GET explore/following | 关注动态 | member
+GET recommendations/me | 为我推荐 | member
+GET announcements/active | 站点公告
+[issues|合集、学科与标签|public]
+GET catalog/volumes/stats | 卷期目录
+GET catalog/structure | 分区与合集
+GET catalog/facets | 按标签筛选
+GET catalog/disciplines | 全部学科
+GET catalog/disciplines/{slug} | 学科详情
+GET catalog/stats | 文库统计
+GET catalog/updates | 最近更新
+GET catalog/editorial | 编辑精选
+[paper|作品与读者互动|public]
+POST reader/history/{resource_id} | 加入最近阅读 | member
+GET catalog/{resource_id}/related | 相关作品
+GET catalog/{resource_id}/reviews | 公开评审
+GET catalog/{resource_id}/history | 版本记录
+GET comments | 作品评论
+POST comments | 写评论 | member
+POST comments/{comment_id}/response | 作者回应 | member
+DELETE comments/{comment_id} | 删除评论 | member
+GET catalog/{resource_id}/claim-status | 查询认领 | member
+POST catalog/{resource_id}/claim | 认领作者身份 | member
+POST catalog/{resource_id}/appeal | 提交作品申诉 | member
+POST catalog/feedback | 反馈作品问题 | member
+GET catalog/feedback/board | 作品反馈板
+GET catalog/appeals/mine | 我的申诉 | member
+GET catalog/{resource_id}/file | 下载作品原件
+GET catalog/{resource_id}/export | 导出引用
+GET doi/{resource_id}/status | DOI 登记状态 | member
+[toolbox|工具库|public]
+GET toolbox | 浏览与筛选工具
+GET toolbox/{slug} | 工具详情
+POST toolbox/items/{item_id}/used | 标记用过 | member
+[lists|书单、连载与订阅|public]
+GET reading-lists/public | 公开书单与连载
+GET reading-lists/{list_id} | 打开书单
+GET reading-lists | 我的书单 | member
+GET reading-lists/subscribed | 订阅的书单 | member
+POST reading-lists | 建立书单或连载 | member
+PATCH reading-lists/{list_id} | 编辑书单 | member
+DELETE reading-lists/{list_id} | 删除书单 | member
+GET reading-lists/{list_id}/subscription | 查看订阅状态 | member
+POST reading-lists/{list_id}/subscribe | 订阅书单 | member
+DELETE reading-lists/{list_id}/subscribe | 取消订阅 | member
+POST reading-lists/{list_id}/items | 加入作品 | member
+DELETE reading-lists/{list_id}/items/{resource_id} | 移出作品 | member
+[following|作者与学科关注|public]
+GET users/{username}/public | 作者主页
+GET users/me/following/authors | 关注的作者 | member
+GET users/me/subscriptions/disciplines | 订阅的学科 | member
+GET authors/{author_name}/follow | 作者关注状态
+POST authors/{author_name}/follow | 关注作者 | member
+DELETE authors/{author_name}/follow | 取消关注作者 | member
+GET disciplines/{discipline}/subscribe | 学科订阅状态
+POST disciplines/{discipline}/subscribe | 订阅学科 | member
+DELETE disciplines/{discipline}/subscribe | 取消订阅学科 | member
+[reading|阅读历史与文件|member]
+GET reader/history | 阅读记录
+GET reader/history/{resource_id}/progress | 阅读进度
+PUT reader/history/{resource_id}/progress | 保存阅读位置
+DELETE reader/history/{resource_id} | 移除阅读记录
+GET reader/file-assets | 我的阅读文件 | admin
+POST reader/file-assets | 添加阅读文件 | admin
+GET reader/file-assets/{file_asset_id} | 下载阅读文件 | admin
+DELETE reader/file-assets/{file_asset_id} | 删除阅读文件 | admin
+[community|论坛版块与互动|public]
+GET forum/topics | 按版块浏览主题
+POST forum/topics | 发表关联作品的讨论 | member
+GET forum/boards | 论坛版块
+GET forum/search/replies | 搜索回复
+GET forum/topics/bookmarks | 收藏的讨论 | member
+GET forum/topics/{topic_id}/related | 相关讨论
+GET forum/topics/{topic_id}/follow | 主题关注状态 | member
+POST forum/topics/{topic_id}/follow | 关注讨论 | member
+DELETE forum/topics/{topic_id}/follow | 取消关注讨论 | member
+POST forum/topics/{topic_id}/follow/read | 标为已读 | member
+POST forum/reactions/toggle | 表态或收藏 | member
+PATCH forum/topics/{topic_id}/edit | 编辑自己的主题 | member
+PATCH forum/topics/{topic_id}/replies/{reply_id} | 编辑自己的回复 | member
+DELETE forum/topics/{topic_id}/replies/{reply_id} | 删除回复 | member
+DELETE forum/topics/{topic_id} | 删除主题 | member
+POST forum/topics/{topic_id}/invite | 邀请回答 | member
+POST forum/topics/{topic_id}/accept/{reply_id} | 采纳回答 | member
+POST forum/reports | 举报帖子或回复 | member
+POST forum/content-reports | 举报内容 | member
+GET forum/starter | 新人讨论 | member
+POST forum/starter/claim | 领取新人讨论 | member
+GET forum/credit/me | 我的论坛记录 | member
+POST media/images | 上传插图 | member
+[inbox|消息|member]
+GET notifications | 收件箱
+GET notifications/unread-count | 未读消息
+PATCH notifications/{notification_id}/read | 标记已读
+PATCH notifications/read-all | 全部标记已读
+DELETE notifications/{notification_id} | 删除消息
+GET users/me/notification-preferences | 消息偏好
+PATCH users/me/notification-preferences | 修改消息偏好
+[account|账号与安全|member]
+GET auth/me | 账号资料与角色
+PATCH users/me | 编辑公开资料
+PATCH auth/me/orcid | 关联 ORCID
+POST users/me/password | 修改密码
+GET users/me/export | 导出个人数据
+POST auth/revoke-all | 注销全部会话
+DELETE users/me | 申请注销账号
+GET auth/2fa/status | 两步验证状态
+POST auth/2fa/setup | 设置两步验证
+POST auth/2fa/verify-setup | 确认验证器
+POST auth/2fa/disable | 停用两步验证
+POST auth/2fa/backup-codes/regenerate | 更新恢复码
+GET auth/webauthn/credentials | 已登记的通行密钥
+DELETE auth/webauthn/credentials/{credential_id} | 移除通行密钥
+[verification|邮件验证与账户恢复|public]
+POST auth/verify-email | 验证邮箱
+POST auth/resend-verification | 重发验证邮件
+POST users/me/restore | 恢复待注销账号
+[growth|贡献与角色申请|public]
+GET gamification/shop/items | 查看兑换目录
+POST gamification/shop/items/{item_id}/purchase | 使用贡献值兑换 | member
+GET gamification/shop/purchases | 我的兑换记录 | member
+POST gamification/wallet/unlock-accent | 解锁自定义配色 | member
+GET gamification/ladder | 成长规则
+GET gamification/levels/{level} | 等级权益
+GET gamification/users/{user_id}/level | 成员等级
+GET gamification/me | 我的贡献 | member
+GET gamification/wallet | 我的经验 | member
+POST gamification/wallet/checkin | 每日签到 | member
+POST gamification/profile/look | 修改个人装扮 | member
+GET gamification/applications/me | 我的角色申请 | member
+POST gamification/applications | 提交角色申请 | member
+GET gamification/github/star | GitHub 关联状态 | member
+POST gamification/github/star | 核对 GitHub 关联 | member
+POST gamification/onboarding/community | 社区入门 | member
+POST gamification/onboarding/author | 作者入门 | member
+[creator|创作中心|member]
+GET submissions/{submission_id}/timeline | 稿件时间线
+GET submissions/{submission_id}/reports | 本稿评审意见
+DELETE submissions/draft | 删除云草稿
+POST ingest/parse | 从文本导入投稿资料
+GET quality/rubric | 作品评价标准
+GET quality/form | 查看评价表
+GET me/creator | 创作概览
+GET me/resources/{resource_id}/analytics | 作品数据
+GET submissions/me/workbench | 投稿动态
+GET submissions/{submission_id}/versions | 稿件版本
+GET submissions/{submission_id}/versions/{version}/diff | 对比修改
+GET submissions/{submission_id}/versions/{version}/file | 下载该版原稿
+PUT submissions/{submission_id}/versions/{version}/file | 为该版补传原件
+GET submissions/{submission_id}/files | 保存稿件文件
+GET submissions/{submission_id}/files/{filename} | 下载稿件附件
+PUT submissions/{submission_id}/response | 回复评审意见
+PUT submissions/{submission_id}/rework-response | 回应逐条修改要求
+POST submissions/{submission_id}/withdraw | 撤回稿件
+DELETE submissions/{submission_id} | 删除待处理的投稿
+POST submissions/{submission_id}/cover | 上传封面
+PUT submissions/{submission_id}/cover | 设置封面
+POST submissions/convert-preview | 识别稿件为正文
+POST submissions/source-preview/pages | 查看原件页数
+POST submissions/studio-pdf | 导出排版预览
+GET review/public-expertise | 互评团队专长 | public
+[reviewer|互评中心|reviewer]
+GET review/assignments/me | 全部评审任务
+GET review/board | 可认领的互评
+POST review/board/{submission_id}/interest | 表示愿意互评
+GET review/conflicts/me | 我的利益冲突声明
+PUT review/conflicts/me | 更新利益冲突声明
+GET review/assignments/{assignment_id}/submission | 匿名审稿稿件
+GET review/reports/{report_id}/attachments/{attachment_index} | 下载报告附件
+POST review/reports/{report_id}/attachments | 补传批注附件
+DELETE review/assignments/{assignment_id}/draft | 删除本轮评审草稿
+[editor|编辑工作台|editor]
+GET editor/workbench | 编辑待办
+GET admin/editor/today | 今日编辑工作
+GET editor/workbench/reports | 收到的评审报告
+GET editor/workbench/reviewers | 评审人目录
+GET submissions/triage | 初审队列
+POST submissions/{submission_id}/triage | 提交初审决定
+GET submissions/pending | 待处理稿件
+GET submissions/overview | 投稿概览
+GET submissions | 稿件清单
+PUT submissions/{submission_id}/anonymized-file | 设置匿名评审文件
+GET submissions/reviewer-candidates | 匹配评审人
+GET submissions/{submission_id}/assignments | 稿件的评审邀请
+POST submissions/{submission_id}/assignments | 指派评审人
+DELETE submissions/{submission_id}/assignments/{assignment_id} | 撤销邀请
+POST review/submissions/{submission_id}/assign | 安排本轮互评
+GET review/submissions/{submission_id}/matrix | 查看评审分歧
+POST review/submissions/{submission_id}/adjudicate | 安排仲裁 | editor
+POST editor/workbench/conflicts | 检查利益冲突
+POST editor/workbench/batch-assign | 按所选稿件分派互评
+POST editor/workbench/auto-assign | 为所选作品匹配互评人
+POST editor/workbench/remind | 发送审稿提醒
+GET editor/workbench/email-digest/records | 发送记录
+POST editor/workbench/email-digest/records/{record_id}/retry | 重发指定通知
+GET review/calibration | 审稿尺度校准
+GET review/calibration/samples | 校准样例
+POST review/calibration/samples | 添加校准样例
+PATCH submissions/{submission_id}/decision | 最终裁决 | chief
+POST submissions/{submission_id}/rework | 要求修改 | editor
+POST submissions/{submission_id}/waive-review | 记录豁免评审 | chief
+[issueplan|期刊编排与导出|editor]
+GET export/preflight | 导出前核对
+GET export/documents | 导出文稿
+GET export/issue | 导出卷期
+POST export/documents/jobs | 创建文稿导出任务
+POST export/issue/jobs | 创建卷期导出任务
+GET export/jobs/{job_id} | 导出进度
+GET export/jobs/{job_id}/download | 保存导出成品
+GET admin/releases/issues | 卷期计划 | editor
+GET admin/releases/manifests | 发布清单 | editor
+GET admin/releases/latest | 最近发布 | editor
+POST admin/releases/check | 核对发布清单 | editor
+POST admin/releases/approve | 审批卷期 | admin
+POST admin/releases/publish | 发布卷期 | admin
+POST admin/releases/rollback | 回退卷期 | admin
+[staffcontent|内容管理|chief]
+PATCH catalog/{resource_id} | 编辑已发表作品 | editor
+DELETE catalog/{resource_id} | 移除已发表作品 | admin
+POST catalog/disciplines | 新建学科 | admin
+PATCH catalog/disciplines/{slug} | 更新学科 | admin
+DELETE catalog/disciplines/{slug} | 删除学科 | admin
+POST catalog/disciplines/{slug}/subdisciplines | 新建细分学科 | admin
+DELETE catalog/disciplines/{slug}/subdisciplines/{sub_slug} | 移除细分学科 | admin
+GET catalog/admin/overview | 内容总览 | editor
+GET announcements | 公告管理
+POST announcements | 新建公告
+PATCH announcements/{announcement_id} | 编辑公告
+DELETE announcements/{announcement_id} | 删除公告
+GET forum/admin/boards | 版块管理
+POST forum/admin/boards | 新建版块
+PATCH forum/admin/boards/{board_id} | 修改版块
+DELETE forum/admin/boards/{board_id} | 删除版块
+PATCH forum/topics/{topic_id} | 管理帖子状态
+GET toolbox/admin/items | 工具条目管理
+POST toolbox/admin/items | 新建工具条目
+PATCH toolbox/admin/items/{item_id} | 编辑工具条目
+DELETE toolbox/admin/items/{item_id} | 删除工具条目
+GET catalog/admin/preview-assets | 预览资源状态 | admin
+POST catalog/admin/preview-assets/rebuild | 重建所选预览资源 | admin
+GET catalog/admin/appeals | 内容申诉
+PATCH catalog/admin/appeals/{appeal_id} | 审理申诉
+POST catalog/feedback/{feedback_id}/resolve | 处理作品反馈 | admin
+[moderate|人工核验与举报|chief]
+GET forum/moderation/queue | 人工核验队列
+GET forum/moderation/stats | 核验统计
+GET forum/moderation/insights | 核验趋势
+GET forum/moderation/topics/{topic_id}/events | 审核时间线
+POST forum/moderation/topics/{topic_id}/feedback | 记录核验反馈
+GET forum/moderation/settings | 核验设置
+PUT forum/moderation/settings | 修改核验设置
+GET forum/moderation/rules | 核验规则
+POST forum/moderation/topics/{topic_id}/decision | 审核此主题
+POST forum/moderation/batch | 处理所选主题
+POST forum/moderation/batch/{batch_id}/undo | 撤销本批操作
+GET forum/reports | 内容举报队列
+PATCH forum/reports/{report_id} | 处理举报
+PATCH forum/content-reports/{report_id} | 处理内容举报
+POST forum/reports/batch-dismiss | 批量处理举报
+GET admin/comments | 评论管理
+GET admin/comments/counts | 评论统计
+POST admin/comments/{comment_id}/moderate | 审核评论
+[people|成员、角色与认领|chief]
+GET admin/users | 搜索成员
+POST admin/users | 新建成员 | chief
+PATCH admin/users/{user_id}/active | 更改账号状态
+PATCH admin/users/{user_id}/admin | 设置管理员身份 | admin
+PATCH admin/users/{user_id}/areas | 编辑成员负责范围
+POST admin/users/{user_id}/roles | 授予角色
+DELETE admin/users/{user_id}/roles/{role_name} | 撤销角色
+GET admin/claims | 作品认领队列
+POST admin/claims/{claim_id}/decision | 审理认领申请
+POST admin/resources/{resource_id}/assign-owner | 分配作品归属
+PUT admin/resources/{resource_id}/authors | 修正作品署名
+PUT admin/submissions/{submission_id}/authors | 修正稿件署名
+GET gamification/admin/applications | 角色申请队列
+POST gamification/admin/applications/{application_id}/decision | 审理角色申请
+[economy|贡献值管理|economy]
+GET gamification/admin/shop/items | 兑换目录管理
+POST gamification/admin/shop/items | 添加兑换条目
+PATCH gamification/admin/shop/items/{item_id} | 修改兑换条目
+GET gamification/admin/shop/purchases | 兑换处理队列
+PATCH gamification/admin/shop/purchases/{purchase_id} | 处理兑换订单
+GET gamification/admin/coin/config | 贡献值配置
+PATCH gamification/admin/coin/rules/{reason} | 调整贡献值规则
+PATCH gamification/admin/coin/policy | 调整发放政策
+POST gamification/admin/users/{user_id}/grant | 发放贡献值 | chief
+[system|站点设置、运维与审计|chief]
+GET admin/security/status | 安全策略状态 | admin
+POST admin/security/reload | 重新载入安全策略 | admin
+GET admin/system/health | 服务状态
+GET admin/settings/site | 站点配置 | editor
+PATCH admin/settings/site | 更新站点配置
+GET admin/settings/review-mode | 审稿模式
+PATCH admin/settings/review-mode | 更改审稿模式
+POST admin/settings/invite-code | 更新邀请码 | admin
+GET admin/maintenance/email-status | 邮件服务状态
+GET admin/audit-logs | 审计记录
+GET admin/audit-logs/count | 审计统计
+GET admin/audit-logs/export | 导出审计记录
+GET admin/ops/monthly | 运维月报
+GET admin/ops/monthly/export | 导出月报
+GET admin/analytics/summary | 运营统计
+GET admin/editor-brief | 编辑简报
+[ai|个人 AI 接入|member]
+GET ai/capabilities | 接入说明
+GET ai/me | 当前接入状态
+GET ai/tokens | 我的授权令牌
+POST ai/tokens | 新建授权令牌
+PATCH ai/tokens/{token_id} | 调整令牌授权
+DELETE ai/tokens/{token_id} | 撤销令牌
+[status|站点状态与说明|public]
+GET health | 服务健康状态
+GET health/ready | 服务就绪状态
+GET capabilities | 当前站点功能
+GET modules | 已启用模块 | member

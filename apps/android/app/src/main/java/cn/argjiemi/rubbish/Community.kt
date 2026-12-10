@@ -31,14 +31,15 @@ internal fun resetToken(link: String): String? {
 data class Topic(
     val id: Long, val title: String, val body: String, val board: String, val author: String,
     val replies: Int, val question: Boolean, val locked: Boolean, val status: String, val paper: Long?,
-    val hasPassage: Boolean, val quote: String
+    val hasPassage: Boolean, val quote: String, val prefix:String="", val suffix:String=""
 ) {
     companion object {
         fun from(j: JSONObject) = Topic(j.getLong("id"), j.getString("title"), j.string("body"),
             j.string("board_path").ifEmpty { j.string("board_name") }, authorName(j), j.optInt("reply_count"),
             j.string("kind") == "question", j.optBoolean("is_locked"), j.string("moderation_status"),
             j.optLong("paper_id").takeIf { it > 0 }, j.optBoolean("has_passage"),
-            j.optJSONObject("passage")?.string("quote").orEmpty())
+            j.optJSONObject("passage")?.string("quote").orEmpty(),
+            j.optJSONObject("passage")?.string("prefix").orEmpty(),j.optJSONObject("passage")?.string("suffix").orEmpty())
     }
 }
 

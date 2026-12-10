@@ -37,7 +37,15 @@ class JournalApi(
     val account = who.asStateFlow()
 
     private fun request(path: String, params: Map<String, String> = emptyMap()): Request.Builder {
-        val url = base.newBuilder().addPathSegments(path).apply {
+        return requestParts(path.split('/'), params.entries.map { it.key to it.value })
+    }
+
+    private fun requestParts(parts: List<String>, params: List<Pair<String, String>>): Request.Builder {
+        val url = base.newBuilder().apply {
+            for (part in parts) {
+                require(part.isNotEmpty() && part != "." && part != "..") { "无效的站内地址" }
+                addPathSegment(part)
+            }
             params.forEach { (key, value) -> addQueryParameter(key, value) }
         }.build()
         return Request.Builder().url(url).header("Accept", "application/json, text/markdown")
@@ -63,7 +71,7 @@ class JournalApi(
                         val text = response.use {
                             val raw = it.body?.string().orEmpty()
                             if (!it.isSuccessful) {
-                                val reason = runCatching { JSONObject(raw).opt("detail") as? String }.getOrNull().orEmpty()
+                                val reason = serviceReason(raw)
                                 throw ServiceError(it.code, reason)
                             }
                             Payload(raw, it.headers)
@@ -142,6 +150,101 @@ class JournalApi(
     internal suspend fun publicPost(path: String, body: JSONObject): String =
         execute(request(path).post(jsonBody(body)).build())
 
+    internal suspend fun operation(parts: List<String>, owner: Long?, method: String = "GET",
+                                   params: List<Pair<String, String>> = emptyList(), body: okhttp3.RequestBody? = null): Payload {
+        val before = session
+        if (before?.uid != owner) throw ServiceError(401)
+        fun build(token: Session?) = requestParts(parts, params).authorize(token).method(method, body).build()
+        val timeout = if (body is okhttp3.MultipartBody) 180 else 35
+        val result = try {
+            exchange(build(before), timeout)
+        } catch (e: ServiceError) {
+            if (e.status != 401 || before == null) throw e
+            refresh(before)
+            if (method != "GET") throw ServiceError(409, "登录凭据已更新，请核对后再提交。")
+            val next = session
+            if (next?.uid != owner) throw ServiceError(401)
+            exchange(build(next), timeout)
+        }
+        if (session?.uid != owner) throw ServiceError(401)
+        return result
+    }
+
+    private sealed interface FileResult {
+        data class Saved(val mime:String):FileResult
+        data class Redirect(val url:HttpUrl):FileResult
+    }
+
+    private val fileClient by lazy {
+        client.newBuilder().followRedirects(false).followSslRedirects(false).cookieJar(okhttp3.CookieJar.NO_COOKIES).build()
+    }
+
+    internal suspend fun download(parts: List<String>, owner: Long?, params: List<Pair<String, String>>,
+                                  target: java.io.File, method: String = "GET", body: okhttp3.RequestBody? = null,
+                                  maxBytes: Long = Long.MAX_VALUE, allowFileRedirect: Boolean = false): String {
+        val before = session
+        if (before?.uid != owner) throw ServiceError(401)
+        suspend fun stream(request:Request, redirected:Boolean): FileResult = suspendCancellableCoroutine { continuation ->
+            val call = fileClient.newCall(request).apply { timeout().timeout(180, TimeUnit.SECONDS) }
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) { continuation.resumeWithException(e) }
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        val result = response.use {
+                            if (it.code in setOf(301,302,303,307,308)) {
+                                val location=it.header("Location")?.let(request.url::resolve)
+                                if(!allowFileRedirect || redirected || location==null || !location.isHttps || location.username.isNotEmpty() || location.password.isNotEmpty() ||
+                                    (request.method!="GET" && it.code!=303)) throw IOException("文件地址不可用。")
+                                return@use FileResult.Redirect(location)
+                            }
+                            if (!it.isSuccessful) {
+                                if(redirected) throw IOException("文件下载地址已失效，请重新获取。")
+                                throw ServiceError(it.code, serviceReason(it.peekBody(2048).string()))
+                            }
+                            val data = it.body ?: throw IOException("文件为空")
+                            if (data.contentLength() > maxBytes) throw IOException("文件超出本次读取上限。")
+                            target.outputStream().use { out -> data.byteStream().use { input ->
+                                val buffer = ByteArray(32768)
+                                var size = 0L
+                                while (true) {
+                                    val n = input.read(buffer)
+                                    if (n < 0) break
+                                    size += n
+                                    if (size > maxBytes) throw IOException("文件超出本次读取上限。")
+                                    out.write(buffer,0,n)
+                                }
+                            } }
+                            FileResult.Saved(data.contentType()?.toString()?.substringBefore(';') ?: "application/octet-stream")
+                        }
+                        if (session?.uid != owner) throw ServiceError(401)
+                        continuation.resume(result)
+                    } catch (e: Exception) { continuation.resumeWithException(e) }
+                }
+            })
+        }
+        suspend fun fetch(token:Session?):String {
+            val request=requestParts(parts,params).authorize(token).header("Accept","*/*").method(method,body).build()
+            return when(val first=stream(request,false)) {
+                is FileResult.Saved -> first.mime
+                is FileResult.Redirect -> {
+                    // The API grants access before redirecting to its file store. Only the signed URL goes there.
+                    val targetRequest=Request.Builder().url(first.url).get().build()
+                    val delivered=stream(targetRequest,true) as FileResult.Saved
+                    delivered.mime
+                }
+            }
+        }
+        return try { fetch(before) } catch (e: ServiceError) {
+            if (e.status != 401 || before == null) throw e
+            refresh(before)
+            if (method != "GET") throw ServiceError(409, "登录凭据已更新，请重新确认。")
+            val next = session
+            if (next?.uid != owner) throw ServiceError(401)
+            fetch(next)
+        }
+    }
+
     internal suspend fun forumPost(path: String, body: JSONObject, owner: Long?): String {
         if (session?.uid != owner) throw ServiceError(401)
         // Forum writes also accept guests. Check an intended signed author on a protected endpoint.
@@ -160,12 +263,24 @@ class JournalApi(
     suspend fun login(identifier: String, password: String): LoginResult = authLock.withLock {
         val body = JSONObject().put("username", identifier.trim()).put("password", password)
         val response = JSONObject(execute(request("auth/login").post(jsonBody(body)).build()))
+        acceptLoginResult(response)
+    }
+
+    private suspend fun acceptLoginResult(response:JSONObject):LoginResult =
         if (response.optBoolean("two_factor_required")) {
             LoginResult.Challenge(response.getString("pending_token"))
         } else {
             save(Session.from(response))
             LoginResult.SignedIn
         }
+
+    internal suspend fun verifyEmailCode(email:String, code:String):LoginResult = authLock.withLock {
+        acceptLoginResult(JSONObject(publicPost("auth/email-code/verify",JSONObject().put("email",email.trim()).put("code",code.trim()))))
+    }
+
+    internal suspend fun finishPasskeyLogin(owner:Long?,name:String,credential:JSONObject):LoginResult = authLock.withLock {
+        if (session?.uid != owner) throw ServiceError(409,"当前登录账号已变更，请重新开始。")
+        acceptLoginResult(JSONObject(publicPost("auth/webauthn/authenticate/complete",JSONObject().put("username",name.trim()).put("credential",credential))))
     }
 
     suspend fun secondFactor(pending: String, code: String) = authLock.withLock {

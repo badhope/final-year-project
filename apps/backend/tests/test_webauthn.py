@@ -47,6 +47,17 @@ def _user(**kwargs: Any) -> SimpleNamespace:
     return SimpleNamespace(**defaults)
 
 
+def test_android_origin_requires_an_explicit_signing_certificate(monkeypatch):
+    monkeypatch.setattr(wa.settings, "webauthn_android_cert_sha256", "")
+    assert wa._expected_origins() == wa.settings.webauthn_origin
+    cert = bytes(range(32))
+    monkeypatch.setattr(wa.settings, "webauthn_android_cert_sha256", cert.hex())
+    assert wa._expected_origins() == [
+        wa.settings.webauthn_origin,
+        "android:apk-key-hash:" + _b64url(cert),
+    ]
+
+
 def _credential(
     challenge: bytes, raw_id: str = "cred-abc", **response_extra: Any
 ) -> dict[str, Any]:

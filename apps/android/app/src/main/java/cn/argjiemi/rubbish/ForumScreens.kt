@@ -103,21 +103,22 @@ internal fun ForumScreen(api: JournalApi, account: Account?, open: (Long) -> Uni
 }
 
 @Composable
-internal fun TopicScreen(api: JournalApi, id: Long, account: Account?, login: () -> Unit, openPaper: (Long) -> Unit) {
+internal fun TopicScreen(api: JournalApi, id: Long, account: Account?, login: () -> Unit, openPaper: (Long) -> Unit, focus:Long?=null, open:(String)->Unit={}) {
     var revision by remember { mutableIntStateOf(0) }
     val result = readResult(id, revision) { api.topic(id) }
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         LoadResult(result, "正在读取主题…", { revision++ }, login) { topic ->
-            TopicThread(api, topic, account, login, openPaper)
+            TopicThread(api, topic, account, login, openPaper,focus,open)
         }
     }
 }
 
 @Composable
-private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login: () -> Unit, openPaper: (Long) -> Unit) {
+private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login: () -> Unit, openPaper: (Long) -> Unit, focus:Long?, open:(String)->Unit) {
     val context = LocalContext.current
     var revision by remember { mutableIntStateOf(0) }
-    val result = readResult(topic.id, revision) { api.replies(topic.id) }
+    var focused by rememberSaveable(topic.id,focus) {mutableStateOf(focus)}
+    val result = readResult(focused, revision) { api.replies(topic.id,focus=focused) }
     var replying by rememberSaveable { mutableStateOf(false) }
     var parent by rememberSaveable { mutableStateOf<Long?>(null) }
     val canReply = !topic.locked && topic.status in visibleTopics
@@ -127,6 +128,10 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
     var extra by remember(result) { mutableStateOf(emptyList<ForumReply>()) }
     val first = (result as? ResultState.Ready)?.value
     var cursor by remember(result) { mutableStateOf(first?.next) }
+    LaunchedEffect(first,focused) {
+        val index=first?.items?.indexOfFirst {it.id==focused} ?: -1
+        if(index>=0) list.scrollToItem(3+body.size+(if(topic.hasPassage) 1 else 0)+1+index)
+    }
     LazyColumn(state = list, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -141,12 +146,14 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
                     if (topic.quote.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
                         Text(topic.quote, style = MaterialTheme.typography.bodyLarge)
                     } else Text("请打开关联作品查看原文。", style = MaterialTheme.typography.bodyMedium)
+                    topic.paper?.let { paper -> TextButton({open("margins/$paper/${topic.id}")}) {Text("在原文里读")} }
                 }
             }
         }
         items(body) { BlockText(it) }
         item {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton({open("space/community/"+topic.id)}) {Text("主题操作")}
                 if (topic.status in visibleTopics) TextButton(onClick = { shareLink(context, topic.title, "$SITE/forum/${topic.id}") }) { Text("分享主题") }
                 topic.paper?.let { paper -> TextButton(onClick = { openPaper(paper) }) { Text("查看关联作品") } }
             }
@@ -162,6 +169,7 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
         }
         if (first == null) item { LoadResult(result, "正在读取回复…", { revision++ }, login) {} }
         else {
+            if(focused!=null) item {TextButton({focused=null}) { Text("查看全部回复") } }
             val replies = if (topic.question) first.items + extra else extra + first.items
             if (replies.isEmpty()) item { Notice("还没有回复。") }
             val loadNext: () -> Unit = {
