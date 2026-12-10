@@ -10,7 +10,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 from sqlalchemy import ColumnElement, Row, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,12 @@ from app.domain.toolbox.models import ToolboxItem, ToolboxItemUse
 from app.models import AuditLog, User
 
 router = APIRouter(prefix="/toolbox", tags=["toolbox"])
+
+_ANDROID_SLUG = "rubbish-android"
+_ANDROID_APK = re.compile(
+    r"https://rubbish\.argjiemi\.cn/assets/android/"
+    r"(?P<file>Rubbish-Android-(?P<version>[0-9]+\.[0-9]+\.[0-9]+)\.apk)"
+)
 
 CATEGORY_LABELS: tuple[tuple[str, str], ...] = (
     ("finder", "查文献"),
@@ -48,6 +54,19 @@ class ToolboxItemOut(BaseModel):
     used_by_me: bool = False
     # 这条工具下最近的一帖；没有就是 None，卡片上不显示讨论入口。
     discussion: ToolboxDiscussionOut | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def github_download_url(self) -> str | None:
+        if self.slug != _ANDROID_SLUG:
+            return None
+        apk = _ANDROID_APK.fullmatch(self.url)
+        if not apk:
+            return None
+        return (
+            "https://github.com/badhope/rubbish/releases/download/"
+            f"android-v{apk['version']}/{apk['file']}"
+        )
 
 
 class ToolboxDiscussionOut(BaseModel):
@@ -170,9 +189,9 @@ async def list_toolbox(
     stmt = (
         select(ToolboxItem)
         .where(ToolboxItem.tenant_id == tenant_id, ToolboxItem.is_active.is_(True))
-        # 分类按 CATEGORY_LABELS 的顺序（查文献在前），而不是字母序，
-        # 否则「全部」视图第一条会是课程。
+        # 官网客户端放在入口处，其余工具按分类和编辑设置的顺序展示。
         .order_by(
+            case((ToolboxItem.slug == _ANDROID_SLUG, 0), else_=1),
             case(
                 {key: idx for idx, (key, _label) in enumerate(CATEGORY_LABELS)},
                 value=ToolboxItem.category,

@@ -14,6 +14,7 @@ import {
   toolboxCategoryLabel,
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
+import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -31,6 +32,7 @@ interface ToolboxDetail {
     slug: string
     name: string
     url: string
+    github_download_url?: string | null
     category: string
     summary: string
     caveat: string
@@ -139,12 +141,16 @@ function ToolboxItemPage() {
           </Link>
         }
         actions={
-          <Button asChild size="sm">
-            <a href={item.url} target="_blank" rel="nofollow ugc noopener noreferrer">
-              {en ? 'Open it' : '去用它'}
-              <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
-            </a>
-          </Button>
+          item.github_download_url ? (
+            <AndroidDownloadLinks officialUrl={item.url} githubUrl={item.github_download_url} />
+          ) : (
+            <Button asChild size="sm">
+              <a href={item.url} target="_blank" rel="nofollow ugc noopener noreferrer">
+                {en ? 'Open it' : '去用它'}
+                <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
+              </a>
+            </Button>
+          )
         }
       >
         {/* 标题板下那条 44px 短线，颜色跟类别走：从列表点进来，颜色不断。 */}
@@ -197,7 +203,7 @@ function ToolboxItemPage() {
 
         <div className="mt-5 border-l-2 border-amber-600/50 pl-4">
           <p className="text-[11px] font-medium uppercase tracking-wide text-amber-900/60">
-            {en ? 'Cost' : '代价'}
+            {item.github_download_url ? (en ? 'Installation' : '安装要求') : (en ? 'Cost' : '代价')}
           </p>
           <p className="mt-1 text-sm leading-relaxed text-amber-950/80">{item.caveat}</p>
         </div>

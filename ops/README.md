@@ -112,3 +112,9 @@ RCLONE_REMOTE=rubbish-cos:rubbish-backups
 2. 在备用端口核对后端版本、首页入口和脚本响应，再切换 Nginx。公网的页面、版本、脚本、站点地图和目录 API 都通过后才更新 `RELEASE`。验证失败时恢复原槽。
 3. 正常切换 100 秒后，停机任务持锁核对当前槽位和本次切换编号。手动回滚使用 `bash ops/rollback.sh`，恢复上一完整槽的前端、后端和发布记录。
 4. 分阶段迁移使用 `ALEMBIC_PRE_TARGET` 和 `ALEMBIC_POST_TARGET`。后阶段会等待旧槽排空。执行删除列等不兼容的数据库变更后，回退旧代码前需先恢复数据库兼容性。
+
+### 工具库的安卓安装包
+
+官网 APK 使用版本化路径 `/assets/android/Rubbish-Android-<版本>.apk`。首次发包或重建静态目录时，先构建前端，将对应 GitHub Release 的签名 APK 放到 `apps/frontend/dist/assets/android/`，按该 Release 的 SHA256SUMS 核对文件，再运行 `bash ops/release.sh --skip-frontend`。蓝绿发布会将该文件同时保留在两个槽的静态资源目录，后续普通发版会继续保留已有版本。
+
+发布新版安卓时，先验证官网文件和 GitHub 附件的 SHA-256 一致，再在工具库后台更新 `rubbish-android` 的主链接和安装说明。GitHub 备用链接从官网文件名中的版本生成。
