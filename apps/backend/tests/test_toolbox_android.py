@@ -32,7 +32,7 @@ async def test_official_android_downloads(
 
     def seed(connection: Connection) -> None:
         scripts = ScriptDirectory(str(Path(__file__).resolve().parents[1] / "alembic"))
-        revision = scripts.get_revision("117_toolbox_android")
+        revision = scripts.get_revision("118_toolbox_android")
         assert revision is not None
         with Operations.context(MigrationContext.configure(connection)):
             revision.module.upgrade()
