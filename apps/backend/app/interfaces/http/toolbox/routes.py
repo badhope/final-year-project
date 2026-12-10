@@ -411,22 +411,67 @@ async def get_toolbox_item(
             if uid in by_id
         ]
 
-    siblings = (
+    # 「同类还有」先看标签沾不沾亲：45 条之后只按排序号截前三，永远只看见同类开头
+    # 那几条（查专利的人被推去看知网）。主标签（第一个）算两分，其余每个一分；
+    # 分数相同的先同分类、再按排序号，缺位才用同类补满，结果稳定不随查询顺序漂。
+    pool = (
         (
             await db.execute(
-                select(ToolboxItem.slug, ToolboxItem.name, ToolboxItem.summary)
+                select(
+                    ToolboxItem.slug,
+                    ToolboxItem.name,
+                    ToolboxItem.summary,
+                    ToolboxItem.tags,
+                    ToolboxItem.category,
+                    ToolboxItem.sort_order,
+                )
                 .where(
                     ToolboxItem.tenant_id == tenant_id,
                     ToolboxItem.is_active.is_(True),
-                    ToolboxItem.category == item.category,
                     ToolboxItem.id != item.id,
                 )
                 .order_by(ToolboxItem.sort_order, ToolboxItem.id)
-                .limit(3)
             )
         )
         .all()
     )
+
+    def _tag_list(raw: object) -> list[str]:
+        if not raw:
+            return []
+        return [part.strip() for part in str(raw).split(",") if part.strip()]
+
+    own = _tag_list(item.tags)
+    primary = own[0] if own else None
+    own_set = set(own)
+
+    def _score(row: object) -> int:
+        tags = _tag_list(getattr(row, "tags", None))
+        score = len(own_set & set(tags))
+        if primary and primary in tags:
+            score += 1
+        return score
+
+    ranked = sorted(
+        pool,
+        key=lambda row: (
+            -_score(row),
+            0 if str(getattr(row, "category", "")) == item.category else 1,
+            int(getattr(row, "sort_order") or 0),
+        ),
+    )
+    picked = [row for row in ranked if _score(row) > 0][:3]
+    if len(picked) < 3:
+        seen = {str(getattr(row, "slug")) for row in picked}
+        for row in ranked:
+            if len(picked) >= 3:
+                break
+            slug = str(getattr(row, "slug"))
+            if slug in seen or str(getattr(row, "category", "")) != item.category:
+                continue
+            picked.append(row)
+            seen.add(slug)
+    siblings = picked
 
     return ToolboxDetailOut(
         related=[
