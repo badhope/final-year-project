@@ -1,3 +1,14 @@
+## [1.37.97] — 2026-12-10
+
+第七批 21 条，工具库到 105 条。这一批按一条研究路线查漏，不按分类凑数：选题 → 检索 → 全文 → 实验与数据 → 分析 → 写作规范 → 上课。
+
+- 查文献（30→38）：DBLP、Unpaywall、中国生物医学文献服务系统、Cochrane Library、EQUATOR Network、中国计算机学会（推荐目录）、国家社科基金、全国图书馆参考咨询联盟。
+- 写作与工具（23→29）：Posit、Quarto、VOSviewer、思源笔记、KingDraw、Datawrapper。
+- 数据（18→23）：NCBI GEO、UniProt、Dryad、Hugging Face、问卷星。
+- 课程（13→15）：FutureLearn、OpenLearn。
+
+补齐的几处：计算机有 DBLP 与 CCF 目录，医学有 SinoMed 与 Cochrane，社科有国家社科基金，拿不到全文时有 Unpaywall 与文献传递；生信有 GEO/UniProt，存档有 Dryad，AI 有 Hugging Face，调查有问卷星。代价照写：SinoMed 要机构账号、Cochrane 全文多要订阅、文献传递按篇收费且要等、Hugging Face 模型许可各异。迁移 `117_toolbox_batch7`，按 slug 去重。
+
 ## [1.37.96] — 2026-12-10
 
 第六批 10 条，工具库到 84 条；首页那四张卡不再永远是每类排序最前的一条，改成每天每类轮一条。
