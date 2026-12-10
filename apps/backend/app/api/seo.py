@@ -439,11 +439,16 @@ async def _sitemap_tag_rows(
     ).scalar_one_or_none()
     if tenant is None:
         return []
+    # 不能在这里对 tags 做 GROUP BY：tags 是数组，Postgres 会要求按数组聚合，
+    # 而我们要的是按元素计数。拉回 tags 与时间戳，在 Python 里累计；
+    # 公开作品量在几千量级，这一步比 SQL 展开数组更简单也更好读。
     rows = await db.execute(
         select(
             Resource.tags,
-            func.max(func.coalesce(Resource.updated_at, Resource.created_at)),
-        ).where(Resource.tenant_id == tenant.id, *public_conditions())
+            func.coalesce(Resource.updated_at, Resource.created_at),
+        )
+        .where(Resource.tenant_id == tenant.id, *public_conditions())
+        .limit(5000)
     )
     counts: dict[str, int] = {}
     lastmods: dict[str, Any] = {}
