@@ -44,10 +44,15 @@ async def test_official_android_downloads(
     assert [item["slug"] for item in listed[:2]] == ["rubbish-android", "ordinary-tool"]
     assert listed[0]["category"] == "client"
     assert listed[1]["github_download_url"] is None
-    detail = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
+    detail_body = (await client.get("/api/toolbox/rubbish-android")).json()
+    detail = detail_body["item"]
+    assert detail_body["related"] == []
     assert listed[0]["url"] == detail["url"] == official
     assert listed[0]["github_download_url"] == detail["github_download_url"] == github
-    assert any(c["key"] == "client" and c["count"] == 1 for c in (await client.get("/api/toolbox")).json()["categories"])
+    assert any(
+        c["key"] == "client" and c["count"] == 1
+        for c in (await client.get("/api/toolbox")).json()["categories"]
+    )
     for word in ("Android", "安卓", "APK"):
         result = await client.get("/api/toolbox", params={"category": "client", "q": word})
         assert [item["id"] for item in result.json()["items"]] == [detail["id"]]

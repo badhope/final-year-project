@@ -479,7 +479,9 @@ async def get_toolbox_item(
                 continue
             picked.append(row)
             seen.add(slug)
-    siblings = picked
+    # 官方客户端自成一类，网页端一直隐藏它的“同类”推荐；后端直接给空，
+    # 避免 Android 等没有前端过滤的客户端把 Zotero / Overleaf 串进来。
+    siblings = [] if item.slug == _ANDROID_SLUG else picked
 
     return ToolboxDetailOut(
         related=[
@@ -600,7 +602,9 @@ def _item_dict(item: ToolboxItem) -> dict[str, object]:
 def _validate(payload: ToolboxItemCreate | ToolboxItemUpdate) -> None:
     """字段级检查：分类必须在册、代价不能空、外链必须是 http(s)。"""
     if payload.category is not None and payload.category not in {k for k, _ in CATEGORY_LABELS}:
-        raise HTTPException(status_code=422, detail="分类只能是 finder / tool / data / course / client")
+        raise HTTPException(
+            status_code=422, detail="分类只能是 finder / tool / data / course / client"
+        )
     if payload.caveat is not None and not payload.caveat.strip():
         raise HTTPException(status_code=422, detail="代价不能空：不写代价的推荐不算推荐")
     if payload.url is not None and not payload.url.strip().startswith(("http://", "https://")):

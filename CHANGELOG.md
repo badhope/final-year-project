@@ -1,3 +1,11 @@
+## [1.38.4] — 2026-12-11
+
+补上安卓 App Links 的站点关联文件，并让官方客户端的“同类工具”在接口层就为空。
+
+- 新增 `.well-known/assetlinks.json`：包名 `cn.argjiemi.rubbish`，证书 SHA-256 与 0.3.0 APK 一致；Android 验证通过后，官网链接可直接进 App。
+- 官方客户端条目不再返回 `related`，避免没有前端过滤的客户端把 Zotero / Overleaf 当成同类；网页端展示不变。
+- 无迁移；发布后验证 `assetlinks.json` 为 200 `application/json`、官方详情 `related` 为空、APK 仍可断点续传。
+
 ## [1.38.3] — 2026-12-10
 
 官方客户端自成一类，不再借住在「写作与工具」里。

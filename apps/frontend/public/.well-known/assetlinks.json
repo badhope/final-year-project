@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cn.argjiemi.rubbish",
+      "sha256_cert_fingerprints": [
+        "56:6F:51:5E:C3:FC:25:ED:E5:3C:41:26:B4:62:AD:50:44:E4:7D:B6:00:FC:F5:20:2A:9D:12:90:2A:B3:BF:67"
+      ]
+    }
+  }
+]
