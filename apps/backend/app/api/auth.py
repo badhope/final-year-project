@@ -65,6 +65,7 @@ from app.core.security import (
     create_refresh_token,
     decode_refresh_token,
     hash_password,
+    is_weak_password,
     refresh_token_version_matches,
     token_version_matches,
     verify_password,
@@ -200,6 +201,16 @@ async def _consume_registration_email_code(
     await db.commit()
 
 
+def _checked_password(password: str) -> str:
+    """注册/重置/改密共用的弱口令闸门：422，文案给用户看的。"""
+    if is_weak_password(password):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="这个口令太常见了，换一个少见一点的。",
+        )
+    return password
+
+
 @router.post(
     "/register",
     response_model=MessageResponse,
@@ -262,7 +273,7 @@ async def register(
         tenant_id=tenant_id,
         email=payload.email,
         username=payload.username,
-        hashed_password=hash_password(payload.password),
+        hashed_password=hash_password(_checked_password(payload.password)),
         is_admin=False,
         is_email_verified=email_verified_by_code,
     )
@@ -1210,7 +1221,7 @@ async def reset_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Reset token is no longer valid",
         )
-    user.hashed_password = hash_password(payload.new_password)
+    user.hashed_password = hash_password(_checked_password(payload.new_password))
     # Bumping token_version invalidates outstanding access tokens AND any
     # other outstanding reset tokens for this user; bumping refresh_token_version
     # also invalidates outstanding refresh tokens so the user must log in again.

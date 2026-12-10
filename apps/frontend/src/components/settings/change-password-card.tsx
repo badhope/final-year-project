@@ -6,8 +6,8 @@ import { useChangePassword } from '@/hooks/api/use-auth'
 import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/common/password-input'
 
 /** 修改密码卡片：从 /account/security 迁入，供「账号设置」中枢复用。 */
 export function ChangePasswordCard() {
@@ -49,9 +49,8 @@ export function ChangePasswordCard() {
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="old-password">当前密码</Label>
-            <Input
+            <PasswordInput
               id="old-password"
-              type="password"
               value={oldPassword}
               onChange={(e) => setOldPassword(e.target.value)}
               autoComplete="current-password"
@@ -60,9 +59,8 @@ export function ChangePasswordCard() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="new-password">新密码</Label>
-            <Input
+            <PasswordInput
               id="new-password"
-              type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               autoComplete="new-password"
@@ -72,9 +70,8 @@ export function ChangePasswordCard() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm-new-password">确认新密码</Label>
-            <Input
+            <PasswordInput
               id="confirm-new-password"
-              type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"

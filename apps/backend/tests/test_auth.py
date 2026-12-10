@@ -21,7 +21,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "fresh-register@example.com",
             "username": "fresh_register",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     duplicate_email = await client.post(
@@ -30,7 +30,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "user@example.com",
             "username": "fresh_register_2",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     duplicate_username = await client.post(
@@ -39,7 +39,7 @@ async def test_register_success_and_duplicates_are_observably_identical(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "fresh-register-2@example.com",
             "username": "testuser",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
 
@@ -65,7 +65,7 @@ async def test_registered_user_can_log_in_with_the_credentials(
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "login-after-register@example.com",
             "username": "login_after_register",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     assert register.status_code == 201
@@ -73,7 +73,7 @@ async def test_registered_user_can_log_in_with_the_credentials(
 
     login = await client.post(
         "/api/auth/login",
-        json={"username": "login_after_register", "password": "password123"},
+        json={"username": "login_after_register", "password": "rubbish-pass-9f2c"},
     )
     assert login.status_code == 200
     token = login.json()["access_token"]
@@ -105,7 +105,7 @@ async def test_duplicate_registration_does_not_change_existing_credentials(
 
     original = await client.post(
         "/api/auth/login",
-        json={"username": "testuser", "password": "password123"},
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
     )
     assert original.status_code == 200
 
@@ -113,7 +113,7 @@ async def test_duplicate_registration_does_not_change_existing_credentials(
 async def test_login_returns_valid_tokens(client: AsyncClient, test_user: dict) -> None:
     response = await client.post(
         "/api/auth/login",
-        json={"username": "testuser", "password": "password123"},
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
     )
     assert response.status_code == 200
     data = response.json()
@@ -126,20 +126,20 @@ async def test_login_accepts_email_as_identifier(client: AsyncClient, test_user:
     """登录标识支持邮箱（大小写不敏感）：读者记住的往往是注册邮箱。"""
     r = await client.post(
         "/api/auth/login",
-        json={"username": "user@example.com", "password": "password123"},
+        json={"username": "user@example.com", "password": "rubbish-pass-9f2c"},
     )
     assert r.status_code == 200
     assert r.json()["username"] == "testuser"
 
     upper = await client.post(
         "/api/auth/login",
-        json={"username": "USER@EXAMPLE.COM", "password": "password123"},
+        json={"username": "USER@EXAMPLE.COM", "password": "rubbish-pass-9f2c"},
     )
     assert upper.status_code == 200
 
     with_spaces = await client.post(
         "/api/auth/login",
-        json={"username": "  user@example.com  ", "password": "password123"},
+        json={"username": "  user@example.com  ", "password": "rubbish-pass-9f2c"},
     )
     assert with_spaces.status_code == 200
 

@@ -35,7 +35,7 @@ async def test_register_sends_verification_email(client: AsyncClient, fake_email
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify@example.com",
             "username": "verify_user",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     assert response.status_code == 201
@@ -54,7 +54,7 @@ async def test_verify_email_succeeds(client: AsyncClient, fake_email_sender) -> 
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify2@example.com",
             "username": "verify2_user",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     token = _extract_token(fake_email_sender.last()["body"])
@@ -66,7 +66,7 @@ async def test_verify_email_succeeds(client: AsyncClient, fake_email_sender) -> 
     # Verify /me reports is_email_verified=True.
     me = await client.post(
         "/api/auth/login",
-        json={"username": "verify2_user", "password": "password123"},
+        json={"username": "verify2_user", "password": "rubbish-pass-9f2c"},
     )
     me_token = me.json()["access_token"]
     me_resp = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {me_token}"})
@@ -80,7 +80,7 @@ async def test_verify_email_already_verified(client: AsyncClient, fake_email_sen
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "verify3@example.com",
             "username": "verify3_user",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     token = _extract_token(fake_email_sender.last()["body"])
@@ -104,7 +104,7 @@ async def test_resend_verification(client: AsyncClient, fake_email_sender) -> No
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "resend@example.com",
             "username": "resend_user",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     fake_email_sender.reset()

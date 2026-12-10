@@ -21,7 +21,7 @@ from app.api.deps import (
 )
 from app.core.db import get_db
 from app.core.logging import get_logger
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, is_weak_password, verify_password
 from app.models import User
 from app.schemas import (
     UserResponse,
@@ -225,6 +225,11 @@ async def change_password(
     if not verify_password(payload.old_password, current_user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Current password is incorrect"
+        )
+    if is_weak_password(payload.new_password):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="这个口令太常见了，换一个少见一点的。",
         )
     current_user.hashed_password = hash_password(payload.new_password)
     current_user.token_version += 1

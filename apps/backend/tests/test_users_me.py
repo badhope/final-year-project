@@ -39,7 +39,7 @@ async def test_update_username(client: AsyncClient, test_user: dict) -> None:
     assert r.json()["username"] == "renamed-user"
 
     login = await client.post(
-        "/api/auth/login", json={"username": "renamed-user", "password": "password123"}
+        "/api/auth/login", json={"username": "renamed-user", "password": "rubbish-pass-9f2c"}
     )
     assert login.status_code == 200
 
@@ -102,7 +102,7 @@ async def test_update_duplicate_email_conflicts(client: AsyncClient, test_user: 
             "accepted_agreement_version": AGREEMENT_VERSION,
             "email": "occupied@example.com",
             "username": "occupied",
-            "password": "password123",
+            "password": "rubbish-pass-9f2c",
         },
     )
     assert register.status_code in (200, 201)
@@ -181,7 +181,7 @@ async def test_change_password_success_invalidates_tokens(
 ) -> None:
     r = await client.post(
         "/api/users/me/password",
-        json={"old_password": "password123", "new_password": "NewPass12345"},
+        json={"old_password": "rubbish-pass-9f2c", "new_password": "NewPass12345"},
         headers=auth_headers(test_user),
     )
     assert r.status_code == 204

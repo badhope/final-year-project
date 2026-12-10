@@ -9,7 +9,7 @@ import pytest
 from conftest import AGREEMENT_VERSION
 from httpx import AsyncClient
 
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, is_weak_password, verify_password
 
 LONG_CJK = "口" * 40  # 120 字节，超过 bcrypt 的 72 字节上限
 LONG_ASCII = "a" * 128  # 表单允许的最大长度
@@ -69,3 +69,22 @@ async def test_register_and_login_with_long_password(client: AsyncClient, passwo
     )
     assert login.status_code == 200, login.text
     assert login.json()["access_token"]
+
+
+def test_weak_passwords_are_named_not_guessed() -> None:
+    """黑名单只管「一眼可猜」的那几个，不做复杂度规则。"""
+    for weak in ("12345678", "password", "password123", "qwerty123", "1qaz2wsx", "woaini1314"):
+        assert is_weak_password(weak) is True
+    # 长度合规、顺序递增的键盘串也算。
+    assert is_weak_password("abcdefghij") is True
+
+
+def test_reasonable_passwords_pass_the_gate() -> None:
+    """长度够且有变化的应当放行——包括中文口令与整段重复的边界值。"""
+    for ok in (
+        "quiet-harbor-27",
+        "rubbish-pass-9f2c",
+        LONG_CJK,
+        LONG_ASCII,
+    ):
+        assert is_weak_password(ok) is False
