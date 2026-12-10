@@ -40,12 +40,14 @@ def _payload(slug: str, tags: list[str]) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_tag_filter_matches_whole_word_only(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_tag_filter_matches_whole_word_only(client: AsyncClient, admin_user: dict) -> None:
     headers = auth_headers(admin_user)
-    assert (await client.post("/api/catalog", json=_payload("tag-ai", ["AI"]), headers=headers)).status_code == 201
-    assert (await client.post("/api/catalog", json=_payload("tag-aiot", ["AIoT"]), headers=headers)).status_code == 201
+    assert (
+        await client.post("/api/catalog", json=_payload("tag-ai", ["AI"]), headers=headers)
+    ).status_code == 201
+    assert (
+        await client.post("/api/catalog", json=_payload("tag-aiot", ["AIoT"]), headers=headers)
+    ).status_code == 201
 
     res = await client.get("/api/catalog", params={"tag": "AI"})
     assert res.status_code == 200
@@ -55,9 +57,7 @@ async def test_tag_filter_matches_whole_word_only(
 
 
 @pytest.mark.asyncio
-async def test_tag_filter_empty_for_unknown_tag(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_tag_filter_empty_for_unknown_tag(client: AsyncClient, admin_user: dict) -> None:
     headers = auth_headers(admin_user)
     await client.post("/api/catalog", json=_payload("tag-known", ["已知"]), headers=headers)
     res = await client.get("/api/catalog", params={"tag": "没人用的标签"})
@@ -66,9 +66,7 @@ async def test_tag_filter_empty_for_unknown_tag(
 
 
 @pytest.mark.asyncio
-async def test_tag_page_metadata_and_404(
-    client: AsyncClient, admin_user: dict, db_session
-) -> None:
+async def test_tag_page_metadata_and_404(client: AsyncClient, admin_user: dict, db_session) -> None:
     headers = auth_headers(admin_user)
     await client.post("/api/catalog", json=_payload("tag-seo", ["SEO标签"]), headers=headers)
 

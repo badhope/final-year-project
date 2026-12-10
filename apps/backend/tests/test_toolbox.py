@@ -30,9 +30,7 @@ async def test_toolbox_search_accepts_words(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_admin_can_create_and_delete_item(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_admin_can_create_and_delete_item(client: AsyncClient, admin_user: dict) -> None:
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     payload = {
         "slug": "test-tool-x",
@@ -92,9 +90,7 @@ async def test_normal_user_cannot_manage(client: AsyncClient, test_user: dict) -
 
 
 @pytest.mark.asyncio
-async def test_used_counter_counts_once_per_actor(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_used_counter_counts_once_per_actor(client: AsyncClient, admin_user: dict) -> None:
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     created = await client.post(
         "/api/toolbox/admin/items",
@@ -207,9 +203,7 @@ async def test_toolbox_detail_by_slug(client: AsyncClient, admin_user: dict) -> 
 
 
 @pytest.mark.asyncio
-async def test_tool_discussion_attaches_to_item(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_tool_discussion_attaches_to_item(client: AsyncClient, admin_user: dict) -> None:
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     created = await client.post(
         "/api/toolbox/admin/items",
@@ -271,9 +265,7 @@ async def test_tool_discussion_attaches_to_item(
 
 
 @pytest.mark.asyncio
-async def test_toolbox_items_are_in_sitemap(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_toolbox_items_are_in_sitemap(client: AsyncClient, admin_user: dict) -> None:
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     await client.post(
         "/api/toolbox/admin/items",

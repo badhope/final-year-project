@@ -28,6 +28,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     bind = op.get_bind()
     bind.execute(sa.text("UPDATE toolbox_items SET tags = '化合物,化学' WHERE slug = 'pubchem'"))
-    bind.execute(
-        sa.text("UPDATE toolbox_items SET tags = '结构生物,蛋白' WHERE slug = 'rcsb-pdb'")
-    )
+    bind.execute(sa.text("UPDATE toolbox_items SET tags = '结构生物,蛋白' WHERE slug = 'rcsb-pdb'"))

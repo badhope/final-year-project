@@ -8,8 +8,11 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/collections/3/06')).toBe(true)
   })
 
-  it('does not turn the whole collections tree public', () => {
-    expect(isPublicReadPath('/collections')).toBe(false)
-    expect(isPublicReadPath('/collections/1')).toBe(false)
+  it('opens the collections index and keeps incomplete or nested paths outside the read list', () => {
+    for (const allowsRead of [isPublicReadPath, isOverseasReadPath]) {
+      expect(allowsRead('/collections')).toBe(true)
+      expect(allowsRead('/collections/1')).toBe(false)
+      expect(allowsRead('/collections/1/01/edit')).toBe(false)
+    }
   })
 })

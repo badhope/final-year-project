@@ -17,11 +17,11 @@ import html
 import json
 import re
 import time
-from urllib.parse import quote, unquote
 from typing import Any
+from urllib.parse import quote, unquote
 
 from fastapi import APIRouter, Depends, Request, Response
-from sqlalchemy import Text, cast, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -407,11 +407,7 @@ async def _public_tag_count(db: AsyncSession, tag: str) -> int:
     # 按数组元素等值比较（同 catalog 的 tag 过滤）：LIKE 会误命中 "AIoT"，
     # 且 SQLite 把中文存成 \uXXXX，中文标签在文本匹配下永远查不到。
     if db.get_bind().dialect.name == "postgresql":
-        _tags = (
-            func.jsonb_array_elements_text(Resource.tags)
-            .table_valued("value")
-            .render_derived()
-        )
+        _tags = func.jsonb_array_elements_text(Resource.tags).table_valued("value").render_derived()
     else:
         _tags = func.json_each(Resource.tags).table_valued("value")
     count = (
@@ -428,9 +424,7 @@ async def _public_tag_count(db: AsyncSession, tag: str) -> int:
     return int(count or 0)
 
 
-async def _sitemap_tag_rows(
-    db: AsyncSession, limit: int = 40
-) -> list[tuple[str, str | None]]:
+async def _sitemap_tag_rows(db: AsyncSession, limit: int = 40) -> list[tuple[str, str | None]]:
     """标签页的 sitemap 行：按出现次数取前 limit 个。
 
     标签没有独立表，长尾标签一个作品就一个，收进 sitemap 只会摊薄抓取预算。
@@ -459,9 +453,7 @@ async def _sitemap_tag_rows(
             if not tag:
                 continue
             counts[tag] = counts.get(tag, 0) + 1
-            if lastmod is not None and (
-                tag not in lastmods or lastmod > lastmods[tag]
-            ):
+            if lastmod is not None and (tag not in lastmods or lastmod > lastmods[tag]):
                 lastmods[tag] = lastmod
     picked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:limit]
     return [
@@ -512,18 +504,15 @@ async def _sitemap_toolbox_rows(db: AsyncSession) -> list[tuple[str, str | None]
     if tenant_id is None:
         return []
     rows = (
-        (
-            await db.execute(
-                select(ToolboxItem.slug, ToolboxItem.created_at)
-                .where(
-                    ToolboxItem.tenant_id == tenant_id,
-                    ToolboxItem.is_active.is_(True),
-                )
-                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+        await db.execute(
+            select(ToolboxItem.slug, ToolboxItem.created_at)
+            .where(
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.is_active.is_(True),
             )
+            .order_by(ToolboxItem.sort_order, ToolboxItem.id)
         )
-        .all()
-    )
+    ).all()
     return [
         (str(slug), created_at.date().isoformat() if created_at else None)
         for slug, created_at in rows
@@ -941,18 +930,16 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
         )
     else:
         label = _splash_label(path)
-        title = (
-            f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
-        )
+        title = f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
     return (
-        _BOOT_SPLASH_CSS
-        + '<div id="boot-splash" aria-hidden="true">'
+        _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'
         '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
         + title
         + '<div class="boot-bars"><i></i><i></i><i></i></div>'
         "</div></div>"
     )
+
 
 async def build_index_html(
     index_html: str,
@@ -1081,7 +1068,9 @@ async def build_index_html(
                 status = "404"
             else:
                 title = f"卷 {parts[1]} · 第 {parts[2]} 期 — {SITE_NAME}"
-                description = f"卷 {parts[1]} 第 {parts[2]} 期：{count} 篇公开作品放在一起，顺着读即可。"
+                description = (
+                    f"卷 {parts[1]} 第 {parts[2]} 期：{count} 篇公开作品放在一起，顺着读即可。"
+                )
                 extra = (
                     '<meta property="article:section" content="合集" />\n'
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
@@ -1105,7 +1094,9 @@ async def build_index_html(
                 status = "404"
             else:
                 title = f"标签：{tag} — {SITE_NAME}"
-                description = f"{tag}：{count} 篇公开作品，从具体的词进去，看同一件事被不同人怎么写。"
+                description = (
+                    f"{tag}：{count} 篇公开作品，从具体的词进去，看同一件事被不同人怎么写。"
+                )
                 extra = (
                     f'<meta property="article:tag" content="{html.escape(tag)}" />\n'
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
@@ -1120,8 +1111,7 @@ async def build_index_html(
         if slug and "/" not in slug and tenant is not None:
             item = (
                 await db.execute(
-                    select(ToolboxItem.name, ToolboxItem.summary, ToolboxItem.caveat)
-                    .where(
+                    select(ToolboxItem.name, ToolboxItem.summary, ToolboxItem.caveat).where(
                         ToolboxItem.tenant_id == tenant.id,
                         ToolboxItem.slug == slug,
                         ToolboxItem.is_active.is_(True),
@@ -1137,9 +1127,7 @@ async def build_index_html(
         else:
             title = f"{item.name} · 工具库 — {SITE_NAME}"
             description = f"{item.summary} 代价：{item.caveat}"
-            extra = (
-                '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
-            )
+            extra = '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
 
     if path.startswith("issues/"):
         # 合集详情走 /collections/<volume>/<issue>；/issues/<x> 不是路由，
@@ -1473,7 +1461,9 @@ async def build_index_html(
         out = re.sub(r'<script[^>]*type="module"[^>]*></script>', "", out)
         out = re.sub(r'<link[^>]*rel="modulepreload"[^>]*>(?:\s*)', "", out)
         out = out.replace('<div id="root"></div>', f'<div id="root">{STATIC_NOT_FOUND}</div>', 1)
-        out = out.replace("</head>", "    <style>#initial-opening{display:none}</style>\n  </head>", 1)
+        out = out.replace(
+            "</head>", "    <style>#initial-opening{display:none}</style>\n  </head>", 1
+        )
     return out, status
 
 

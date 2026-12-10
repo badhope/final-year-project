@@ -94,8 +94,7 @@ def is_weak_password(password: str) -> bool:
     if len(normalised) >= 6:
         step = ord(normalised[1]) - ord(normalised[0])
         if step in (1, -1) and all(
-            ord(normalised[i + 1]) - ord(normalised[i]) == step
-            for i in range(len(normalised) - 1)
+            ord(normalised[i + 1]) - ord(normalised[i]) == step for i in range(len(normalised) - 1)
         ):
             return True
     return False

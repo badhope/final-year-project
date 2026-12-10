@@ -40,9 +40,7 @@ async def test_anonymous_can_post_topic_and_reply(
     topic = created.json()
     assert topic["author"] is None
 
-    replied = await client.post(
-        f"/api/forum/topics/{topic['id']}/replies", json={"body": "同问"}
-    )
+    replied = await client.post(f"/api/forum/topics/{topic['id']}/replies", json={"body": "同问"})
     assert replied.status_code == 201, replied.text
     assert replied.json()["author"] is None
     # 匿名楼层不可编辑、不可删除（没有账号可追责）。
@@ -60,9 +58,7 @@ async def test_anonymous_posting_is_rate_limited(
     monkeypatch.setattr(forum_routes, "_guest_key", lambda request, tenant_id: "guest-flood")
 
     for i in range(3):
-        r = await client.post(
-            "/api/forum/topics", json={"title": f"第 {i} 帖", "body": "内容"}
-        )
+        r = await client.post("/api/forum/topics", json={"title": f"第 {i} 帖", "body": "内容"})
         assert r.status_code == 201, r.text
     blocked = await client.post("/api/forum/topics", json={"title": "第四帖", "body": "内容"})
     assert blocked.status_code == 429
