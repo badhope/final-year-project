@@ -32,7 +32,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as StatusRouteImport } from './routes/status'
-import { Route as ToolboxRouteImport } from './routes/toolbox'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WorkbenchRouteImport } from './routes/workbench'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -57,6 +56,8 @@ import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
 import { Route as TagsIndexRouteImport } from './routes/tags/index'
 import { Route as TagsTagRouteImport } from './routes/tags/$tag'
+import { Route as ToolboxIndexRouteImport } from './routes/toolbox/index'
+import { Route as ToolboxSlugRouteImport } from './routes/toolbox/$slug'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
 import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
@@ -174,11 +175,6 @@ const SearchRoute = SearchRouteImport.update({
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ToolboxRoute = ToolboxRouteImport.update({
-  id: '/toolbox',
-  path: '/toolbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -301,6 +297,16 @@ const TagsTagRoute = TagsTagRouteImport.update({
   path: '/tags/$tag',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ToolboxIndexRoute = ToolboxIndexRouteImport.update({
+  id: '/toolbox/',
+  path: '/toolbox/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ToolboxSlugRoute = ToolboxSlugRouteImport.update({
+  id: '/toolbox/$slug',
+  path: '/toolbox/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -341,7 +347,6 @@ export interface FileRoutesByFullPath {
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
-  '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -359,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
@@ -367,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/tags/': typeof TagsIndexRoute
+  '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -393,7 +400,6 @@ export interface FileRoutesByTo {
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
-  '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -411,6 +417,7 @@ export interface FileRoutesByTo {
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
   '/catalog': typeof CatalogIndexRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByTo {
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
   '/tags': typeof TagsIndexRoute
+  '/toolbox': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -447,7 +455,6 @@ export interface FileRoutesById {
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
-  '/toolbox': typeof ToolboxRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -465,6 +472,7 @@ export interface FileRoutesById {
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
   '/tags/$tag': typeof TagsTagRoute
+  '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
@@ -473,6 +481,7 @@ export interface FileRoutesById {
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/tags/': typeof TagsIndexRoute
+  '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
 }
@@ -502,7 +511,6 @@ export interface FileRouteTypes {
     | '/restore-account'
     | '/search'
     | '/status'
-    | '/toolbox'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -520,6 +528,7 @@ export interface FileRouteTypes {
     | '/submissions/new'
     | '/submissions/pending'
     | '/tags/$tag'
+    | '/toolbox/$slug'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/review/'
     | '/submissions/'
     | '/tags/'
+    | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   fileRoutesByTo: FileRoutesByTo
@@ -554,7 +564,6 @@ export interface FileRouteTypes {
     | '/restore-account'
     | '/search'
     | '/status'
-    | '/toolbox'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -572,6 +581,7 @@ export interface FileRouteTypes {
     | '/submissions/new'
     | '/submissions/pending'
     | '/tags/$tag'
+    | '/toolbox/$slug'
     | '/u/$username'
     | '/admin'
     | '/catalog'
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/review'
     | '/submissions'
     | '/tags'
+    | '/toolbox'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   id:
@@ -607,7 +618,6 @@ export interface FileRouteTypes {
     | '/restore-account'
     | '/search'
     | '/status'
-    | '/toolbox'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -625,6 +635,7 @@ export interface FileRouteTypes {
     | '/submissions/new'
     | '/submissions/pending'
     | '/tags/$tag'
+    | '/toolbox/$slug'
     | '/u/$username'
     | '/admin/'
     | '/catalog/'
@@ -633,6 +644,7 @@ export interface FileRouteTypes {
     | '/review/'
     | '/submissions/'
     | '/tags/'
+    | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
   fileRoutesById: FileRoutesById
@@ -661,7 +673,6 @@ export interface RootRouteChildren {
   RestoreAccountRoute: typeof RestoreAccountRoute
   SearchRoute: typeof SearchRoute
   StatusRoute: typeof StatusRoute
-  ToolboxRoute: typeof ToolboxRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WorkbenchRoute: typeof WorkbenchRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
@@ -675,6 +686,7 @@ export interface RootRouteChildren {
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
   TagsTagRoute: typeof TagsTagRoute
+  ToolboxSlugRoute: typeof ToolboxSlugRoute
   UUsernameRoute: typeof UUsernameRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
@@ -682,6 +694,7 @@ export interface RootRouteChildren {
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
+  ToolboxIndexRoute: typeof ToolboxIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
   CollectionsVolumeIssueRoute: typeof CollectionsVolumeIssueRoute
 }
@@ -847,13 +860,6 @@ declare module '@tanstack/react-router' {
       path: '/status'
       fullPath: '/status'
       preLoaderRoute: typeof StatusRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/toolbox': {
-      id: '/toolbox'
-      path: '/toolbox'
-      fullPath: '/toolbox'
-      preLoaderRoute: typeof ToolboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -1024,6 +1030,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TagsTagRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/toolbox/': {
+      id: '/toolbox/'
+      path: '/toolbox'
+      fullPath: '/toolbox/'
+      preLoaderRoute: typeof ToolboxIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/toolbox/$slug': {
+      id: '/toolbox/$slug'
+      path: '/toolbox/$slug'
+      fullPath: '/toolbox/$slug'
+      preLoaderRoute: typeof ToolboxSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -1090,7 +1110,6 @@ const rootRouteChildren: RootRouteChildren = {
   RestoreAccountRoute: RestoreAccountRoute,
   SearchRoute: SearchRoute,
   StatusRoute: StatusRoute,
-  ToolboxRoute: ToolboxRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WorkbenchRoute: WorkbenchRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
@@ -1104,6 +1123,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
   TagsTagRoute: TagsTagRoute,
+  ToolboxSlugRoute: ToolboxSlugRoute,
   UUsernameRoute: UUsernameRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
@@ -1111,6 +1131,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
+  ToolboxIndexRoute: ToolboxIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,
   CollectionsVolumeIssueRoute: CollectionsVolumeIssueRoute,
 }

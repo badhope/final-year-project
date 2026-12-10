@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Check, ExternalLink, Search, Wrench } from 'lucide-react'
+import { ArrowRight, Check, ExternalLink, MessageSquare, Search, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -21,6 +21,7 @@ interface ToolboxItem {
   sort_order: number
   used_count: number
   used_by_me: boolean
+  discussion: ToolboxDiscussion | null
 }
 
 interface ToolboxDiscussion {
@@ -44,7 +45,7 @@ const CATEGORY_LABELS_EN: Record<string, string> = {
   course: 'Courses',
 }
 
-export const Route = createFileRoute('/toolbox')({
+export const Route = createFileRoute('/toolbox/')({
   component: ToolboxPage,
 })
 
@@ -147,15 +148,24 @@ function ToolboxPage() {
               className="group rounded-lg border bg-white/70 p-4 transition-colors hover:border-emerald-700/30"
             >
               <div className="mb-1.5 flex items-start justify-between gap-2">
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="nofollow ugc noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
-                >
-                  {item.name}
-                  <ExternalLink className="h-3 w-3 opacity-50" />
-                </a>
+                <span className="flex min-w-0 items-center gap-2">
+                  <Link
+                    to="/toolbox/$slug"
+                    params={{ slug: item.slug }}
+                    className="truncate font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
+                  >
+                    {item.name}
+                  </Link>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="nofollow ugc noopener noreferrer"
+                    aria-label={lang === 'en' ? `Open ${item.name}` : `打开 ${item.name}`}
+                    className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </span>
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                   {(data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
                 </span>
@@ -182,6 +192,19 @@ function ToolboxPage() {
                       </span>
                     ))}
                 </div>
+              ) : null}
+
+              {item.discussion ? (
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(item.discussion.id) }}
+                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-emerald-900/70 hover:underline"
+                >
+                  <MessageSquare className="h-3 w-3 shrink-0" />
+                  <span className="truncate">
+                    {item.discussion.title} · {item.discussion.reply_count} 回复
+                  </span>
+                </Link>
               ) : null}
 
               <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2">
@@ -225,7 +248,7 @@ function ToolboxPage() {
           这里只放入口
         </p>
         <p className="mt-1 text-muted-foreground">
-          怎么用、踩过什么坑、有没有更好的替代——这些写在论坛的「资源与工具」里，谁都能回一句。
+          每条点进去都有单独一页：谁用过、踩过什么坑、有没有更好的替代，都能在那一条下面说。说出来的帖子落在论坛的「资源与工具」。
         </p>
         {data?.discussions?.length ? (
           <ul className="mt-3 space-y-1.5 border-t pt-3">

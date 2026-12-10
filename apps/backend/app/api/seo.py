@@ -30,6 +30,7 @@ from app.core.site_settings import get_access_policy
 from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
 from app.domain.forum.models import ForumReply, ForumTopic
+from app.domain.toolbox.models import ToolboxItem
 from app.models import Tenant, User
 
 router = APIRouter(tags=["seo"])
@@ -503,6 +504,32 @@ async def _sitemap_collection_rows(db: AsyncSession) -> list[tuple[str, str, str
     return out
 
 
+async def _sitemap_toolbox_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
+    """工具库条目页：一条一个用途，都是站内自己写的，值得让搜索引擎知道。"""
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    rows = (
+        (
+            await db.execute(
+                select(ToolboxItem.slug, ToolboxItem.created_at)
+                .where(
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+            )
+        )
+        .all()
+    )
+    return [
+        (str(slug), created_at.date().isoformat() if created_at else None)
+        for slug, created_at in rows
+    ]
+
+
 async def _published_forum_sitemap_rows(db: AsyncSession, limit: int = 5000) -> list[Any]:
     """公开主题帖只取 id 与时间戳，避免为 sitemap 加载正文。"""
     tenant_id = (
@@ -550,6 +577,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
+        (f"{root}/toolbox", "weekly", "0.7", None),
         (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
@@ -561,6 +589,8 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         urls.append((f"{root}/collections/{volume}/{issue}", "weekly", "0.5", lastmod))
     for tag, lastmod in await _sitemap_tag_rows(db):
         urls.append((f"{root}/tags/{quote(tag, safe='')}", "weekly", "0.5", lastmod))
+    for slug, lastmod in await _sitemap_toolbox_rows(db):
+        urls.append((f"{root}/toolbox/{quote(slug, safe='')}", "monthly", "0.5", lastmod))
     rows = await _published_sitemap_rows(db)
     for rid, publish_at, updated_at, created_at in rows:
         lastmod = publish_at or updated_at or created_at
@@ -1080,6 +1110,36 @@ async def build_index_html(
                     f'<meta property="article:tag" content="{html.escape(tag)}" />\n'
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
                 )
+
+    if path.startswith("toolbox/"):
+        slug = unquote(path.split("/", 1)[1]).strip("/")
+        item = None
+        tenant = (
+            await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+        ).scalar_one_or_none()
+        if slug and "/" not in slug and tenant is not None:
+            item = (
+                await db.execute(
+                    select(ToolboxItem.name, ToolboxItem.summary, ToolboxItem.caveat)
+                    .where(
+                        ToolboxItem.tenant_id == tenant.id,
+                        ToolboxItem.slug == slug,
+                        ToolboxItem.is_active.is_(True),
+                    )
+                )
+            ).first()
+        if item is None:
+            # 下架的工具不再对外承认：和错地址一样处理。
+            title = f"未找到这个工具 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            title = f"{item.name} · 工具库 — {SITE_NAME}"
+            description = f"{item.summary} 代价：{item.caveat}"
+            extra = (
+                '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+            )
 
     if path.startswith("issues/"):
         # 合集详情走 /collections/<volume>/<issue>；/issues/<x> 不是路由，

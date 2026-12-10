@@ -85,6 +85,9 @@ class ForumTopic(Base, TenantScopedMixin):
     # 关联论文（可选）：从论文详情页发起的讨论带上资源 id，
     # 论文页据此显示"讨论 N"；普通帖子保持 NULL。
     paper_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # 关联工具库条目（可选）：从工具详情页开的讨论带上条目 id，
+    # 工具页据此显示「讨论 N」。不设外键——工具下线后帖子还要留得住。
+    toolbox_item_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     # 页边讨论（1.21）：读者在关联作品正文里选中的一段原话。只存作者原文，
     # 不存译文；prefix / suffix 是前后各一小段上下文，正文里同一句话出现
     # 多次时用来定位（W3C TextQuoteSelector 的同一思路）。没有 paper_id 时必为空。

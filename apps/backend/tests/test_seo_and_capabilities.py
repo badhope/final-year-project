@@ -121,6 +121,46 @@ async def test_head_metadata_noindex_for_draft(
     assert '"@type": "Article"' not in body
 
 
+async def test_toolbox_item_page_has_own_metadata(
+    client: AsyncClient, admin_user: dict, db_session
+) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    created = await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "seo-tool",
+            "name": "检索试验工具",
+            "url": "https://example.org/",
+            "category": "tool",
+            "summary": "一句用途：替读者省下第一步。",
+            "caveat": "一句代价：中文界面要自己翻。",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    index_html = "<html><head><title>Rubbish — 荒诞科研社区</title></head><body></body></html>"
+
+    body, status = await build_index_html(
+        index_html, "toolbox/seo-tool", _FakeRequest(), db_session
+    )
+    assert status == "200"
+    assert "<title>检索试验工具 · 工具库 — Rubbish</title>" in body
+    assert "一句代价：中文界面要自己翻。" in body
+    assert 'name="robots" content="noindex"' not in body
+
+    # 下架的条目与错地址一样：404 + noindex，不对外承认它存在过。
+    await client.patch(
+        f"/api/toolbox/admin/items/{created.json()['id']}",
+        json={"is_active": False},
+        headers=headers,
+    )
+    body, status = await build_index_html(
+        index_html, "toolbox/seo-tool", _FakeRequest(), db_session
+    )
+    assert status == "404"
+    assert 'name="robots" content="noindex"' in body
+
+
 async def test_capabilities_reports_console_email(client: AsyncClient, monkeypatch) -> None:
     monkeypatch.setattr(settings, "email_backend", "console")
     email_module.reset_email_sender()

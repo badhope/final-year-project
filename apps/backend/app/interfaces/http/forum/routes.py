@@ -63,6 +63,7 @@ from app.domain.forum.models import (
     ForumTopicFollow,
 )
 from app.domain.forum.related import find_related
+from app.domain.toolbox.models import ToolboxItem
 from app.domain.users.badge import is_verified_badge
 from app.models import AuditLog, User
 from app.schemas import AdminPreflightItem, AdminPreflightResponse
@@ -110,6 +111,8 @@ class TopicCreate(BaseModel):
     board_id: int | None = Field(default=None, ge=1)
     board_slug: str | None = Field(default=None, max_length=40)
     paper_id: int | None = Field(default=None, ge=1)
+    # 工具库条目：从工具详情页发起的讨论带上条目 id，工具页据此聚合。
+    toolbox_item_id: int | None = Field(default=None, ge=1)
     passage: PassageIn | None = None
     # 可选封面；留空就是不配图。
     cover_image_url: str | None = Field(default=None, max_length=300)
@@ -181,6 +184,7 @@ class TopicOut(BaseModel):
     created_at: datetime
     last_reply_at: datetime | None
     paper_id: int | None = None
+    toolbox_item_id: int | None = None
     # The quoted passage follows the work's own body visibility: viewers who
     # cannot open the manuscript get ``has_passage`` without the words.
     passage: PassageOut | None = None
@@ -523,6 +527,7 @@ def _topic_out(
         created_at=t.created_at,
         last_reply_at=t.last_reply_at,
         paper_id=t.paper_id,
+        toolbox_item_id=getattr(t, "toolbox_item_id", None),
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -1464,9 +1469,38 @@ async def create_topic(
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
+    toolbox_item_id = payload.toolbox_item_id
+    box_item_name: str | None = None
+    if toolbox_item_id is not None:
+        box_row = (
+            await db.execute(
+                select(ToolboxItem.id, ToolboxItem.name).where(
+                    ToolboxItem.id == toolbox_item_id,
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                )
+            )
+        ).first()
+        if box_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="工具条目不存在或已下线"
+            )
+        box_item_name = box_row.name
+    board_slug = payload.board_slug
+    # 工具页开的讨论默认落在「资源与工具」板：从工具来的问题不该散到其他版块。
+    if (
+        toolbox_item_id is not None
+        and payload.board_id is None
+        and board_slug is None
+    ):
+        board_slug = "tools"
     board = await _resolve_board(
-        db, tenant_id, board_id=payload.board_id, board_slug=payload.board_slug
+        db, tenant_id, board_id=payload.board_id, board_slug=board_slug
     )
+    # 新库上「资源与工具」可能还没播种：工具来的讨论等不起一次自动归类。
+    if board is None and toolbox_item_id is not None and payload.board_id is None:
+        await ensure_default_forum_boards(db, tenant_id)
+        board = await _resolve_board(db, tenant_id, board_slug="tools")
     if (payload.board_id is not None or payload.board_slug is not None) and board is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="版块不存在")
     # 用户不选分区时，系统按标题/正文自动落到最接近的既有版块。
@@ -1577,6 +1611,7 @@ async def create_topic(
         cover_image_url=_clean_cover(payload.cover_image_url),
         board_id=board.id,
         paper_id=linked_paper_id,
+        toolbox_item_id=toolbox_item_id,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,

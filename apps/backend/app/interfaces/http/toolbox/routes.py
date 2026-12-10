@@ -45,6 +45,8 @@ class ToolboxItemOut(BaseModel):
     sort_order: int
     used_count: int = 0
     used_by_me: bool = False
+    # 这条工具下最近的一帖；没有就是 None，卡片上不显示讨论入口。
+    discussion: "ToolboxDiscussionOut | None" = None
 
 
 class ToolboxDiscussionOut(BaseModel):
@@ -69,6 +71,77 @@ class ToolboxResponse(BaseModel):
 class UsedResponse(BaseModel):
     used_count: int
     already: bool
+
+
+class ToolboxUserOut(BaseModel):
+    """「谁在用」只露名字和头像：登录过的人，匿名记录只计数。"""
+
+    username: str
+    display_name: str | None = None
+    avatar_url: str | None = None
+
+
+class ToolboxDetailOut(BaseModel):
+    item: ToolboxItemOut
+    discussions: list[ToolboxDiscussionOut] = []
+    users: list[ToolboxUserOut] = []
+
+
+# 未回填的历史帖按 published 处理，与论坛列表同一口径。
+_VISIBLE_STATUS = ("published", "auto_approved", "approved")
+
+
+def _visible_clause():
+    return or_(
+        ForumTopic.moderation_status.in_(_VISIBLE_STATUS),
+        ForumTopic.moderation_status.is_(None),
+    )
+
+
+def _discussion_out(row: object) -> ToolboxDiscussionOut:
+    return ToolboxDiscussionOut(
+        id=int(getattr(row, "id")),
+        title=str(getattr(row, "title")),
+        reply_count=int(getattr(row, "reply_count") or 0),
+        last_activity_at=getattr(row, "last_reply_at", None),
+    )
+
+
+async def _discussions_for(
+    db: AsyncSession, tenant_id: object, item_ids: list[int]
+) -> dict[int, ToolboxDiscussionOut]:
+    """每条工具一条「最近讨论」：一张卡片只挂一帖，多了会变成第二个论坛。"""
+    if not item_ids:
+        return {}
+    rows = (
+        (
+            await db.execute(
+                select(
+                    ForumTopic.id,
+                    ForumTopic.title,
+                    ForumTopic.reply_count,
+                    ForumTopic.last_reply_at,
+                    ForumTopic.toolbox_item_id,
+                )
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.toolbox_item_id.in_(item_ids),
+                    _visible_clause(),
+                )
+                .order_by(
+                    func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc()
+                )
+            )
+        )
+        .all()
+    )
+    latest: dict[int, ToolboxDiscussionOut] = {}
+    for row in rows:
+        key = int(getattr(row, "toolbox_item_id"))
+        if key in latest:
+            continue
+        latest[key] = _discussion_out(row)
+    return latest
 
 
 def _actor_key(request: Request, tenant_id: object, viewer: User | None) -> str:
@@ -160,6 +233,8 @@ async def list_toolbox(
             .all()
         )
 
+    per_item = await _discussions_for(db, tenant_id, ids)
+
     out_items = [
         ToolboxItemOut(
             id=item.id,
@@ -173,6 +248,7 @@ async def list_toolbox(
             sort_order=item.sort_order,
             used_count=int(used_counts.get(item.id, 0)),
             used_by_me=item.id in used_by_me,
+            discussion=per_item.get(item.id),
         )
         for item in items
     ]
@@ -214,6 +290,135 @@ async def _recent_discussions(
         )
         for row in rows
     ]
+
+
+@router.get("/{slug}", response_model=ToolboxDetailOut)
+async def get_toolbox_item(
+    slug: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> ToolboxDetailOut:
+    """单条工具的详情：为什么留它、代价、谁用过、在这条下面说的话。"""
+    tenant_id = require_tenant_id()
+    item = (
+        await db.execute(
+            select(ToolboxItem).where(
+                ToolboxItem.tenant_id == tenant_id,
+                ToolboxItem.slug == slug,
+                ToolboxItem.is_active.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(status_code=404, detail="条目不存在或已下架")
+
+    used_count = int(
+        (
+            await db.execute(
+                select(func.count(ToolboxItemUse.id)).where(
+                    ToolboxItemUse.tenant_id == tenant_id,
+                    ToolboxItemUse.item_id == item.id,
+                )
+            )
+        ).scalar_one()
+    )
+    actor = _actor_key(request, tenant_id, viewer)
+    used_by_me = (
+        await db.execute(
+            select(ToolboxItemUse.id).where(
+                ToolboxItemUse.tenant_id == tenant_id,
+                ToolboxItemUse.item_id == item.id,
+                ToolboxItemUse.actor_key == actor,
+            )
+        )
+    ).scalar_one_or_none() is not None
+
+    topics = (
+        (
+            await db.execute(
+                select(
+                    ForumTopic.id,
+                    ForumTopic.title,
+                    ForumTopic.reply_count,
+                    ForumTopic.last_reply_at,
+                )
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.toolbox_item_id == item.id,
+                    _visible_clause(),
+                )
+                .order_by(
+                    func.coalesce(ForumTopic.last_reply_at, ForumTopic.created_at).desc()
+                )
+                .limit(20)
+            )
+        )
+        .all()
+    )
+
+    keys = (
+        (
+            await db.execute(
+                select(ToolboxItemUse.actor_key)
+                .where(
+                    ToolboxItemUse.tenant_id == tenant_id,
+                    ToolboxItemUse.item_id == item.id,
+                )
+                .order_by(ToolboxItemUse.created_at.desc())
+                .limit(60)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    # 匿名记录只有 g: 短码，映射不到人，也不该硬凑；这里只列真名。
+    user_ids: list[int] = []
+    for key in keys:
+        if key.startswith("u:") and key[2:].isdigit():
+            uid = int(key[2:])
+            if uid not in user_ids:
+                user_ids.append(uid)
+    users: list[ToolboxUserOut] = []
+    if user_ids:
+        rows = (
+            (
+                await db.execute(
+                    select(User.id, User.username, User.display_name, User.avatar_url).where(
+                        User.tenant_id == tenant_id, User.id.in_(user_ids[:8])
+                    )
+                )
+            )
+            .all()
+        )
+        by_id = {int(row.id): row for row in rows}
+        users = [
+            ToolboxUserOut(
+                username=str(by_id[uid].username),
+                display_name=by_id[uid].display_name,
+                avatar_url=by_id[uid].avatar_url,
+            )
+            for uid in user_ids[:8]
+            if uid in by_id
+        ]
+
+    return ToolboxDetailOut(
+        item=ToolboxItemOut(
+            id=item.id,
+            slug=item.slug,
+            name=item.name,
+            url=item.url,
+            category=item.category,
+            summary=item.summary,
+            caveat=item.caveat,
+            tags=item.tags,
+            sort_order=item.sort_order,
+            used_count=used_count,
+            used_by_me=used_by_me,
+        ),
+        discussions=[_discussion_out(row) for row in topics],
+        users=users,
+    )
 
 
 @router.post("/items/{item_id}/used", response_model=UsedResponse)

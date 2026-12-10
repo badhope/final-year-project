@@ -156,3 +156,109 @@ async def test_toolbox_reports_recent_tool_board_threads(
     titles = [d["title"] for d in body["discussions"]]
     assert "[工具] 三个文献管理工具的实际取舍" in titles
     assert len(titles) <= 3
+
+
+@pytest.mark.asyncio
+async def test_toolbox_detail_by_slug(client: AsyncClient, admin_user: dict) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    created = await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "detail-test",
+            "name": "详情测试",
+            "url": "https://example.org/",
+            "category": "data",
+            "summary": "一句用途。",
+            "caveat": "一句代价。",
+            "tags": "数据,测试",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    item_id = created.json()["id"]
+    await client.post(f"/api/toolbox/items/{item_id}/used", headers=headers)
+
+    detail = await client.get("/api/toolbox/detail-test")
+    assert detail.status_code == 200, detail.text
+    body = detail.json()
+    assert body["item"]["slug"] == "detail-test"
+    assert body["item"]["used_count"] == 1
+    assert body["discussions"] == []
+    # 「谁在用」只列登录过的人：admin 刚记过一次。
+    assert [u["username"] for u in body["users"]] == ["adminuser"]
+
+    missing = await client.get("/api/toolbox/no-such-tool")
+    assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_tool_discussion_attaches_to_item(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    created = await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "talk-test",
+            "name": "讨论测试",
+            "url": "https://example.org/",
+            "category": "finder",
+            "summary": "一句用途。",
+            "caveat": "一句代价。",
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    item_id = created.json()["id"]
+
+    topic = await client.post(
+        "/api/forum/topics",
+        json={
+            "title": "讨论测试 用起来怎么样",
+            "body": "我先说一句：检索还行，导出很麻烦。",
+            "toolbox_item_id": item_id,
+        },
+        headers=headers,
+    )
+    assert topic.status_code in (200, 201), topic.text
+    payload = topic.json()
+    assert payload["toolbox_item_id"] == item_id
+    # 没选版块时落到「资源与工具」，而不是被自动归类到别处。
+    assert payload["board_name"] == "资源与工具"
+
+    listed = (await client.get("/api/toolbox")).json()
+    row = next(i for i in listed["items"] if i["slug"] == "talk-test")
+    assert row["discussion"] is not None
+    assert row["discussion"]["id"] == payload["id"]
+
+    detail = (await client.get("/api/toolbox/talk-test")).json()
+    assert [d["id"] for d in detail["discussions"]] == [payload["id"]]
+
+    bad = await client.post(
+        "/api/forum/topics",
+        json={"title": "挂不存在的工具", "body": "应该被拒绝。", "toolbox_item_id": 999999},
+        headers=headers,
+    )
+    assert bad.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_toolbox_items_are_in_sitemap(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    headers = {"Authorization": f"Bearer {admin_user['token']}"}
+    await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "sitemap-test",
+            "name": "检索试验工具",
+            "url": "https://example.org/",
+            "category": "tool",
+            "summary": "一句用途。",
+            "caveat": "一句代价。",
+        },
+        headers=headers,
+    )
+    board = (await client.get("/sitemap.xml")).text
+    assert "/toolbox/sitemap-test" in board
+    assert "/toolbox</loc>" in board
