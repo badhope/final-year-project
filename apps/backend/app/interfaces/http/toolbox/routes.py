@@ -81,10 +81,19 @@ class ToolboxUserOut(BaseModel):
     avatar_url: str | None = None
 
 
+class ToolboxSiblingOut(BaseModel):
+    """同类里的另一条：详情页底部给一条继续走的路，别让人看完就退站。"""
+
+    slug: str
+    name: str
+    summary: str
+
+
 class ToolboxDetailOut(BaseModel):
     item: ToolboxItemOut
     discussions: list[ToolboxDiscussionOut] = []
     users: list[ToolboxUserOut] = []
+    related: list[ToolboxSiblingOut] = []
 
 
 # 未回填的历史帖按 published 处理，与论坛列表同一口径。
@@ -402,7 +411,28 @@ async def get_toolbox_item(
             if uid in by_id
         ]
 
+    siblings = (
+        (
+            await db.execute(
+                select(ToolboxItem.slug, ToolboxItem.name, ToolboxItem.summary)
+                .where(
+                    ToolboxItem.tenant_id == tenant_id,
+                    ToolboxItem.is_active.is_(True),
+                    ToolboxItem.category == item.category,
+                    ToolboxItem.id != item.id,
+                )
+                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+                .limit(3)
+            )
+        )
+        .all()
+    )
+
     return ToolboxDetailOut(
+        related=[
+            ToolboxSiblingOut(slug=str(row.slug), name=str(row.name), summary=str(row.summary))
+            for row in siblings
+        ],
         item=ToolboxItemOut(
             id=item.id,
             slug=item.slug,

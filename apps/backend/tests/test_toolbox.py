@@ -182,6 +182,21 @@ async def test_toolbox_detail_by_slug(client: AsyncClient, admin_user: dict) -> 
     assert detail.status_code == 200, detail.text
     body = detail.json()
     assert body["item"]["slug"] == "detail-test"
+    # 同类里给一条继续走的路，别让人看完就退站。
+    await client.post(
+        "/api/toolbox/admin/items",
+        json={
+            "slug": "detail-test-2",
+            "name": "详情测试二号",
+            "url": "https://example.org/",
+            "category": "data",
+            "summary": "另一句用途。",
+            "caveat": "另一句代价。",
+        },
+        headers=headers,
+    )
+    body = (await client.get("/api/toolbox/detail-test")).json()
+    assert [r["slug"] for r in body["related"]] == ["detail-test-2"]
     assert body["item"]["used_count"] == 1
     assert body["discussions"] == []
     # 「谁在用」只列登录过的人：admin 刚记过一次。

@@ -35,6 +35,7 @@ interface ToolboxDetail {
   }
   discussions: ToolboxDiscussion[]
   users: { username: string; display_name: string | null; avatar_url: string | null }[]
+  related: { slug: string; name: string; summary: string }[]
 }
 
 const CATEGORY_LABELS_ZH: Record<string, string> = {
@@ -109,7 +110,7 @@ function ToolboxItemPage() {
 
   if (isError || !data) {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 py-20 text-center">
+      <div className="space-y-4 py-20 text-center">
         <p className="text-sm text-muted-foreground">
           {en ? 'This entry is gone or was taken down.' : '这一条不在了，或者已经下架。'}
         </p>
@@ -125,12 +126,16 @@ function ToolboxItemPage() {
     )
   }
 
-  const { item, discussions, users } = data
+  const item = data.item
+  // 老接口没有 related / users 时也能开：少一块，不是白屏。
+  const discussions = data.discussions ?? []
+  const users = data.users ?? []
+  const related = data.related ?? []
   const categoryLabel = en ? CATEGORY_LABELS_EN[item.category] : CATEGORY_LABELS_ZH[item.category]
   const tags = (item.tags ?? '').split(',').filter(Boolean)
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-8 sm:px-6">
+    <div className="w-full max-w-3xl">
       <Masthead
         title={item.name}
         note={item.summary}
@@ -150,148 +155,164 @@ function ToolboxItemPage() {
         }
       />
 
-      <div className="mt-5 space-y-4">
-        <section className="sheet px-5 py-5 sm:px-7">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
-            <span className="rounded bg-muted px-1.5 py-0.5">{categoryLabel ?? '其他'}</span>
-            {tags.map((tag) => (
-              <span key={tag} className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-emerald-900/70">
-                {tag}
-              </span>
-            ))}
-            <span className="text-muted-foreground/50">·</span>
-            <span>
-              {item.used_count > 0
-                ? en
-                  ? `${item.used_count} used it`
-                  : `${item.used_count} 人用过`
-                : en
-                  ? 'nobody logged it yet'
-                  : '还没人记下用过'}
+      <section className="sheet">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5">{categoryLabel ?? '其他'}</span>
+          {tags.map((tag) => (
+            <span key={tag} className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-emerald-900/70">
+              {tag}
             </span>
-            <button
-              type="button"
-              disabled={item.used_by_me || useMut.isPending}
-              onClick={() => useMut.mutate(item.id)}
-              className={
-                item.used_by_me
-                  ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-0.5 text-emerald-900/70'
-                  : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 hover:border-emerald-700/40 hover:text-emerald-900'
-              }
-            >
-              {item.used_by_me ? <Check className="h-3 w-3" /> : null}
-              {item.used_by_me ? (en ? 'logged' : '已记下') : en ? 'I used it' : '我用了'}
-            </button>
-          </div>
+          ))}
+          <span className="text-muted-foreground/50">·</span>
+          <span>
+            {item.used_count > 0
+              ? en
+                ? `${item.used_count} used it`
+                : `${item.used_count} 人用过`
+              : en
+                ? 'nobody logged it yet'
+                : '还没人记下用过'}
+          </span>
+          <button
+            type="button"
+            disabled={item.used_by_me || useMut.isPending}
+            onClick={() => useMut.mutate(item.id)}
+            className={
+              item.used_by_me
+                ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-0.5 text-emerald-900/70'
+                : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 hover:border-emerald-700/40 hover:text-emerald-900'
+            }
+          >
+            {item.used_by_me ? <Check className="h-3 w-3" /> : null}
+            {item.used_by_me ? (en ? 'logged' : '已记下') : en ? 'I used it' : '我用了'}
+          </button>
+        </div>
 
-          <div className="mt-5 border-l-2 border-amber-600/50 pl-4">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-amber-900/60">
-              {en ? 'Cost' : '代价'}
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-amber-950/80">{item.caveat}</p>
-          </div>
+        <div className="mt-5 border-l-2 border-amber-600/50 pl-4">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-amber-900/60">
+            {en ? 'Cost' : '代价'}
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-amber-950/80">{item.caveat}</p>
+        </div>
+      </section>
+
+      {users.length ? (
+        <section className="sheet">
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            {en ? 'Who is using it' : '谁在用它'}
+          </p>
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            {users.map((u) => (
+              <li key={u.username}>
+                <Link
+                  to="/u/$username"
+                  params={{ username: u.username }}
+                  className="group inline-flex items-center gap-2 text-sm text-foreground/80 hover:text-primary"
+                >
+                  <Avatar className="size-6">
+                    {u.avatar_url ? <AvatarImage src={u.avatar_url} alt="" /> : null}
+                    <AvatarFallback className="text-[10px]">
+                      {(u.display_name || u.username).slice(0, 1)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="group-hover:underline">{u.display_name || u.username}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
+      ) : null}
 
-        {users.length ? (
-          <section className="sheet px-5 py-4 sm:px-7">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              {en ? 'Who is using it' : '谁在用它'}
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
-              {users.map((u) => (
-                <li key={u.username}>
-                  <Link
-                    to="/u/$username"
-                    params={{ username: u.username }}
-                    className="group inline-flex items-center gap-2 text-sm text-foreground/80 hover:text-primary"
-                  >
-                    <Avatar className="size-6">
-                      {u.avatar_url ? <AvatarImage src={u.avatar_url} alt="" /> : null}
-                      <AvatarFallback className="text-[10px]">
-                        {(u.display_name || u.username).slice(0, 1)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="group-hover:underline">{u.display_name || u.username}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+      <section className="sheet">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <MessageSquare className="h-4 w-4 text-emerald-800" />
+          {en ? 'Talk about it' : '在这条下面说两句'}
+          {discussions.length ? (
+            <span className="text-xs font-normal text-muted-foreground">{discussions.length} 帖</span>
+          ) : null}
+        </p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {en
+            ? 'How it actually went, where it got stuck, what you use instead. Threads land in “Resources & tools”.'
+            : '实际用起来怎么样、卡在哪一步、你换了什么替代——写在这里，帖子会落到「资源与工具」。'}
+        </p>
+
+        {discussions.length ? (
+          <ul className="mt-3 divide-y border-t">
+            {discussions.map((d) => (
+              <li key={d.id} className="flex items-baseline justify-between gap-3 py-2.5">
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(d.id) }}
+                  className="min-w-0 flex-1 truncate text-sm text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                >
+                  {d.title}
+                </Link>
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {d.reply_count} 回复
+                </span>
+              </li>
+            ))}
+          </ul>
         ) : null}
 
-        <section className="sheet px-5 py-5 sm:px-7">
-          <p className="flex items-center gap-2 text-sm font-medium">
-            <MessageSquare className="h-4 w-4 text-emerald-800" />
-            {en ? 'Talk about it' : '在这条下面说两句'}
-            {discussions.length ? (
-              <span className="text-xs font-normal text-muted-foreground">
-                {discussions.length} 帖
+        {token ? (
+          <div className="mt-4">
+            <Textarea
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder={
+                en
+                  ? 'One concrete thing: what worked, what did not.'
+                  : '说一件具体的事：哪一步好用，哪一步卡住了。'
+              }
+              className="min-h-[88px] text-sm"
+              maxLength={20000}
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground">
+                {body.trim().length < 2 ? '至少写两个字' : `标题会写成「关于「${item.name}」」`}
               </span>
-            ) : null}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            {en
-              ? 'How it actually went, where it got stuck, what you use instead. Threads land in “Resources & tools”.'
-              : '实际用起来怎么样、卡在哪一步、你换了什么替代——写在这里，帖子会落到「资源与工具」。'}
-          </p>
-
-          {discussions.length ? (
-            <ul className="mt-3 divide-y border-t">
-              {discussions.map((d) => (
-                <li key={d.id} className="flex items-baseline justify-between gap-3 py-2.5">
-                  <Link
-                    to="/forum/$topicId"
-                    params={{ topicId: String(d.id) }}
-                    className="min-w-0 flex-1 truncate text-sm text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
-                  >
-                    {d.title}
-                  </Link>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
-                    {d.reply_count} 回复
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {token ? (
-            <div className="mt-4">
-              <Textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder={
-                  en
-                    ? 'One concrete thing: what worked, what did not.'
-                    : '说一件具体的事：哪一步好用，哪一步卡住了。'
-                }
-                className="min-h-[88px] text-sm"
-                maxLength={20000}
-              />
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-muted-foreground">
-                  {body.trim().length < 2
-                    ? '至少写两个字'
-                    : `标题会写成「关于「${item.name}」」`}
-                </span>
-                <Button
-                  size="sm"
-                  disabled={body.trim().length < 2 || postMut.isPending}
-                  onClick={() => postMut.mutate()}
-                >
-                  {postMut.isPending ? '发送中…' : '发一句'}
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                disabled={body.trim().length < 2 || postMut.isPending}
+                onClick={() => postMut.mutate()}
+              >
+                {postMut.isPending ? '发送中…' : '发一句'}
+              </Button>
             </div>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">
-              <Link to="/login" className="text-primary underline underline-offset-4">
-                {en ? 'Sign in' : '登录'}
-              </Link>
-              {en ? ' to join the thread.' : '之后就能在这里说话。'}
-            </p>
-          )}
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-muted-foreground">
+            <Link to="/login" className="text-primary underline underline-offset-4">
+              {en ? 'Sign in' : '登录'}
+            </Link>
+            {en ? ' to join the thread.' : '之后就能在这里说话。'}
+          </p>
+        )}
+      </section>
+
+      {related.length ? (
+        <section className="sheet">
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+            {en ? 'Same shelf' : '同类还有'}
+          </p>
+          <ul className="mt-3 divide-y border-t">
+            {related.map((r) => (
+              <li key={r.slug} className="py-2.5">
+                <Link
+                  to="/toolbox/$slug"
+                  params={{ slug: r.slug }}
+                  className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                >
+                  {r.name}
+                </Link>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{r.summary}</p>
+              </li>
+            ))}
+          </ul>
         </section>
-      </div>
+      ) : null}
     </div>
   )
 }
