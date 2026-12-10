@@ -178,6 +178,7 @@ fun DetailScreen(api: JournalApi, id: Long, account: Account?, saved: Boolean,
                     Text("作者摘要", style=MaterialTheme.typography.titleMedium, modifier=Modifier.semantics { heading() })
                     Text(summaryText(p.abstract), style=MaterialTheme.typography.bodyLarge)
                 }
+                TextButton(onClick={ shareLink(context, p.title, "$SITE/catalog/$id") }) { Text("分享作品") }
                 TextButton(onClick={ openBrowser(context, "$SITE/catalog/$id") }) { Text("在官网查看作品") }
             }
         }

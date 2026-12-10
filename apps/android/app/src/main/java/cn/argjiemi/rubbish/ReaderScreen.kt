@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.io.ByteArrayInputStream
@@ -50,6 +51,7 @@ fun ReaderScreen(api: JournalApi, id: Long, account: Account?, signIn: () -> Uni
 @Composable
 private fun RichDocument(html: String, id: Long, uid: Long?, api: JournalApi) {
     val fontScale = LocalDensity.current.fontScale
+    val links by rememberUpdatedState(LocalUriHandler.current)
     var scrollY by rememberSaveable(id) { mutableIntStateOf(0) }
     key(html) {
         AndroidView(modifier=Modifier.fillMaxSize().clipToBounds(), factory={ ctx ->
@@ -69,11 +71,11 @@ private fun RichDocument(html: String, id: Long, uid: Long?, api: JournalApi) {
                         val url = request.url
                         if (!request.isForMainFrame || !request.hasGesture()) return true
                         if (url.host != READER) {
-                            openBrowser(ctx, url.toString())
+                            if (url.scheme == "https") links.openUri(url.toString())
                         } else if (url.path == "/" && url.fragment != null) {
                             return false
                         } else if (url.path?.startsWith("/catalog/") == true || url.path?.startsWith("/forum/") == true) {
-                            openBrowser(ctx, url.buildUpon().encodedAuthority("rubbish.argjiemi.cn").build().toString())
+                            links.openUri(url.buildUpon().encodedAuthority("rubbish.argjiemi.cn").build().toString())
                         }
                         return true
                     }

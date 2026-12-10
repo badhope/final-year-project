@@ -40,6 +40,8 @@ class SecureStore(context: Context) : SessionStore {
         }
     }
 
+    // The KTX edit extension discards commit()'s result; callers must know if a session failed to persist.
+    @android.annotation.SuppressLint("UseKtx")
     override fun write(session: Session?) {
         val edit = prefs.edit()
         if (session == null) {

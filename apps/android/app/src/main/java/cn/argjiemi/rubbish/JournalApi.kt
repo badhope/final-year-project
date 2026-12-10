@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
+import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -46,7 +47,11 @@ class JournalApi(
         if (s != null) header("Authorization", "Bearer ${s.access}")
     }
 
-    private suspend fun execute(req: Request, seconds: Int = 20): String =
+    internal data class Payload(val body: String, val headers: Headers)
+
+    private suspend fun execute(req: Request, seconds: Int = 20): String = exchange(req, seconds).body
+
+    private suspend fun exchange(req: Request, seconds: Int): Payload =
         suspendCancellableCoroutine { cont ->
             val call = client.newCall(req)
             call.timeout().timeout(seconds.toLong(), TimeUnit.SECONDS)
@@ -58,10 +63,10 @@ class JournalApi(
                         val text = response.use {
                             val raw = it.body?.string().orEmpty()
                             if (!it.isSuccessful) {
-                                val reason = runCatching { JSONObject(raw).string("detail") }.getOrDefault("")
+                                val reason = runCatching { JSONObject(raw).opt("detail") as? String }.getOrNull().orEmpty()
                                 throw ServiceError(it.code, reason)
                             }
-                            raw
+                            Payload(raw, it.headers)
                         }
                         cont.resume(text)
                     } catch (e: Exception) { cont.resumeWithException(e) }
@@ -96,15 +101,19 @@ class JournalApi(
     }
 
     // A replay after token rotation consumes one GET from the same attempt budget.
-    private suspend fun read(path: String, params: Map<String, String> = emptyMap(),
-                             timeouts: List<Int> = listOf(20, 20), retryTransient: Boolean = false): String {
+    internal suspend fun read(path: String, params: Map<String, String> = emptyMap(),
+                              timeouts: List<Int> = listOf(20, 20), retryTransient: Boolean = false): String =
+        readPayload(path, params, timeouts, retryTransient).body
+
+    internal suspend fun readPayload(path: String, params: Map<String, String> = emptyMap(),
+                                     timeouts: List<Int> = listOf(20, 20), retryTransient: Boolean = false): Payload {
         val owner = session?.uid
         var refreshed = false
         for ((attempt, timeout) in timeouts.withIndex()) {
             val token = session
             if (token?.uid != owner) throw ServiceError(401)
             try {
-                val result = execute(request(path, params).authorize(token).build(), timeout)
+                val result = exchange(request(path, params).authorize(token).build(), timeout)
                 if (session?.uid != owner) throw ServiceError(401)
                 return result
             } catch (e: ServiceError) {
@@ -128,6 +137,20 @@ class JournalApi(
         section.kind?.let { params["paper_kind"] = it }
         val response = read("catalog", params)
         return withContext(Dispatchers.Default) { Page.from(response) }
+    }
+
+    internal suspend fun publicPost(path: String, body: JSONObject): String =
+        execute(request(path).post(jsonBody(body)).build())
+
+    internal suspend fun forumPost(path: String, body: JSONObject, owner: Long?): String {
+        if (session?.uid != owner) throw ServiceError(401)
+        // Forum writes also accept guests. Check an intended signed author on a protected endpoint.
+        if (owner != null && JSONObject(read("auth/me")).getLong("id") != owner) throw ServiceError(401)
+        return authLock.withLock {
+            val current = session
+            if (current?.uid != owner) throw ServiceError(401)
+            execute(request(path).authorize(current).post(jsonBody(body)).build())
+        }
     }
     suspend fun paper(id: Long) = Paper.from(JSONObject(read("catalog/$id")))
     suspend fun manuscript(id: Long) = read("catalog/$id/manuscript")

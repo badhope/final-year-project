@@ -19,14 +19,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun LoginScreen(api: JournalApi, done: () -> Unit) {
+fun LoginScreen(api: JournalApi, register: () -> Unit, recover: () -> Unit, done: () -> Unit) {
     var identifier by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<String?>(null) }
     var code by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val enabled = !busy && (if (pending == null) identifier.isNotBlank() && password.isNotEmpty() else code.isNotBlank())
     fun submit() {
@@ -71,14 +70,15 @@ fun LoginScreen(api: JournalApi, done: () -> Unit) {
         if (pending != null) TextButton(onClick={ pending=null; code=""; error="" }, enabled=!busy) { Text("返回账号登录") }
         else {
             HorizontalDivider()
-            TextButton(onClick={ openBrowser(context, "$SITE/register") }) { Text("阅读协议并在官网注册") }
-            TextButton(onClick={ openBrowser(context, "$SITE/forgot-password") }) { Text("找回密码") }
+            TextButton(onClick=register, enabled=!busy) { Text("注册期刊账号") }
+            TextButton(onClick=recover, enabled=!busy) { Text("找回密码") }
         }
     }
 }
 
 @Composable
-fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePalette: (String) -> Unit, onSignIn: () -> Unit) {
+fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePalette: (String) -> Unit,
+                  onSignIn: () -> Unit, openDesk: () -> Unit, openAgreement: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
@@ -105,10 +105,8 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
             palettes.forEach { FilterChip(selected=it==palette, onClick={ changePalette(it) }, label={ Text(it) }) }
         }
         HorizontalDivider()
-        Text("期刊网站", style=MaterialTheme.typography.titleMedium)
-        TextButton(onClick={ openBrowser(context, "$SITE/forum") }) { Text("在官网打开论坛") }
-        TextButton(onClick={ openBrowser(context, "$SITE/workbench") }) { Text("在官网打开投稿与审稿工作台") }
-        TextButton(onClick={ openBrowser(context, "$SITE/privacy") }) { Text("隐私政策及用户协议") }
+        TextButton(onClick=openDesk) { Text("投稿与审稿工作台") }
+        TextButton(onClick=openAgreement) { Text("隐私政策及用户协议") }
         if (account != null) OutlinedButton(enabled=!leaving, onClick={
             leaving=true
             scope.launch {
