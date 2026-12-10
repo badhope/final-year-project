@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { useLang } from '@/lib/i18n'
 import { extractError } from '@/lib/utils'
+import { toolboxCategoryLabel } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -38,19 +39,7 @@ interface ToolboxDetail {
   related: { slug: string; name: string; summary: string }[]
 }
 
-const CATEGORY_LABELS_ZH: Record<string, string> = {
-  finder: '查文献',
-  tool: '写作与工具',
-  data: '数据',
-  course: '课程',
-}
 
-const CATEGORY_LABELS_EN: Record<string, string> = {
-  finder: 'Finders',
-  tool: 'Writing tools',
-  data: 'Data',
-  course: 'Courses',
-}
 
 export const Route = createFileRoute('/toolbox/$slug')({
   component: ToolboxItemPage,
@@ -131,7 +120,7 @@ function ToolboxItemPage() {
   const discussions = data.discussions ?? []
   const users = data.users ?? []
   const related = data.related ?? []
-  const categoryLabel = en ? CATEGORY_LABELS_EN[item.category] : CATEGORY_LABELS_ZH[item.category]
+  const categoryLabel = toolboxCategoryLabel(item.category, en)
   const tags = (item.tags ?? '').split(',').filter(Boolean)
 
   return (

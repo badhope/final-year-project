@@ -23,6 +23,7 @@ import { GuestCover } from '@/components/layout/guest-cover'
 import { ModuleHead } from '@/components/home/module-head'
 import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
+import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
 import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles, Wrench } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
@@ -302,11 +303,17 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
         <ol className="home-tools">
           {onePerCategory(toolboxQ.data.items as { id: number; name: string; summary: string; category: string }[]).map((tool) => (
-            <li key={tool.id}>
+            <li key={tool.id} className="relative">
+              <span
+                aria-hidden
+                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[tool.category] ?? 'bg-emerald-600/40'}`}
+              />
               <span className="tool-name" data-i18n-skip>{tool.name}</span>
               <span className="tool-note" data-i18n-skip>{tool.summary}</span>
               <span className="tool-cat">
-                {(toolboxQ.data.categories as { key: string; label: string }[]).find((c) => c.key === tool.category)?.label ?? tool.category}
+                {en
+                  ? toolboxCategoryLabel(tool.category, true)
+                  : ((toolboxQ.data.categories as { key: string; label: string }[]).find((c) => c.key === tool.category)?.label ?? tool.category)}
               </span>
             </li>
           ))}

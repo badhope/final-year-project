@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
+import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { Input } from '@/components/ui/input'
 
@@ -37,21 +38,8 @@ interface ToolboxResponse {
   discussions: ToolboxDiscussion[]
 }
 
-/** 英文界面下的分类名；条目正文仍是中文（与站内其他内容一致）。 */
-const CATEGORY_LABELS_EN: Record<string, string> = {
-  finder: 'Finders',
-  tool: 'Writing tools',
-  data: 'Data',
-  course: 'Courses',
-}
+// 分类名与顶线颜色跟首页、详情页共用一份，改口径只改 lib/toolbox-category。
 
-/** 每类一条 2px 顶线：一屏十六张卡，靠颜色认类别比读标签快。 */
-const CATEGORY_RULE: Record<string, string> = {
-  finder: 'bg-sky-600/55',
-  tool: 'bg-amber-600/55',
-  data: 'bg-teal-600/55',
-  course: 'bg-violet-600/50',
-}
 
 export const Route = createFileRoute('/toolbox/')({
   component: ToolboxPage,
@@ -108,7 +96,7 @@ function ToolboxPage() {
             { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
             ...(data?.categories ?? []).map((c) => ({
               ...c,
-              label: lang === 'en' ? (CATEGORY_LABELS_EN[c.key] ?? c.label) : c.label,
+              label: lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
             })),
           ].map((tab) => {
             const active = category === tab.key
@@ -157,7 +145,7 @@ function ToolboxPage() {
             >
               <span
                 aria-hidden
-                className={`absolute inset-x-0 top-0 h-[2px] ${CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40'}`}
+                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40'}`}
               />
               <div className="mb-1.5 flex items-start justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
@@ -179,7 +167,9 @@ function ToolboxPage() {
                   </a>
                 </span>
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                  {(data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
+                  {lang === 'en'
+                    ? toolboxCategoryLabel(item.category, true)
+                    : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
                 </span>
               </div>
 
