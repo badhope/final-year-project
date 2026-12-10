@@ -36,11 +36,11 @@ class NativeRoleFlowsTest {
     private val calls = CopyOnWriteArrayList<Call>()
     private val capabilities = """{"upload_max_bytes":1048576,"upload_extensions":[".md",".pdf"]}"""
 
-    private fun fixture(respond: (Call) -> String): JournalApi {
+    private fun fixture(guest: Boolean = false, respond: (Call) -> String): JournalApi {
         val store =
             object : SessionStore {
                 private var session: Session? =
-                    Session(37, "fixture", "local-token", "local-refresh")
+                    if (guest) null else Session(37, "fixture", "local-token", "local-refresh")
 
                 override fun read() = session
 
@@ -317,6 +317,42 @@ class NativeRoleFlowsTest {
         tap("保存进度")
         ui.waitUntil(10000) { calls.any { it.method == "PUT" } }
         assertEquals(5, JSONObject(calls.single { it.method == "PUT" }.body).getInt("page"))
+    }
+
+    @Test
+    fun guestCanMarkAToolUsedAndReadItsUpdatedCount() {
+        var used = false
+        val api =
+            fixture(guest = true) { call ->
+                when (call.path) {
+                    "toolbox/demo" ->
+                        JSONObject()
+                            .put(
+                                "item",
+                                JSONObject()
+                                    .put("id", 4)
+                                    .put("name", "检索目录")
+                                    .put("used_by_me", used)
+                                    .put("used_count", if (used) 1 else 0),
+                            )
+                            .toString()
+                    "toolbox/items/4/used" -> {
+                        assertEquals("POST", call.method)
+                        used = true
+                        """{"used_count":1,"already":false}"""
+                    }
+                    else -> throw IOException("Unexpected request " + call.path)
+                }
+            }
+        render {
+            ToolLibrary(api, null, "demo", { error("Guest usage does not require sign-in") }) {}
+        }
+        waitFor("我用过")
+        tap("我用过")
+        waitFor("已标记用过")
+        ui.onNodeWithText("已标记用过").assertIsNotEnabled()
+        ui.onNodeWithText("1 人用过").assertExists()
+        assertEquals(1, calls.count { it.method == "POST" })
     }
 
     @Test

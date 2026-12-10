@@ -91,18 +91,18 @@ internal fun ToolLibrary(
                         val url = entry.string("url").toHttpUrlOrNull()
                         if (url != null && url.username.isEmpty() && url.password.isEmpty())
                             Button({ handler.openUri(url.toString()) }) { Text("打开工具网站") }
+                        val usedCount = entry.optInt("used_count")
+                        if (usedCount > 0) Text("$usedCount 人用过")
                         TextButton(
                             {
-                                if (owner == null) signIn()
-                                else
-                                    action.run {
-                                        api.jsonOperation(
-                                            "toolbox/items/" + entry.getLong("id") + "/used",
-                                            owner,
-                                            "POST",
-                                        )
-                                        refresh++
-                                    }
+                                action.run {
+                                    api.jsonOperation(
+                                        "toolbox/items/" + entry.getLong("id") + "/used",
+                                        owner,
+                                        "POST",
+                                    )
+                                    refresh++
+                                }
                             },
                             enabled = !entry.optBoolean("used_by_me") && !action.busy,
                         ) {

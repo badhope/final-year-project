@@ -38,7 +38,7 @@ GET doi/{resource_id}/status | DOI 登记状态 | member
 [toolbox|工具库|public]
 GET toolbox | 浏览与筛选工具
 GET toolbox/{slug} | 工具详情
-POST toolbox/items/{item_id}/used | 标记用过 | member
+POST toolbox/items/{item_id}/used | 标记用过 | public
 [lists|书单、连载与订阅|public]
 GET reading-lists/public | 公开书单与连载
 GET reading-lists/{list_id} | 打开书单
