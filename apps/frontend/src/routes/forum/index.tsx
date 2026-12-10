@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import { TOOLBOX_CATEGORY_DOT } from '@/lib/toolbox-category'
 import { uploadForumImage } from '@/lib/forum'
 import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
@@ -97,6 +98,7 @@ interface ForumTopic {
   created_at: string
   last_reply_at: string | null
   paper_id: number | null
+  toolbox_item?: { slug: string; name: string; category: string } | null
   passage?: Passage | null
   has_passage?: boolean
   moderation_status?: string | null
@@ -1101,6 +1103,15 @@ function ForumListPage() {
                           <span className="shrink-0 rounded bg-amber-500/10 px-1 text-[9px] font-medium leading-4 text-amber-700 dark:text-amber-300">
                             问题
                           </span>
+                        ) : null}
+                        {t.toolbox_item ? (
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${
+                              TOOLBOX_CATEGORY_DOT[t.toolbox_item.category] ?? 'bg-emerald-600'
+                            }`}
+                            title={`来自工具库 · ${t.toolbox_item.name}`}
+                            aria-label={`来自工具库 ${t.toolbox_item.name}`}
+                          />
                         ) : null}
                         <Link
                           to="/forum/$topicId"
