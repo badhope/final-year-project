@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { issueIntro, issueNo, issueTitle } from '@/lib/issue-meta'
 import { useLang } from '@/lib/i18n'
 import { CollectionIndexRow } from '@/components/catalog/collection-index-row'
+import { collectionTheme } from '@/lib/cover-theme'
 
 export const Route = createFileRoute('/collections/$volume/$issue')({
   component: CollectionDetailPage,
@@ -35,8 +36,18 @@ function CollectionDetailPage() {
   const total = data?.meta.total ?? 0
   const first = data?.data?.[0]
 
+  const theme = collectionTheme(volume, issue)
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div
+      className="mx-auto max-w-4xl space-y-5"
+      style={
+        {
+          '--theme-soft': theme.soft,
+          '--theme-base': theme.base,
+          '--theme-ink': theme.ink,
+        } as React.CSSProperties
+      }
+    >
       <section className="sheet">
       <Link
         to="/issues"
@@ -47,7 +58,7 @@ function CollectionDetailPage() {
       </Link>
 
       <div className="pb-3">
-        <p className="font-mono text-[11px] text-primary">
+        <p className="font-mono text-[11px]" style={{ color: 'var(--theme-ink)' }}>
           {en ? 'Collection' : '合集'} {issueNo(issue)}
         </p>
         <PageHeader
@@ -64,6 +75,7 @@ function CollectionDetailPage() {
             ) : undefined
           }
         />
+        <div className="collection-rule" aria-hidden="true" />
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <BookOpen className="h-3.5 w-3.5" />

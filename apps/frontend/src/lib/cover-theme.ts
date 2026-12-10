@@ -123,3 +123,16 @@ export function coverThemeVars(path?: string | null): Record<string, string> {
     '--theme-on-board': theme.onBoard,
   }
 }
+
+/**
+ * 合集页没有封面：用「卷·期」两个字符串算一个稳定的色相。
+ * 同一期永远同一色，不随刷新变；落在警示红区间就往前挪 40°。
+ */
+export function collectionTheme(volume: string, issue: string): CoverTheme {
+  let hash = 0
+  for (const ch of `${volume}·${issue}`) {
+    hash = (hash * 31 + (ch.codePointAt(0) ?? 0)) % 360
+  }
+  const hue = hash >= 330 || hash <= 12 ? (hash + 40) % 360 : hash
+  return mix(hue, 0.28)
+}
