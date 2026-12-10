@@ -16,7 +16,6 @@ import {
   Mail,
   Tags,
   Trophy,
-  Wrench,
   LayoutDashboard,
   MessagesSquare,
   MessageSquareText,
@@ -106,8 +105,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
     group: '工作台',
   },
-  // 浏览：桌面有热榜与工具库的一级入口，手机折叠进这里，别让功能在手机上消失。
-  { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
+  // 浏览：工具库已提到抽屉顶部快捷入口，这里只留热榜等。
   { to: '/hot', label: '热榜', icon: Flame, group: '浏览' },
   { to: '/issues', label: '合集', icon: Layers, group: '浏览' },
   { to: '/tags', label: '标签与归档', icon: Tags, group: '浏览' },

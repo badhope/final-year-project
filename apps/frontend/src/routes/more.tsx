@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ChevronDown, Clock3, LogOut, Search, Sparkles, X } from 'lucide-react'
+import { ChevronDown, Clock3, LogOut, Search, Sparkles, Wrench, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import { useLogout } from '@/hooks/api/use-auth'
@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER } from '@/components/layout/mobile-nav'
+import { MOBILE_MORE, MOBILE_MORE_GROUP_ORDER, type MobileMoreItem } from '@/components/layout/mobile-nav'
 
 export const Route = createFileRoute('/more')({
   component: MorePage,
@@ -26,11 +26,15 @@ function MorePage() {
   const [recent, setRecent] = useState<RecentPage[]>([])
   const lang = useLang()
 
-  const items = filterNav(MOBILE_MORE, {
-    isAuthenticated,
-    isAdmin,
-    roles: user?.roles ?? [],
-  })
+  const items = useMemo<MobileMoreItem[]>(() => {
+    const base = filterNav(MOBILE_MORE, {
+      isAuthenticated,
+      isAdmin,
+      roles: user?.roles ?? [],
+    })
+    // 工具库在手机上提到了抽屉顶部，但「全部功能」是完整清单，不能少它。
+    return [{ to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' }, ...base]
+  }, [isAuthenticated, isAdmin, user])
 
   const toggleGroup = (group: string) => {
     setOpenGroups((current) => ({ ...current, [group]: !current[group] }))

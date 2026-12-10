@@ -11,6 +11,7 @@ import {
   MessagesSquare,
   PenLine,
   Search,
+  Wrench,
   X,
 } from 'lucide-react'
 import { useHomeOpening } from '@/hooks/use-home-opening'
@@ -307,6 +308,22 @@ export function MobileAppShell() {
                 </Link>
               </div>
             </section>
+
+            {/* 工具库此前只藏在「浏览」折叠组里，手机上要滚两屏才看见。 */}
+            <Link
+              to="/toolbox"
+              onClick={() => setDrawerOpen(false)}
+              className="mt-3 flex min-h-[56px] items-center gap-3 rounded-lg border border-border/80 bg-muted/25 px-3 transition-colors hover:bg-background"
+            >
+              <Wrench className="h-[18px] w-[18px] shrink-0 text-primary" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-medium">{text('工具库', lang)}</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  {text('找文献、写作、数据、课程', lang)}
+                </span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
 
             <div className="mt-4">
               {MOBILE_MORE_GROUP_ORDER.map((group) => {
