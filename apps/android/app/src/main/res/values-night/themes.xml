@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Rubbish" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">#151917</item>
+        <item name="android:colorAccent">#9BD8AF</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

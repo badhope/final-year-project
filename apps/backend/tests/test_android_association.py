@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-_FINGERPRINT = "56:6F:51:5E:C3:FC:25:ED:E5:3C:41:26:B4:62:AD:50:44:E4:7D:B6:00:FC:F5:20:2A:9D:12:90:2A:B3:BF:67"
+_FINGERPRINT = "C5:A9:A7:67:AA:73:2F:A1:EE:DF:19:84:DD:62:F3:51:2C:AE:0E:65:60:7B:36:43:A8:75:B0:50:CA:E0:43:A6"
 
 
 def test_android_assetlinks_is_pinned_to_release_certificate() -> None:

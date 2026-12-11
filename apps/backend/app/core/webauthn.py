@@ -103,6 +103,13 @@ def _b64url_encode(b: bytes) -> str:
     return base64.urlsafe_b64encode(b).decode("ascii").rstrip("=")
 
 
+def _expected_origins() -> str | list[str]:
+    cert = settings.webauthn_android_cert_sha256
+    if not cert:
+        return settings.webauthn_origin
+    return [settings.webauthn_origin, "android:apk-key-hash:" + _b64url_encode(bytes.fromhex(cert))]
+
+
 def _extract_challenge_bytes(credential: dict[str, Any]) -> bytes:
     """Extract and decode the challenge from a WebAuthn credential dict.
 
@@ -240,7 +247,7 @@ def verify_registration_response(
         verification = webauthn.verify_registration_response(
             credential=credential,
             expected_challenge=challenge_bytes,
-            expected_origin=settings.webauthn_origin,
+            expected_origin=_expected_origins(),
             expected_rp_id=settings.webauthn_rp_id,
             require_user_verification=False,
         )
@@ -344,7 +351,7 @@ def verify_authentication_response(
         verification = webauthn.verify_authentication_response(
             credential=credential,
             expected_challenge=challenge_bytes,
-            expected_origin=settings.webauthn_origin,
+            expected_origin=_expected_origins(),
             expected_rp_id=settings.webauthn_rp_id,
             credential_public_key=_b64url_decode(stored["public_key"]),
             credential_current_sign_count=stored["sign_count"],

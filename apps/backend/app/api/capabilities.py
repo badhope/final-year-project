@@ -29,6 +29,7 @@ class CapabilitiesResponse(BaseModel):
     email_delivery: bool
     email_verification_required: bool
     oidc_enabled: bool
+    android_passkeys: bool = False
     registration_open: bool
     # 注册页是否要求邀请码 / 邮箱验证码（生产邀请制）。
     registration_invite_required: bool
@@ -86,6 +87,7 @@ async def get_capabilities(
         # block on it.
         email_verification_required=False,
         oidc_enabled=settings.oidc_enabled,
+        android_passkeys=bool(settings.webauthn_android_cert_sha256),
         registration_open=True,
         registration_invite_required=policy.registration_invite_required,
         registration_email_code_required=policy.registration_email_code_required,

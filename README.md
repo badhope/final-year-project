@@ -57,7 +57,7 @@ It is serious here, but seriousness does not require a uniform.
 
 Read without signing up. If you want to write, register and submit: long work gets a stable page, short work stays in the forum. If an argument does not hold, reply under the piece or in the forum. You do not have to pick a side first.
 
-If you want to run your own: it is a FastAPI service, a React front end, and PostgreSQL. Docker Compose and Caddy are in the repo; one small server is enough. See [DEPLOY.md](DEPLOY.md).
+If you want to run your own: it is a FastAPI service, a React front end, an Android client in `apps/android`, and PostgreSQL. Docker Compose and Caddy are in the repo; one small server is enough. See [DEPLOY.md](DEPLOY.md).
 
 ## About
 
