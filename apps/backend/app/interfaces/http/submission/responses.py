@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import paginate
 from app.core.tenant import require_tenant_id
-from app.core.tracks import normalize_track
+from app.core.tracks import normalize_track, submission_content_track
 from app.domain.catalog.models import Resource
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.interfaces.http.submission.schemas import SubmissionListResponse, SubmissionResponse
@@ -50,7 +50,7 @@ def _to_response(
         id=entry.id,
         title=entry.title,
         type=entry.type,
-        content_track=entry.content_track,
+        content_track=submission_content_track(entry.type, entry.content_track),
         track=normalize_track(getattr(entry, "track", None)),
         authors=entry.authors,
         author_affiliations=getattr(entry, "author_affiliations", None) or [],

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import effective_permission_role, get_current_user, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
+from app.interfaces.http.ai.author import router as author_router
 from app.interfaces.http.ai.scopes import (
     ALL_SCOPES,
     SCOPE_LABELS,
@@ -41,6 +42,7 @@ from app.interfaces.http.ai.tools import ToolContext, execute_tool, tools_for_sc
 from app.models import ApiToken, AuditLog, User
 
 router = APIRouter(prefix="/ai", tags=["ai"])
+router.include_router(author_router)
 mcp_router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 PROTOCOL_VERSION = "2024-11-05"

@@ -1521,6 +1521,16 @@ async def create_topic(
     讨论区是开放入口：不注册也能参与，否则第一次来的人只能看着。
     投稿（作品）仍然要求登录——那一步要署名、要能改稿、要收到审稿意见。
     """
+    return await create_author_topic(request, payload, current_user, db)
+
+
+async def create_author_topic(
+    request: Request,
+    payload: TopicCreate,
+    current_user: User | None,
+    db: AsyncSession,
+    client_ref: str | None = None,
+) -> TopicOut:
     blocked = rejection_detail(f"{payload.title}\n{payload.body}")
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
@@ -1647,6 +1657,7 @@ async def create_topic(
     topic = ForumTopic(
         tenant_id=tenant_id,
         author_id=current_user.id if current_user is not None else None,
+        client_ref=client_ref,
         guest_key=guest_key,
         title=payload.title.strip(),
         body=payload.body.strip(),

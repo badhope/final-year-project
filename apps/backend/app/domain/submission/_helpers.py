@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import search as fulltext
 from app.core.config import get_settings
 from app.core.lists import normalize_string_list
-from app.core.tracks import canonicalize_track_category, normalize_track
+from app.core.tracks import canonicalize_track_category, normalize_track, submission_content_track
 from app.domain.catalog import cover_defaults
 from app.domain.catalog.author_meta import mark_owner_position, sync_author_meta
 from app.domain.catalog.genre import classify_essay_genre
@@ -151,7 +151,7 @@ async def _materialize_resource_from_submission(
     # content_category 由 track 推导——paper→academic，essay→fun。
     # submissions 表无 content_category 列；编辑部要 rant 可在目录后台改口。
     resource.content_track, resource.content_category = canonicalize_track_category(
-        getattr(submission, "content_track", None), None
+        submission_content_track(submission.type, getattr(submission, "content_track", None)), None
     )
     if resource.content_track == "essay":
         resource.content_genre = classify_essay_genre(
@@ -176,6 +176,7 @@ async def _materialize_resource_from_submission(
         )
     db.add(resource)
     await db.flush()
+    submission.resource_id = resource.id
     await sync_resource_issue(db, resource)
     if not resource.download_url and submission.file_path:
         # 作品带着本地上传文件时，暴露一个"只读已发表资源"的公开端点，
@@ -186,6 +187,8 @@ async def _materialize_resource_from_submission(
     await fulltext.index_resource(resource)
     # 1.20.37：刊出即生成持久 DOCX/PDF。失败不让发布失败——正文仍可读，
     # preview_error 会进入后台巡检队列，后续可重试。
+    if not submission.markdown_path:
+        return resource
     try:
         from app.domain.catalog.preview_assets import ensure_resource_preview
 

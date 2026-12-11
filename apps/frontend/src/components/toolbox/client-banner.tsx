@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Download, ExternalLink, Monitor, Smartphone } from 'lucide-react'
+import { Download, ExternalLink, Monitor, Smartphone, Terminal } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
@@ -18,7 +18,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
   const en = useLang() === 'en'
   const client = toolboxClient(item.slug)
   if (!client) return null
-  const Icon = client.platform === 'Windows' ? Monitor : Smartphone
+  const Icon = { Windows: Monitor, Android: Smartphone, CLI: Terminal }[client.platform]
   const titleId = item.slug + '-title'
   return (
     <section

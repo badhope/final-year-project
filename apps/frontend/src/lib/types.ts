@@ -718,7 +718,7 @@ export interface SubmissionResponse {
   id: number
   title: string
   type: string
-  /** 赛道：历史字段（已下线），恒为 serious，仅为兼容保留。 */
+  /** 研究长文的子类型（serious 或 absurd）。 */
   track: Track
   authors: string[]
   author_affiliations?: string[]

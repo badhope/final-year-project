@@ -210,6 +210,7 @@ export function submissionToForm(
     // 编辑旧作品时若 type 是 book/dataset，向导只暴露 研究文章/自由创作 两档，
     // 但不把旧值清掉——提交时原样回写，避免数据被静默改成 paper。
     type,
+    paperKind: s.track === 'absurd' ? 'absurd' : 'serious',
     year: String(s.year),
     discipline: s.discipline,
     subdiscipline: s.subdiscipline ?? '',

@@ -72,6 +72,7 @@ if [ "$SKIP_FE" -eq 0 ]; then
 fi
 DIST="${RELEASE_DIST:-$ROOT/apps/frontend/dist}"
 [ -f "$DIST/index.html" ] || { echo "NO_DIST：$DIST/index.html 不存在"; exit 1; }
+python3 "$ROOT/tools/rubbish-cli/build.py" "$DIST/assets/cli" --archive-only
 python3 - "$DIST" <<'PY'
 import os, re, sys
 d = sys.argv[1]

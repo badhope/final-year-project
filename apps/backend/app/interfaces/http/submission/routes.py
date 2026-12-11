@@ -39,6 +39,7 @@ from app.core.db import get_db
 from app.core.moderation import rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
+from app.core.tracks import submission_content_track
 from app.domain.catalog.models import Resource
 from app.domain.comments.models import Comment
 from app.domain.notifications import services as notifications
@@ -216,6 +217,7 @@ async def _create_submission_record(
     body: SubmissionCreate,
     *,
     body_markdown: str | None = None,
+    snapshot: bool = True,
 ) -> Submission:
     """Validate and stage one submission; caller owns the transaction.
 
@@ -249,6 +251,7 @@ async def _create_submission_record(
         status="pending",
         title=body.title,
         type=body.type,
+        content_track=submission_content_track(body.type),
         track=body.track,
         authors=body.authors,
         author_affiliations=body.author_affiliations,
@@ -291,7 +294,8 @@ async def _create_submission_record(
         )
         submission.markdown_path = rel_path
     # v1 快照：保证「最初提交了什么」永远可查（版本历史从创建开始）
-    await _snapshot_submission(db, submission, created_by=current_user.id)
+    if snapshot:
+        await _snapshot_submission(db, submission, created_by=current_user.id)
     from app.domain.gamification import service as gamification
 
     await gamification.award(
@@ -722,6 +726,8 @@ async def update_submission(
     updates = body.model_dump(exclude_unset=True)
     if not updates:
         return _to_response(entry)
+    if updates.get("type") and (updates["type"] != entry.type or entry.content_track is None):
+        entry.content_track = submission_content_track(updates["type"])
     for field, value in updates.items():
         # AnyHttpUrl 落库前转 str，与 create 端点行为一致
         if field in ("download_url", "external_url") and value is not None:

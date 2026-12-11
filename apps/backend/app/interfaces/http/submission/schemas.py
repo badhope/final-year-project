@@ -92,8 +92,7 @@ class SubmissionCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=1000)
     type: SubmissionType
-    # 赛道：历史字段，已下线（见 core/tracks.py）。仅保留 serious 一档，
-    # 旧客户端传 absurd 等值由 before-validator 归一为 serious，不 422。
+    # 子类型仅用于研究长文；自由创作由 type=tutorial 标识。
     track: Track = "serious"
     authors: Authors = Field(min_length=1, max_length=200)
     # 作者单位（P1-8）：用于机构级 COI 匹配；可空，最多 20 条。

@@ -16,20 +16,33 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
     url: 'https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.2.apk',
     github_download_url: 'https://github.com/badhope/rubbish/releases/download/android-v0.3.2/Rubbish-Android-0.3.2.apk',
   }
+  const cli = {
+    ...windows, id: 3, slug: 'rubbish-cli', name: 'Rubbish CLI 作者命令行',
+    url: 'https://rubbish.argjiemi.cn/assets/cli/Rubbish-CLI-0.1.0.pyz',
+    github_download_url: 'https://github.com/badhope/rubbish/releases/download/cli-v0.1.0/Rubbish-CLI-0.1.0.pyz',
+  }
   await page.route(url => url.pathname === '/api/toolbox', route => route.fulfill({
-    json: { items: [android, windows], categories: [{ key: 'client', label: '客户端', count: 2 }], discussions: [] },
+    json: { items: [android, windows, cli], categories: [{ key: 'client', label: '客户端', count: 3 }], discussions: [] },
   }))
   await page.route('**/api/toolbox/rubbish-windows', route => route.fulfill({
     json: { item: windows, discussions: [], users: [], related: [] },
+  }))
+  await page.route('**/api/toolbox/rubbish-cli', route => route.fulfill({
+    json: { item: cli, discussions: [], users: [], related: [] },
   }))
   await page.goto('/toolbox')
   const banner = page.getByRole('region', { name: windows.name, exact: true })
   await expect(banner.getByRole('link', { name: '官网下载 MSI' })).toHaveAttribute('href', windows.url)
   await expect(banner.getByRole('link', { name: 'GitHub 备用下载' })).toHaveAttribute('href', windows.github_download_url)
   await expect(page.getByRole('region', { name: android.name }).getByRole('link', { name: '官网下载 APK' })).toHaveAttribute('href', android.url)
+  await expect(page.getByRole('region', { name: cli.name }).getByRole('link', { name: '官网下载 PYZ' })).toHaveAttribute('href', cli.url)
   await banner.getByRole('link', { name: windows.name, exact: true }).click()
   await expect(page.getByRole('heading', { name: windows.name, exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: '官网下载 MSI' })).toHaveAttribute('download', '')
   await expect(page.getByRole('link', { name: 'GitHub 备用下载' })).toHaveAttribute('href', windows.github_download_url)
   await expect(page.getByText('下载 APK', { exact: true })).toHaveCount(0)
+  await page.goto('/toolbox/rubbish-cli')
+  await expect(page.getByRole('link', { name: '官网下载 PYZ' })).toHaveAttribute('download', '')
+  await expect(page.getByRole('link', { name: 'GitHub 备用下载' })).toHaveAttribute('href', cli.github_download_url)
+  await expect(page.getByRole('link', { name: '创建个人 Token' })).toBeVisible()
 })

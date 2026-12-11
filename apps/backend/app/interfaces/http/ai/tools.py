@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, UploadFile, status
 from fastapi.encoders import jsonable_encoder
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -24,6 +24,7 @@ from sqlalchemy import func, select
 from app.api.levels import CURRENT_RULES_VERSION
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
+from app.core.tracks import submission_content_track
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.domain.submission.similarity import check_against_site
@@ -230,6 +231,8 @@ def _submission_summary(
         "title": entry.title,
         "status": entry.status,
         "type": entry.type,
+        "track": entry.track,
+        "content_track": submission_content_track(entry.type, entry.content_track),
         "latest_version": latest_version,
         "source": entry.source,
         "similarity_score": entry.similarity_score,
@@ -311,9 +314,20 @@ async def _ack_rules(ctx: ToolContext, args: dict[str, Any]) -> Any:
     return {"rules_version": CURRENT_RULES_VERSION, "acknowledged": True}
 
 
+def _manuscript_fields(args: dict[str, Any], body: str | None) -> dict[str, Any]:
+    data = {
+        key: value
+        for key, value in args.items()
+        if key not in ("body_markdown", "confirm", "idempotency_key")
+    }
+    if data.get("type") == "tutorial" and not data.get("abstract") and body:
+        data["abstract"] = body.strip()[:500]
+    return data
+
+
 async def _preflight(ctx: ToolContext, args: dict[str, Any]) -> Any:
     body = _optional_text(args, "body_markdown", max_length=MAX_BODY_BYTES)
-    data = {key: value for key, value in args.items() if key not in ("body_markdown", "confirm")}
+    data = _manuscript_fields(args, body)
     try:
         parsed = SubmissionCreate.model_validate(data)
     except ValidationError as exc:
@@ -368,24 +382,26 @@ async def _preflight(ctx: ToolContext, args: dict[str, Any]) -> Any:
 
 
 async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    return await submit_manuscript(ctx, args)
+
+
+async def file_manuscript_body(ctx: ToolContext, original: UploadFile) -> str:
+    from app.interfaces.http.submission.routes_files import convert_submission_preview
+
+    converted = await convert_submission_preview(original, ctx.user)
+    await original.seek(0)
+    markdown = converted.get("markdown")
+    if not isinstance(markdown, str) or not markdown.strip():
+        raise HTTPException(422, "无法识别原件正文，请同时提供校对过的 Markdown 正文。")
+    return markdown
+
+
+async def submit_manuscript(
+    ctx: ToolContext, args: dict[str, Any], original: UploadFile | None = None
+) -> Any:
     _require_confirm(args, "投稿")
     key = _required_text(args, "idempotency_key", max_length=100)
     body = _optional_text(args, "body_markdown", max_length=MAX_BODY_BYTES)
-    data = {
-        key_: value
-        for key_, value in args.items()
-        if key_ not in ("body_markdown", "confirm", "idempotency_key")
-    }
-    try:
-        parsed = SubmissionCreate.model_validate(data)
-    except ValidationError as exc:
-        raise ToolInputError(
-            "投稿字段校验失败："
-            + "；".join(
-                f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in exc.errors()
-            )
-        ) from exc
-
     if ctx.user.rules_ack_version != CURRENT_RULES_VERSION:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -397,6 +413,9 @@ async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
             },
         )
 
+    # Serialize retries from every token of this author, including a retry
+    # that arrives before the first connection receives its response.
+    await ctx.db.execute(select(User.id).where(User.id == ctx.user.id).with_for_update())
     existing = (
         await ctx.db.execute(
             select(Submission).where(
@@ -409,6 +428,17 @@ async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
     if existing is not None:
         return _submission_summary(existing, await _latest_version(ctx, existing), replayed=True)
 
+    if original is not None and body is None:
+        body = await file_manuscript_body(ctx, original)
+    try:
+        parsed = SubmissionCreate.model_validate(_manuscript_fields(args, body))
+    except ValidationError as exc:
+        raise ToolInputError(
+            "投稿字段校验失败："
+            + "；".join(
+                f"{'.'.join(str(p) for p in item['loc'])}: {item['msg']}" for item in exc.errors()
+            )
+        ) from exc
     errors, warnings = _quality_payload(parsed.title, parsed.abstract, body, parsed.keywords or [])
     if not body and not (parsed.download_url or parsed.external_url):
         errors.append("必须提供 body_markdown，或 download_url/external_url 之一，不能只交题录")
@@ -419,6 +449,7 @@ async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
 
+    await ctx.db.refresh(ctx.token, attribute_names=["window_started_at", "window_count"])
     now = utcnow()
     started = normalize_dt(ctx.token.window_started_at)
     if started is None or now - started >= timedelta(hours=1):
@@ -431,8 +462,14 @@ async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
         )
 
     from app.interfaces.http.submission.routes import _create_submission_record
+    from app.interfaces.http.submission.routes_files import prepare_manuscript
 
-    submission = await _create_submission_record(ctx.db, ctx.user, parsed, body_markdown=body)
+    prepared = (
+        await prepare_manuscript(ctx.db, ctx.user, original) if original is not None else None
+    )
+    submission = await _create_submission_record(
+        ctx.db, ctx.user, parsed, body_markdown=body, snapshot=original is None
+    )
     submission.source = "ai"
     submission.client_ref = key
     ctx.token.window_count = (ctx.token.window_count or 0) + 1
@@ -451,7 +488,24 @@ async def _submit(ctx: ToolContext, args: dict[str, Any]) -> Any:
             },
         )
     )
-    await ctx.db.commit()
+    if original is None:
+        await ctx.db.commit()
+    else:
+        from app.domain.submission._helpers import _snapshot_submission, _try_delete_storage
+        from app.interfaces.http.submission.routes_files import _stage_manuscript
+
+        markdown_path = submission.markdown_path
+        try:
+            async with _stage_manuscript(
+                ctx.db, submission, ctx.user, original, original_only=True, prepared=prepared
+            ):
+                await _snapshot_submission(ctx.db, submission, created_by=ctx.user.id)
+                await ctx.db.commit()
+        except Exception:
+            await ctx.db.rollback()
+            if markdown_path:
+                await _try_delete_storage(markdown_path)
+            raise
     await ctx.db.refresh(submission)
     result = _submission_summary(submission, await _latest_version(ctx, submission))
     result["warnings"] = warnings
@@ -468,6 +522,9 @@ async def _list_own(ctx: ToolContext, args: dict[str, Any]) -> Any:
     status_filter = _optional_text(args, "status_filter", max_length=32)
     if status_filter:
         stmt = stmt.where(Submission.status == status_filter)
+    before = _optional_int(args, "before_id", minimum=1)
+    if before:
+        stmt = stmt.where(Submission.id < before)
     rows = (await ctx.db.execute(stmt.order_by(Submission.id.desc()).limit(limit))).scalars().all()
     versions = await _latest_versions(ctx, [row.id for row in rows])
     return {
@@ -491,6 +548,18 @@ async def _get_own(ctx: ToolContext, args: dict[str, Any]) -> Any:
         raise HTTPException(status_code=404, detail="不是你的作品，或作品不存在")
     latest = await _latest_version(ctx, entry)
     payload = _to_response(entry, {"latest_version": latest}).model_dump(mode="json")
+    from app.domain.catalog.models import Resource
+    from app.domain.catalog.visibility import is_public_resource
+
+    resource = None
+    if entry.resource_id is not None:
+        resource = await ctx.db.scalar(
+            select(Resource).where(
+                Resource.tenant_id == ctx.tenant_id, Resource.id == entry.resource_id
+            )
+        )
+    payload["resource_publication_status"] = resource.publication_status if resource else None
+    payload["is_public"] = await is_public_resource(ctx.db, resource, ctx.tenant_id)
     if args.get("include_body") is True and entry.markdown_path:
         from app.core.storage import get_storage
 
@@ -514,7 +583,9 @@ async def _update_own(ctx: ToolContext, args: dict[str, Any]) -> Any:
         raise ToolInputError(f"patch 字段校验失败：{exc.errors()}") from exc
     expected = _optional_int(args, "expected_latest_version", minimum=1)
     if expected is not None:
-        entry = await _get_or_404(ctx.db, submission_id)
+        entry = await _get_or_404(ctx.db, submission_id, lock=True)
+        if entry.submitted_by != ctx.user.id:
+            raise HTTPException(403, "只能修改自己的作品")
         if await _latest_version(ctx, entry) != expected:
             raise HTTPException(
                 status_code=409, detail="作品版本已变化，请重新 get_my_submission 后再修改"
@@ -537,7 +608,7 @@ async def _save_body(ctx: ToolContext, args: dict[str, Any]) -> Any:
     if _PLACEHOLDER_RE.search(content):
         raise ToolInputError("正文仍含 TODO/待补充/placeholder 等占位内容")
     expected = _optional_int(args, "expected_latest_version", minimum=1)
-    entry = await _get_or_404(ctx.db, submission_id)
+    entry = await _get_or_404(ctx.db, submission_id, lock=True)
     if entry.submitted_by != ctx.user.id:
         raise HTTPException(status_code=403, detail="只能保存自己的作品正文")
     if expected is not None and await _latest_version(ctx, entry) != expected:
@@ -554,7 +625,7 @@ async def _resubmit(ctx: ToolContext, args: dict[str, Any]) -> Any:
     _require_confirm(args, "重新提交")
     submission_id = _required_int(args, "submission_id", minimum=1)
     expected = _optional_int(args, "expected_latest_version", minimum=1)
-    entry = await _get_or_404(ctx.db, submission_id)
+    entry = await _get_or_404(ctx.db, submission_id, lock=True)
     if entry.submitted_by != ctx.user.id:
         raise HTTPException(status_code=403, detail="只能重新提交自己的作品")
     if expected is not None and await _latest_version(ctx, entry) != expected:
@@ -867,6 +938,9 @@ async def _reports(ctx: ToolContext, args: dict[str, Any]) -> Any:
 def _submission_schema(*, include_body: bool, include_idempotency: bool = False) -> dict[str, Any]:
     props: dict[str, Any] = {
         "title": {"type": "string", "maxLength": 1000},
+        "track": {"type": "string", "enum": ["serious", "absurd"]},
+        "publish_at": {"type": ["string", "null"], "format": "date-time"},
+        "venue": {"type": "string"},
         "type": {
             "type": "string",
             "enum": ["paper", "book", "dataset", "tutorial"],
@@ -958,6 +1032,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
             "type": "object",
             "properties": {
                 "status_filter": {"type": "string"},
+                "before_id": {"type": "integer", "minimum": 1},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
             },
         },

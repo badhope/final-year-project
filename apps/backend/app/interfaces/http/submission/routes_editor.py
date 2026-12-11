@@ -32,6 +32,7 @@ from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
+from app.core.tracks import submission_content_track
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import as_aware, is_public_resource
 from app.domain.follows.fanout import notify_publication
@@ -1443,7 +1444,7 @@ async def editor_decision(
 
     if author is not None:
         if decision == "accept":
-            if (entry.content_track or "paper") == "paper":
+            if submission_content_track(entry.type, entry.content_track) == "paper":
                 await levels_axis.award_points(
                     db,
                     author,

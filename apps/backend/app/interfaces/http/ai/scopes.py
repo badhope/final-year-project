@@ -27,6 +27,8 @@ TOKEN_PREFIX = "rbk_"
 SCOPE_PROFILE_READ = "profile:read"
 SCOPE_SUBMISSION_READ = "submission:read"
 SCOPE_SUBMISSION_WRITE = "submission:write"
+SCOPE_FORUM_READ = "forum:read"
+SCOPE_FORUM_WRITE = "forum:write"
 SCOPE_REVIEW_READ = "review:read"
 SCOPE_REVIEW_WRITE = "review:write"
 SCOPE_EDITORIAL_READ = "editorial:read"
@@ -34,6 +36,8 @@ SCOPE_EDITORIAL_TRIAGE = "editorial:triage"
 SCOPE_EDITORIAL_DECIDE = "editorial:decide"
 
 ALL_SCOPES: tuple[str, ...] = (
+    SCOPE_FORUM_READ,
+    SCOPE_FORUM_WRITE,
     SCOPE_PROFILE_READ,
     SCOPE_SUBMISSION_READ,
     SCOPE_SUBMISSION_WRITE,
@@ -45,6 +49,8 @@ ALL_SCOPES: tuple[str, ...] = (
 )
 
 AUTHOR_SCOPES: tuple[str, ...] = (
+    SCOPE_FORUM_READ,
+    SCOPE_FORUM_WRITE,
     SCOPE_PROFILE_READ,
     SCOPE_SUBMISSION_READ,
     SCOPE_SUBMISSION_WRITE,
@@ -72,6 +78,8 @@ ROLE_SCOPES: dict[str, tuple[str, ...]] = {
 }
 
 SCOPE_LABELS: dict[str, str] = {
+    SCOPE_FORUM_READ: "读取自己署名的论坛主题",
+    SCOPE_FORUM_WRITE: "发布、修改和删除自己署名的论坛主题",
     SCOPE_PROFILE_READ: "读取账号与规则状态",
     SCOPE_SUBMISSION_READ: "读取自己的投稿",
     SCOPE_SUBMISSION_WRITE: "投稿、改稿、重投、撤稿",
@@ -85,6 +93,7 @@ SCOPE_LABELS: dict[str, str] = {
 # 旧 Token 只写了 submission:write / profile:read。读是写的自然前提，
 # 老 Token 不应因为新增“读取自己的投稿”作用域而被静默锁死。
 _IMPLIED_BY_WRITE: dict[str, str] = {
+    SCOPE_FORUM_WRITE: SCOPE_FORUM_READ,
     SCOPE_SUBMISSION_WRITE: SCOPE_SUBMISSION_READ,
     SCOPE_REVIEW_WRITE: SCOPE_REVIEW_READ,
     SCOPE_EDITORIAL_TRIAGE: SCOPE_EDITORIAL_READ,
