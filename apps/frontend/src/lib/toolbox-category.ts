@@ -2,7 +2,7 @@
  * 工具库的分类口径，首页板块、列表、详情页共用一份。
  *
  * 颜色不是装饰：分类决定卡片顶上那 2px。查文献蓝、写作与工具琥珀、数据青、
- * 课程紫、客户端绿——一屏十几张卡，靠颜色分堆比读文字快，也不占位置。
+ * 课程紫、免费玫瑰、客户端绿——一屏十几张卡，靠颜色分堆比读文字快，也不占位置。
  */
 
 export const TOOLBOX_CATEGORY_LABELS: Record<string, string> = {
@@ -10,6 +10,7 @@ export const TOOLBOX_CATEGORY_LABELS: Record<string, string> = {
   tool: '写作与工具',
   data: '数据',
   course: '课程',
+  free: '免费资源',
   client: '客户端',
 }
 
@@ -18,6 +19,7 @@ export const TOOLBOX_CATEGORY_LABELS_EN: Record<string, string> = {
   tool: 'Writing tools',
   data: 'Data',
   course: 'Courses',
+  free: 'Free resources',
   client: 'Client',
 }
 
@@ -27,6 +29,7 @@ export const TOOLBOX_CATEGORY_RULE: Record<string, string> = {
   tool: 'bg-amber-600/55',
   data: 'bg-teal-600/55',
   course: 'bg-violet-600/50',
+  free: 'bg-rose-600/55',
   client: 'bg-emerald-700/60',
 }
 
@@ -36,6 +39,7 @@ export const TOOLBOX_CATEGORY_RULE_ON_DARK: Record<string, string> = {
   tool: 'bg-amber-400/85',
   data: 'bg-teal-400/85',
   course: 'bg-violet-400/80',
+  free: 'bg-rose-400/85',
   client: 'bg-emerald-300/90',
 }
 
@@ -45,6 +49,7 @@ export const TOOLBOX_CATEGORY_CHIP: Record<string, string> = {
   tool: 'border-amber-700/25 bg-amber-700/10 text-amber-900',
   data: 'border-teal-700/25 bg-teal-700/[0.07] text-teal-900',
   course: 'border-violet-700/25 bg-violet-700/10 text-violet-900',
+  free: 'border-rose-700/25 bg-rose-700/[0.07] text-rose-900',
   client: 'border-emerald-700/30 bg-emerald-700/10 text-emerald-900',
 }
 
@@ -54,6 +59,7 @@ export const TOOLBOX_CATEGORY_DOT: Record<string, string> = {
   tool: 'bg-amber-600',
   data: 'bg-teal-600',
   course: 'bg-violet-600',
+  free: 'bg-rose-600',
   client: 'bg-emerald-700',
 }
 

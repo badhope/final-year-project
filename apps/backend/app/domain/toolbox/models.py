@@ -25,7 +25,7 @@ class ToolboxItem(Base, TenantScopedMixin):
     slug: Mapped[str] = mapped_column(String(40), nullable=False)
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     url: Mapped[str] = mapped_column(String(300), nullable=False)
-    # finder / tool / data / course / client，前端按这个分组。
+    # finder / free / tool / data / course / client，前端按这个分组，free 单列合法免费资源。
     category: Mapped[str] = mapped_column(String(16), nullable=False, default="tool")
     summary: Mapped[str] = mapped_column(String(200), nullable=False)
     caveat: Mapped[str] = mapped_column(String(200), nullable=False)

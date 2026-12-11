@@ -102,13 +102,21 @@ function ToolboxPage() {
         title={lang === 'en' ? 'Toolbox' : '工具库'}
         note={
           lang === 'en'
-            ? 'A list the site stands behind: where to look things up, what to write with, where the data is, whose course to sit in. Every entry states its cost — a recommendation that hides the cost is not one.'
-            : '站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的。每条都写了代价——不写代价的推荐不算推荐。'
+            ? 'A list the site stands behind: where to look things up, what to write with, where the data is, whose course to sit in, and a shelf of free resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的；另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'
         }
       />
 
+      {category === 'free' && (
+        <p className="border-l-2 border-rose-600/50 pl-3 text-[12.5px] leading-6 text-muted-foreground">
+          {lang === 'en'
+            ? 'Legal free only: public domain, open licences, official free tiers, open-source software. No cracks, pirated books or media, or shared accounts.'
+            : '只收合法免费：公版、开放许可、官方免费额度和开源软件。破解、盗版书影音和共享账号不在此列。'}
+        </p>
+      )}
+
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="scroll-fade-x -mx-1 flex flex-nowrap gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[768px]:mx-0 min-[768px]:flex-wrap min-[768px]:overflow-visible min-[768px]:px-0 min-[768px]:pb-0">
           {[
             { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
             ...(data?.categories ?? []).map((c) => ({
@@ -124,8 +132,8 @@ function ToolboxPage() {
                 onClick={() => setCategory(tab.key)}
                 className={
                   active
-                    ? 'rounded-full border border-emerald-700/40 bg-emerald-700/10 px-3 py-1 text-xs font-medium text-emerald-900'
-                    : 'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-emerald-700/30 hover:text-foreground'
+                    ? 'whitespace-nowrap rounded-full border border-emerald-700/40 bg-emerald-700/10 px-3 py-1 text-xs font-medium text-emerald-900'
+                    : 'whitespace-nowrap rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-emerald-700/30 hover:text-foreground'
                 }
               >
                 {tab.label}
@@ -135,7 +143,7 @@ function ToolboxPage() {
           })}
         </div>
 
-        <div className="relative sm:w-64">
+        <div className="relative sm:w-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={keyword}

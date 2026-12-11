@@ -86,12 +86,16 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   function searchWorks(q: string, next: Scope) {
     void navigate({ to: '/catalog', search: { q: q || undefined, ...scopeSearch(next) } })
   }
-  // 工具库首页只取前四条：它是清单，不是内容流。
+  // 工具库首页每天每类轮一条，固定四格；免费资源另在工具库页单独成类。
   const toolboxQ = useQuery({
     queryKey: ['home', 'toolbox'],
     queryFn: async () => (await api.get('/toolbox')).data,
     staleTime: 5 * 60_000,
   })
+  const freeToolCount =
+    (toolboxQ.data?.categories as { key: string; count: number }[] | undefined)?.find(
+      (category) => category.key === 'free',
+    )?.count ?? 0
   const forumQ = useQuery({
     queryKey: ['home', 'forum-latest'],
     queryFn: async () =>
@@ -291,7 +295,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           index="07"
           kicker={en ? 'Toolbox' : '工具库'}
           title={en ? 'Tools and research helpers' : '工具与科研助手'}
-          note={en ? 'A short hand-kept shelf: finders, writing tools, data, courses. One per shelf, rotated daily.' : '站点自己维护的一小张清单：找文献、写作、数据、课程。每天每类换一条。'}
+          note={en ? `A short hand-kept shelf: finders, writing tools, data, courses, plus ${freeToolCount} legal free resources. One per shelf, rotated daily.` : `站点自己维护的一小张清单：找文献、写作、数据、课程；另收 ${freeToolCount} 条合法免费资源。每天每类换一条。`}
           icon={Wrench}
           action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
         />

@@ -32,6 +32,7 @@ _ANDROID_APK = re.compile(
 
 CATEGORY_LABELS: tuple[tuple[str, str], ...] = (
     ("finder", "查文献"),
+    ("free", "免费资源"),
     ("tool", "写作与工具"),
     ("data", "数据"),
     ("course", "课程"),
@@ -603,7 +604,7 @@ def _validate(payload: ToolboxItemCreate | ToolboxItemUpdate) -> None:
     """字段级检查：分类必须在册、代价不能空、外链必须是 http(s)。"""
     if payload.category is not None and payload.category not in {k for k, _ in CATEGORY_LABELS}:
         raise HTTPException(
-            status_code=422, detail="分类只能是 finder / tool / data / course / client"
+            status_code=422, detail="分类只能是 finder / free / tool / data / course / client"
         )
     if payload.caveat is not None and not payload.caveat.strip():
         raise HTTPException(status_code=422, detail="代价不能空：不写代价的推荐不算推荐")

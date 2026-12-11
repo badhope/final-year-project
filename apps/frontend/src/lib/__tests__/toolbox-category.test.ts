@@ -16,5 +16,7 @@ describe('toolboxItemLabel', () => {
     expect(toolboxItemLabel('zotero', 'tool')).toBe(toolboxCategoryLabel('tool'))
     expect(toolboxItemLabel('zotero', 'tool', true)).toBe('Writing tools')
     expect(toolboxCategoryLabel('client')).toBe('客户端')
+    expect(toolboxCategoryLabel('free')).toBe('免费资源')
+    expect(toolboxCategoryLabel('free', true)).toBe('Free resources')
   })
 })

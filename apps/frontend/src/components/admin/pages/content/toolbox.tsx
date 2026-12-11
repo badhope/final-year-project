@@ -57,6 +57,7 @@ interface ItemForm {
 
 const CATEGORIES = [
   { key: 'finder', label: '查文献' },
+  { key: 'free', label: '免费资源' },
   { key: 'tool', label: '写作与工具' },
   { key: 'data', label: '数据' },
   { key: 'course', label: '课程' },
