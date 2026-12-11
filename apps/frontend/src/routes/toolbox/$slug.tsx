@@ -13,12 +13,12 @@ import {
   TOOLBOX_CATEGORY_RULE_ON_DARK,
   TOOLBOX_OFFICIAL_CHIP,
   TOOLBOX_OFFICIAL_RULE_ON_DARK,
-  TOOLBOX_OFFICIAL_SLUG,
+  toolboxClient,
   toolboxCategoryLabel,
   toolboxItemLabel,
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
-import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
+import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -130,7 +130,8 @@ function ToolboxItemPage() {
   const discussions = data.discussions ?? []
   const users = data.users ?? []
   const related = data.related ?? []
-  const isOfficial = item.slug === TOOLBOX_OFFICIAL_SLUG
+  const client = toolboxClient(item.slug)
+  const isOfficial = Boolean(client)
   const categoryLabel = isOfficial
     ? toolboxItemLabel(item.slug, item.category, en)
     : toolboxCategoryLabel(item.category, en)
@@ -148,8 +149,8 @@ function ToolboxItemPage() {
           </Link>
         }
         actions={
-          item.github_download_url ? (
-            <AndroidDownloadLinks officialUrl={item.url} githubUrl={item.github_download_url} />
+          client && item.github_download_url ? (
+            <ClientDownloadLinks slug={item.slug} officialUrl={item.url} githubUrl={item.github_download_url} />
           ) : (
             <Button asChild size="sm">
               <a href={item.url} target="_blank" rel="nofollow ugc noopener noreferrer">
@@ -238,7 +239,12 @@ function ToolboxItemPage() {
           >
             {item.caveat}
           </p>
-          {isOfficial ? (
+          {client?.platform === 'Windows' ? (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
+              <li>{en ? 'Download the x64 MSI and open it to install for your Windows account.' : '选择「官网下载 MSI」，打开安装包即可为当前 Windows 用户安装。'}</li>
+              <li>{en ? 'Launch Rubbish from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 Rubbish，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
+            </ol>
+          ) : client?.platform === 'Android' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
               <li>下载 APK；浏览器提示「未知来源」时，只允许这一次。</li>
               <li>安装后用网站账号登录：书架、投稿、审稿都在同一个账号下。</li>

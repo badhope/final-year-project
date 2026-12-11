@@ -1,0 +1,69 @@
+using System.Text.Json.Nodes;
+using Rubbish.Client;
+
+namespace Rubbish.Checks;
+
+internal static class Site
+{
+  internal static async Task Run(Uri root)
+  {
+    if (root.Scheme != "http" || root.Host != "127.0.0.1" || root.AbsolutePath != "/api/")
+      throw new ArgumentException("A private loopback test fixture is required.");
+    string password = Environment.GetEnvironmentVariable("RUBBISH_DESKTOP_FIXTURE_PASSWORD") ?? throw new ArgumentException("Missing fixture");
+    using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = root };
+    async Task<JournalClient> Connect(string role)
+    {
+      var api = new JournalClient(http, root, new MemorySession());
+      Program.Check(await api.Login("desktop_" + role, password) is null && api.Account != null, role + " sign-in");
+      return api;
+    }
+    var author = await Connect("author");
+    var reviewer = await Connect("reviewer");
+    var editor = await Connect("editor");
+    var au = author.Account!.UserId;
+    var rv = reviewer.Account!.UserId;
+    var ed = editor.Account!.UserId;
+    Program.Check((await author.Profile()).Text("username") == "desktop_author", "shared profile");
+    var catalog = await author.Catalog("观测", "", 1);
+    var paper = catalog.Papers.Single(p => p.Title == "桌面端观测样本");
+    var list = await author.Write(HttpMethod.Post, "reading-lists", au, new JsonObject { ["name"] = "采样记录", ["visibility"] = "private" });
+    var listPath = "reading-lists/" + list.Id();
+    await author.Write(HttpMethod.Post, listPath + "/items", au, new JsonObject { ["resource_id"] = paper.Id });
+        var savedList = await author.Get(listPath, owner: au);
+        Program.Check(savedList.Rows("items").Any(item => item["resource"].Id() == paper.Id), "cloud reading list");
+    await author.Write(HttpMethod.Delete, $"{listPath}/items/{paper.Id}", au);
+        var emptyList = await author.Get(listPath, owner: au);
+        Program.Check(!emptyList.Rows("items").Any(), "removing a paper from its cloud list");
+    var draft = Program.Draft();
+    await author.Write(HttpMethod.Put, "submissions/draft", au, draft.ToCloud());
+    var restored = AuthorDraft.FromCloud((await author.Get("submissions/draft", owner: au))["draft"]!.AsObject());
+    Program.Check(restored.Manuscript == draft.Manuscript && restored.Metadata().Strings("keywords").Length == 2, "author draft round trip");
+    var policy = FilePolicy.From(await author.Get("capabilities", owner: au));
+    var file = new FileInfo(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".md"));
+    long id;
+    try
+    {
+      await File.WriteAllTextAsync(file.FullName, draft.Manuscript);
+      var upload = new SubmissionProgress();
+      id = await upload.Send(author, au, restored, file, policy, null, default);
+      Program.Check(id > 0 && id == await upload.Send(author, au, restored, file, policy, null, default), "same draft and attachment");
+    }
+    finally { file.Delete(); }
+    var entry = await editor.Get($"submissions/{id}", owner: ed);
+    Program.Check(entry.Text("title") == draft.Title && entry.Strings("keywords").Length == 2, "received manuscript");
+    var invite = await editor.Write(HttpMethod.Post, $"submissions/{id}/assignments", ed, new JsonObject { ["reviewer_id"] = rv });
+    var path = "review/assignments/" + invite.Id();
+    var blind = await reviewer.Get(path + "/submission", owner: rv);
+    Program.Check(blind.Text("manuscript_body").Contains("测站") && !blind.Strings("authors").Contains("测试作者"), "blind manuscript");
+    await reviewer.Write(HttpMethod.Post, path + "/accept", rv);
+    var rating = Program.ReportDraft();
+    await reviewer.Write(HttpMethod.Put, path + "/draft", rv, new JsonObject { ["payload"] = rating.DeepClone() });
+    var loaded = (await reviewer.Get(path + "/draft", owner: rv))["payload"]!.AsObject();
+    Program.Check(loaded.Text("comments_to_author") == rating.Text("comments_to_author"), "review draft");
+    await reviewer.Write(HttpMethod.Post, path + "/submit", rv, ReviewRubric.Report(loaded));
+    Program.Check((await reviewer.Get(path, owner: rv)).Text("status") == "completed", "review submission");
+    await reviewer.Logout();
+    Program.Check(reviewer.Account == null, "sign-out");
+    Console.WriteLine("PASS live backend: author, reviewer, editor, catalog, shared reading list, draft, manuscript upload, blind review and report");
+  }
+}

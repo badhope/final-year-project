@@ -69,11 +69,11 @@ export function toolboxCategoryLabel(category: string, en = false): string {
 }
 
 
-/**
- * 本站自己的安卓客户端也放在工具库里，但它不是外部工具。
- * 分类归 client（列表接口单独计数），展示上再认一个名字、一套颜色。
- */
-export const TOOLBOX_OFFICIAL_SLUG = 'rubbish-android'
+export function toolboxClient(slug: string) {
+  if (slug === 'rubbish-android') return { platform: 'Android', format: 'APK' } as const
+  if (slug === 'rubbish-windows') return { platform: 'Windows', format: 'MSI' } as const
+  return null
+}
 
 export const TOOLBOX_OFFICIAL_RULE = 'bg-emerald-700/60'
 export const TOOLBOX_OFFICIAL_RULE_ON_DARK = 'bg-emerald-300/90'
@@ -81,6 +81,6 @@ export const TOOLBOX_OFFICIAL_CHIP =
   'border-emerald-700/30 bg-emerald-700/10 text-emerald-900'
 
 export function toolboxItemLabel(slug: string, category: string, en = false): string {
-  if (slug === TOOLBOX_OFFICIAL_SLUG) return en ? 'Official app' : '官方客户端'
+  if (toolboxClient(slug)) return en ? 'Official app' : '官方客户端'
   return toolboxCategoryLabel(category, en)
 }

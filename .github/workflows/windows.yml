@@ -1,0 +1,32 @@
+name: Windows desktop
+
+on:
+  pull_request:
+    paths:
+      - "apps/windows/**"
+      - ".github/workflows/windows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/windows/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows native build and installer
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Check shared API behavior
+        run: dotnet run --project apps/windows/Rubbish.Checks
+      - name: Build the per-user installer
+        shell: pwsh
+        run: ./apps/windows/package.ps1

@@ -9,13 +9,13 @@ import { useLang } from '@/lib/i18n'
 import {
   TOOLBOX_CATEGORY_RULE,
   TOOLBOX_OFFICIAL_RULE,
-  TOOLBOX_OFFICIAL_SLUG,
+  toolboxClient,
   toolboxCategoryLabel,
   toolboxItemLabel,
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
-import { AndroidClientBanner } from '@/components/toolbox/android-client'
-import { AndroidDownloadLinks } from '@/components/toolbox/android-download-links'
+import { ClientBanner } from '@/components/toolbox/client-banner'
+import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
 import { Input } from '@/components/ui/input'
 
 interface ToolboxItem {
@@ -88,13 +88,10 @@ function ToolboxPage() {
     [data],
   )
 
-  // 「全部」和「客户端」视图单独给官网客户端一条横带，普通网格里不再重复它；
-  // 搜索时仍按普通条目出现，保证搜「安卓」能找到。
-  const androidItem = data?.items.find((item) => item.slug === TOOLBOX_OFFICIAL_SLUG)
-  const showAndroidBanner = Boolean(!query && (!category || category === 'client') && androidItem)
-  const gridItems = showAndroidBanner
-    ? (data?.items ?? []).filter((item) => item.slug !== TOOLBOX_OFFICIAL_SLUG)
-    : (data?.items ?? [])
+  const items = data?.items ?? []
+  const featureClients = !query && (!category || category === 'client')
+  const clients = featureClients ? items.filter((item) => toolboxClient(item.slug)) : []
+  const gridItems = featureClients ? items.filter((item) => !toolboxClient(item.slug)) : items
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -155,7 +152,7 @@ function ToolboxPage() {
         </div>
       </div>
 
-      {showAndroidBanner && androidItem ? <AndroidClientBanner item={androidItem} /> : null}
+      {clients.map((item) => <ClientBanner key={item.slug} item={item} />)}
 
       {isLoading ? (
         <p className="py-16 text-center text-sm text-muted-foreground">正在翻抽屉……</p>
@@ -173,7 +170,7 @@ function ToolboxPage() {
               <span
                 aria-hidden
                 className={`absolute inset-x-0 top-0 h-[2px] ${
-                  item.slug === TOOLBOX_OFFICIAL_SLUG
+                  toolboxClient(item.slug)
                     ? TOOLBOX_OFFICIAL_RULE
                     : (TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40')
                 }`}
@@ -202,7 +199,7 @@ function ToolboxPage() {
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                   {lang === 'en'
                     ? toolboxItemLabel(item.slug, item.category, true)
-                    : item.slug === TOOLBOX_OFFICIAL_SLUG
+                    : toolboxClient(item.slug)
                       ? toolboxItemLabel(item.slug, item.category)
                       : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
                 </span>
@@ -213,7 +210,8 @@ function ToolboxPage() {
               </p>
 
               {item.github_download_url && (
-                <AndroidDownloadLinks
+                <ClientDownloadLinks
+                  slug={item.slug}
                   officialUrl={item.url}
                   githubUrl={item.github_download_url}
                   compact
