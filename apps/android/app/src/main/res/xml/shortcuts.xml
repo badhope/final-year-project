@@ -1,0 +1,30 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="library" android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_library"
+        android:shortcutLongLabel="@string/shortcut_library_long">
+        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/catalog" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut android:shortcutId="forum" android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_forum"
+        android:shortcutLongLabel="@string/shortcut_forum_long">
+        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/forum" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut android:shortcutId="shelf" android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_shelf"
+        android:shortcutLongLabel="@string/shortcut_shelf_long">
+        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/me?tab=library" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <shortcut android:shortcutId="write" android:enabled="true"
+        android:icon="@drawable/ic_launcher_monochrome"
+        android:shortcutShortLabel="@string/shortcut_write"
+        android:shortcutLongLabel="@string/shortcut_write_long">
+        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/submissions/new" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+</shortcuts>

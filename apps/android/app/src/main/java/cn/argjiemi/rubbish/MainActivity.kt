@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         I18n.init(applicationContext)
+        BackgroundNotifications.ensureScheduled(applicationContext)
         enableEdgeToEdge()
         receive(intent)
         setContent { JournalApp(incoming=openedLink,consumed={openedLink=null}) }

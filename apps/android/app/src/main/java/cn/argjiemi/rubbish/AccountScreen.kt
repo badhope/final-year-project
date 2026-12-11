@@ -1,6 +1,11 @@
 package cn.argjiemi.rubbish
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -15,6 +20,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -87,6 +93,26 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
     val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    var backgroundNotify by remember(account?.uid) {
+        mutableStateOf(BackgroundNotifications.isEnabled(context))
+    }
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            BackgroundNotifications.setEnabled(context, true)
+            backgroundNotify = true
+        } else {
+            Toast.makeText(context, "未授予通知权限，后台提醒保持关闭。", Toast.LENGTH_LONG).show()
+        }
+    }
+    fun setBackgroundNotify(enabled: Boolean) {
+        val needsPermission = enabled && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else { BackgroundNotifications.setEnabled(context, enabled); backgroundNotify = enabled }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Masthead(account?.name ?: "我的", "RUBBISH  /  个人中心")
@@ -113,6 +139,15 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
         if (account!=null) {
             TextButton({open("space/account")}) {Tr("资料与账号安全")}
             TextButton({open("space/inbox")}) {Tr("消息与通知")}
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Tr("后台消息提醒", style = MaterialTheme.typography.titleSmall)
+                    Tr("每 15 分钟检查一次未读消息，系统可能延迟。", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = backgroundNotify, onCheckedChange = ::setBackgroundNotify)
+            }
             TextButton({open("space/growth")}) {Tr("贡献、等级与兑换")}
         }
         TextButton(onClick=openAgreement) { Tr("隐私政策及用户协议") }

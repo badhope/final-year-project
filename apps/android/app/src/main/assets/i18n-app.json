@@ -83,7 +83,6 @@
   "消息与通知": "Messages & notifications",
   "贡献、等级与兑换": "Contribution, level & rewards",
   "界面配色": "Palette",
-  "投稿与审稿工作台": "Submission & review desk",
   "登录后查看自己的投稿和审稿任务。": "Sign in to see your submissions and review tasks.",
   "我的投稿": "My submissions",
   "审稿任务": "Review tasks",
@@ -167,5 +166,8 @@
   "返回修改": "Back to edit",
   "打开对应内容": "Open item",
   "处理这条记录": "Process this record",
-  "显示更多": "Show more"
+  "显示更多": "Show more",
+  "后台消息提醒": "Background notifications",
+  "每 15 分钟检查一次未读消息，系统可能延迟。": "Checks for unread messages every 15 minutes; delivery may be delayed.",
+  "未授予通知权限，后台提醒保持关闭。": "Notification permission was not granted; background alerts stay off."
 }
