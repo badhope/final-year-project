@@ -8,11 +8,26 @@
     flex-wrap: nowrap;
     overflow-x: auto;
     row-gap: 0;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
   }
   .masthead .locator-scopes > * {
     padding-inline: 9px;
     font-size: 14px;
+    scroll-snap-align: start;
   }
+
+  /* 320–430：五个 scope 放不进一行，滚动条在手机上又默认隐藏。
+     右缘渐隐给一个“还有内容”的提示；键盘与读屏仍能访问全部标签。 */
+  @media (max-width: 430px) {
+    .locator-scopes {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+    }
+  }
+
+  .forum-board-scroller { scrollbar-width: none; }
+  .forum-board-scroller::-webkit-scrollbar { display: none; }
 
   .home-deck {
     margin: 2px 0 10px;

@@ -44,6 +44,7 @@ import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourc
 import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
 import { Route as EditorCalibrationRouteImport } from './routes/editor/calibration'
 import { Route as EditorIssuePlanRouteImport } from './routes/editor/issue-plan'
+import { Route as FieldsIndexRouteImport } from './routes/fields/index'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
@@ -237,6 +238,11 @@ const EditorIssuePlanRoute = EditorIssuePlanRouteImport.update({
   path: '/editor/issue-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FieldsIndexRoute = FieldsIndexRouteImport.update({
+  id: '/fields/',
+  path: '/fields/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FieldsSlugRoute = FieldsSlugRouteImport.update({
   id: '/fields/$slug',
   path: '/fields/$slug',
@@ -369,6 +375,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/collections/': typeof CollectionsIndexRoute
+  '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
@@ -422,6 +429,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/collections': typeof CollectionsIndexRoute
+  '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/review': typeof ReviewIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
@@ -477,6 +485,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/collections/': typeof CollectionsIndexRoute
+  '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
@@ -533,6 +542,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/catalog/'
     | '/collections/'
+    | '/fields/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
@@ -586,6 +596,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/catalog'
     | '/collections'
+    | '/fields'
     | '/forum'
     | '/review'
     | '/submissions'
@@ -640,6 +651,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/catalog/'
     | '/collections/'
+    | '/fields/'
     | '/forum/'
     | '/review/'
     | '/submissions/'
@@ -690,6 +702,7 @@ export interface RootRouteChildren {
   UUsernameRoute: typeof UUsernameRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
+  FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   ReviewIndexRoute: typeof ReviewIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
@@ -946,6 +959,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EditorIssuePlanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fields/': {
+      id: '/fields/'
+      path: '/fields'
+      fullPath: '/fields/'
+      preLoaderRoute: typeof FieldsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fields/$slug': {
       id: '/fields/$slug'
       path: '/fields/$slug'
@@ -1127,6 +1147,7 @@ const rootRouteChildren: RootRouteChildren = {
   UUsernameRoute: UUsernameRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
+  FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,

@@ -7,6 +7,7 @@ import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extractError } from '@/lib/utils'
+import { ACCOUNT_PAGE_META, usePageMeta } from '@/lib/page-meta'
 import { PasswordInput } from '@/components/common/password-input'
 
 export const Route = createFileRoute('/reset-password')({
@@ -14,6 +15,7 @@ export const Route = createFileRoute('/reset-password')({
 })
 
 function ResetPasswordPage() {
+  usePageMeta(ACCOUNT_PAGE_META.resetPassword)
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { token?: string }
   const mut = useResetPassword()

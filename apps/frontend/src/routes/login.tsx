@@ -4,6 +4,7 @@ import { AxiosError } from 'axios'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
+import { ACCOUNT_PAGE_META, usePageMeta } from '@/lib/page-meta'
 import { extractError, safeInternalPath } from '@/lib/utils'
 import { isTwoFactorRequired } from '@/lib/types'
 import { useLogin, useRequestEmailCode, useVerifyEmailCode, useTwoFactorLogin } from '@/hooks/api/use-auth'
@@ -24,6 +25,7 @@ type LoginMode = 'password' | 'email-code'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function LoginPage() {
+  usePageMeta(ACCOUNT_PAGE_META.login)
   const navigate = useNavigate()
   const en = useLang() === 'en'
   const search = useSearch({ strict: false }) as { redirect?: string }

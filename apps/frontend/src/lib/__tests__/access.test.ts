@@ -8,6 +8,12 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/collections/3/06')).toBe(true)
   })
 
+  it('opens both the discipline index and a discipline detail to guests', () => {
+    expect(isPublicReadPath('/fields')).toBe(true)
+    expect(isPublicReadPath('/fields/physics')).toBe(true)
+    expect(isPublicReadPath('/fields/')).toBe(true)
+  })
+
   it('opens the collections index and keeps incomplete or nested paths outside the read list', () => {
     for (const allowsRead of [isPublicReadPath, isOverseasReadPath]) {
       expect(allowsRead('/collections')).toBe(true)

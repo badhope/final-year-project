@@ -128,6 +128,30 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "隐私政策",
         "只取社区运转所需之物，不做广告追踪，也不出售数据。",
     ),
+    "login": (
+        "登录 — Rubbish",
+        "回到你的桌面：继续写、回帖，或看看别人最近留下什么。阅读不需要账号。",
+    ),
+    "register": (
+        "注册 — Rubbish",
+        "注册一个账号，开始写作品、发主题帖和留下回应。阅读不需要账号。",
+    ),
+    "forgot-password": (
+        "找回密码 — Rubbish",
+        "填注册邮箱，收一封重置密码的信；邮件里不会告诉你这个地址是否注册过。",
+    ),
+    "reset-password": (
+        "重设密码 — Rubbish",
+        "设置新密码。重置链接只用一次，过期后需要重新申请。",
+    ),
+    "verify-email": (
+        "验证邮箱 — Rubbish",
+        "验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。",
+    ),
+    "fields": (
+        "方向 · 按学科翻作品 — Rubbish",
+        "按学科方向翻作品：从具体的问题进去，看看同一领域的人怎么写。",
+    ),
 }
 
 # These routes render a shell for signed-in work or credential flows. They stay
@@ -261,8 +285,9 @@ async def robots(request: Request) -> Response:
             media_type="text/plain; charset=utf-8",
         )
     lines = ["User-agent: *", *CRAWLER_RULES, ""]
-    for bot in AI_CRAWLERS:
-        lines.extend([f"User-agent: {bot}", *CRAWLER_RULES, ""])
+    # 同一组规则服务多个明确列出的 AI 爬虫，比每个 bot 重复一遍整套规则短得多；
+    # 具体 bot 命中自己的分组，不会回退到 * 组。
+    lines.extend([*(f"User-agent: {bot}" for bot in AI_CRAWLERS), *CRAWLER_RULES, ""])
     lines.append(f"Sitemap: {_root(request)}/sitemap.xml")
     lines.append(f"# LLM guide: {_root(request)}/llms.txt")
     body = "\n".join(lines) + "\n"
@@ -563,6 +588,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
         (f"{root}/tags", "daily", "0.7", None),
+        (f"{root}/fields", "weekly", "0.6", None),
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),

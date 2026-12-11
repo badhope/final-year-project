@@ -91,8 +91,10 @@ export default defineConfig({
             return 'react-vendor'
           }
           if (id.includes('@tanstack')) return 'tanstack-vendor'
-          // Radix 和 Lucide 不再打成一个全局 vendor：
-          // 让页面用到的组件/图标跟随路由入块，首屏不再预载全量。
+          // Radix 不单独打全局 vendor，让页面用到的组件跟随路由入块。
+          // Lucide 图标原本被拆成 50 多个几百字节的 chunk；合并成一个 vendor
+          // 后首屏 gzip 多约 18KB，但少 50 个请求，目录与论坛切换更稳。
+          if (id.includes('/node_modules/lucide-react/')) return 'lucide-icons'
           if (id.includes('/node_modules/sonner/')) return 'sonner-vendor'
           // pagedjs 只在投稿预览里动态加载；它自带 css-tree，单独命名便于按懒块预算。
           if (id.includes('/node_modules/pagedjs/')) return 'pagedjs-vendor'

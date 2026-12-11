@@ -10,6 +10,7 @@ import { useCapabilities } from '@/hooks/use-capabilities'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { AccountPage } from '@/components/layout/account-page'
+import { ACCOUNT_PAGE_META, usePageMeta } from '@/lib/page-meta'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PasswordInput } from '@/components/common/password-input'
@@ -44,6 +45,7 @@ export const Route = createFileRoute('/register')({
 })
 
 function RegisterRoute() {
+  usePageMeta(ACCOUNT_PAGE_META.register)
   const { oidc } = Route.useSearch()
   return oidc ? <OidcRegistration provider={oidc} /> : <RegisterPage />
 }

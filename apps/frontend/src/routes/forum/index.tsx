@@ -577,13 +577,13 @@ function ForumListPage() {
         />
       <div className="tool forum-tools">
           <div className="lg:hidden">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="forum-board-scroller flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
               <button
                 type="button"
                 aria-pressed={!activeBoard}
                 onClick={() => updateSearch({ board: undefined, page: 1 })}
                 className={cn(
-                  'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                  'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
                   !activeBoard
                     ? 'border-primary bg-primary font-semibold text-primary-foreground'
                     : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
@@ -603,7 +603,7 @@ function ForumListPage() {
                   aria-pressed={boardWithin(boardSlug, root.slug)}
                   onClick={() => updateSearch({ board: root.slug, page: 1 })}
                   className={cn(
-                    'min-h-9 rounded-full border px-3 text-xs transition-colors',
+                    'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
                     boardWithin(boardSlug, root.slug)
                       ? 'border-primary bg-primary font-semibold text-primary-foreground'
                       : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
@@ -618,7 +618,7 @@ function ForumListPage() {
                   type="button"
                   aria-expanded={showAllBoards}
                   onClick={() => setShowAllBoards((value) => !value)}
-                  className="inline-flex min-h-9 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
                 >
                   {showAllBoards ? '收起' : '更多'}
                   <ChevronDown

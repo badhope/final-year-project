@@ -182,6 +182,23 @@ check_header "x-content-type-options" "nosniff" "X-Content-Type-Options: nosniff
 check_header "referrer-policy" "strict-origin" "Referrer-Policy 存在"
 check_header "permissions-policy" "geolocation" "Permissions-Policy 存在"
 
+# 同名安全头出现两次时，浏览器按逗号拼接（例如 DENY, DENY）；有些代理
+# 会因此判为无效。这里把“只出现一次”也纳入发布门禁，防止 Nginx 与
+# 应用层再次各加一份。
+check_header_once() {
+  name="$1"; label="$2"
+  count=$(printf '%s\n' "$hdrs" | grep -ci "^$name:")
+  if [ "$count" = "1" ]; then
+    v_ok "$label（仅 1 个）"
+  else
+    v_fail "$label 出现 $count 次，应为 1 次"
+  fi
+}
+check_header_once "strict-transport-security" "Strict-Transport-Security"
+check_header_once "x-content-type-options" "X-Content-Type-Options"
+check_header_once "x-frame-options" "X-Frame-Options"
+check_header_once "referrer-policy" "Referrer-Policy"
+
 # ---- 6) favicon / manifest / robots / sitemap / OG -------------------------
 section "SEO 与可访问性"
 seo_paths="/favicon.ico /favicon.svg /manifest.webmanifest /robots.txt /apple-touch-icon.png"

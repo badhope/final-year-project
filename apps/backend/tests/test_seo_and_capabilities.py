@@ -212,14 +212,34 @@ async def test_robots_allows_ai_crawlers(client: AsyncClient) -> None:
     assert r.status_code == 200
     for bot in ("GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended"):
         assert f"User-agent: {bot}" in r.text
+        assert r.text.count(f"User-agent: {bot}") == 1
     assert "/llms.txt" in r.text
     assert "/oai" not in r.text
+    # One shared AI group instead of nine copies of the same rule block.
+    assert r.text.count("Disallow: /api/") == 2
+    assert len(r.text.encode("utf-8")) < 3000
 
 
 async def test_robots_keeps_private_workbenches_out(client: AsyncClient) -> None:
     r = await client.get("/robots.txt")
     for path in ("/admin", "/editor", "/me", "/submissions", "/workbench"):
         assert f"Disallow: {path}" in r.text
+
+
+async def test_account_and_field_index_have_own_metadata(db_session) -> None:
+    index_html = "<html><head><title>Rubbish</title></head><body></body></html>"
+    expected = {
+        "login": "登录 — Rubbish",
+        "register": "注册 — Rubbish",
+        "forgot-password": "找回密码 — Rubbish",
+        "reset-password": "重设密码 — Rubbish",
+        "verify-email": "验证邮箱 — Rubbish",
+        "fields": "方向 · 按学科翻作品 — Rubbish",
+    }
+    for path, title in expected.items():
+        body, _ = await build_index_html(index_html, path, _FakeRequest(), db_session)
+        assert f"<title>{title}</title>" in body, path
+        assert 'name="description" content="Rubbish 是一张公开的桌面。' not in body, path
 
 
 async def test_private_pages_are_noindex(client: AsyncClient, db_session) -> None:
@@ -242,7 +262,7 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     """Tags/explore/accessibility are public pages; they must not fall out of the map."""
     root = ET.fromstring((await client.get("/sitemap.xml")).text)
     locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
-    for path in ("/tags", "/explore", "/accessibility"):
+    for path in ("/tags", "/fields", "/explore", "/accessibility"):
         assert any(loc.endswith(path) for loc in locs), path
     # Search and member-only pages stay out of the sitemap.
     assert not any(loc.endswith("/search") for loc in locs)
