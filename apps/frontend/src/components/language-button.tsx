@@ -17,7 +17,7 @@ export function LanguageButton() {
       size="sm"
       onClick={() => setLang(next)}
       className="h-9 shrink-0 gap-1.5 rounded-full px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-      aria-label={lang === 'zh' ? '切换到英文 / Switch to English' : '切换回中文 / Switch to Chinese'}
+      aria-label={lang === 'zh' ? 'EN · 切换到英文 / Switch to English' : '中文 · 切换回中文 / Switch to Chinese'}
       title={lang === 'zh' ? 'Switch to English' : 'Switch to Chinese'}
     >
       <Languages className="h-4 w-4" aria-hidden />

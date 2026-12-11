@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Bookmark, Download, Eye, MessageSquare, PenLine, 
 import { useCreatorOverview } from '@/hooks/api/use-creator'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
+import { coverImageSrcSet } from '@/lib/cover-image'
 import { TrafficSources } from './traffic-sources'
 
 function count(n: number): string {
@@ -143,6 +144,8 @@ export function MeCreator() {
               {work.cover_image ? (
                 <img
                   src={work.cover_image}
+                  srcSet={coverImageSrcSet(work.cover_image)}
+                  sizes="64px"
                   alt=""
                   loading="lazy"
                   decoding="async"

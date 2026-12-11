@@ -4,6 +4,7 @@ import { WorkLayers } from '@/components/layers/layer-stack'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useRelatedResources } from '@/hooks/api/use-related'
 import { displayTypeLabel } from '@/lib/resource-labels'
+import { coverImageSrcSet } from '@/lib/cover-image'
 
 export function RelatedReading({ resourceId }: { resourceId: number }) {
   const query = useRelatedResources(resourceId)
@@ -28,6 +29,8 @@ export function RelatedReading({ resourceId }: { resourceId: number }) {
             {row.cover_image ? (
               <img
                 src={row.cover_image}
+                srcSet={coverImageSrcSet(row.cover_image)}
+                sizes="48px"
                 alt=""
                 loading="lazy"
                 decoding="async"

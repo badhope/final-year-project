@@ -21,6 +21,7 @@ import { toast } from 'sonner'
 import { useDisciplines, usePublicReadingLists } from '@/hooks/api/use-modules'
 import type { PublicProfile } from '@/hooks/api/use-profile'
 import type { ReadingListResponse } from '@/lib/types'
+import { coverImageSrcSet } from '@/lib/cover-image'
 import { Badge } from '@/components/ui/badge'
 import { Masthead } from '@/components/layout/masthead'
 import { WorkLayers } from '@/components/layers/layer-stack'
@@ -396,6 +397,8 @@ export function PublicProfileView({
                         {work.cover_image ? (
                           <img
                             src={work.cover_image}
+                            srcSet={coverImageSrcSet(work.cover_image)}
+                            sizes="56px"
                             alt=""
                             loading="lazy"
                             decoding="async"

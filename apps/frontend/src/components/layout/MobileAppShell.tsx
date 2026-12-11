@@ -46,7 +46,9 @@ export function MobileAppShell() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
+  const headerRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
   const scrollMemory = useRef(new Map<string, number>())
   const activeScrollKey = useRef(location.href)
 
@@ -71,18 +73,79 @@ export function MobileAppShell() {
   // 资源详情页自带底部固定操作栏（z-40），要给正文留出避让空间。
   const hasOwnBottomBar = /^\/catalog\/\d+/.test(location.pathname)
 
-  // 抽屉打开时锁住背景滚动；换页、Esc 都把它关掉。
+  // 抽屉打开时：锁背景滚动、把焦点关进抽屉、Esc 关闭、关闭后回到触发按钮。
+  // aria-modal 只告诉读屏“后面是背景”，键盘 Tab 仍会跑到 main 里的 Cookie 条
+  // 和正文；所以这里用 inert 真正把 header/main 从交互树里摘掉。
   useEffect(() => {
     if (!drawerOpen) return
+    const drawer = drawerRef.current
+    const header = headerRef.current
+    const main = mainRef.current
+    if (!drawer) return
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const openHref = window.location.href
+    const previousOverflow = document.body.style.overflow
+    const focusables = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden')
+
+    document.body.style.overflow = 'hidden'
+    header?.setAttribute('inert', '')
+    main?.setAttribute('inert', '')
+
+    const focusFrame = requestAnimationFrame(() => {
+      const target =
+        drawer.querySelector<HTMLElement>('[data-drawer-initial-focus]') ?? focusables()[0]
+      target?.focus({ preventScroll: true })
+    })
+
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setDrawerOpen(false)
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setDrawerOpen(false)
+        return
+      }
+      if (event.key !== 'Tab') return
+      const items = focusables()
+      if (items.length === 0) {
+        event.preventDefault()
+        return
+      }
+      const first = items[0]!
+      const last = items[items.length - 1]!
+      const active = document.activeElement
+      if (!drawer.contains(active)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+
     return () => {
+      cancelAnimationFrame(focusFrame)
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previous
+      document.body.style.overflow = previousOverflow
+      header?.removeAttribute('inert')
+      main?.removeAttribute('inert')
+      // 点链接换页时不要在页面已经切走后把焦点硬塞回旧元素；
+      // 只有仍停在同一页、且焦点没有被新弹窗接管时才恢复。
+      const active = document.activeElement
+      const focusTakenOver = active instanceof HTMLElement && active !== document.body && !drawer.contains(active)
+      if (window.location.href === openHref && !focusTakenOver && previousFocus?.isConnected && previousFocus.getClientRects().length > 0) {
+        previousFocus.focus({ preventScroll: true })
+      }
     }
   }, [drawerOpen])
 
@@ -150,7 +213,7 @@ export function MobileAppShell() {
   // 手机端只有一条壳：没有底部固定栏，主入口全部收进抽屉。
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      {!opening && <header className="site-bar board shrink-0">
+      {!opening && <header ref={headerRef} className="site-bar board shrink-0">
         <div className="site-bar-in">
           <span className="flex min-w-0 items-center"><span id="mobile-reader-slot" /><Link to="/" id="mobile-brand-link" className="site-brand" aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}>
             <span className="wordmark">Rubbish</span>
@@ -169,6 +232,7 @@ export function MobileAppShell() {
               onClick={() => setDrawerOpen(true)}
               aria-label={text('打开导航', lang)}
               aria-expanded={drawerOpen}
+              aria-controls="mobile-navigation-drawer"
             >
               <Menu className="size-5" />
               {isAuthenticated && unread?.unread ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[var(--pad)]" aria-hidden="true" /> : null}
@@ -212,6 +276,8 @@ export function MobileAppShell() {
           onClick={() => setDrawerOpen(false)}
         />
         <aside
+          ref={drawerRef}
+          id="mobile-navigation-drawer"
           role="dialog"
           aria-modal="true"
           aria-label={text('全部导航', lang)}
@@ -225,7 +291,13 @@ export function MobileAppShell() {
               <p className="text-base font-semibold tracking-tight">{text('导航', lang)}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">{text('页面不动，选完直接过去', lang)}</p>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setDrawerOpen(false)} aria-label={text('关闭导航', lang)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setDrawerOpen(false)}
+              aria-label={text('关闭导航', lang)}
+              data-drawer-initial-focus
+            >
               <X className="h-4 w-4" />
             </Button>
           </div>

@@ -408,7 +408,7 @@ export function AppShell() {
 
           <div className="site-tools">
             {canRead && !account && (
-              <button type="button" onClick={() => setCmdOpen(true)} aria-label={text('搜索', lang)} className="site-search">
+              <button type="button" onClick={() => setCmdOpen(true)} aria-label={lang === 'en' ? 'Search' : '检索'} className="site-search">
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="hidden min-[1100px]:inline" aria-hidden="true">{lang === 'en' ? 'Search' : '检索'}</span>
               </button>

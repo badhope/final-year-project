@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import type { ResourceResponse } from '@/lib/types'
 import { coverTheme } from '@/lib/cover-theme'
+import { coverImageSrcSet } from '@/lib/cover-image'
 
 // 专题封面：优先用编辑选定的主题图（/covers/xx.jpg，已本地化，
 // 1600×900，无外链依赖）；没有封面时回退到生成式纸面卡（CoverArt 的
@@ -24,6 +25,8 @@ interface ArticleCoverProps {
   overlay?: boolean
   /** 图片不透明度；只写进 --cover-opacity，由使用方决定是否消费。 */
   opacity?: number
+  /** 给浏览器选择 320/800/1600 候选图的布局宽度。 */
+  sizes?: string
 }
 
 export function ArticleCover({
@@ -34,6 +37,7 @@ export function ArticleCover({
   overlay = false,
   aspect = '',
   opacity,
+  sizes = '(max-width: 767px) 100vw, (max-width: 1100px) 50vw, 420px',
 }: ArticleCoverProps) {
   const [broken, setBroken] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -55,6 +59,8 @@ export function ArticleCover({
       {hasImage ? (
         <img
           src={resource.cover_image ?? ''}
+          srcSet={coverImageSrcSet(resource.cover_image)}
+          sizes={sizes}
           alt={resource.title ? `${resource.title} 封面` : '专题封面'}
           loading={priority ? 'eager' : 'lazy'}
           fetchPriority={priority ? 'high' : 'auto'}

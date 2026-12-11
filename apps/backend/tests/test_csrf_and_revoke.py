@@ -134,3 +134,48 @@ async def test_csrf_does_not_apply_to_safe_methods(
     access = test_user["token"]
     r = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {access}"})
     assert r.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_safe_response_issues_csrf_cookie_only_once(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A safe GET may bootstrap the cookie, but must not rotate it later."""
+    _enable_csrf(monkeypatch)
+    client.cookies.delete("csrf")
+
+    first = await client.get("/api/health")
+    assert first.status_code == 200
+    assert "csrf=" in first.headers.get("set-cookie", "")
+
+    second = await client.get("/api/health")
+    assert second.status_code == 200
+    assert "csrf=" not in second.headers.get("set-cookie", "")
+
+
+@pytest.mark.asyncio
+async def test_existing_csrf_cookie_is_not_overwritten(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The double-submit token stays stable for the life of the cookie."""
+    _enable_csrf(monkeypatch)
+    client.cookies.set("csrf", "stable-token-123")
+    try:
+        r = await client.get("/api/health")
+    finally:
+        client.cookies.delete("csrf")
+    assert r.status_code == 200
+    assert "csrf=" not in r.headers.get("set-cookie", "")
+
+
+def test_csrf_cookie_is_limited_to_html_and_json_responses() -> None:
+    """Static assets must not receive Set-Cookie and break shared caching."""
+    from starlette.responses import Response
+
+    from app.middleware.csrf import _response_can_carry_csrf
+
+    assert _response_can_carry_csrf(Response(media_type="text/html"))
+    assert _response_can_carry_csrf(Response(media_type="application/json"))
+    assert not _response_can_carry_csrf(Response(media_type="text/javascript"))
+    assert not _response_can_carry_csrf(Response(media_type="image/jpeg"))
+    assert not _response_can_carry_csrf(Response(media_type="font/woff2"))

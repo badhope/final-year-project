@@ -86,7 +86,7 @@ function WorkRow({ row }: { row: ResourceResponse }) {
       className="group flex gap-3 py-3 first:pt-0 last:pb-0"
     >
       <div className="h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
-        <ArticleCover resource={row} showDiscipline={false} aspect="aspect-[4/3]" />
+        <ArticleCover resource={row} showDiscipline={false} aspect="aspect-[4/3]" sizes="80px" />
       </div>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 block text-sm font-medium leading-6 group-hover:text-primary">

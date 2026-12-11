@@ -1,3 +1,14 @@
+## [1.38.7] — 2026-12-11
+
+移动端导航与首屏资源的一轮修补：抽屉打开后不再被 Cookie 条压住，焦点也不会跑回背景。
+
+- 移动端抽屉打开后焦点进入关闭按钮，Tab / Shift+Tab 在抽屉内循环；Esc 或关闭按钮退出后回到「打开导航」。背景的 header 与 main 用 `inert` 摘出键盘交互树。
+- Cookie 条从 `z-80` 降到 `z-40`，位于抽屉（`z-60`）和 Radix 弹窗（`z-50`）之后；抽屉里的搜索、语言、主题按钮不再被 Cookie 文字拦截。
+- CSRF cookie 只在 HTML/JSON 响应且请求尚未携带时下发；静态 JS、封面、字体不再逐个 `Set-Cookie`，已下发的 token 在 cookie 生命周期内复用。
+- 桌面搜索与语言按钮的可访问名称包含可见文字；作品骨架改为 `role=status` 外层加 `aria-hidden` 列表，消掉 axe 的 `label-content-name-mismatch` 与 `listitem`。
+- 封面新增 320/800 WebP 候选图，`ArticleCover` 与延伸阅读、作者页、个人主页的小缩略图接入 `srcset/sizes`；按 390px、DPR 2 估算，单张封面从 104–210KB 降到 10–75KB。
+- 无迁移；Android 0.3.2 不变。
+
 ## [1.38.6] — 2026-12-11
 
 安卓 0.3.2 收尾：把“看消息”从必须打开 App，扩展到可选的系统提醒；常用入口也能从桌面直接进。

@@ -121,7 +121,7 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
         <span className="locator-row-meta"><Highlight text={meta} query={query} />{justRead && <span className="locator-just-read">{lang === 'en' ? 'Just read' : '刚读过'}</span>}</span>
       </span>
       {resource.cover_image
-        ? <ArticleCover resource={resource} priority={priority} aspect="aspect-[16/9]" showDiscipline={false} opacity={resource.cover_opacity ?? 0.9} className="locator-row-cover" />
+        ? <ArticleCover resource={resource} priority={priority} aspect="aspect-[16/9]" showDiscipline={false} opacity={resource.cover_opacity ?? 0.9} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 40vw, 380px" className="locator-row-cover" />
         : <WorkLayers id={resource.id} structure={structure} ready={ready} />}
     </Link>
   )
