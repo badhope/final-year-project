@@ -64,6 +64,7 @@ class ForumTopic(Base, TenantScopedMixin):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     # 允许匿名发帖/回复：未登录访客的 author_id 为 NULL，身份只在 guest_key
     # 里留一个不可逆的短码，用于限流与展示（"匿名读者"）。
+    client_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
     author_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
@@ -151,6 +152,7 @@ class ForumTopic(Base, TenantScopedMixin):
             "created_at",
         ),
         Index("ix_forum_topics_tenant_kind", "tenant_id", "kind"),
+        Index("uq_forum_topic_author_request", "tenant_id", "author_id", "client_ref", unique=True),
     )
 
 

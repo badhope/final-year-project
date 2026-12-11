@@ -70,6 +70,7 @@ export function toolboxCategoryLabel(category: string, en = false): string {
 
 
 export function toolboxClient(slug: string) {
+  if (slug === 'rubbish-cli') return { platform: 'CLI', format: 'PYZ' } as const
   if (slug === 'rubbish-android') return { platform: 'Android', format: 'APK' } as const
   if (slug === 'rubbish-windows') return { platform: 'Windows', format: 'MSI' } as const
   return null

@@ -239,7 +239,17 @@ function ToolboxItemPage() {
           >
             {item.caveat}
           </p>
-          {client?.platform === 'Windows' ? (
+          {client?.platform === 'CLI' ? (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
+              <li>{en ? 'With Python 3.10 or later, open a terminal in your download folder and run ' : '安装 Python 3.10 或更高版本，在下载目录打开终端，运行 '}
+                <code>python {item.url.split('/').pop()} --help</code>。
+              </li>
+              <li><Link to="/me" search={{ tab: 'settings', section: 'ai' }} className="underline underline-offset-4">{en ? 'Create a personal token' : '创建个人 Token'}</Link>
+                {en ? ' and set RUBBISH_API_TOKEN in your environment.' : '，按需勾选投稿或论坛权限，并将 Token 放入环境变量 RUBBISH_API_TOKEN。'}
+              </li>
+              <li><a href="https://github.com/badhope/rubbish/tree/cli-v0.1.0/tools/rubbish-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
+            </ol>
+          ) : client?.platform === 'Windows' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
               <li>{en ? 'Download the x64 MSI and open it to install for your Windows account.' : '选择「官网下载 MSI」，打开安装包即可为当前 Windows 用户安装。'}</li>
               <li>{en ? 'Launch Rubbish from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 Rubbish，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>

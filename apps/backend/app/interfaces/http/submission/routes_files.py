@@ -35,6 +35,7 @@ from app.api.deps import (
     require_tenant_id,
     user_has_editor_access,
 )
+from app.core.antivirus import ScanResult
 from app.core.db import get_db
 from app.core.rate_limit_store import get_rate_limiter_store
 from app.core.storage import get_storage
@@ -564,16 +565,13 @@ async def _convert_uploaded_manuscript(
     return result.markdown, warnings
 
 
-@asynccontextmanager
-async def _stage_manuscript(
+async def prepare_manuscript(
     db: AsyncSession,
-    entry: Submission,
     current_user: User,
     file: UploadFile,
-    *,
-    original_only: bool = False,
-) -> AsyncIterator[tuple[str | None, list[str]]]:
-    """Keep new objects only if the caller commits the manuscript and its version."""
+    submission_id: int | None = None,
+) -> tuple[bytes, ScanResult]:
+    """Validate and scan before staging a new submission or changing an existing one."""
     # MIME 白名单 + 扩展名兜底：浏览器对 .md/.tex/.csv/.ipynb 报的
     # content-type 千奇百怪（从 application/octet-stream 到空串都有），
     # 只认 MIME 会把合法作品拒之门外。扩展名命中即放行。
@@ -606,16 +604,38 @@ async def _stage_manuscript(
 
     await _enforce_upload_quota(db, current_user, len(contents))
 
-    from app.domain.submission.security import scan_fields, scan_upload_or_reject
+    from app.domain.submission.security import scan_upload_or_reject
 
     scan = await scan_upload_or_reject(
         db,
         contents=contents,
         filename=upload_name,
         actor_id=current_user.id,
-        tenant_id=entry.tenant_id,
-        submission_id=entry.id,
+        tenant_id=current_user.tenant_id,
+        submission_id=submission_id,
         kind="file",
+    )
+    return contents, scan
+
+
+@asynccontextmanager
+async def _stage_manuscript(
+    db: AsyncSession,
+    entry: Submission,
+    current_user: User,
+    file: UploadFile,
+    *,
+    original_only: bool = False,
+    prepared: tuple[bytes, ScanResult] | None = None,
+) -> AsyncIterator[tuple[str | None, list[str]]]:
+    """Keep new objects only if the caller commits the manuscript and its version."""
+    from app.domain.submission.security import scan_fields
+
+    upload_name = file.filename or "upload"
+    contents, scan = (
+        prepared
+        if prepared is not None
+        else await prepare_manuscript(db, current_user, file, entry.id)
     )
     for field, value in scan_fields(scan).items():
         setattr(entry, field, value)

@@ -28,6 +28,9 @@ jobs:
           enable-cache: true
       - name: Version consistency
         run: bash ../../scripts/check-version.sh
+      - name: Author CLI package and contract
+        working-directory: tools/rubbish-cli
+        run: python3 -m unittest discover -s tests
       - name: Ops shell syntax
         working-directory: .
         run: |

@@ -47,6 +47,13 @@ def resolve_content_track(track: str | None, category: str | None = None) -> Con
     return _CATEGORY_TO_TRACK.get((category or "").lower(), DEFAULT_CONTENT_TRACK)
 
 
+def submission_content_track(work_type: str, stored: str | None = None) -> ContentTrack:
+    """Preserve the editorial track; old author rows only recorded the wizard type."""
+    if stored in ("paper", "essay"):
+        return resolve_content_track(stored)
+    return "essay" if work_type == "tutorial" else "paper"
+
+
 def resolve_category(track: str | None, category: str | None = None) -> str:
     """由权威 content_track 推导/校正 content_category（单一权威口径）。
 
