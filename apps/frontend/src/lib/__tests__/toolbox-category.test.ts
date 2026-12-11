@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  TOOLBOX_OFFICIAL_SLUG,
+  toolboxClient,
   toolboxCategoryLabel,
   toolboxItemLabel,
 } from '../toolbox-category'
 
 describe('toolboxItemLabel', () => {
   it('官网客户端单独叫「官方客户端」，不跟着分类叫客户端', () => {
-    expect(toolboxItemLabel(TOOLBOX_OFFICIAL_SLUG, 'client')).toBe('官方客户端')
-    expect(toolboxItemLabel(TOOLBOX_OFFICIAL_SLUG, 'client', true)).toBe('Official app')
+    expect(toolboxClient('rubbish-windows')?.format).toBe('MSI')
+    expect(toolboxClient('rubbish-android')?.format).toBe('APK')
+    expect(toolboxItemLabel('rubbish-windows', 'client')).toBe('官方客户端')
+    expect(toolboxItemLabel('rubbish-android', 'client')).toBe('官方客户端')
+    expect(toolboxItemLabel('rubbish-android', 'client', true)).toBe('Official app')
   })
 
   it('普通条目仍按分类走', () => {

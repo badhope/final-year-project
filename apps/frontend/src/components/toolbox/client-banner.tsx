@@ -1,10 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { Download, ExternalLink, Smartphone } from 'lucide-react'
+import { Download, ExternalLink, Monitor, Smartphone } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
+import { toolboxClient } from '@/lib/toolbox-category'
 
-interface AndroidClientItem {
+interface ClientItem {
   slug: string
   name: string
   url: string
@@ -13,18 +14,15 @@ interface AndroidClientItem {
   github_download_url?: string | null
 }
 
-/**
- * 「全部」视图顶部那条官网客户端。
- *
- * 它不该和普通工具挤在同一行：两颗下载按钮会把第一行卡片一起撑高，分类也说不通
- * （安卓版是站点自己的客户端，不是「写作与工具」）。单独一条横带，下载、备用、
- * 安装说明都在手边。
- */
-export function AndroidClientBanner({ item }: { item: AndroidClientItem }) {
+export function ClientBanner({ item }: { item: ClientItem }) {
   const en = useLang() === 'en'
+  const client = toolboxClient(item.slug)
+  if (!client) return null
+  const Icon = client.platform === 'Windows' ? Monitor : Smartphone
+  const titleId = item.slug + '-title'
   return (
     <section
-      aria-labelledby="android-client-title"
+      aria-labelledby={titleId}
       className="relative overflow-hidden rounded-2xl bg-[#0b3a2c] px-5 py-5 text-emerald-50 shadow-[0_16px_40px_-28px_rgba(6,42,32,0.9)]"
     >
       <span
@@ -34,13 +32,13 @@ export function AndroidClientBanner({ item }: { item: AndroidClientItem }) {
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
-            <Smartphone className="h-5 w-5" aria-hidden="true" />
+            <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-200/70">
-              {en ? 'Official app · Android' : '官方客户端 · Android'}
+              {en ? 'Official app' : '官方客户端'} · {client.platform}
             </p>
-            <h2 id="android-client-title" className="mt-1 text-xl font-semibold leading-snug">
+            <h2 id={titleId} className="mt-1 text-xl font-semibold leading-snug">
               <Link
                 to="/toolbox/$slug"
                 params={{ slug: item.slug }}
@@ -59,7 +57,7 @@ export function AndroidClientBanner({ item }: { item: AndroidClientItem }) {
           <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
             <a href={item.url} download>
               <Download aria-hidden="true" />
-              {en ? 'Download APK' : '官网下载 APK'}
+              {en ? 'Download' : '官网下载'} {client.format}
             </a>
           </Button>
           {item.github_download_url ? (

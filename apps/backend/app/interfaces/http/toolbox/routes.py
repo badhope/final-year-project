@@ -24,11 +24,21 @@ from app.models import AuditLog, User
 
 router = APIRouter(prefix="/toolbox", tags=["toolbox"])
 
-_ANDROID_SLUG = "rubbish-android"
-_ANDROID_APK = re.compile(
-    r"https://rubbish\.argjiemi\.cn/assets/android/"
-    r"(?P<file>Rubbish-Android-(?P<version>[0-9]+\.[0-9]+\.[0-9]+)\.apk)"
-)
+_VERSION = r"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"
+_OFFICIAL_CLIENTS = {
+    "rubbish-android": (
+        "android",
+        re.compile(
+            rf"https://rubbish\.argjiemi\.cn/assets/android/(?P<file>Rubbish-Android-{_VERSION}\.apk)"
+        ),
+    ),
+    "rubbish-windows": (
+        "windows",
+        re.compile(
+            rf"https://rubbish\.argjiemi\.cn/assets/windows/(?P<file>Rubbish-Windows-{_VERSION}-x64\.msi)"
+        ),
+    ),
+}
 
 CATEGORY_LABELS: tuple[tuple[str, str], ...] = (
     ("finder", "查文献"),
@@ -60,14 +70,16 @@ class ToolboxItemOut(BaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def github_download_url(self) -> str | None:
-        if self.slug != _ANDROID_SLUG:
+        client = _OFFICIAL_CLIENTS.get(self.slug)
+        if client is None:
             return None
-        apk = _ANDROID_APK.fullmatch(self.url)
-        if not apk:
+        platform, pattern = client
+        asset = pattern.fullmatch(self.url)
+        if not asset:
             return None
         return (
             "https://github.com/badhope/rubbish/releases/download/"
-            f"android-v{apk['version']}/{apk['file']}"
+            f"{platform}-v{asset['version']}/{asset['file']}"
         )
 
 
@@ -193,7 +205,7 @@ async def list_toolbox(
         .where(ToolboxItem.tenant_id == tenant_id, ToolboxItem.is_active.is_(True))
         # 官网客户端放在入口处，其余工具按分类和编辑设置的顺序展示。
         .order_by(
-            case((ToolboxItem.slug == _ANDROID_SLUG, 0), else_=1),
+            case((ToolboxItem.slug.in_(tuple(_OFFICIAL_CLIENTS)), 0), else_=1),
             case(
                 {key: idx for idx, (key, _label) in enumerate(CATEGORY_LABELS)},
                 value=ToolboxItem.category,
@@ -482,7 +494,7 @@ async def get_toolbox_item(
             seen.add(slug)
     # 官方客户端自成一类，网页端一直隐藏它的“同类”推荐；后端直接给空，
     # 避免 Android 等没有前端过滤的客户端把 Zotero / Overleaf 串进来。
-    siblings = [] if item.slug == _ANDROID_SLUG else picked
+    siblings = [] if item.slug in _OFFICIAL_CLIENTS else picked
 
     return ToolboxDetailOut(
         related=[

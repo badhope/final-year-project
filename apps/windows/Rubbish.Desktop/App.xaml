@@ -1,0 +1,34 @@
+<Application x:Class="Rubbish.Desktop.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls"/>
+      </ResourceDictionary.MergedDictionaries>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="JournalAccent" Color="#11674D"/>
+          <SolidColorBrush x:Key="JournalRule" Color="#CCDCD4"/>
+          <SolidColorBrush x:Key="JournalPaper" Color="#FAFCFA"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="JournalAccent" Color="#86D9AF"/>
+          <SolidColorBrush x:Key="JournalRule" Color="#344C40"/>
+          <SolidColorBrush x:Key="JournalPaper" Color="#18211C"/>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="HighContrast">
+          <SolidColorBrush x:Key="JournalAccent" Color="{ThemeResource SystemColorHotlightColor}"/>
+          <SolidColorBrush x:Key="JournalRule" Color="{ThemeResource SystemColorWindowTextColor}"/>
+          <SolidColorBrush x:Key="JournalPaper" Color="{ThemeResource SystemColorWindowColor}"/>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+      <DataTemplate x:Key="PaperRow">
+        <StackPanel Spacing="5" Margin="3,9,4,10">
+          <TextBlock Text="{Binding Title}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold"/>
+          <TextBlock Text="{Binding Byline}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{ThemeResource JournalAccent}"/>
+        </StackPanel>
+      </DataTemplate>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

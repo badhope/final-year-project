@@ -1,23 +1,28 @@
 import { Download, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
+import { toolboxClient } from '@/lib/toolbox-category'
 
 interface Props {
+  slug: string
   officialUrl: string
   githubUrl: string
   /** 列表卡片里只留一颗主按钮，GitHub 收成一行小字，别把第一行卡片撑高。 */
   compact?: boolean
 }
 
-export function AndroidDownloadLinks({ officialUrl, githubUrl, compact = false }: Props) {
+export function ClientDownloadLinks({ slug, officialUrl, githubUrl, compact = false }: Props) {
   const en = useLang() === 'en'
+  const client = toolboxClient(slug)
+  if (!client) return null
+  const { format } = client
   if (compact) {
     return (
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button asChild size="sm" className="min-h-9 px-3">
           <a href={officialUrl} download>
             <Download aria-hidden="true" />
-            {en ? 'Download APK' : '下载 APK'}
+            {en ? 'Download' : '下载'} {format}
           </a>
         </Button>
         <a
@@ -37,7 +42,7 @@ export function AndroidDownloadLinks({ officialUrl, githubUrl, compact = false }
       <Button asChild size="sm" className="min-h-11">
         <a href={officialUrl} download>
           <Download aria-hidden="true" />
-          {en ? 'Download APK' : '官网下载 APK'}
+          {en ? 'Download' : '官网下载'} {format}
         </a>
       </Button>
       <Button asChild size="sm" variant="outline" className="min-h-11">
