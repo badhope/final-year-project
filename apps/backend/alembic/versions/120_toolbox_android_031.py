@@ -33,7 +33,12 @@ def upgrade() -> None:
             WHERE slug = 'rubbish-android' AND url = :old_url
             """
         ),
-        {"old_url": _OLD_URL, "new_url": _NEW_URL, "new_caveat": _NEW_CAVEAT, "new_summary": _NEW_SUMMARY},
+        {
+            "old_url": _OLD_URL,
+            "new_url": _NEW_URL,
+            "new_caveat": _NEW_CAVEAT,
+            "new_summary": _NEW_SUMMARY,
+        },
     )
 
 
