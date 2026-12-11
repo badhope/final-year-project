@@ -132,6 +132,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               <li><Link to="/forum" className="hover:text-primary">{en ? 'Forum' : '主题论坛'}</Link></li>
               <li><Link to="/search" className="hover:text-primary">{en ? 'Search' : '站内搜索'}</Link></li>
               <li><Link to="/tags" className="hover:text-primary">{en ? 'Tags' : '标签与归档'}</Link></li>
+              <li><Link to="/fields" className="hover:text-primary">{en ? 'Fields' : '方向'}</Link></li>
               <li><Link to="/toolbox" className="hover:text-primary">{en ? 'Toolbox' : '工具库'}</Link></li>
               <li><Link to="/levels" className="hover:text-primary">{en ? 'Growth' : '成长记录'}</Link></li>
               <li><Link to="/issues" search={{ tab: 'reader' }} className="hover:text-primary">{en ? 'Reading lists' : '读者书单'}</Link></li>

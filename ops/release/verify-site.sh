@@ -88,10 +88,16 @@ else
 fi
 
 if [ -n "$DIST_DIR" ] && [ -f "$DIST_DIR/index.html" ]; then
-  if [ "$(sha256_file "$home_html")" = "$(sha256_file "$DIST_DIR/index.html")" ]; then
-    v_ok "线上 index.html 与构建产物 hash 一致"
+  # 线上 HTML 会经过 seo.build_index_html 注入 title/description/OG 和
+  # 启动壳，整页 hash 永远对不上。这里只比对真正的入口 JS：它的 hash
+  # 变了才说明线上还在发旧构建。
+  entry_pattern='/assets/index-[A-Za-z0-9_-]+\.js'
+  local_entry=$(grep -oE "$entry_pattern" "$DIST_DIR/index.html" | head -1 || true)
+  live_entry=$(grep -oE "$entry_pattern" "$home_html" | head -1 || true)
+  if [ -n "$local_entry" ] && [ "$local_entry" = "$live_entry" ]; then
+    v_ok "线上入口 JS 与构建产物一致：$local_entry"
   else
-    v_fail "线上 index.html 与构建产物 hash 不一致（缓存/代理改写？）"
+    v_fail "线上入口 JS 与构建产物不一致：local=${local_entry:-?} live=${live_entry:-?}"
   fi
 fi
 

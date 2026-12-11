@@ -223,6 +223,13 @@ function TagsPage() {
               ))}
             </div>
           )}
+          <Link
+            to="/fields"
+            className="mt-5 inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-primary"
+          >
+            按学科翻全部方向
+            <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
