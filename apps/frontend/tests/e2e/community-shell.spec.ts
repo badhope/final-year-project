@@ -383,7 +383,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
 
   test('Header 搜索是轻量层，最近搜索能带着关键词进结果页', async ({ page }) => {
     await page.goto('/')
-    const trigger = page.getByRole('banner').getByRole('button', { name: '搜索', exact: true })
+    const trigger = page.getByRole('banner').getByRole('button', { name: '检索', exact: true })
     await trigger.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
