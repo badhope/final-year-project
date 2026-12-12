@@ -20,6 +20,7 @@ async def test_windows_toolbox_migration_and_mirror(
                 "118_toolbox_android",
                 "119_toolbox_client_category",
                 "123_toolbox_windows",
+                "125_windows_setup",
             ):
                 item = scripts.get_revision(rev)
                 assert item is not None
@@ -30,12 +31,12 @@ async def test_windows_toolbox_migration_and_mirror(
     listing = (await client.get("/api/toolbox", params={"category": "client"})).json()
     assert [item["slug"] for item in listing["items"]] == ["rubbish-android", "rubbish-windows"]
     item = (await client.get("/api/toolbox/rubbish-windows")).json()["item"]
-    name = "Rubbish-Windows-0.1.0-x64.msi"
-    assert item["url"] == "https://rubbish.argjiemi.cn/assets/windows/" + name
+    assert item["url"] == "https://rubbish.argjiemi.cn/assets/windows/0.1.1/set.exe"
     assert item["github_download_url"] == (
-        "https://github.com/badhope/rubbish/releases/download/windows-v0.1.0/" + name
+        "https://github.com/badhope/rubbish/releases/download/windows-v0.1.1/set.exe"
     )
-    for keyword in ("Windows", "电脑版", "MSI"):
+    assert "19041" in item["caveat"]
+    for keyword in ("Windows", "电脑版", "set.exe"):
         hits = (await client.get("/api/toolbox", params={"q": keyword})).json()["items"]
         assert [hit["id"] for hit in hits] == [item["id"]]
     changed = await client.patch(

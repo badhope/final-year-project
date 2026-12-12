@@ -8,7 +8,7 @@ $out = [IO.Path]::GetFullPath($OutputDirectory)
 $build = Join-Path $out ("build-" + [guid]::NewGuid().ToString("N"))
 $payload = Join-Path $build 'payload'
 [IO.Directory]::CreateDirectory($payload) | Out-Null
-& dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=None -p:DebugSymbols=false -o $payload
+& dotnet publish $project -c Release -r win-x64 --self-contained true --artifacts-path (Join-Path $build 'dotnet') -p:DebugType=None -p:DebugSymbols=false -o $payload
 if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed.' }
 if (!(Test-Path -LiteralPath (Join-Path $payload 'Rubbish.exe'))) { throw 'Missing executable.' }
 
@@ -66,21 +66,31 @@ foreach ($component in $components) { Line ('<ComponentRef Id="{0}"/>' -f $compo
 Line '</Feature></Package></Wix>'
 $wxs = Join-Path $build 'Desktop.wxs'
 [IO.File]::WriteAllText($wxs,$source.ToString(),[Text.UTF8Encoding]::new($false))
-$msi = Join-Path $out ("Rubbish-Windows-{0}-x64.msi" -f $version)
+$msi = Join-Path $build 'Desktop.msi'
+$setup = Join-Path $out 'set.exe'
 $env:DOTNET_ROLL_FORWARD='Major'
 Push-Location $PSScriptRoot
 try {
-    if ($WixExe) {
-        & $WixExe build -arch x64 -intermediateFolder (Join-Path $build 'wix') -out $msi $wxs
-    } else {
+    if (!$WixExe) {
         & dotnet tool restore
         if ($LASTEXITCODE -ne 0) { throw 'WiX restore failed.' }
-        & dotnet tool run wix -- build -arch x64 -intermediateFolder (Join-Path $build 'wix') -out $msi $wxs
     }
-    if ($LASTEXITCODE -ne 0) { throw 'MSI creation failed.' }
+    function Invoke-Wix([string[]]$Arguments) {
+        if ($WixExe) { & $WixExe @Arguments }
+        else { & dotnet tool run wix -- @Arguments }
+        if ($LASTEXITCODE -ne 0) { throw ("WiX failed: " + $Arguments[0]) }
+    }
+    $tools = Get-Content -Raw -LiteralPath '.config/dotnet-tools.json' | ConvertFrom-Json
+    $bal = 'WixToolset.Bal.wixext/' + $tools.tools.wix.version
+    Invoke-Wix @('extension', 'add', $bal)
+    Invoke-Wix @('build', '-arch', 'x64', '-intermediateFolder', (Join-Path $build 'wix'), '-out', $msi, $wxs)
+    # Use a 32-bit bootstrapper so unsupported machines can also read its diagnostic.
+    Invoke-Wix @('build', '-arch', 'x86', '-ext', $bal, '-d', "DesktopVersion=$version",
+        '-d', "DesktopPackage=$msi", '-intermediateFolder', (Join-Path $build 'bundle'),
+        '-pdbtype', 'none', '-out', $setup, 'Setup.wxs')
 } finally { Pop-Location }
-$sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $msi).Hash.ToLowerInvariant()
-$line = $sum + '  ' + [IO.Path]::GetFileName($msi) + [char]10
+$sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLowerInvariant()
+$line = $sum + '  ' + [IO.Path]::GetFileName($setup) + [char]10
 [IO.File]::WriteAllText((Join-Path $out 'SHA256SUMS.txt'),$line,[Text.UTF8Encoding]::new($false))
-Write-Output $msi
+Write-Output $setup
 Write-Output $line

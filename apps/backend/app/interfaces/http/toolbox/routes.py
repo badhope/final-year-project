@@ -40,9 +40,7 @@ _OFFICIAL_CLIENTS = {
     ),
     "rubbish-windows": (
         "windows",
-        re.compile(
-            rf"https://rubbish\.argjiemi\.cn/assets/windows/(?P<file>Rubbish-Windows-{_VERSION}-x64\.msi)"
-        ),
+        re.compile(rf"https://rubbish\.argjiemi\.cn/assets/windows/{_VERSION}/(?P<file>set\.exe)"),
     ),
 }
 

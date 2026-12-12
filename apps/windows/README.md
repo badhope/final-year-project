@@ -4,7 +4,9 @@
 
 ## 在电脑上使用
 
-从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-windows)下载 x64 MSI，打开后按当前用户安装。运行时已包含在包内。桌面版 0.1.0 的安装包未作 Authenticode 签名，可将下载文件的 SHA-256 与[官方 Release](https://github.com/badhope/rubbish/releases/tag/windows-v0.1.0) 中的校验文件比对。在系统「已安装的应用」中可以卸载。
+在 x64 版 Windows 10（内部版本 19041 或以上）或 Windows 11 上，从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-windows)下载 `set.exe`，双击并选择安装。向导为当前用户安装，含桌面运行时，可直接从 0.1.0 升级。安装完成后在开始菜单打开 Rubbish，在系统「已安装的应用」中可以卸载。
+
+遇到安装错误，可从向导的失败页面打开日志，或在 `%TEMP%` 查找 `Rubbish-Setup*.log`。0.1.1 的安装包未作 Authenticode 签名，其 SHA-256 可与[官方 Release](https://github.com/badhope/rubbish/releases/tag/windows-v0.1.1) 中的校验文件比对。
 
 - 按 Ctrl+K 检索文库，向下键进入结果。宽窗口并排显示列表和论文，窄窗口点作品进入阅读。Ctrl+Enter 单独打开当前论文，原件可以保存到本机。
 - 用网站账号登录后，可创建云书单，将论文加入或移出书单。账号启用两步验证时，桌面端会继续要求验证码或恢复码。
@@ -21,7 +23,7 @@ dotnet run --project Rubbish.Checks
 pwsh -File ./package.ps1
 ~~~
 
-安装包与 SHA256SUMS.txt 位于 artifacts/。发布版本号来自 Rubbish.Desktop.csproj。为网站更新下载项时，将同一份 MSI 放入前端构建的 dist/assets/windows/，保留历史版本文件，再走仓库正常发布流程。
+发布文件为 `artifacts/set.exe` 和 `artifacts/SHA256SUMS.txt`，版本号来自 Rubbish.Desktop.csproj。同一份 `set.exe` 上传到对应 Windows Release，并放入前端构建的 `dist/assets/windows/<版本>/`，再走仓库正常发布流程。
 
 ## 与网站后端联调
 

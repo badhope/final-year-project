@@ -30,3 +30,6 @@ jobs:
       - name: Build the per-user installer
         shell: pwsh
         run: ./apps/windows/package.ps1
+      - name: Install, repair and uninstall the released file format
+        shell: pwsh
+        run: ./apps/windows/tests/setup.ps1 -Setup ./apps/windows/artifacts/set.exe

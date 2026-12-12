@@ -1,0 +1,18 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="Rubbish Desktop" Manufacturer="Rubbish" Version="$(var.DesktopVersion)"
+          UpgradeCode="8CE02A54-A7A6-4248-B3AB-5FDC4F96CC47"
+          IconSourceFile="Rubbish.Desktop/Assets/Rubbish.ico"
+          AboutUrl="https://rubbish.argjiemi.cn/toolbox/rubbish-windows">
+    <Log Prefix="Rubbish-Setup" />
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLargeLicense" LicenseUrl=""
+          ShowVersion="yes" SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+    <bal:Condition Condition="WixBundleInstalled OR (NativeMachine = 34404 AND WindowsBuildNumber &gt;= 19041)"
+        Message="需要 x64 版 Windows 10（内部版本 19041 或以上）或 Windows 11。 Requires x64 Windows 10 build 19041 or later." />
+    <Chain>
+      <MsiPackage Id="Desktop" SourceFile="$(var.DesktopPackage)" Compressed="yes" Visible="no" />
+    </Chain>
+  </Bundle>
+</Wix>
