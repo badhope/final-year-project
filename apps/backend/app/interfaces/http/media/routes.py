@@ -61,7 +61,16 @@ def _render_jpeg_thumbnail(contents: bytes, filename: str, width: int) -> bytes 
             if document.page_count == 0:
                 return None
             page = document.load_page(0)
-            if page.rect.width <= width:
+            # page.rect 是 PDF 点（72dpi），一张 1920px 的 PNG 在 PyMuPDF
+            # 里是 1440pt。直接拿它和像素宽度比，会把 1600px 误判成“原图
+            # 已经够小”，继续发 2MB 的 PNG。先读真实像素宽度。
+            try:
+                source = pymupdf.Pixmap(contents)
+                source_width = source.width
+                del source
+            except Exception:
+                source_width = page.rect.width
+            if source_width <= width:
                 return None
             scale = width / page.rect.width
             pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)

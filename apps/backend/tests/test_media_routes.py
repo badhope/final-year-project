@@ -111,6 +111,30 @@ async def test_media_image_thumbnail_is_smaller_and_original_stays_intact(
     assert full.content == original
 
 
+async def test_media_image_thumbnail_uses_pixel_width_for_large_banner(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    """1920px 的图在 PyMuPDF 里是 1440pt，1600 档不能因此回退成原图。"""
+    original = _real_png(width=1920, height=1080)
+    response = await client.post(
+        "/api/media/images?purpose=forum",
+        files={"file": ("banner.png", original, "image/png")},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert response.status_code == 201, response.text
+    url = response.json()["url"]
+
+    thumb = await client.get(f"{url}?w=1600")
+    assert thumb.status_code == 200
+    assert thumb.headers["content-type"] == "image/jpeg"
+    assert thumb.headers["x-image-thumbnail"] == "1600"
+    import pymupdf
+
+    pixmap = pymupdf.Pixmap(thumb.content)
+    assert pixmap.width == 1600
+    assert pixmap.height == 900
+
+
 async def test_media_image_thumbnail_falls_back_for_undecodable_fake_png(
     client: AsyncClient, admin_user: dict
 ) -> None:
