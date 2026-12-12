@@ -10,10 +10,10 @@
 
 | 部件 | 路径 / 单元 |
 |---|---|
-| 应用 | `/opt/rubbish-app` |
+| 应用 | 蓝槽 `/opt/rubbish-app`；绿槽 `/opt/rubbish-app-green` |
 | 虚拟环境 | `/opt/rubbish-app/venvs/<版本>-<lock哈希>`（当前发布使用；旧的 `/opt/rubbish-app/.venv` 只作兜底） |
 | 构建后的 SPA | `/opt/rubbish-app/slot-static` |
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080` |
+| 服务 | `rubbish-app.service`（蓝，8080）/ `rubbish-app-green.service`（绿，8081），由 nginx 映射决定 active |
 | 环境变量 | `/www/wwwroot/rubbish.argjiemi.cn/.env` |
 | Nginx 站点 | `/www/server/panel/vhost/nginx/rubbish.argjiemi.cn.conf` |
 | 旧链接跳转 | `/www/server/panel/vhost/nginx/rubbish-legacy-redirects.inc`（仓库副本 `infra/nginx-legacy-redirects.inc`） |

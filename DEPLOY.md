@@ -10,10 +10,10 @@ The live host is not the Compose stack below. It runs:
 
 | Piece | Path / unit |
 |---|---|
-| Application | `/opt/rubbish-app` |
+| Application | blue `/opt/rubbish-app`; green `/opt/rubbish-app-green` |
 | Virtualenv | `/opt/rubbish-app/venvs/<version>-<lock-hash>` (used by the current release; the older `/opt/rubbish-app/.venv` is fallback only) |
 | Built SPA | `/opt/rubbish-app/slot-static` |
-| Service | `rubbish-app.service` on `127.0.0.1:8080` |
+| Service | `rubbish-app.service` (blue, 8080) / `rubbish-app-green.service` (green, 8081); the nginx map decides the active slot |
 | Environment | `/www/wwwroot/rubbish.argjiemi.cn/.env` |
 | Nginx vhost | `/www/server/panel/vhost/nginx/rubbish.argjiemi.cn.conf` |
 | Legacy redirects | `/www/server/panel/vhost/nginx/rubbish-legacy-redirects.inc`; repo copy in `infra/nginx-legacy-redirects.inc` |
