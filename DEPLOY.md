@@ -40,7 +40,7 @@ Failure handling:
 - Switch succeeded but verification failed: `bash ops/rollback.sh` moves traffic back. There is no reverse migration, so migrations must stay additive.
 - A migration that really drops a column: split it into `ALEMBIC_PRE_TARGET` and `ALEMBIC_POST_TARGET` phases (see the header of `deploy-zero.sh`).
 
-Version numbers are `x.y.z`; for a patch release, only the last part moves. Change them with `bash ops/set-version.sh 1.41.3`, which writes `VERSION`, `__init__.py`, `pyproject.toml`, `package.json` and `package-lock.json` together.
+Version numbers are `x.y.z`; for a patch release, only the last part moves. Change them with `bash ops/set-version.sh 1.41.5`, which writes `VERSION`, `__init__.py`, `pyproject.toml`, `package.json` and `package-lock.json` together.
 
 This host must have `libreoffice-writer`, `fonts-noto-cjk`, and `poppler-utils`: Word→PDF downloads use `soffice`, and without it the file endpoint returns 500. Admin system health checks `soffice`; `document_export` reports fail when it is missing.
 

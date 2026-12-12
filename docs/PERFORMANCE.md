@@ -1,6 +1,6 @@
 # Performance & loading
 
-This is the working budget for the public site. Measurements below are from the 1.41.3 build on the production server; they are transfer sizes, not repository sizes.
+This is the working budget for the public site. Measurements below are from the 1.41.5 build on the production server; they are transfer sizes, not repository sizes.
 
 ## Current budget
 
@@ -20,7 +20,7 @@ An earlier 1.19.12 home page transferred about 1.8 MB because two Chinese font s
 - **Route splitting**: TanStack Router auto-splits routes. Do not import admin pages, the forum editor, or ECharts from a public entry.
 - **Intent preload**: `createRouter({ defaultPreload: 'intent' })` prefetches a route when the user hovers or focuses a link. Keep route loaders small; do not put heavy libraries in a route's top-level import.
 - **Lazy boundaries**: the forum editor (`@uiw/react-md-editor`, ~892 KB raw) and admin analytics (`echarts`, ~259 KB raw) are dynamic imports with a visible skeleton.
-- **Images**: article and markdown images use `loading="lazy"` and `decoding="async"`; covers that are part of the first screen use `priority`. Always give thumbnails `width` and `height`.
+- **Images**: article and markdown images use `loading="lazy"` and `decoding="async"`; covers that are part of the first screen use `priority`. Avatars, list covers and banners use `/api/media/images/<name>?w=<px>`; the server writes a JPEG thumbnail under `media/thumbs/` and leaves the original untouched. Uploads above 400 KB are re-encoded to WebP in the browser (avatar 512px, cover/banner 1600px, article 1800px).
 - **Search**: archive search debounces 350 ms; community search submits on Enter. Both are paginated and capped server-side.
 
 ## HTTP caching
