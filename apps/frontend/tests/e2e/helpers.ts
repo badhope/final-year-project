@@ -380,8 +380,10 @@ export function captureRequests(page: Page, urlPattern: RegExp): Request[] {
 }
 
 export async function acceptRegistrationAgreement(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '阅读隐私政策和用户服务协议' }).click()
+  // 1.41.2 起注册页把入口改成「阅读并同意两份协议（必填）」；已同意后
+  // 文案变为「重新阅读协议」。用正则同时覆盖两种状态，避免测试跟着文案漂移。
+  await page.getByRole('button', { name: /阅读.*两份协议/ }).click()
   const agreement = page.getByRole('dialog')
-  await expect(agreement.getByRole('heading', { name: /Privacy Policy/ })).toBeVisible()
+  await expect(agreement.getByRole('heading', { name: '隐私政策及用户服务协议' })).toBeVisible()
   await agreement.getByRole('button', { name: '我已阅读并同意以上两份协议' }).click()
 }
