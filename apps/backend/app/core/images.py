@@ -39,13 +39,9 @@ def image_pixel_size(contents: bytes, ext: str) -> tuple[int, int] | None:
     ext = ext.lower().lstrip(".")
     try:
         if ext == "png" and contents.startswith(b"\x89PNG\r\n\x1a\n"):
-            return int.from_bytes(contents[16:20], "big"), int.from_bytes(
-                contents[20:24], "big"
-            )
+            return int.from_bytes(contents[16:20], "big"), int.from_bytes(contents[20:24], "big")
         if ext == "gif" and contents.startswith((b"GIF87a", b"GIF89a")):
-            return int.from_bytes(contents[6:8], "little"), int.from_bytes(
-                contents[8:10], "little"
-            )
+            return int.from_bytes(contents[6:8], "little"), int.from_bytes(contents[8:10], "little")
         if ext == "jpeg" or ext == "jpg":
             return _jpeg_pixel_size(contents)
         if ext == "webp" and contents.startswith(b"RIFF") and contents[8:12] == b"WEBP":
