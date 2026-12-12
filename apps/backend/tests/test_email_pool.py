@@ -103,6 +103,7 @@ class _FakeSMTP:
 
     instances: ClassVar[list[_FakeSMTP]] = []
     failing_hosts: ClassVar[set[str]] = set()
+    auth_failing_hosts: ClassVar[set[str]] = set()
 
     def __init__(self, host, port, timeout=None, context=None):
         self.host = host
@@ -122,6 +123,8 @@ class _FakeSMTP:
         return None
 
     def login(self, user, password):
+        if self.host in _FakeSMTP.auth_failing_hosts:
+            raise smtplib.SMTPAuthenticationError(535, b"authentication failed")
         return None
 
     def send_message(self, msg):
@@ -137,6 +140,7 @@ def _reset_senders():
     reset_mail_guard()
     _FakeSMTP.instances.clear()
     _FakeSMTP.failing_hosts = set()
+    _FakeSMTP.auth_failing_hosts = set()
     yield
     reset_email_sender()
     reset_mail_guard()
@@ -235,6 +239,32 @@ async def test_pool_parks_account_after_repeated_failures(monkeypatch) -> None:
     await pool.send(to="r@test", subject="s", body="b")
     assert len(_FakeSMTP.instances) - first_round == 2
     assert all(i.host == "smtp.b.test" for i in _FakeSMTP.instances[first_round:])
+
+
+@pytest.mark.asyncio
+async def test_pool_parks_auth_failure_for_an_hour(monkeypatch) -> None:
+    """535 认证失败应立即摘除主账号，而不是每 3 分钟重试一次。"""
+    monkeypatch.setattr(smtplib, "SMTP_SSL", _FakeSMTP)
+    _FakeSMTP.auth_failing_hosts = {"smtp.a.test"}
+    pool = SmtpPoolEmailSender(
+        [_account("a"), _account("b")],
+        retries=0,
+        breaker_threshold=2,
+        breaker_cooldown=180,
+        auth_failure_cooldown=3600,
+    )
+
+    await pool.send(to="r@test", subject="s", body="b")
+    assert [i.host for i in _FakeSMTP.instances] == ["smtp.a.test", "smtp.b.test"]
+
+    # 阈值是 2，但认证失败应立即熔断：下一封只碰 b。
+    first_round = len(_FakeSMTP.instances)
+    await pool.send(to="r@test", subject="s", body="b")
+    assert all(i.host == "smtp.b.test" for i in _FakeSMTP.instances[first_round:])
+
+    snapshot = {item["from_address"]: item for item in pool.status_snapshot()}
+    assert snapshot["a@test"]["available"] is False
+    assert snapshot["a@test"]["cooldown_seconds"] > 3000
 
 
 @pytest.mark.asyncio

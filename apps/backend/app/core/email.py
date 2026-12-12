@@ -368,6 +368,7 @@ class SmtpPoolEmailSender:
         retries: int = 1,
         breaker_threshold: int = 2,
         breaker_cooldown: int = 180,
+        auth_failure_cooldown: int = 3600,
         max_inflight: int = 2,
     ) -> None:
         if not accounts:
@@ -377,6 +378,7 @@ class SmtpPoolEmailSender:
         self._retries = retries
         self._breaker_threshold = breaker_threshold
         self._breaker_cooldown = breaker_cooldown
+        self._auth_failure_cooldown = auth_failure_cooldown
         self._max_inflight = max(1, max_inflight)
         self._failures: dict[str, int] = {a.key: 0 for a in accounts}
         self._cooldown_until: dict[str, float] = {a.key: 0.0 for a in accounts}
@@ -425,9 +427,19 @@ class SmtpPoolEmailSender:
         self._failures[account.key] = 0
         self._cooldown_until[account.key] = 0.0
 
-    def _record_failure(self, account: SmtpAccount) -> None:
+    def _record_failure(self, account: SmtpAccount, *, auth_failed: bool = False) -> None:
         self._failures[account.key] = self._failures[account.key] + 1
-        if self._failures[account.key] >= self._breaker_threshold:
+        if auth_failed:
+            # 535/认证失败不是“这一分钟忙”：密码或客户端授权已经坏了，
+            # 每 3 分钟重试一次只会让每封验证码都多等一次握手。直接停一小时，
+            # 让备用账号立即接管；修好密码后最迟一小时自动恢复探测。
+            self._cooldown_until[account.key] = time.monotonic() + self._auth_failure_cooldown
+            logger.warning(
+                "email_account_auth_parked",
+                account=account.key,
+                cooldown=self._auth_failure_cooldown,
+            )
+        elif self._failures[account.key] >= self._breaker_threshold:
             self._cooldown_until[account.key] = time.monotonic() + self._breaker_cooldown
             logger.warning(
                 "email_account_parked",
@@ -503,6 +515,15 @@ class SmtpPoolEmailSender:
                 self._record_success(account)
                 logger.info("email_sent_pool", to=_mask_recipient(to), account=account.key)
                 return
+            except smtplib.SMTPAuthenticationError as exc:
+                last_error = exc
+                self._record_failure(account, auth_failed=True)
+                logger.warning(
+                    "email_account_failed",
+                    account=account.key,
+                    error=str(exc)[:200],
+                    reason="auth",
+                )
             except Exception as exc:
                 last_error = exc
                 self._record_failure(account)

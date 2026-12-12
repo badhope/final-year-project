@@ -1,6 +1,6 @@
 # Performance & loading
 
-This is the working budget for the public site. Measurements below are from the 1.41.5 build on the production server; they are transfer sizes, not repository sizes.
+This is the working budget for the public site. Measurements below are from the 1.41.6 build on the production server; they are transfer sizes, not repository sizes.
 
 ## Current budget
 
