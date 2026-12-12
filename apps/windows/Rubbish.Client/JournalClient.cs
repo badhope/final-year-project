@@ -177,6 +177,11 @@ public sealed partial class JournalClient(HttpClient http, Uri apiRoot, ISession
 
   public async Task<string?> Login(string identifier, string password, CancellationToken ct = default) =>
       await Authorize("auth/login", new() { ["username"] = identifier.Trim(), ["password"] = password }, ct);
+  public Task RequestEmailLoginCode(string email, CancellationToken ct = default) =>
+      Exchange(Request(HttpMethod.Post, "auth/email-code/request", null,
+          Body(new JsonObject { ["email"] = email.Trim() })), 30, ct);
+  public Task<string?> LoginWithEmailCode(string email, string code, CancellationToken ct = default) =>
+      Authorize("auth/email-code/verify", new() { ["email"] = email.Trim(), ["code"] = code.Trim() }, ct);
   public async Task<string?> VerifyFactor(string pending, string code, CancellationToken ct = default) =>
       await Authorize("auth/login/2fa", new() { ["pending_token"] = pending, ["code"] = code.Trim() }, ct);
   private async Task<string?> Authorize(string path, JsonObject body, CancellationToken ct)
@@ -185,7 +190,12 @@ public sealed partial class JournalClient(HttpClient http, Uri apiRoot, ISession
     try
     {
       var result = Decode(await Exchange(Request(HttpMethod.Post, path, null, Body(body)), 30, ct));
-      if (result["two_factor_required"]?.GetValue<bool>() == true) return result.Text("pending_token");
+      if (result["two_factor_required"]?.GetValue<bool>() == true)
+      {
+        var pending = result.Text("pending_token");
+        if (string.IsNullOrWhiteSpace(pending)) throw new InvalidDataException("登录响应缺少两步验证凭据，请重新登录。");
+        return pending;
+      }
       await SetAccount(Session.Parse(result), true);
       return null;
     }

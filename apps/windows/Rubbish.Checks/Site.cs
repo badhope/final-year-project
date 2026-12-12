@@ -11,15 +11,32 @@ internal static class Site
       throw new ArgumentException("A private loopback test fixture is required.");
     string password = Environment.GetEnvironmentVariable("RUBBISH_DESKTOP_FIXTURE_PASSWORD") ?? throw new ArgumentException("Missing fixture");
     using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = root };
-    async Task<JournalClient> Connect(string role)
+    var author = new JournalClient(http, root, new MemorySession());
+    const string email = "desktop-author@example.com";
+    string code = Environment.GetEnvironmentVariable("RUBBISH_DESKTOP_FIXTURE_CODE") ?? throw new ArgumentException("Missing email fixture");
+    await author.RequestEmailLoginCode(email);
+    try { await author.RequestEmailLoginCode(email); throw new InvalidOperationException("Expected a resend limit"); }
+    catch (JournalException ex) when (ex.Status == System.Net.HttpStatusCode.TooManyRequests) { }
+    try { await author.LoginWithEmailCode(email, "999999"); throw new InvalidOperationException("Expected a rejected code"); }
+    catch (JournalException ex) when (ex.Status == System.Net.HttpStatusCode.Unauthorized) { }
+    Program.Check(author.Account == null, "rejected code created a session");
+    var pending = await author.LoginWithEmailCode(email, code);
+    var factor = Environment.GetEnvironmentVariable("RUBBISH_DESKTOP_FIXTURE_FACTOR");
+    if (!string.IsNullOrEmpty(factor))
+    {
+      Program.Check(!string.IsNullOrEmpty(pending) && author.Account == null, "second factor is required before opening a session");
+      await author.VerifyFactor(pending!, factor);
+    }
+    else Program.Check(pending == null, "unexpected second factor challenge");
+    Program.Check(author.Account?.Username == "desktop_author", "passwordless email sign-in");
+    async Task<JournalClient> Connect(string identifier)
     {
       var api = new JournalClient(http, root, new MemorySession());
-      Program.Check(await api.Login("desktop_" + role, password) is null && api.Account != null, role + " sign-in");
+      Program.Check(await api.Login(identifier, password) is null && api.Account != null, "password sign-in");
       return api;
     }
-    var author = await Connect("author");
-    var reviewer = await Connect("reviewer");
-    var editor = await Connect("editor");
+    var reviewer = await Connect("desktop-reviewer@example.com");
+    var editor = await Connect("desktop_editor");
     var au = author.Account!.UserId;
     var rv = reviewer.Account!.UserId;
     var ed = editor.Account!.UserId;
@@ -64,6 +81,6 @@ internal static class Site
     Program.Check((await reviewer.Get(path, owner: rv)).Text("status") == "completed", "review submission");
     await reviewer.Logout();
     Program.Check(reviewer.Account == null, "sign-out");
-    Console.WriteLine("PASS live backend: author, reviewer, editor, catalog, shared reading list, draft, manuscript upload, blind review and report");
+    Console.WriteLine("PASS real backend: email send, resend limit, wrong and valid codes, password with email or username, catalog, cloud list, draft, manuscript upload, blind review and report");
   }
 }

@@ -16,7 +16,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Product>Rubbish 学术底刊</Product>
     <Company>Rubbish</Company>
     <Description>Rubbish Windows 桌面客户端</Description>

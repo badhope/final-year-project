@@ -27,6 +27,7 @@ public sealed partial class MainWindow : Window
     Root.KeyboardAccelerators.Add(open);
     Api.AccountChanged += () => DispatcherQueue.TryEnqueue(() =>
     {
+      DismissNotice();
       foreach (var doc in documents.ToArray()) doc.Close();
       foreach (var page in pages.Values) page.Dispose();
       pages.Clear();
@@ -107,6 +108,8 @@ public sealed partial class MainWindow : Window
   }
   internal Task SavePendingReview() => pages.TryGetValue("review", out var view) && view is ReviewPage review
       ? review.Flush() : Task.CompletedTask;
+
+  internal void DismissNotice() => Notice.IsOpen = false;
 
   internal void Notify(string message, bool error = false)
   {
