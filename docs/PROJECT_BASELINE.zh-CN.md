@@ -16,7 +16,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 |---|---|
 | 前端 | 纯静态，发布到 `/opt/rubbish-app/slot-static`；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.41.3`，`active=blue`（8080），迁移 `126_toolbox_android_033`（2026-12-12 验收） |
+| 当前生产 | `1.41.3`，`active=green`（8081，2026-12-12 发布后），迁移 `126_toolbox_android_033`（2026-12-12 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
 | 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `126_toolbox_android_033` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
@@ -26,7 +26,7 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 生产验收以当前 active 槽健康、`/api/health` 版本号、关键页面可打开为准。
 
-搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前 597 个 URL，其中 289 篇公开作品、32 个公开论坛主题、198 个工具库页面；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical；讨论帖使用 `DiscussionForumPosting`，问题帖使用 `QAPage`，作者页使用 `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
+搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前 597 个 URL，其中 289 篇公开作品、32 个公开论坛主题、198 个工具库页面（197 条在用条目）；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical；讨论帖使用 `DiscussionForumPosting`，问题帖使用 `QAPage`，作者页使用 `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
 
 ## 三、当前信息架构
 
