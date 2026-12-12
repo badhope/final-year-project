@@ -64,8 +64,8 @@ The live server is **systemd + Nginx**, not the Compose reference:
 | Piece | Location |
 |---|---|
 | App | `/opt/rubbish-app` |
-| Virtualenv | `/opt/rubbish-app/.venv` |
-| Static build | `/opt/rubbish-app/static` |
+| Virtualenv | `/opt/rubbish-app/venvs/<version>-<lock-hash>` (current release) |
+| Static build | `/opt/rubbish-app/slot-static` |
 | Service | `rubbish-app.service`, bound to `127.0.0.1:8080` |
 | Environment | `/www/wwwroot/rubbish.argjiemi.cn/.env` |
 | Nginx vhost | `/www/server/panel/vhost/nginx/rubbish.argjiemi.cn.conf` |

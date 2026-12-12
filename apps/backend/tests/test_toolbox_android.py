@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def test_official_android_downloads(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
-    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.2.apk"
-    github = "https://github.com/badhope/rubbish/releases/download/android-v0.3.2/Rubbish-Android-0.3.2.apk"
+    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk"
+    github = "https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk"
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     other = await client.post(
         "/api/toolbox/admin/items",
@@ -38,6 +38,7 @@ async def test_official_android_downloads(
                 "119_toolbox_client_category",
                 "120_toolbox_android_031",
                 "121_toolbox_android_032",
+                "126_toolbox_android_033",
             ):
                 revision = scripts.get_revision(revision_id)
                 assert revision is not None
@@ -65,11 +66,11 @@ async def test_official_android_downloads(
     updated = await client.patch(
         f"/api/toolbox/admin/items/{detail['id']}",
         headers=headers,
-        json={"url": official.replace("0.3.2", "0.4.0")},
+        json={"url": official.replace("0.3.3", "0.4.0")},
     )
     assert updated.status_code == 200, updated.text
     await (await db_session.connection()).run_sync(seed)
     await db_session.commit()
     item = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
     assert item["id"] == detail["id"]
-    assert item["github_download_url"] == github.replace("0.3.2", "0.4.0")
+    assert item["github_download_url"] == github.replace("0.3.3", "0.4.0")

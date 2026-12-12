@@ -13,7 +13,7 @@ React SPA (Vite, TanStack Router)
 FastAPI ── core: config, database, auth, tenancy, storage, mail, rate limits
    │
    ├── domain: catalog, forum, comments, reader, notifications, follows,
-   │           library, recommendations, gamification, announcements
+   │           library, recommendations, gamification, announcements, toolbox
    ├── interfaces/http: route modules and request/response models
    ├── api: auth, admin, health, me, SEO, privacy, support
    └── modules: manifest that mounts the enabled domain routers
@@ -61,10 +61,10 @@ Legacy submission, review, and ingest packages remain in the tree for historical
 
 The SPA uses React, TypeScript, Vite, TanStack Router, TanStack Query, and Tailwind. Desktop and mobile layouts are separate: mobile uses a bottom tab bar and its own card layout rather than a scaled desktop view.
 
-Public routes are `home`, `community`, `archive`, `guide`, `about`, `privacy`, and `me`. The admin shell lives under `/admin` and is gated by the API's permission role.
+The public primary navigation is `Home / Works / Forum / Toolbox / Hot / Explore / Me`; `Guide / About / Privacy / Accessibility / Status` sit under “About this site”. The admin shell lives under `/admin` and is gated by the API's permission role.
 
 ## Deployment
 
-The repository ships a reproducible Compose stack: PostgreSQL, the app, and Caddy; Alembic runs on startup. The current public server uses a different shape: systemd `rubbish-app.service` on `127.0.0.1:8080`, Nginx for TLS/gzip/cache, a local PostgreSQL 17 container, and `/opt/rubbish-app/static` for the built SPA. Both shapes run the same application code; deployment commands, backups and rollback differ.
+The repository ships a reproducible Compose stack: PostgreSQL, the app, and Caddy; Alembic runs on startup. The current public server uses a different shape: systemd `rubbish-app.service` on `127.0.0.1:8080`, Nginx for TLS/gzip/cache, a local PostgreSQL 17 container, and `/opt/rubbish-app/slot-static` for the built SPA. Both shapes run the same application code; deployment commands, backups and rollback differ.
 
 See [DEPLOY.md](../DEPLOY.md) for both procedures and [ENGINEERING.md](ENGINEERING.md) for the live paths.

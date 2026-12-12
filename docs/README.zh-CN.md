@@ -2,12 +2,12 @@
 
 **[English](README.md) · 简体中文**
 
-先选和你当前要做的事匹配的那一篇。
+当前生产版本：`1.41.3`。先选和你当前要做的事匹配的那一篇。
 
 | 文档 | 回答什么问题 |
 |---|---|
 | [POSITIONING.zh-CN.md](POSITIONING.zh-CN.md) | Rubbish 是什么、产品用哪些词、公开文案不写什么 |
-| [PROJECT_BASELINE.zh-CN.md](PROJECT_BASELINE.zh-CN.md) | 当前生产状态、已交付功能、待办、路线图、人工权责 |
+| [PROJECT_BASELINE.zh-CN.md](PROJECT_BASELINE.zh-CN.md) | 当前生产状态、版本、工具库、客户端与已知约束 |
 | [OPERATIONS_MANUAL.zh-CN.md](OPERATIONS_MANUAL.zh-CN.md) | 运营每天怎么处理核验队列、批量处置与异常升级 |
 | [AUTOMATION_RULES.zh-CN.md](AUTOMATION_RULES.zh-CN.md) | 规则分层、阈值与权重怎么调、覆盖矩阵、能力边界 |
 | [COMPETITOR_MATRIX.zh-CN.md](COMPETITOR_MATRIX.zh-CN.md) | 与 Discourse、Flarum、NodeBB 和通用社区的差异 |

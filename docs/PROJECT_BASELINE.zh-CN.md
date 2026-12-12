@@ -1,6 +1,6 @@
 # Rubbish 项目基线
 
-> 版本：1.36.0（2026-12-08）
+> 版本：1.41.3（2026-12-12）
 > 仓库：`badhope/rubbish`，主分支 `main`
 > 生产入口：`https://rubbish.argjiemi.cn`
 
@@ -8,24 +8,25 @@
 
 ## 一、产品定位
 
-Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库，短讨论进入主题论坛；不提供学术评价，也不出具职称、学分、学历等机构证明。
+Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库，短讨论进入主题论坛，工具与免费资源进入工具库；不提供学术评价，也不出具职称、学分、学历等机构证明。
 
 ## 二、生产状态
 
 | 项目 | 当前口径 |
 |---|---|
-| 前端 | 纯静态，`ops/deploy.sh` 发布；入口 `https://rubbish.argjiemi.cn` |
+| 前端 | 纯静态，发布到 `/opt/rubbish-app/slot-static`；入口 `https://rubbish.argjiemi.cn` |
 | 后端 | 蓝绿双槽，`ops/deploy-zero.sh` 切流；健康接口 `/api/health` 返回当前版本 |
-| 当前生产 | `1.36.0`，`active=green`，迁移 `100_forum_questions`（2026-12-08 验收） |
+| 当前生产 | `1.41.3`，`active=blue`（8080），迁移 `126_toolbox_android_033`（2026-12-12 验收） |
 | 主机 | Ubuntu 24.04 LTS；Python 3.12.3；前端为预构建静态文件 |
-| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `100_forum_questions` |
+| 数据库 | PostgreSQL 17 系列；迁移从 `001` 到 `126_toolbox_android_033` |
 | 搜索 | Meilisearch 1.59.0（systemd 本机服务）；不可用时回退数据库检索 |
-| 发信 | SMTP 出站队列；控制台回退只在开发环境使用 |
+| 发信 | SMTP 账号池；主账号 `info@rubbishasci.cn` 认证失败时自动切到备用账号，注册验证码仍可送达 |
 | 权限 | 租户隔离 + RLS；管理员/编辑/互评/作者角色链 |
+| 工具库 | 197 条：免费资源 89、查文献 38、写作与工具 29、数据 23、课程 15、客户端 3 |
 
 生产验收以当前 active 槽健康、`/api/health` 版本号、关键页面可打开为准。
 
-搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前含 285 篇公开作品与 28 个公开论坛主题；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical；讨论帖使用 `DiscussionForumPosting`，问题帖使用 `QAPage`，作者页使用 `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
+搜索收录入口：`/robots.txt`、`/sitemap.xml`、`/feed.xml`、`/feed.atom`、`/llms.txt`、`/ai.txt`、`/opensearch.xml`、`/browserconfig.xml`；首页已带百度 HTML 标签验证 `codeva-Eg1a92YhCj` 与 Google 标签验证 `c2hOadWo4T8httEHUI7jrs4n64_joDCr1rw751U64ig`。sitemap 当前 597 个 URL，其中 289 篇公开作品、32 个公开论坛主题、198 个工具库页面；`/forum/{id}`、`/u/{username}` 各自生成标题、描述、canonical；讨论帖使用 `DiscussionForumPosting`，问题帖使用 `QAPage`，作者页使用 `ProfilePage`，作品页使用 `Article`。Bing、360、搜狗、神马仍需各自控制台签发 token 后验证。
 
 ## 三、当前信息架构
 
@@ -58,6 +59,13 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 版块归属只认 `forum_topics.board_id`；`category` 冗余列已在迁移 093 删除
 - 历史帖图片走只读 `GET /api/forum/images/{name}`，不再接受新上传
 
+### 工具库与客户端
+
+- `/toolbox`：查文献、免费资源、写作与工具、数据、课程、客户端六个分类；支持搜索、记录使用和关联讨论
+- `/toolbox/$slug`：单条工具的用途、代价说明、同类推荐与讨论入口
+- 免费资源只收公版、开放许可、官方免费额度和开源软件；破解、盗版书影音、共享账号不收录
+- 客户端三条：Android 0.3.3（APK）、Windows 0.1.1（`set.exe`）、CLI 0.1.0（`.pyz`），下载入口在工具库详情页
+
 ### 个人与运营
 
 - `/me`：个人主页、作品、收藏、通知、设置
@@ -73,8 +81,8 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 - 迁移只前进，不靠删历史迁移“整理”数据库；不可逆的数据修复在 `downgrade` 中明确说明。
 - 旧接口、旧字段、旧入口不保留“仅旧客户端命中”的分支；历史内容必需的只读路径单独标注。
 - 运行时：Node.js 26.14 LTS（Docker/CI 同版本）；Python 3.12 系列（有意锁定，升级见技术栈审计）。
-- 前端：React 19.3、Vite 8.4、TanStack Router 1.171、TanStack Query 5.108、Tailwind CSS 4.3。
-- 后端：FastAPI 0.165、Pydantic 2.14、SQLAlchemy 2.0、Alembic 1.20。
+- 前端：React 19.3.1、Vite 8.4.1、TanStack Router 1.171.0、TanStack Query 5.108.6、Tailwind CSS 4.3.5。
+- 后端：FastAPI 0.165.2、Pydantic 2.14.4、SQLAlchemy 2.0.51、Alembic 1.20.1。
 - 发布前至少跑后端全量测试、前端类型检查、ESLint、构建与前端单测。
 
 ## 五、版本与发布
@@ -95,7 +103,8 @@ Rubbish 是自托管的公开写作与主题交流社区。长文进入内容库
 
 ## 六、当前收尾结论
 
-- 1.20.110 已完成旧接口、旧路由、旧字段别名的代码清理。
-- 1.21.0 完成发布类型下拉化、封面合集化、论坛 `category` 冗余列下线、投稿 `approved` 别名下线，以及一次性运维脚本与旧基线文档的收尾。
-- 1.21.1 修补封面主题胶囊截断与桌面缩略图过小：主题自动换行，封面改为桌面 3×2、移动 2×3。
+- 1.41.3：Android 0.3.3 修掉注册按钮在表单未填完时直接置灰的问题；工具库下载入口与安装说明同步到 0.3.3。
+- 1.41.2：网页注册按钮改为始终可点，缺项在点击后按顺序提示；协议区标红，表单校验不再被全局问题弹窗拦截。
+- 1.41.0–1.41.1：新增 Rubbish CLI 0.1.0 与 Windows 桌面版 0.1.1，工具库补齐官方客户端分类与下载入口。
+- 1.39.0：工具库新增「免费资源」分类，先收 89 条能长期合法使用的入口；总条目增至 197。
 - 生产已核对论坛 `board_id` 无空值、投稿状态无 `approved`、遗留垃圾表与 `review_scores` 均不存在。

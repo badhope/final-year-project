@@ -30,8 +30,8 @@
 
 - **生产 Web 层是宿主机 nginx**（宝塔 vhost，配置在 `/www/server/panel/vhost/nginx/`），反代 `127.0.0.1:8080`。仓库根目录的 `Caddyfile` / `Caddyfile.maintenance` 只服务 docker-compose / 本机演练，**改生产反代不要改 Caddyfile**。
 - **Redis 为宿主机原生进程**（`127.0.0.1:6379`），不是容器；限流与吊销依赖它。`rubbish-db-1` 才是容器（postgres:17-alpine）。
-- **Meilisearch 已部署（1.20.77）**：`rubbish-meili.service`，`/usr/local/bin/meilisearch` v1.59.0，`MEILI_DB_PATH=/var/lib/rubbish-meili/data.ms`，仅监听 `127.0.0.1:7700`，master key 在 `/etc/rubbish-meili.env`（0640 root:deploy），应用侧通过 `.env` 的 `RUBBISH_MEILISEARCH_URL/API_KEY/INDEX_PREFIX` 接入。索引是派生数据，可随时重建：
-  `sudo -u deploy bash -lc 'set -a; . /www/wwwroot/rubbish.argjiemi.cn/.env; set +a; cd /opt/rubbish-app && .venv/bin/python -m app.cli.backfill_search'`
+- **Meilisearch 自 1.20.77 起部署**：`rubbish-meili.service`，`/usr/local/bin/meilisearch` v1.59.0，`MEILI_DB_PATH=/var/lib/rubbish-meili/data.ms`，仅监听 `127.0.0.1:7700`，master key 在 `/etc/rubbish-meili.env`（0640 root:deploy），应用侧通过 `.env` 的 `RUBBISH_MEILISEARCH_URL/API_KEY/INDEX_PREFIX` 接入。索引是派生数据，可随时重建：
+  `sudo -u deploy bash -lc 'set -a; . /www/wwwroot/rubbish.argjiemi.cn/.env; set +a; cd /opt/rubbish-app && /opt/rubbish-app/venvs/1.41.3-*/bin/python -m app.cli.backfill_search'`
   服务不可用时 `app/core/search.py` 自动回退 DB ILIKE，搜索不会整体挂掉；`site-health.sh` 会在 sidecar 存在但状态异常时报错。
 - **匿名限流**：`rate_limit_per_minute` 默认 120/分钟/IP。压测或共享 NAT（校园网）易触 429；属预期护栏，不是故障。
 
@@ -43,7 +43,7 @@
 
 ## 外发邮件的 DKIM 自签（1.20.88）
 
-发信走腾讯企业邮 relay（`smtp.exmail.qq.com`，账号 `info@rubbishasci.cn`），域名的 SPF 与 `_dmarc` 都在 DNSPod 上，但 `app1._domainkey` / `default._domainkey` 都没有记录——即 DKIM 从未生效。
+发信主账号是腾讯企业邮 `info@rubbishasci.cn`（`smtp.exmail.qq.com`），另有 126、QQ 备用账号组成账号池。2026-12-12 主账号持续报 `535 authentication failed, system busy`，实际由备用账号发出；这只能保证验证码能送达，不能继承 `rubbishasci.cn` 的 SPF/DKIM，长期依赖会增加进垃圾箱的概率。主账号恢复前，先按 `docs/INTEGRATIONS.zh-CN.md` 更换客户端专用密码，不要把备用账号当成已修好。域名的 SPF 与 `_dmarc` 都在 DNSPod 上，但 `app1._domainkey` / `default._domainkey` 都没有记录——即 DKIM 从未生效。
 
 签名器在应用侧（`app/core/dkim.py`），所以密钥由我们自己保管，不依赖企业邮后台是否开通。私钥已在服务器 `/etc/rubbish-dkim/app1.key`，**只剩 DNS 记录和 .env 开关**——前者用一条命令拿到：
 

@@ -1,19 +1,19 @@
 # Performance & loading
 
-This is the working budget for the public site. Measurements below are from the 1.19.13 build on the production server; they are transfer sizes, not repository sizes.
+This is the working budget for the public site. Measurements below are from the 1.41.3 build on the production server; they are transfer sizes, not repository sizes.
 
 ## Current budget
 
 | Surface | Budget | Notes |
 |---|---|---|
-| HTML shell | ≤ 5 KB gzip | Includes the boot skeleton and `modulepreload` list |
-| Initial JS | ≤ 300 KB gzip | Entry + React/TanStack/Radix/Lucide vendors |
-| Initial CSS | ≤ 35 KB gzip | One compiled Tailwind sheet |
+| HTML shell | ≤ 5 KB gzip | Current: 3.8 KB. Includes the boot skeleton and `modulepreload` list |
+| Initial JS | ≤ 300 KB gzip | Current: 276 KB. Entry + React/TanStack/Radix/Lucide vendors |
+| Initial CSS | ≤ 50 KB gzip | Current: 48 KB. One compiled Tailwind sheet |
 | CJK webfont | 0 KB | System serif stack; no Chinese webfont is downloaded |
 | Article JS | ≤ 120 KB gzip extra | Markdown renderer and KaTeX load only on article routes |
 | Admin charts | lazy | ECharts chunk loads after the dashboard shell |
 
-The 1.19.12 home page transferred about 1.8 MB because two Chinese font subsets alone were 1.36 MB. 1.19.13 removes both; the hashed entry JS also drops from 268 KB to about 81 KB over the wire once Nginx gzip is enabled.
+An earlier 1.19.12 home page transferred about 1.8 MB because two Chinese font subsets alone were 1.36 MB. The 1.19.13 cleanup removed both; the hashed entry JS also dropped from 268 KB to about 81 KB over the wire once Nginx gzip was enabled. Keep it as history, not as the current measurement.
 
 ## Loading strategy
 

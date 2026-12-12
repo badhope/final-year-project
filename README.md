@@ -57,11 +57,13 @@ It is serious here, but seriousness does not require a uniform.
 
 Read without signing up. If you want to write, register and submit: long work gets a stable page, short work stays in the forum. If an argument does not hold, reply under the piece or in the forum. You do not have to pick a side first.
 
+The site also keeps a [toolbox](https://rubbish.argjiemi.cn/toolbox) of 197 entries: 89 legal free resources plus literature finders, writing tools, data sources, courses, and three official clients. Every entry states its cost or catch.
+
 If you want to run your own: it is a FastAPI service, a React front end, an Android client in `apps/android`, and PostgreSQL. Docker Compose and Caddy are in the repo; one small server is enough. See [DEPLOY.md](DEPLOY.md).
 
 ## About
 
-This is a personal project. No ads, no paywall, and no ambition to become a content platform. It runs on one small server; the code is mirrored on GitHub, Gitee, and GitCode. If something breaks, I fix it.
+This is a personal project. No ads, no paywall, and no ambition to become a content platform. It runs on one small server; the code is hosted on GitHub, Gitee, and GitCode; Gitee is the current release line, and the GitHub mirror can lag by a release. If something breaks, I fix it.
 
 If this place reminds you of a question you have been carrying around, go finish it. If you think the place should keep existing, a star is enough — no need to forward it or advertise it for me.
 
