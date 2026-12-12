@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { useLang } from '@/lib/i18n'
 import { extractError } from '@/lib/utils'
+import { mediaThumb } from '@/lib/media'
 import {
   TOOLBOX_CATEGORY_CHIP,
   TOOLBOX_CATEGORY_RULE_ON_DARK,
@@ -216,23 +217,23 @@ function ToolboxItemPage() {
 
         <div
           className={
-            item.github_download_url
+            client
               ? 'mt-5 border-l-2 border-emerald-700/45 pl-4'
               : 'mt-5 border-l-2 border-amber-600/50 pl-4'
           }
         >
           <p
             className={
-              item.github_download_url
+              client
                 ? 'text-[11px] font-medium uppercase tracking-wide text-emerald-900/60'
                 : 'text-[11px] font-medium uppercase tracking-wide text-amber-900/60'
             }
           >
-            {item.github_download_url ? (en ? 'Installation' : '安装要求') : (en ? 'Cost' : '代价')}
+            {client ? (en ? 'Installation' : '安装要求') : (en ? 'Cost' : '代价')}
           </p>
           <p
             className={
-              item.github_download_url
+              client
                 ? 'mt-1 text-sm leading-relaxed text-emerald-950/80'
                 : 'mt-1 text-sm leading-relaxed text-amber-950/80'
             }
@@ -279,7 +280,9 @@ function ToolboxItemPage() {
                   className="group inline-flex items-center gap-2 text-sm text-foreground/80 hover:text-primary"
                 >
                   <Avatar className="size-6">
-                    {u.avatar_url ? <AvatarImage src={u.avatar_url} alt="" /> : null}
+                    {u.avatar_url ? (
+                      <AvatarImage src={mediaThumb(u.avatar_url, 48)} alt="" />
+                    ) : null}
                     <AvatarFallback className="text-[10px]">
                       {(u.display_name || u.username).slice(0, 1)}
                     </AvatarFallback>

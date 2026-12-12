@@ -10,10 +10,10 @@ The live host is not the Compose stack below. It runs:
 
 | Piece | Path / unit |
 |---|---|
-| Application | `/opt/rubbish-app` |
-| Virtualenv | `/opt/rubbish-app/.venv` |
-| Built SPA | `/opt/rubbish-app/static` |
-| Service | `rubbish-app.service` on `127.0.0.1:8080` |
+| Application | blue `/opt/rubbish-app`; green `/opt/rubbish-app-green` |
+| Virtualenv | `/opt/rubbish-app/venvs/<version>-<lock-hash>` (used by the current release; the older `/opt/rubbish-app/.venv` is fallback only) |
+| Built SPA | `/opt/rubbish-app/slot-static` |
+| Service | `rubbish-app.service` (blue, 8080) / `rubbish-app-green.service` (green, 8081); the nginx map decides the active slot |
 | Environment | `/www/wwwroot/rubbish.argjiemi.cn/.env` |
 | Nginx vhost | `/www/server/panel/vhost/nginx/rubbish.argjiemi.cn.conf` |
 | Legacy redirects | `/www/server/panel/vhost/nginx/rubbish-legacy-redirects.inc`; repo copy in `infra/nginx-legacy-redirects.inc` |
@@ -40,7 +40,7 @@ Failure handling:
 - Switch succeeded but verification failed: `bash ops/rollback.sh` moves traffic back. There is no reverse migration, so migrations must stay additive.
 - A migration that really drops a column: split it into `ALEMBIC_PRE_TARGET` and `ALEMBIC_POST_TARGET` phases (see the header of `deploy-zero.sh`).
 
-Version numbers are `x.y.z` and only the last part moves. Change them with `bash ops/set-version.sh 1.37.6`, which writes `VERSION`, `__init__.py`, `pyproject.toml`, `package.json` and `package-lock.json` together.
+Version numbers are `x.y.z`; for a patch release, only the last part moves. Change them with `bash ops/set-version.sh 1.41.7`, which writes `VERSION`, `__init__.py`, `pyproject.toml`, `package.json` and `package-lock.json` together.
 
 This host must have `libreoffice-writer`, `fonts-noto-cjk`, and `poppler-utils`: Word→PDF downloads use `soffice`, and without it the file endpoint returns 500. Admin system health checks `soffice`; `document_export` reports fail when it is missing.
 

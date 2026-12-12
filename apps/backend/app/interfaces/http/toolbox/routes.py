@@ -44,6 +44,16 @@ _OFFICIAL_CLIENTS = {
     ),
 }
 
+# GitHub Releases 里真实存在安装包的版本。官方包与 GitHub Release 是两条
+# 发布链：官网 APK 可能先上，GitHub 那边还没建 Release；如果只凭版本号
+# 拼下载地址，页面就会给出一个 404 的“备用下载”。
+# 维护规则：每次在 GitHub 补发 Release 后，把版本加进对应集合。
+_GITHUB_RELEASE_ASSETS: dict[str, frozenset[str]] = {
+    "rubbish-cli": frozenset({"0.1.0"}),
+    "rubbish-android": frozenset({"0.2.0", "0.3.0", "0.3.1", "0.3.2"}),
+    "rubbish-windows": frozenset({"0.1.0", "0.1.1", "0.1.2"}),
+}
+
 CATEGORY_LABELS: tuple[tuple[str, str], ...] = (
     ("finder", "查文献"),
     ("free", "免费资源"),
@@ -79,7 +89,7 @@ class ToolboxItemOut(BaseModel):
             return None
         platform, pattern = client
         asset = pattern.fullmatch(self.url)
-        if not asset:
+        if not asset or asset["version"] not in _GITHUB_RELEASE_ASSETS.get(self.slug, frozenset()):
             return None
         return (
             "https://github.com/badhope/rubbish/releases/download/"

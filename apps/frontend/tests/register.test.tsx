@@ -8,9 +8,10 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { RegisterPage } from '@/routes/register'
 
-const { navigate, success, capabilities } = vi.hoisted(() => ({
+const { navigate, success, info, capabilities } = vi.hoisted(() => ({
  navigate: vi.fn(),
  success: vi.fn(),
+ info: vi.fn(),
  capabilities: { emailDelivery: false, emailCode: false },
 }))
 
@@ -20,7 +21,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
  useNavigate: () => navigate,
 }))
-vi.mock('sonner', () => ({ toast: { success, error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success, info, error: vi.fn() } }))
 vi.mock('@/hooks/use-capabilities', () => ({
  useCapabilities: () => ({
   data: { email_delivery: capabilities.emailDelivery, registration_email_code_required: capabilities.emailCode },
@@ -38,6 +39,7 @@ describe('registration response', () => {
   vi.restoreAllMocks()
   navigate.mockReset()
   success.mockReset()
+  info.mockReset()
   capabilities.emailCode = false
   capabilities.emailDelivery = false
   useAuthStore.setState({ token: null, user: null })
@@ -90,7 +92,7 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
-  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(screen.getByRole('button', { name: '阅读并同意两份协议（必填）' }))
   await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   await user.click(screen.getByRole('button', { name: '注册' }))
   await waitFor(() => expect(success).toHaveBeenCalled())
@@ -113,18 +115,24 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
   const submit = screen.getByRole('button', { name: '注册' })
-  const read = screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' })
-  expect(submit).toBeDisabled()
+  const read = screen.getByRole('button', { name: '阅读并同意两份协议（必填）' })
+  expect(submit).toBeEnabled()
+  await user.click(submit)
+  expect(await screen.findByText(/还没同意两份协议/)).toBeVisible()
+  expect(post).not.toHaveBeenCalled()
+  expect(toast.error).not.toHaveBeenCalled()
+  expect(info).toHaveBeenCalledWith('请先阅读两份协议，并在文末点「我已阅读并同意」')
   await user.click(read)
   expect(await screen.findByRole('heading', { name: /Terms of Service/ })).toBeVisible()
   await user.keyboard('{Escape}')
   expect(screen.getByLabelText('用户名')).toHaveValue('reader')
-  expect(submit).toBeDisabled()
+  expect(post).not.toHaveBeenCalled()
   await user.click(read)
   await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
-  expect(submit).toBeEnabled()
+  expect(screen.queryByText(/还没同意两份协议/)).toBeNull()
   await user.click(screen.getByRole('button', { name: '撤销同意' }))
-  expect(submit).toBeDisabled()
+  await user.click(submit)
+  expect(await screen.findByText(/还没同意两份协议/)).toBeVisible()
   expect(post).not.toHaveBeenCalled()
  })
 
@@ -137,7 +145,7 @@ describe('registration response', () => {
   })
   render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
   const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(screen.getByRole('button', { name: '阅读并同意两份协议（必填）' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('协议全文加载失败')
   expect(screen.queryByRole('button', { name: '我已阅读并同意以上两份协议' })).toBeNull()
   loaded = true
@@ -162,14 +170,14 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText(/验证码/), '2')
   const submit = screen.getByRole('button', { name: '注册' })
   async function accept() {
-   await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+   await user.click(screen.getByRole('button', { name: '阅读并同意两份协议（必填）' }))
    await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   }
   await accept()
   version = 'second-edition'
   await user.click(submit)
   expect(await screen.findByText('协议已更新，请重新阅读并确认两份协议。')).toBeVisible()
-  expect(submit).toBeDisabled()
+  expect(submit).toBeEnabled()
   expect(toast.error).not.toHaveBeenCalled()
   expect(screen.getByLabelText('用户名')).toHaveValue('reader')
   await accept()
@@ -188,7 +196,7 @@ describe('registration response', () => {
   await user.type(screen.getByLabelText('密码', { exact: true }), 'password123')
   await user.type(screen.getByLabelText('确认密码'), 'password123')
   await user.type(screen.getByLabelText(/验证码/), '2')
-  await user.click(screen.getByRole('button', { name: '阅读隐私政策和用户服务协议' }))
+  await user.click(screen.getByRole('button', { name: '阅读并同意两份协议（必填）' }))
   await user.click(await screen.findByRole('button', { name: '我已阅读并同意以上两份协议' }))
   await user.click(screen.getByRole('button', { name: '注册' }))
   await waitFor(() =>

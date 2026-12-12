@@ -13,8 +13,8 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
   }
   const android = {
     ...windows, id: 1, slug: 'rubbish-android', name: 'Rubbish 安卓版',
-    url: 'https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.2.apk',
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/android-v0.3.2/Rubbish-Android-0.3.2.apk',
+    url: 'https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk',
+    github_download_url: 'https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
   }
   const cli = {
     ...windows, id: 3, slug: 'rubbish-cli', name: 'Rubbish CLI 作者命令行',

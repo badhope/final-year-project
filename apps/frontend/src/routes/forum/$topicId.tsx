@@ -26,6 +26,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { uploadForumImage } from '@/lib/forum'
+import { mediaThumb } from '@/lib/media'
 import { extractError, formatDateTime } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useResources } from '@/hooks/api/use-modules'
@@ -301,7 +302,7 @@ function ReplyCard({
             <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {reply.author?.avatar_url ? (
                 <img
-                  src={reply.author.avatar_url}
+                  src={mediaThumb(reply.author.avatar_url, 48)}
                   alt=""
                   loading="lazy"
                   decoding="async"
@@ -926,7 +927,7 @@ function ForumTopicPage() {
   return (
     <div className="topic-page">
       <Masthead className="topic-board" title={topic.title}
-        cover={topic.cover_image_url ? <img src={topic.cover_image_url} alt="" loading="lazy" decoding="async" /> : undefined}
+        cover={topic.cover_image_url ? <img src={mediaThumb(topic.cover_image_url, 1600)} alt="" loading="lazy" decoding="async" /> : undefined}
         back={<Link to="/forum" className="masthead-back"><ArrowLeft className="mr-1 h-4 w-4" />返回主题列表</Link>}>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
@@ -938,7 +939,7 @@ function ForumTopicPage() {
               >
                 {topic.author.avatar_url ? (
                   <img
-                    src={topic.author.avatar_url}
+                    src={mediaThumb(topic.author.avatar_url, 64)}
                     alt=""
                     loading="lazy"
                     decoding="async"

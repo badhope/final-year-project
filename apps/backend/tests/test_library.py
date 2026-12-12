@@ -301,6 +301,29 @@ async def test_add_item(client: AsyncClient, test_user: dict, admin_user: dict) 
     assert item["added_at"]
 
 
+async def test_my_library_item_ids_one_request(
+    client: AsyncClient, test_user: dict, admin_user: dict
+) -> None:
+    """详情页「已收藏」状态一次拿齐，不按合集逐个请求。"""
+    rid = await _create_resource(client, admin_user)
+    first = await _create_list(client, test_user, name="One")
+    second = await _create_list(client, test_user, name="Two")
+    for list_id in (first["id"], second["id"]):
+        added = await client.post(
+            f"/api/reading-lists/{list_id}/items",
+            json={"resource_id": rid},
+            headers=auth_headers(test_user),
+        )
+        assert added.status_code == 201
+
+    response = await client.get("/api/reading-lists/item-ids", headers=auth_headers(test_user))
+    assert response.status_code == 200
+    assert response.json()["resource_ids"] == [rid]
+
+    # 未登录不能拿到任何人的收藏集合。
+    assert (await client.get("/api/reading-lists/item-ids")).status_code == 401
+
+
 async def test_add_item_idempotent(client: AsyncClient, test_user: dict, admin_user: dict) -> None:
     """Re-adding the same resource returns 201 with one item (no dup)."""
     rid = await _create_resource(client, admin_user)

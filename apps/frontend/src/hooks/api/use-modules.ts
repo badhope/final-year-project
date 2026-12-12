@@ -414,21 +414,9 @@ export function useMyLibraryItemIds(enabled = true) {
     queryKey: ['library', 'my-item-ids'],
     enabled,
     queryFn: async () => {
-      const lists = (
-        await api.get<ReadingListListResponse>('/reading-lists', {
-          params: { page: 1, page_size: 100 },
-        })
-      ).data
-      const ids = new Set<number>()
-      await Promise.all(
-        lists.data.map(async (list) => {
-          const detail = (
-            await api.get<ReadingListDetailResponse>(`/reading-lists/${list.id}`)
-          ).data
-          detail.items.forEach((item) => ids.add(item.resource_id))
-        }),
-      )
-      return ids
+      // 一次拿齐当前用户所有合集里的作品 id；此前是 1 次列表 + N 次详情。
+      const { data } = await api.get<{ resource_ids: number[] }>('/reading-lists/item-ids')
+      return new Set(data.resource_ids)
     },
   })
 }

@@ -10,10 +10,10 @@
 
 | 部件 | 路径 / 单元 |
 |---|---|
-| 应用 | `/opt/rubbish-app` |
-| 虚拟环境 | `/opt/rubbish-app/.venv` |
-| 构建后的 SPA | `/opt/rubbish-app/static` |
-| 服务 | `rubbish-app.service`，监听 `127.0.0.1:8080` |
+| 应用 | 蓝槽 `/opt/rubbish-app`；绿槽 `/opt/rubbish-app-green` |
+| 虚拟环境 | `/opt/rubbish-app/venvs/<版本>-<lock哈希>`（当前发布使用；旧的 `/opt/rubbish-app/.venv` 只作兜底） |
+| 构建后的 SPA | `/opt/rubbish-app/slot-static` |
+| 服务 | `rubbish-app.service`（蓝，8080）/ `rubbish-app-green.service`（绿，8081），由 nginx 映射决定 active |
 | 环境变量 | `/www/wwwroot/rubbish.argjiemi.cn/.env` |
 | Nginx 站点 | `/www/server/panel/vhost/nginx/rubbish.argjiemi.cn.conf` |
 | 旧链接跳转 | `/www/server/panel/vhost/nginx/rubbish-legacy-redirects.inc`（仓库副本 `infra/nginx-legacy-redirects.inc`） |
@@ -40,7 +40,7 @@
 - 已切流但验证不过：`bash ops/rollback.sh` 切回另一槽。回滚不做反向迁移，所以迁移必须是"只加不删"的向前兼容改动。
 - 迁移确实要删列或改类型：拆两次发布，先 `ALEMBIC_PRE_TARGET=... bash ops/deploy-zero.sh`，旧槽排空后再跑 `ALEMBIC_POST_TARGET`，细节见脚本头部注释。
 
-版本号用三段式，只增最后一位（`1.37.3` → `1.37.4`）；发布前改 `VERSION` 文件，脚本会拒绝倒退版本。
+版本号用三段式，只增最后一位（`1.41.6` → `1.41.7`）；发布前改 `VERSION` 文件，脚本会拒绝倒退版本。
 
 这台机器必须安装 `libreoffice-writer`、`fonts-noto-cjk`、`poppler-utils`：Word→PDF 下载依赖 `soffice`，缺它时文件端点会返回 500。后台“系统健康”会检查 `soffice`；缺失时 `document_export` 直接报 fail。
 
@@ -63,10 +63,10 @@ bash ops/release.sh --dry-run
 cd /opt/rubbish-app
 set -a; . /www/wwwroot/rubbish.argjiemi.cn/.env; set +a
 export RUBBISH_DATABASE_URL="postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}"
-.venv/bin/python -m alembic upgrade head
+/opt/rubbish-app/venvs/1.41.7-*/bin/python -m alembic upgrade head
 ```
 
-仓库里 `.venv/bin/alembic` 的 shebang 指向旧构建路径时，用 `python -m alembic`，不要直接执行脚本。
+版本化 venv 里的 `alembic` 可执行文件如果 shebang 还指向旧构建路径，用 `python -m alembic`，不要直接执行脚本。
 
 这台机器不要用 `ops/deploy.sh`：它是 Docker 静态热替换的参考脚本，实际生效的是上面的 systemd 流程。
 

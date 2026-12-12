@@ -25,7 +25,9 @@ RUBBISH_EMAIL_SMTP_STARTTLS=true
 
 Use port 465 with `USE_TLS=true`, or port 587 with `STARTTLS=true`. The sender address must belong to the SMTP account, otherwise most providers reject the message.
 
-`RUBBISH_EMAIL_SMTP_ACCOUNTS` accepts a JSON array of accounts. The first healthy account sends everything; the next one takes over only after the first fails repeatedly. `GET /api/admin/maintenance/email-status` reports host and address, never the password.
+`RUBBISH_EMAIL_SMTP_ACCOUNTS` accepts a JSON array of accounts. The first healthy account sends everything; after repeated failures it is parked briefly and the next account takes over. `GET /api/admin/maintenance/email-status` reports hosts, addresses, pool state and the latest error, never the password.
+
+If the log shows `535 Error: authentication failed, system busy`, treat it as a credential problem first: sign in to the mailbox web UI, confirm the account is not frozen, generate a fresh client-specific password (Tencent Exmail requires this in many setups), update the account pool and restart `rubbish-app`. This is not ordinary network jitter; falling back to a standby account keeps verification codes flowing, but it does not mean the primary account is fixed. Never paste authorization codes, SMTP passwords or the full account-pool JSON into logs, tickets or documentation.
 
 Recipient throttling lives in `app/core/mail_guard.py`. It prevents a single address from being flooded by verification or reset requests.
 

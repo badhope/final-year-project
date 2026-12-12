@@ -13,7 +13,7 @@ React SPA（Vite、TanStack Router）
 FastAPI ── core：配置、数据库、认证、租户、存储、邮件、限流
    │
    ├── domain：catalog、forum、comments、reader、notifications、follows、
-   │           library、recommendations、gamification、announcements
+   │           library、recommendations、gamification、announcements、toolbox
    ├── interfaces/http：路由模块与请求/响应模型
    ├── api：auth、admin、health、me、SEO、privacy、support
    └── modules：挂载已启用领域路由的清单
@@ -61,10 +61,10 @@ PGOPTIONS="-c app.current_tenant_id=<租户UUID>" psql ...
 
 前端使用 React、TypeScript、Vite、TanStack Router、TanStack Query 和 Tailwind。桌面与手机分别设计：手机使用底部 Tab 栏和自己的卡片布局，不把桌面版缩小了事。
 
-公开路由是 `首页 / 社区 / 档案 / 指南 / 关于 / 隐私 / 我的`。后台壳在 `/admin` 下，由 API 返回的权限档位控制。
+公开一级入口是 `首页 / 作品 / 主题论坛 / 工具库 / 热榜 / 发现 / 我的`，另有 `指南 / 关于 / 隐私 / 可访问性 / 站点状态` 收在「关于本站」。后台壳在 `/admin` 下，由 API 返回的权限档位控制。
 
 ## 部署
 
-仓库自带可复现的 Compose 栈：PostgreSQL、应用和 Caddy，启动时执行 Alembic。当前公网服务器是另一种形态：systemd `rubbish-app.service` 监听 `127.0.0.1:8080`，Nginx 负责 TLS、压缩和缓存，PostgreSQL 17 跑在本地容器，构建后的 SPA 放在 `/opt/rubbish-app/static`。两种形态跑同一套应用代码，但发布、备份和回滚命令不同。
+仓库自带可复现的 Compose 栈：PostgreSQL、应用和 Caddy，启动时执行 Alembic。当前公网服务器是另一种形态：systemd `rubbish-app.service` 监听 `127.0.0.1:8080`，Nginx 负责 TLS、压缩和缓存，PostgreSQL 17 跑在本地容器，构建后的 SPA 放在 `/opt/rubbish-app/slot-static`。两种形态跑同一套应用代码，但发布、备份和回滚命令不同。
 
 完整步骤见 [DEPLOY.zh-CN.md](../DEPLOY.zh-CN.md)；生产路径见 [ENGINEERING.md](ENGINEERING.md)。

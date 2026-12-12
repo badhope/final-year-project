@@ -485,6 +485,32 @@ async def create_list(
     return _detail_payload(rl, current_user)
 
 
+@router.get("/item-ids")
+async def my_library_resource_ids(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, list[int]]:
+    """当前用户所有合集里出现过的作品 id，一次查完。
+
+    详情页的「已收藏」按钮原先先拉 100 个合集，再逐个请求合集详情汇总；
+    合集越多，首屏越多串行/并发请求。这里把汇总放到一条 SQL，前端只问一次。
+    """
+    rows = (
+        await db.execute(
+            select(ReadingListItem.resource_id)
+            .join(ReadingList, ReadingList.id == ReadingListItem.reading_list_id)
+            .where(
+                ReadingList.user_id == current_user.id,
+                ReadingList.tenant_id == current_user.tenant_id,
+                ReadingListItem.tenant_id == current_user.tenant_id,
+            )
+            .distinct()
+            .order_by(ReadingListItem.resource_id.asc())
+        )
+    ).scalars()
+    return {"resource_ids": [int(resource_id) for resource_id in rows]}
+
+
 @router.get("/{list_id}", response_model=ReadingListDetailResponse)
 async def get_list(
     list_id: int,

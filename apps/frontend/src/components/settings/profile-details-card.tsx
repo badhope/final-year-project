@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Camera, Check, ChevronDown, ImagePlus, LockKeyhole, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { uploadForumImage } from '@/lib/forum'
+import { MAX_IMAGE_SOURCE_BYTES, mediaThumb } from '@/lib/media'
 import { extractError, cn } from '@/lib/utils'
 import type { UserProfileUpdate, UserResponse } from '@/lib/types'
 import { useUpdateProfile } from '@/hooks/api/use-auth'
@@ -19,7 +20,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 const MAX_TEXT = 200
-const MAX_IMAGE = 5 * 1024 * 1024
 
 const ACCENTS = [
   { value: '#2f5d46', label: '松绿' },
@@ -113,13 +113,18 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
       toast.error('只支持 PNG / JPEG / GIF / WebP')
       return
     }
-    if (file.size > MAX_IMAGE) {
-      toast.error('图片不能超过 5MB')
+    if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+      toast.error('原图不能超过 25MB')
       return
     }
     setUploading(key === 'avatar_url' ? 'avatar' : 'banner')
     try {
-      const url = await uploadForumImage(file)
+      const url = await uploadForumImage(
+        file,
+        key === 'avatar_url'
+          ? { maxEdge: 512, quality: 0.86 }
+          : { maxEdge: 1600, quality: 0.84 },
+      )
       set(key, url)
       toast.success(key === 'avatar_url' ? '头像已上传，保存后生效' : '封面已上传，保存后生效')
     } catch (err) {
@@ -180,7 +185,7 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
             className="relative h-28 sm:h-36"
             style={{
               background: form.banner_url
-                ? `center / cover no-repeat url(${form.banner_url})`
+                ? `center / cover no-repeat url(${mediaThumb(form.banner_url, 1600)})`
                 : `linear-gradient(120deg, ${form.accent_color}22, ${form.accent_color}55)`,
             }}
           >
@@ -209,7 +214,7 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
             <div className="relative shrink-0">
               {form.avatar_url ? (
                 <img
-                  src={form.avatar_url}
+                  src={mediaThumb(form.avatar_url, 256)}
                   alt="头像"
                   className="h-20 w-20 rounded-full border-2 border-background bg-muted object-cover shadow-sm"
                 />

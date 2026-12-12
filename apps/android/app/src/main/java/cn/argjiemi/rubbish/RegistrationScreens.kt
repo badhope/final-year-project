@@ -136,10 +136,23 @@ private fun RegistrationForm(api: JournalApi, policy: RegistrationPolicy, toLogi
         }
     }
     FormError(submit.error)
-    val ready = enabled && accepted != null && validEmail(email) && name.trim().length in 3..100 &&
-        password.length in 8..128 && confirmation == password && (!policy.emailCode || emailCode.length == 6) &&
-        (!policy.invite || invite.trim().length >= 4) && (!policy.captcha || (challenge is ResultState.Ready && answer.isNotBlank()))
-    Button(enabled = ready, modifier = Modifier.fillMaxWidth(), onClick = {
+    val blocker = when {
+        !validEmail(email) -> "请先填写有效的邮箱地址。"
+        policy.emailCode && emailCode.length != 6 -> "请填写 6 位邮箱验证码。"
+        name.trim().length !in 3..100 -> "用户名需要 3–100 个字符。"
+        password.length !in 8..128 -> "密码需要 8–128 个字符。"
+        confirmation != password -> "两次输入的密码不一致。"
+        policy.invite && invite.trim().length < 4 -> "请填写有效的邀请码。"
+        policy.captcha && (challenge !is ResultState.Ready || answer.isBlank()) -> "请先完成验证题。"
+        accepted == null -> "请先阅读并同意两份协议。"
+        else -> null
+    }
+    // 按钮始终可点：缺什么就在点击后说清楚，避免用户面对一个不知道为什么灰掉的按钮。
+    Button(enabled = enabled, modifier = Modifier.fillMaxWidth(), onClick = {
+        if (blocker != null) {
+            submit.error = blocker
+            return@Button
+        }
         val version = accepted ?: return@Button
         submit.run(onError = { e ->
             if (policy.captcha) { answer = ""; challengeVersion++ }
