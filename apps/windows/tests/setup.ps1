@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)] [string]$Setup,
     [string]$LegacyMsi,
+    [string]$PreviousSetup,
     [switch]$CheckNativeWindow
 )
 $ErrorActionPreference = 'Stop'
@@ -62,6 +63,21 @@ if ($LegacyMsi) {
     } finally {
         if (@(Get-VisibleEntry | Where-Object DisplayVersion -eq '0.1.0').Count) {
             Run-Installer $msiexec "/x `"$LegacyMsi`" /qn /norestart /l*v `"$logDir/remove-legacy.log`""
+        }
+    }
+}
+if ($PreviousSetup) {
+    $PreviousSetup = (Get-Item -LiteralPath $PreviousSetup).FullName
+    Run-Installer $PreviousSetup "/install /quiet /norestart /log `"$logDir/previous-install.log`""
+    try {
+        $previous = @(Get-VisibleEntry)
+        if ($previous.Count -ne 1 -or [version]$previous[0].DisplayVersion -ge [version]$version) {
+            throw 'Expected one earlier desktop version before testing the upgrade.'
+        }
+        Verify-Setup 'previous-exe-upgrade'
+    } finally {
+        if (@(Get-VisibleEntry).Count) {
+            Run-Installer $PreviousSetup "/uninstall /quiet /norestart /log `"$logDir/remove-previous.log`""
         }
     }
 }
