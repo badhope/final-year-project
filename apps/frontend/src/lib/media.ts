@@ -99,6 +99,9 @@ export async function uploadMediaImage(
   purpose: 'submission' | 'forum' | 'note' | 'feedback' | 'shop' = 'submission',
   preparation: ImagePreparation | false = {},
 ): Promise<string> {
+  if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+    throw new Error('原图不能超过 25MB')
+  }
   const prepared = preparation === false ? file : await prepareImageForUpload(file, preparation)
   if (prepared.size > MAX_IMAGE_UPLOAD_BYTES) {
     throw new Error('图片压缩后仍超过 5MB，请换一张更小的图')

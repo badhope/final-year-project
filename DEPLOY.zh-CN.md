@@ -40,7 +40,7 @@
 - 已切流但验证不过：`bash ops/rollback.sh` 切回另一槽。回滚不做反向迁移，所以迁移必须是"只加不删"的向前兼容改动。
 - 迁移确实要删列或改类型：拆两次发布，先 `ALEMBIC_PRE_TARGET=... bash ops/deploy-zero.sh`，旧槽排空后再跑 `ALEMBIC_POST_TARGET`，细节见脚本头部注释。
 
-版本号用三段式，只增最后一位（`1.41.5` → `1.41.6`）；发布前改 `VERSION` 文件，脚本会拒绝倒退版本。
+版本号用三段式，只增最后一位（`1.41.6` → `1.41.7`）；发布前改 `VERSION` 文件，脚本会拒绝倒退版本。
 
 这台机器必须安装 `libreoffice-writer`、`fonts-noto-cjk`、`poppler-utils`：Word→PDF 下载依赖 `soffice`，缺它时文件端点会返回 500。后台“系统健康”会检查 `soffice`；缺失时 `document_export` 直接报 fail。
 
@@ -63,7 +63,7 @@ bash ops/release.sh --dry-run
 cd /opt/rubbish-app
 set -a; . /www/wwwroot/rubbish.argjiemi.cn/.env; set +a
 export RUBBISH_DATABASE_URL="postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}"
-/opt/rubbish-app/venvs/1.41.6-*/bin/python -m alembic upgrade head
+/opt/rubbish-app/venvs/1.41.7-*/bin/python -m alembic upgrade head
 ```
 
 版本化 venv 里的 `alembic` 可执行文件如果 shebang 还指向旧构建路径，用 `python -m alembic`，不要直接执行脚本。

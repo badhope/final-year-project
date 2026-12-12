@@ -2,9 +2,30 @@ from __future__ import annotations
 
 from httpx import AsyncClient
 
-from app.core.images import quantize_thumbnail_width
+from app.core.images import image_pixel_size, quantize_thumbnail_width
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"test"
+
+
+def test_image_pixel_size_reads_headers_without_decoding() -> None:
+    import pymupdf
+
+    png = _real_png(width=640, height=360)
+    assert image_pixel_size(png, "png") == (640, 360)
+    with pymupdf.open() as document:
+        page = document.new_page(width=800, height=600)
+        page.draw_rect(pymupdf.Rect(0, 0, 800, 600), color=None, fill=(0.8, 0.2, 0.1))
+        jpeg = document.load_page(0).get_pixmap(alpha=False).tobytes("jpeg")
+    assert image_pixel_size(jpeg, "jpg") == (800, 600)
+
+    # 手写最小 WebP VP8L / GIF 头，只验证尺寸读取，不做像素解码。
+    bits = (320 - 1) | ((200 - 1) << 14)
+    payload = b"\x2f" + bits.to_bytes(4, "little")
+    chunk = b"VP8L" + len(payload).to_bytes(4, "little") + payload
+    webp = b"RIFF" + (4 + len(chunk)).to_bytes(4, "little") + b"WEBP" + chunk
+    assert image_pixel_size(webp, "webp") == (320, 200)
+    gif = b"GIF89a" + (320).to_bytes(2, "little") + (200).to_bytes(2, "little") + b"\x00" * 10
+    assert image_pixel_size(gif, "gif") == (320, 200)
 
 
 def test_thumbnail_widths_keep_large_display_sizes() -> None:
