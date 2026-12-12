@@ -28,6 +28,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { TOOLBOX_CATEGORY_DOT } from '@/lib/toolbox-category'
 import { uploadForumImage } from '@/lib/forum'
+import { mediaThumb } from '@/lib/media'
 import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
@@ -1068,7 +1069,7 @@ function ForumListPage() {
                         className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
                       >
                         <img
-                          src={t.cover_image_url}
+                          src={mediaThumb(t.cover_image_url, 192)}
                           alt=""
                           loading="lazy"
                           decoding="async"
@@ -1405,7 +1406,7 @@ function ForumListPage() {
                 {form.cover_image_url ? (
                   <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
                     <img
-                      src={form.cover_image_url}
+                      src={mediaThumb(form.cover_image_url, 192)}
                       alt="封面预览"
                       className="h-10 w-16 rounded object-cover"
                     />

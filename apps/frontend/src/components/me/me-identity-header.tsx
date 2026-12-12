@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
+import { mediaThumb } from '@/lib/media'
 import { roleLabel } from '@/lib/role-labels'
 import { titleText } from '@/lib/growth'
 
@@ -55,7 +56,7 @@ export function MeIdentityHeader({
         compact ? 'h-11 w-11 border-2 border-background bg-muted/30 ring-2 ring-primary/15' : 'h-20 w-20 border-4 border-background bg-muted/30 ring-2 ring-primary/15 sm:h-24 sm:w-24',
         frame ? `avatar-frame-${frame}` : '',
       )}>
-        <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
+        <AvatarImage src={mediaThumb(account?.avatar_url, 256)} alt="" />
         <AvatarFallback className={compact ? 'text-sm' : 'text-xl'}>
           {initials}
         </AvatarFallback>
@@ -218,7 +219,7 @@ function ProfileDialog({
         <div className="space-y-5">
           <div className="flex items-start gap-4 rounded-lg border bg-muted/20 p-4">
             <Avatar className="h-16 w-16 shrink-0 border bg-background">
-              <AvatarImage src={account?.avatar_url ?? undefined} alt="" />
+              <AvatarImage src={mediaThumb(account?.avatar_url, 256)} alt="" />
               <AvatarFallback className="text-xl">{initials}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">

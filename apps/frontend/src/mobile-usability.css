@@ -90,6 +90,11 @@
 }
 
 
+@media (max-width: 359px) {
+  /* 320px 机型：站头多了搜索入口后，把「投稿」收进抽屉，保留品牌与导航。 */
+  .site-tools > .site-submit { display: none; }
+}
+
 /* 论坛筛选、排序、发起讨论等按钮同样按 44px 处理 */
 .forum-tools button,
 .forum-tools [role='button'],

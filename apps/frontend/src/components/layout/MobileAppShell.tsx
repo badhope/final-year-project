@@ -220,6 +220,17 @@ export function MobileAppShell() {
           </Link></span>
           <div className="site-tools">
             {isAuthPage ? <LanguageButton /> : canRead && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="site-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
+            {canRead && !isAuthPage && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="site-search h-11 w-11 shrink-0"
+                onClick={() => setSearchOpen(true)}
+                aria-label={text('搜索', lang)}
+              >
+                <Search className="size-5" />
+              </Button>
+            )}
             {!isAuthenticated && !isAuthPage && (
               <Button asChild size="sm" className="h-9 px-3">
                 <Link to="/login" reloadDocument>{text('登录', lang)}</Link>

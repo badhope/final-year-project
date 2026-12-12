@@ -33,6 +33,7 @@ import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
+import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
 import { SiteMark } from '@/components/layout/site-mark'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
@@ -255,7 +256,7 @@ export function AppShell() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="gap-2" aria-label={text('账号菜单', lang)}>
           <Avatar className="h-7 w-7 shrink-0">
-            <AvatarImage src={user.avatar_url ?? undefined} alt="" />
+            <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
             <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
           <span className="hidden max-w-[8rem] truncate text-sm xl:inline">{displayName}</span>
@@ -500,7 +501,7 @@ export function AppShell() {
             {isAuthenticated && user ? (
               <div className="flex items-center gap-2.5">
                 <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarImage src={user.avatar_url ?? undefined} alt="" />
+                  <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
                   <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">

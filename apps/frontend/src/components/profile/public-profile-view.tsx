@@ -30,6 +30,7 @@ import { useTabSlide } from '@/hooks/use-tab-slide'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { mediaThumb } from '@/lib/media'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
@@ -130,7 +131,7 @@ export function PublicProfileView({
       <Masthead className="profile-board">
           {user.banner_url && !bannerFailed ? (
             <img
-              src={user.banner_url}
+              src={mediaThumb(user.banner_url, 1600)}
               alt=""
               loading="lazy"
               decoding="async"
@@ -141,7 +142,7 @@ export function PublicProfileView({
           <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
             {user.avatar_url && !avatarFailed ? (
               <img
-                src={user.avatar_url}
+                src={mediaThumb(user.avatar_url, 256)}
                 alt=""
                 loading="lazy"
                 decoding="async"

@@ -25,6 +25,7 @@ import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
+import { mediaThumb } from '@/lib/media'
 
 type ExploreTab = 'resources' | 'topics' | 'authors' | 'following'
 
@@ -184,7 +185,7 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
       </span>
       {author.avatar_url ? (
         <img
-          src={author.avatar_url}
+          src={mediaThumb(author.avatar_url, 96)}
           alt=""
           loading="lazy"
           decoding="async"

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { MAX_IMAGE_SOURCE_BYTES } from '@/lib/media'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -613,8 +614,8 @@ export function MarkdownEditor({
       toast.error('只能上传图片文件')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('图片不能超过 5MB')
+    if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+      toast.error('原图不能超过 25MB')
       return
     }
     setUploadingImage(true)
@@ -782,7 +783,7 @@ export function MarkdownEditor({
               disabled={disabled || uploadingImage}
               onClick={() => imageRef.current?.click()}
               className="h-7 gap-1 px-1.5 text-xs font-medium text-muted-foreground"
-              title="上传图片（PNG / JPEG / GIF / WebP，最大 5MB）"
+              title="上传图片（PNG / JPEG / GIF / WebP，原图最大 25MB，上传前自动压缩）"
               aria-label="上传图片"
             >
               <ImagePlus className="h-3.5 w-3.5" />

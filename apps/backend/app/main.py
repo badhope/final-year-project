@@ -577,9 +577,10 @@ if _static_dir_env:
 
 
 @app.get("/")
-async def root() -> dict[str, str]:
+async def root() -> dict[str, str | None]:
     return {
         "name": "Rubbish API",
         "version": __version__,
-        "docs": "/docs",
+        # 生产环境 docs 已关闭，指向 /docs 会让健康检查/爬虫看到一个 404。
+        "docs": None if settings.is_production else "/docs",
     }

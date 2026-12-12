@@ -19,6 +19,8 @@ Security assessment (capability URL, accepted design):
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
@@ -29,13 +31,48 @@ from app.core.images import (
     IMAGE_MAX_BYTES,
     IMAGE_MIME_EXT,
     IMAGE_NAME_RE,
+    THUMBNAIL_QUALITY,
     image_magic_ok,
     image_mime_for_name,
+    quantize_thumbnail_width,
+    thumbnail_storage_key,
 )
 from app.core.storage import get_storage
 from app.models import User
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/media", tags=["media"])
+
+
+def _render_jpeg_thumbnail(contents: bytes, filename: str, width: int) -> bytes | None:
+    """把首帧缩到目标宽度并编码为 JPEG。
+
+    PyMuPDF 已在依赖里（PDF 导出一致使用），能读 PNG/JPEG/GIF/WebP 的常见
+    子集；读不了或本身就是小图时返回 None，由调用方继续发原图。放在线程池
+    里跑，避免一张 2 MB 的 PNG 把事件循环卡住。
+    """
+    import pymupdf
+
+    ext = filename.rsplit(".", 1)[-1].lower()
+    filetype = "jpeg" if ext == "jpg" else ext
+    try:
+        with pymupdf.open(stream=contents, filetype=filetype) as document:
+            if document.page_count == 0:
+                return None
+            page = document.load_page(0)
+            if page.rect.width <= width:
+                return None
+            scale = width / page.rect.width
+            pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
+            return bytes(pixmap.tobytes("jpeg", jpg_quality=THUMBNAIL_QUALITY))
+    except Exception:
+        # 缩略图是优化，不是正确性边界：解不了就退回原图，不能把图片读接口打成 500。
+        logger.info(
+            "media_thumbnail_failed",
+            extra={"media_filename": filename, "media_width": width},
+        )
+        return None
 
 
 @router.post("/images", status_code=status.HTTP_201_CREATED)
@@ -71,16 +108,69 @@ async def upload_media_image(
 
 
 @router.get("/images/{filename}")
-async def get_media_image(filename: str) -> Response:
-    """Read a public media image; the random filename is the capability."""
+async def get_media_image(
+    filename: str,
+    w: int | None = Query(
+        default=None,
+        ge=32,
+        le=1600,
+        description="可选缩略图宽度；只命中预设档位，原图不受影响。",
+    ),
+) -> Response:
+    """Read a public media image; the random filename is the capability.
+
+    ``?w=96`` returns a cached JPEG thumbnail. A 1920×1080, 2.3 MB avatar
+    used to be downloaded in full inside a 44×44 circle; the thumbnail is a
+    few KB and the original stays untouched for article bodies.
+    """
     if not IMAGE_NAME_RE.match(filename):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="图片不存在")
+
+    storage = get_storage()
+    width = quantize_thumbnail_width(w) if w is not None else None
+    if width is not None:
+        thumb_key = thumbnail_storage_key(filename, width)
+        try:
+            thumbnail = await storage.load(thumb_key)
+        except FileNotFoundError:
+            thumbnail = None
+        except Exception:
+            # 缓存读失败不能把图片接口打成 500；继续按原图生成一次。
+            logger.warning("media_thumbnail_cache_read_failed", exc_info=True)
+            thumbnail = None
+        if thumbnail is not None:
+            return Response(
+                content=thumbnail,
+                media_type="image/jpeg",
+                headers={**IMAGE_CACHE_HEADERS, "X-Image-Thumbnail": str(width)},
+            )
+
     # Search the purpose prefixes; the URL carries only the filename.
+    contents: bytes | None = None
     for purpose in ("submission", "forum", "note", "feedback", "shop"):
         try:
-            contents = await get_storage().load(f"media/{purpose}/{filename}")
+            contents = await storage.load(f"media/{purpose}/{filename}")
         except FileNotFoundError:
             continue
-        mime = image_mime_for_name(filename)
-        return Response(content=contents, media_type=mime, headers=IMAGE_CACHE_HEADERS)
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="图片不存在")
+        break
+    if contents is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="图片不存在")
+
+    mime = image_mime_for_name(filename)
+    if width is not None:
+        thumbnail = await asyncio.to_thread(_render_jpeg_thumbnail, contents, filename, width)
+        if thumbnail is not None:
+            try:
+                await storage.save(
+                    thumbnail_storage_key(filename, width), thumbnail, content_type="image/jpeg"
+                )
+            except Exception:
+                # S3 只读/配额满时仍要把图发出去，下回再尝试落缓存。
+                logger.warning("media_thumbnail_cache_failed", exc_info=True)
+            return Response(
+                content=thumbnail,
+                media_type="image/jpeg",
+                headers={**IMAGE_CACHE_HEADERS, "X-Image-Thumbnail": str(width)},
+            )
+
+    return Response(content=contents, media_type=mime, headers=IMAGE_CACHE_HEADERS)

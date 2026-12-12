@@ -456,7 +456,10 @@ async def list_resources(
         conditions.append(author_match)
         stmt = stmt.where(or_(*conditions))
     if count_only:
-        meta = await pagination_meta(db, stmt, page=page, page_size=page_size)
+        # 计数不需要整行 67 列：只保留主键，PostgreSQL 不必物化宽行，
+        # 目录页四个范围计数（全部/实证/荒诞/自由创作）会同时打这个端点。
+        count_stmt = stmt.with_only_columns(Resource.id)
+        meta = await pagination_meta(db, count_stmt, page=page, page_size=page_size)
         return ResourceListResponse(data=[], meta=meta)
     if sort == "issue":
         rows, meta = await paginate(

@@ -18,6 +18,7 @@ import { shortDate } from '@/components/me/format'
 import { Highlight } from '@/components/common/highlight'
 import { translateText, useLang } from '@/lib/i18n'
 import { trackProductEventOnce } from '@/lib/product-events'
+import { mediaThumb } from '@/lib/media'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Badge } from '@/components/ui/badge'
@@ -145,7 +146,7 @@ function PersonResult({
     >
       {row.avatar_url ? (
         <img
-          src={row.avatar_url}
+          src={mediaThumb(row.avatar_url, 96)}
           alt=""
           loading="lazy"
           decoding="async"

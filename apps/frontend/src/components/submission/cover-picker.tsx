@@ -48,7 +48,7 @@ export function CoverPicker({
   const [activeSlug, setActiveSlug] = useState(selected?.slug ?? recommendedSlug)
   const activeTopic = COVER_TOPICS.find((item) => item.slug === activeSlug)
   const activeCovers = COVER_LIBRARY.filter((cover) => cover.slug === activeSlug)
-  const previewCover = isLibrary
+  const previewCover = isLibrary || isCustom
     ? value
     : (recommended[0]?.path ?? COVER_LIBRARY[0]?.path ?? '')
   const shownOpacity = Math.min(1, Math.max(0.55, opacity))

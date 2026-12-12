@@ -23,6 +23,7 @@ import {
 import { ArticleCover } from '@/components/common/article-cover'
 import { Pagination } from '@/components/common/pagination'
 import { PageHeader } from '@/components/common/page-header'
+import { mediaThumb } from '@/lib/media'
 import { EmptyState, ErrorState } from '@/components/common/state'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -48,7 +49,7 @@ function MemberCard({ row }: { row: SearchPersonCard }) {
     >
       {row.avatar_url ? (
         <img
-          src={row.avatar_url}
+          src={mediaThumb(row.avatar_url, 96)}
           alt=""
           loading="lazy"
           decoding="async"

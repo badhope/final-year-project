@@ -14,7 +14,6 @@ async def test_official_android_downloads(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
     official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk"
-    github = "https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk"
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     other = await client.post(
         "/api/toolbox/admin/items",
@@ -54,7 +53,9 @@ async def test_official_android_downloads(
     detail = detail_body["item"]
     assert detail_body["related"] == []
     assert listed[0]["url"] == detail["url"] == official
-    assert listed[0]["github_download_url"] == detail["github_download_url"] == github
+    # 0.3.3 的 GitHub Release 还没建；不能凭版本号拼一个 404 的备用下载。
+    assert listed[0]["github_download_url"] is None
+    assert detail["github_download_url"] is None
     assert any(
         c["key"] == "client" and c["count"] == 1
         for c in (await client.get("/api/toolbox")).json()["categories"]
@@ -73,4 +74,4 @@ async def test_official_android_downloads(
     await db_session.commit()
     item = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
     assert item["id"] == detail["id"]
-    assert item["github_download_url"] == github.replace("0.3.3", "0.4.0")
+    assert item["github_download_url"] is None

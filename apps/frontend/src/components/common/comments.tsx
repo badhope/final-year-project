@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { BadgeCheck, Flag, Loader2, MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import { mediaThumb } from '@/lib/media'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -216,7 +217,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
           <div className="flex items-center gap-2">
             {c.author_avatar_url ? (
               <img
-                src={c.author_avatar_url}
+                src={mediaThumb(c.author_avatar_url, 48)}
                 alt=""
                 loading="lazy"
                 decoding="async"

@@ -4,7 +4,7 @@ import { ImagePlus, Loader2, MessageSquareText, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
-import { uploadMediaImage } from '@/lib/media'
+import { MAX_IMAGE_SOURCE_BYTES, uploadMediaImage } from '@/lib/media'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -65,8 +65,8 @@ export function FeedbackComposer({
           toast.error(`${file.name} 不是图片`)
           continue
         }
-        if (file.size > 5 * 1024 * 1024) {
-          toast.error(`${file.name} 超过 5MB`)
+        if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+          toast.error(`${file.name} 超过 25MB`)
           continue
         }
         const url = await uploadMediaImage(file, 'feedback')
@@ -196,7 +196,7 @@ export function FeedbackComposer({
               onChange={(event) => void addImages(event.target.files)}
             />
             <p className="text-xs text-muted-foreground">
-              {isAuthenticated ? '支持 PNG / JPEG / GIF / WebP，单张不超过 5MB。' : '登录后可附截图；未登录也可以直接提交文字。'}
+              {isAuthenticated ? '支持 PNG / JPEG / GIF / WebP，原图不超过 25MB，上传前自动压缩。' : '登录后可附截图；未登录也可以直接提交文字。'}
             </p>
           </div>
           <p className="text-xs text-muted-foreground">

@@ -24,7 +24,7 @@ import { useAdminShopItems, useCreateShopItem, useUpdateShopItem } from '@/hooks
 import type { AdminShopItem } from '@/hooks/api/use-shop'
 import { extractError } from '@/lib/utils'
 import { preflightFailureSummary, useAdminPreflight } from '@/hooks/use-admin-preflight'
-import { uploadMediaImage } from '@/lib/media'
+import { MAX_IMAGE_SOURCE_BYTES, uploadMediaImage } from '@/lib/media'
 import { Gift, Pencil, Plus, Power, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -185,8 +185,8 @@ export function ShopCatalogCard() {
       toast.info('只支持 PNG / JPEG / GIF / WebP 图片')
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast.info('封面不能超过 5MB')
+    if (file.size > MAX_IMAGE_SOURCE_BYTES) {
+      toast.info('原图不能超过 25MB')
       return
     }
     setCoverUploading(true)
@@ -478,7 +478,7 @@ export function ShopCatalogCard() {
                 }}
               />
               <p className="text-[11px] text-muted-foreground">
-                支持 PNG / JPEG / GIF / WebP，单张不超过 5MB；留空则显示默认礼物图标。
+                支持 PNG / JPEG / GIF / WebP，原图不超过 25MB（上传前自动压缩）；留空则显示默认礼物图标。
               </p>
               {form.cover_url ? (
                 <div className="space-y-2">
