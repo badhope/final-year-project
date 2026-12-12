@@ -251,8 +251,9 @@ function ToolboxItemPage() {
             </ol>
           ) : client?.platform === 'Windows' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
-              <li>{en ? 'Download the x64 MSI and open it to install for your Windows account.' : '选择「官网下载 MSI」，打开安装包即可为当前 Windows 用户安装。'}</li>
+              <li>{en ? 'Download set.exe and double-click it. The installer can also upgrade version 0.1.0 for your Windows account.' : '点击「官网下载 set.exe」，双击后按向导安装。已经装过 0.1.0 的用户可以直接升级。'}</li>
               <li>{en ? 'Launch Rubbish from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 Rubbish，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
+              <li>{en ? 'If installation fails, open the log from the installer or find Rubbish-Setup logs in %TEMP%.' : '安装失败时，可在向导中打开日志，或在 %TEMP% 中查找以 Rubbish-Setup 开头的日志。'}</li>
             </ol>
           ) : client?.platform === 'Android' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">

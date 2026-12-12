@@ -8,7 +8,7 @@ import {
 
 describe('toolboxItemLabel', () => {
   it('官网客户端单独叫「官方客户端」，不跟着分类叫客户端', () => {
-    expect(toolboxClient('rubbish-windows')?.format).toBe('MSI')
+    expect(toolboxClient('rubbish-windows')?.format).toBe('set.exe')
     expect(toolboxClient('rubbish-cli')?.format).toBe('PYZ')
     expect(toolboxClient('rubbish-android')?.format).toBe('APK')
     expect(toolboxItemLabel('rubbish-windows', 'client')).toBe('官方客户端')
