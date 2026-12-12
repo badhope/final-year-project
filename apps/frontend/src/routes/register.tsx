@@ -38,6 +38,15 @@ function writeRegisterDraft(next: { email?: string; codeSentAt?: number }) {
   }
 }
 
+// jsdom 里没有 scrollIntoView，测试时不因为“滚动到第一个错误”而炸掉；
+// 浏览器里仍然滚到字段并聚焦，让用户马上看见问题。
+function revealRegistrationTarget(id: string) {
+  const target = document.getElementById(id)
+  if (!target) return
+  target.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  target.focus?.({ preventScroll: true })
+}
+
 export const Route = createFileRoute('/register')({
   validateSearch: (search: Record<string, unknown>): { oidc?: string } =>
     typeof search.oidc === 'string' && /^[\w.-]{1,64}$/.test(search.oidc) ? { oidc: search.oidc } : {},
@@ -73,8 +82,15 @@ function useAgreementConsent() {
 function OidcRegistration({ provider }: { provider: string }) {
   const consent = useAgreementConsent()
   const [pending, setPending] = useState(false)
+  const [attempted, setAttempted] = useState(false)
   async function proceed() {
-    if (!consent.version || pending) return
+    if (pending) return
+    setAttempted(true)
+    if (!consent.version) {
+      toast.info('请先阅读两份协议，并在文末点「我已阅读并同意」')
+      revealRegistrationTarget('registration-consent')
+      return
+    }
     setPending(true)
     try {
       const { data } = await api.post<{ authorize_url: string }>(
@@ -92,8 +108,13 @@ function OidcRegistration({ provider }: { provider: string }) {
   }
   return (
     <AccountPage title="创建第三方登录账号">
-      <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
-      <Button className="mt-4 w-full" type="button" disabled={!consent.version || pending} onClick={() => void proceed()}>
+      <RegistrationConsent
+        version={consent.version}
+        updated={consent.updated}
+        invalid={attempted && !consent.version}
+        onChange={consent.setVersion}
+      />
+      <Button className="mt-4 w-full" type="button" disabled={pending} onClick={() => void proceed()}>
         继续第三方注册
       </Button>
     </AccountPage>
@@ -144,15 +165,6 @@ export function RegisterPage() {
   const captchaValid = !captchaRequired || (captcha !== null && captchaAnswer.trim() !== '')
   const emailCodeValid = !emailCodeRequired || /^\d{6}$/.test(emailCode.trim())
   const inviteValid = !inviteRequired || inviteCode.trim().length >= 4
-  const formValid =
-    emailValid &&
-    usernameValid &&
-    passwordValid &&
-    confirmValid &&
-    passwordsMatch &&
-    captchaValid &&
-    emailCodeValid &&
-    inviteValid
 
   const emailHint = emailValid ? '' : '邮箱格式不正确，请检查后再填'
   const usernameHint = usernameValid ? '' : '用户名至少 3 个字符'
@@ -185,6 +197,20 @@ export function RegisterPage() {
           ? '请回答验证码'
           : ''
     : ''
+
+  // 按钮不再因为表单没填完就直接变灰：否则手机上用户只能看到一个点不动的
+  // 灰块，不知道是缺验证码、密码不一致，还是协议没确认。提交时按页面顺序
+  // 找到第一个问题，滚过去并聚焦，让提示自己说话。
+  function firstInvalidFieldId(): string | null {
+    if (!emailValid) return 'email'
+    if (emailCodeRequired && !/^\d{6}$/.test(emailCode.trim())) return 'email-code'
+    if (inviteRequired && inviteCode.trim().length < 4) return 'invite-code'
+    if (!usernameValid) return 'username'
+    if (!passwordValid) return 'password'
+    if (!confirmValid || !passwordsMatch) return 'confirm'
+    if (captchaRequired && (!captcha || captchaAnswer.trim() === '')) return 'captcha'
+    return null
+  }
 
   useEffect(() => {
     if (capabilities.isLoading || !captchaRequired) {
@@ -265,12 +291,20 @@ export function RegisterPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setAttempted(true)
-    if (!formValid || !consent.version) return
+    const invalidField = firstInvalidFieldId()
+    if (invalidField) {
+      toast.info(invalidField === 'captcha' && !captcha
+        ? '验证码还没加载好，请稍等或刷新页面'
+        : '还有必填项没填好，已在表单里标出')
+      window.requestAnimationFrame(() => revealRegistrationTarget(invalidField))
+      return
+    }
+    if (!consent.version) {
+      toast.info('请先阅读两份协议，并在文末点「我已阅读并同意」')
+      window.requestAnimationFrame(() => revealRegistrationTarget('registration-consent'))
+      return
+    }
     try {
-      if (captchaRequired && !captcha) {
-        toast.error('验证码还没加载好，请稍等或刷新页面')
-        return
-      }
       await registerMut.mutateAsync({
         email,
         username,
@@ -477,11 +511,17 @@ export function RegisterPage() {
                 <p className="text-xs text-muted-foreground">一道自建的算术题：不接第三方验证，也不产生费用。</p>
               </div>
             )}
-            <RegistrationConsent version={consent.version} updated={consent.updated} onChange={consent.setVersion} />
+            <RegistrationConsent
+              version={consent.version}
+              updated={consent.updated}
+              invalid={attempted && !consent.version}
+              onChange={consent.setVersion}
+            />
             <Button
               type="submit"
               className="w-full"
-              disabled={registerMut.isPending || !formValid || !consent.version}
+              disabled={registerMut.isPending}
+              aria-busy={registerMut.isPending}
             >
               {registerMut.isPending ? '注册中…' : '注册'}
             </Button>

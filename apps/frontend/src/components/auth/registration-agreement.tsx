@@ -62,24 +62,33 @@ function AgreementReader({ confirm }: { confirm?: (version: string) => ReactNode
 
 export { AgreementReader }
 
-export function RegistrationConsent({ version, updated, onChange }: {
+export function RegistrationConsent({ version, updated, onChange, invalid = false }: {
   version: string | null
   updated: boolean
   onChange: (value: string | null) => void
+  invalid?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   return (
-    <div className="space-y-2 border-t pt-4">
-      <p className="text-sm" role="status">
-        {version ? '已同意隐私政策和用户服务协议。'
-          : updated ? '协议已更新，请重新阅读并确认两份协议。'
-          : '注册前，请阅读并确认以下两份协议。'}
+    <div
+      id="registration-consent"
+      tabIndex={-1}
+      data-invalid={invalid || undefined}
+      className={`space-y-2 border-t pt-4 outline-none ${invalid ? 'rounded-md border border-destructive/40 bg-destructive/5 px-3 pb-3' : ''}`}
+    >
+      <p className={invalid ? 'text-sm text-destructive' : 'text-sm'} role={invalid ? 'alert' : 'status'}>
+        {updated ? '协议已更新，请重新阅读并确认两份协议。'
+          : invalid ? '还没同意两份协议。点下面的按钮，读到文末点「我已阅读并同意」，注册才会生效。'
+          : version ? '已同意隐私政策和用户服务协议。'
+          : '注册前必须完成：阅读两份协议，并在文末点「我已阅读并同意」。'}
       </p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button type="button" variant="outline">{version ? '重新阅读协议' : '阅读隐私政策和用户服务协议'}</Button>
+            <Button type="button" variant={invalid ? 'default' : 'outline'}>
+              {version ? '重新阅读协议' : '阅读并同意两份协议（必填）'}
+            </Button>
           </DialogTrigger>
           <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl" onOpenAutoFocus={(event) => {
             event.preventDefault()
